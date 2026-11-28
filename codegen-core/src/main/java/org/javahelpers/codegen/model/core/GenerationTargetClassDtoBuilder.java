@@ -1302,16 +1302,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Sets <code>typeName</code> by class.
-   *
-   * @param typeName the class to set as <code>typeName</code>
-   * @return fluent {@code builder} instance
-   */
-  public GenerationTargetClassDtoBuilder typeName(Class<?> typeName) {
-    return typeName(TypeName.of(typeName));
-  }
-
-  /**
    * Sets the value for <code>typeName</code> from package and class name.
    *
    * @param packageName the package of the type

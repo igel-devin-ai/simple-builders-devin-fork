@@ -208,7 +208,7 @@ class GenerationTargetClassDtoBuilderTest {
     assertEquals(Set.of(new RegularImport(TypeName.of(List.class))), dto.getImports());
 
     // The DTO implements its builder's With interface: copy-and-modify in one call.
-    GenerationTargetClassDto renamed = dto.with(b -> b.typeName(Integer.class));
+    GenerationTargetClassDto renamed = dto.with(b -> b.typeName("java.lang", "Integer"));
     assertEquals(TypeName.of(Integer.class), renamed.getTypeName());
     assertEquals(new TypeName("example", "Target"), dto.getTypeName());
     assertEquals(TypeName.of(Number.class), dto.getSuperType());
