@@ -87,8 +87,11 @@ public class ConditionalEnhancer implements BuilderEnhancer {
   // Ordering constants for method generation order
   private static final int ORDERING_CONDITIONAL =
       1100; // After builder methods (1000), before toString (2000)
-  private static final int ORDERING_CONDITIONAL_POSITIVE_ONLY =
-      1100; // After builder methods (1000), before toString (2000)
+  private static final int ORDERING_CONDITIONAL_POSITIVE_ONLY = 1100;
+
+  /** Name of the condition parameter in the generated conditional methods. */
+  private static final String CONDITION_PARAMETER =
+      "condition"; // After builder methods (1000), before toString (2000)
 
   @Override
   public int getPriority() {
@@ -144,7 +147,7 @@ public class ConditionalEnhancer implements BuilderEnhancer {
         JavadocDtoBuilder.create()
             .description(
                 "Conditionally applies builder modifications based on a condition evaluation.")
-            .param("condition", "the condition to evaluate")
+            .param(CONDITION_PARAMETER, "the condition to evaluate")
             .param("trueCase", "the consumer to apply if condition is true")
             .param("falseCase", "the consumer to apply if condition is false (can be null)")
             .returns("this builder instance")
@@ -173,7 +176,7 @@ public class ConditionalEnhancer implements BuilderEnhancer {
     method.setJavadoc(
         JavadocDtoBuilder.create()
             .description("Conditionally applies builder modifications if the condition is true.")
-            .param("condition", "the condition to evaluate")
+            .param(CONDITION_PARAMETER, "the condition to evaluate")
             .param("yesCondition", "the consumer to apply if condition is true")
             .returns("this builder instance")
             .build());
@@ -185,7 +188,7 @@ public class ConditionalEnhancer implements BuilderEnhancer {
   private void addConditionalPositiveNegativeParameters(
       BuilderMethodDto method, TypeName builderType) {
     // BooleanSupplier condition parameter
-    addParameter(method, "condition", JavaLangMapper.map2TypeName(BooleanSupplier.class));
+    addParameter(method, CONDITION_PARAMETER, JavaLangMapper.map2TypeName(BooleanSupplier.class));
     // Consumer<BuilderType> trueCase parameter
     addParameter(method, "trueCase", MethodGeneratorUtil.createConsumerType(builderType));
     // Consumer<BuilderType> falseCase parameter
@@ -195,7 +198,7 @@ public class ConditionalEnhancer implements BuilderEnhancer {
   /** Adds parameters for the conditional(BooleanSupplier, Consumer) method. */
   private void addConditionalPositiveOnlyParameters(BuilderMethodDto method, TypeName builderType) {
     // BooleanSupplier condition parameter
-    addParameter(method, "condition", JavaLangMapper.map2TypeName(BooleanSupplier.class));
+    addParameter(method, CONDITION_PARAMETER, JavaLangMapper.map2TypeName(BooleanSupplier.class));
     // Consumer<BuilderType> yesCondition parameter
     addParameter(method, "yesCondition", MethodGeneratorUtil.createConsumerType(builderType));
   }
