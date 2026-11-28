@@ -473,24 +473,18 @@ public class BuilderDefinitionCreator {
    * @return the class field DTO
    */
   private static ClassFieldDto convertToClassField(BuilderFieldDto field) {
-    ClassFieldDto classField =
-        ClassFieldDtoBuilder.create()
-            .fieldName(field.getFieldNameInBuilder())
-            .fieldTypeGeneric(
-                new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
-                field.getFieldType())
-            .build();
-
-    classField.setVisibility(AccessModifier.PRIVATE);
-    classField.setLiteralInitializer("unsetValue()");
-    classField.setJavadoc(field.getJavaDoc());
-
-    // Add field type imports
-    classField.addImport(new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"));
-    // Add the field type for import
-    classField.addImport(field.getFieldType());
-
-    return classField;
+    return ClassFieldDtoBuilder.create()
+        .fieldName(field.getFieldNameInBuilder())
+        .fieldTypeGeneric(
+            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
+            field.getFieldType())
+        .visibility(AccessModifier.PRIVATE)
+        .literalInitializer("unsetValue()")
+        .javadoc(field.getJavaDoc())
+        .add2FieldTypeImports(
+            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"))
+        .add2FieldTypeImports(field.getFieldType())
+        .build();
   }
 
   /** Initializes the builder definition with package, class name, and generics. */

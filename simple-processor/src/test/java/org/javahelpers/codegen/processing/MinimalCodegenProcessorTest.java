@@ -37,6 +37,7 @@ import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.ExecutableElement;
@@ -53,10 +54,9 @@ import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -150,50 +150,49 @@ public class MinimalCodegenProcessorTest {
         MinimalTargetDefinition definition,
         CodegenConfiguration configuration,
         AnnotationProcessingContext ctx) {
-      GenerationTargetClassDto target =
-          GenerationTargetClassDtoBuilder.create()
-              .typeName(definition.builderTypeName())
-              .classAccessModifier(AccessModifier.PUBLIC)
-              .formattingMode(FormattingMode.NONE)
-              .build();
-
-      ClassFieldDto field =
-          ClassFieldDtoBuilder.create()
-              .fieldName("target")
-              .fieldType(definition.sourceTypeName())
-              .visibility(AccessModifier.PRIVATE)
-              .literalInitializer("new " + definition.sourceTypeName().getClassName() + "()")
-              .build();
-      target.addClassField(field);
-
+      List<MethodDto> methods = new ArrayList<>();
       for (ExecutableElement setter : definition.setters()) {
         String setterName = setter.getSimpleName().toString();
         String methodName = StringUtils.uncapitalize(Strings.CI.removeStart(setterName, "set"));
-        MethodDto method =
+        String paramName = setter.getParameters().get(0).getSimpleName().toString();
+        methods.add(
             MethodDtoBuilder.create()
                 .methodName(methodName)
                 .returnType(definition.builderTypeName())
                 .modifier(AccessModifier.PUBLIC)
-                .code(
-                    """
-                    target.$setterName:N($paramName:N);
-                    return this;""")
-                .build();
-        String paramName = setter.getParameters().get(0).getSimpleName().toString();
-        method.addParameter(JavaLangMapper.map2MethodParameter(setter.getParameters().get(0), ctx));
-        method.addArgument("setterName", setterName);
-        method.addArgument("paramName", paramName);
-        target.addMethod(method);
+                .methodCodeDto(
+                    MethodCodeDtoBuilder.create()
+                        .codeFormat(
+                            """
+                            target.$setterName:N($paramName:N);
+                            return this;""")
+                        .add2CodeArguments("setterName", setterName)
+                        .add2CodeArguments("paramName", paramName)
+                        .build())
+                .add2Parameters(
+                    JavaLangMapper.map2MethodParameter(setter.getParameters().get(0), ctx))
+                .build());
       }
-      MethodDto build =
+      methods.add(
           MethodDtoBuilder.create()
               .methodName("build")
               .returnType(definition.sourceTypeName())
               .modifier(AccessModifier.PUBLIC)
               .code("return target;")
-              .build();
-      target.addMethod(build);
-      return target;
+              .build());
+      return GenerationTargetClassDtoBuilder.create()
+          .typeName(definition.builderTypeName())
+          .classAccessModifier(AccessModifier.PUBLIC)
+          .formattingMode(FormattingMode.NONE)
+          .add2ClassFields(
+              f ->
+                  f.fieldName("target")
+                      .fieldType(definition.sourceTypeName())
+                      .visibility(AccessModifier.PRIVATE)
+                      .literalInitializer(
+                          "new " + definition.sourceTypeName().getClassName() + "()"))
+          .methods(methods)
+          .build();
     }
 
     private static TypeName builderName(TypeElement target, AnnotationProcessingContext ctx) {
