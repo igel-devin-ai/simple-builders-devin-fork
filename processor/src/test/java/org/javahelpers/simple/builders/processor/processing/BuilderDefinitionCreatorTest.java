@@ -114,8 +114,7 @@ class BuilderDefinitionCreatorTest {
 
   @Test
   void setterSourceDescriptionLinksKnownDto() {
-    BuilderFieldDto field = field();
-    field.setSetterName("setStatic");
+    BuilderFieldDto field = field().with(b -> b.setterName("setStatic"));
 
     assertEquals(
         "<p>Generated from setter {@link FlagDto#setStatic(Boolean) setStatic(Boolean isStatic)}",
@@ -124,8 +123,7 @@ class BuilderDefinitionCreatorTest {
 
   @Test
   void setterSourceDescriptionAllowsUnknownDto() {
-    BuilderFieldDto field = field();
-    field.setSetterName("setStatic");
+    BuilderFieldDto field = field().with(b -> b.setterName("setStatic"));
 
     assertEquals(
         "<p>Generated from setter <code>setStatic(Boolean isStatic)</code>",

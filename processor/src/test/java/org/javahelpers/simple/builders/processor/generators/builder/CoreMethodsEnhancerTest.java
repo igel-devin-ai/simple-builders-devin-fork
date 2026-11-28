@@ -39,8 +39,7 @@ class CoreMethodsEnhancerTest {
   @Test
   void buildMethodUsesResolvedSetterName() {
     BuilderDefinitionDto builder = builder();
-    BuilderFieldDto field = field();
-    field.setSetterName("setStatic");
+    BuilderFieldDto field = field().with(b -> b.setterName("setStatic"));
     builder.addAllFields(List.of(field));
 
     String code =
