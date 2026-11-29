@@ -402,12 +402,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Adds an import for the field type for the given type.
-   *
-   * @param typeName type to import
-   * @return this builder
-   */
-  /**
    * Adds an import of the type with the given package and class name to the collection of <code>
    * fieldTypeImports</code>.
    *
@@ -419,6 +413,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     return fieldTypeImport(new TypeName(packageName, className));
   }
 
+  /**
+   * Adds an import for the field type for the given type.
+   *
+   * @param typeName type to import
+   * @return this builder
+   */
   public ClassFieldDtoBuilder fieldTypeImport(TypeName typeName) {
     ImportStatement.forType(typeName).forEach(this::fieldTypeImport);
     return this;

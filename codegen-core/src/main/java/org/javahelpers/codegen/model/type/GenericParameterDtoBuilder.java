@@ -35,7 +35,6 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -231,7 +230,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * @return this builder instance
    */
   public GenericParameterDtoBuilder upperBounds(Class<?>... upperBounds) {
-    return upperBounds(Arrays.stream(upperBounds).map(TypeName::of).collect(Collectors.toList()));
+    return upperBounds(Arrays.stream(upperBounds).map(TypeName::of).toList());
   }
 
   /**

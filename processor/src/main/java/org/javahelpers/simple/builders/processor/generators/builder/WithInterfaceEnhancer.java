@@ -88,6 +88,27 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  */
 public class WithInterfaceEnhancer implements BuilderEnhancer {
 
+  private static final String WITH_CONSUMER_CODE_FORMAT =
+      """
+      $builderType:T builder;
+      try {
+        builder = new $builderType:T($dtoType:T.class.cast(this));
+      } catch ($classcastexception:T ex) {
+        throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
+      }
+      b.accept(builder);
+      return builder.build();
+      """;
+
+  private static final String WITH_BUILDER_CODE_FORMAT =
+      """
+      try {
+        return new $builderType:T($dtoType:T.class.cast(this));
+      } catch ($classcastexception:T ex) {
+        throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
+      }
+      """;
+
   private static final int PRIORITY = 95;
 
   @Override
@@ -147,17 +168,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
         .parameter(el -> el.parameterName("b").parameterTypeName(consumerType))
         .methodCodeDto(
             code ->
-                code.codeFormat(
-                        """
-                        $builderType:T builder;
-                        try {
-                          builder = new $builderType:T($dtoType:T.class.cast(this));
-                        } catch ($classcastexception:T ex) {
-                          throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
-                        }
-                        b.accept(builder);
-                        return builder.build();
-                        """)
+                code.codeFormat(WITH_CONSUMER_CODE_FORMAT)
                     .codeArgument("builderType", builderDef.getBuilderTypeName())
                     .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
                     .codeArgument(
@@ -188,14 +199,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
         .returnType(builderDef.getBuilderTypeName())
         .methodCodeDto(
             code ->
-                code.codeFormat(
-                        """
-                        try {
-                          return new $builderType:T($dtoType:T.class.cast(this));
-                        } catch ($classcastexception:T ex) {
-                          throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
-                        }
-                        """)
+                code.codeFormat(WITH_BUILDER_CODE_FORMAT)
                     .codeArgument("builderType", builderDef.getBuilderTypeName())
                     .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
                     .codeArgument(
