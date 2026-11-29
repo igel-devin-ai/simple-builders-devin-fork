@@ -45,6 +45,7 @@ import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.junit.jupiter.api.Test;
 
 /** Tests for the generated {@link GenerationTargetClassDtoBuilder}. */
@@ -175,7 +176,7 @@ class GenerationTargetClassDtoBuilderTest {
                                 generic
                                     .name("T")
                                     .add2UpperBounds(Number.class)
-                                    .add2UpperBoundsSet(TypeName.of(Number.class)))
+                                    .add2UpperBounds(TypeNameSet.of(Number.class)))
                         .add2Annotations(Deprecated.class))
             .add2Generics(generic -> generic.name("E"))
             .add2Interfaces(Runnable.class)
