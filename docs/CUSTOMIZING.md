@@ -88,6 +88,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+            import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 import java.util.List;
@@ -155,6 +156,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+            import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 public class CustomValidationEnhancer implements BuilderEnhancer {
@@ -166,7 +168,7 @@ public class CustomValidationEnhancer implements BuilderEnhancer {
             .flatMap(field -> field.getParameterAnnotations().stream())
             .anyMatch(annotation -> 
                 annotation.getAnnotationType() != null &&
-                org.apache.commons.lang3.StringUtils.startsWith(
+                StringUtils.startsWith(
                     annotation.getAnnotationType().getFullQualifiedName(),
                     "javax.validation.constraints."));
     }

@@ -208,6 +208,7 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
                         import org.javahelpers.codegen.model.type.TypeName;
+            import org.apache.commons.lang3.StringUtils;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
             import java.util.List;
 
@@ -220,7 +221,7 @@ class CustomizingDocumentationTest {
                 @Override
                 public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
                     String fieldName = field.getFieldNameInBuilder();
-                    String methodName = "custom" + org.apache.commons.lang3.StringUtils.capitalize(fieldName);
+                    String methodName = "custom" + StringUtils.capitalize(fieldName);
 
                     return List.of(
                         BuilderMethodDtoBuilder.create()
@@ -410,6 +411,7 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
                         import org.javahelpers.codegen.model.type.TypeName;
+            import org.apache.commons.lang3.StringUtils;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
             import java.util.List;
 
@@ -428,7 +430,7 @@ class CustomizingDocumentationTest {
                 @Override
                 public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
                     String fieldName = field.getFieldNameInBuilder();
-                    String methodName = "validated" + org.apache.commons.lang3.StringUtils.capitalize(fieldName);
+                    String methodName = "validated" + StringUtils.capitalize(fieldName);
 
                     String parameterName = fieldName;
                     return List.of(
@@ -487,6 +489,7 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
             import org.javahelpers.codegen.model.type.TypeName;
+            import org.apache.commons.lang3.StringUtils;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
             public class CustomValidationEnhancer implements BuilderEnhancer {
@@ -498,7 +501,7 @@ class CustomizingDocumentationTest {
                         .flatMap(f -> f.getParameterAnnotations().stream())
                         .anyMatch(annotation ->
                             annotation.getAnnotationType() != null &&
-                            org.apache.commons.lang3.StringUtils.startsWith(
+                            StringUtils.startsWith(
                                 annotation.getAnnotationType().getFullQualifiedName(),
                                 "javax.validation.constraints."));
                 }
