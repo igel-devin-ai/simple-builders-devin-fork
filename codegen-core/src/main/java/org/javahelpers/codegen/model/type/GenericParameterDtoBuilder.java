@@ -29,11 +29,13 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -330,6 +332,16 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   public GenericParameterDtoBuilder upperBounds(TypeName... upperBounds) {
     this.upperBounds = changedValue(List.of(upperBounds));
     return this;
+  }
+
+  /**
+   * Sets the replacement collection of upper bounds from classes.
+   *
+   * @param upperBounds the classes to use as upper bounds
+   * @return this builder instance
+   */
+  public GenericParameterDtoBuilder upperBounds(Class<?>... upperBounds) {
+    return upperBounds(Arrays.stream(upperBounds).map(TypeName::of).collect(Collectors.toList()));
   }
 
   /**

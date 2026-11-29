@@ -207,8 +207,7 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-            import org.javahelpers.codegen.model.method.MethodParameterDto;
-            import org.javahelpers.codegen.model.type.TypeName;
+                        import org.javahelpers.codegen.model.type.TypeName;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
             import java.util.List;
 
@@ -229,7 +228,7 @@ class CustomizingDocumentationTest {
                             .returnType(builderType)
                             .add2Parameters(
                                 el -> el.parameterName("value")
-                                        .parameterTypeName(new TypeName("java.lang", "String")))
+                                        .parameterTypeName(String.class))
                             .build();
 
                     method.setCode("return this." + fieldName + "(value.toUpperCase());");
@@ -417,8 +416,7 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-            import org.javahelpers.codegen.model.method.MethodParameterDto;
-            import org.javahelpers.codegen.model.type.TypeName;
+                        import org.javahelpers.codegen.model.type.TypeName;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
             import java.util.List;
 
@@ -446,7 +444,7 @@ class CustomizingDocumentationTest {
                             .returnType(builderType)
                             .add2Parameters(
                                 el -> el.parameterName(parameterName)
-                                        .parameterTypeName(new TypeName("java.lang", "String")))
+                                        .parameterTypeName(String.class))
                             .build();
 
                     method.setCode(String.format(
@@ -613,8 +611,7 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-            import org.javahelpers.codegen.model.method.MethodParameterDto;
-            import org.javahelpers.codegen.model.type.TypeName;
+                        import org.javahelpers.codegen.model.type.TypeName;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
             import java.util.List;
 
@@ -638,7 +635,7 @@ class CustomizingDocumentationTest {
                             .returnType(builderType)
                             .add2Parameters(
                                 el -> el.parameterName(parameterName)
-                                        .parameterTypeName(new TypeName("java.lang", "String")))
+                                        .parameterTypeName(String.class))
                             .build();
 
                     method.setCode(String.format(
@@ -680,8 +677,7 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-            import org.javahelpers.codegen.model.method.MethodParameterDto;
-            import org.javahelpers.codegen.model.type.TypeName;
+                        import org.javahelpers.codegen.model.type.TypeName;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
             public class BuilderFactoryEnhancer implements BuilderEnhancer {

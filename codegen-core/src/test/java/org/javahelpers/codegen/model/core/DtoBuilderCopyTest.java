@@ -167,10 +167,7 @@ class DtoBuilderCopyTest {
   }
 
   private static GenericParameterDto generic() {
-    return GenericParameterDtoBuilder.create()
-        .name("T")
-        .upperBounds(TypeName.of(Number.class))
-        .build();
+    return GenericParameterDtoBuilder.create().name("T").upperBounds(Number.class).build();
   }
 
   private static MethodCodeDto body() {

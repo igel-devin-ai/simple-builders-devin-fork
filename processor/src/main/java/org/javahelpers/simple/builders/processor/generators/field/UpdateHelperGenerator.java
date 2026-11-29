@@ -45,7 +45,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.UnaryOperator;
-import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
+import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -246,18 +246,15 @@ public class UpdateHelperGenerator implements MethodGenerator {
     if (initialValue.isEmpty()) {
       return;
     }
-    methodDto
-        .getJavadoc()
-        .setExampleUsageCodeBlock(
-            JavadocCodeBlockDtoBuilder.create()
-                .codeFormat(
-                    "builder.%s(%s).%s(%s);"
-                        .formatted(
-                            generateBuilderMethodName(field.getOriginalFieldName(), context),
-                            initialValue.get(),
-                            methodDto.getMethodName(),
-                            updateExpression.get()))
-                .build());
+    JavadocCodeBlockDto methodExample = new JavadocCodeBlockDto();
+    methodExample.setCodeFormat(
+        "builder.%s(%s).%s(%s);"
+            .formatted(
+                generateBuilderMethodName(field.getOriginalFieldName(), context),
+                initialValue.get(),
+                methodDto.getMethodName(),
+                updateExpression.get()));
+    methodDto.getJavadoc().setExampleUsageCodeBlock(methodExample);
   }
 
   /**

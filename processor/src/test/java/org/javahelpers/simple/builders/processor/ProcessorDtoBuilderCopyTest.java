@@ -43,7 +43,6 @@ import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -69,7 +68,7 @@ class ProcessorDtoBuilderCopyTest {
                 .javaDoc(javadoc())
                 .nonNullable(true)
                 .deprecationInfo(new DeprecationInfoDto(annotation(), "use replacement"))
-                .add2FieldGenerics(g -> g.name("T").upperBounds(TypeName.of(Number.class)))
+                .add2FieldGenerics(g -> g.name("T").upperBounds(Number.class))
                 .add2ParameterAnnotations(annotation())
                 .add2Methods(method())
                 .build(),
@@ -182,10 +181,7 @@ class ProcessorDtoBuilderCopyTest {
                     .parameterTypeName(String.class)
                     .build())
             .add2GenericParameters(
-                GenericParameterDtoBuilder.create()
-                    .name("T")
-                    .upperBounds(TypeName.of(Number.class))
-                    .build())
+                GenericParameterDtoBuilder.create().name("T").upperBounds(Number.class).build())
             .add2Annotations(annotation())
             .build();
     dto.addArgument("value", "payload");

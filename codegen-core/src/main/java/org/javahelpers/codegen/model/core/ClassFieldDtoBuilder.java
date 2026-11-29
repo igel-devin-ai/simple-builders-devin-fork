@@ -407,6 +407,18 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param typeName type to import
    * @return this builder
    */
+  /**
+   * Adds an import of the type with the given package and class name to the collection of <code>
+   * fieldTypeImports</code>.
+   *
+   * @param packageName package of the type to import
+   * @param className simple name of the type to import
+   * @return this builder instance
+   */
+  public ClassFieldDtoBuilder add2FieldTypeImports(String packageName, String className) {
+    return add2FieldTypeImports(new TypeName(packageName, className));
+  }
+
   public ClassFieldDtoBuilder add2FieldTypeImports(TypeName typeName) {
     ImportStatement.forType(typeName).forEach(this::add2FieldTypeImports);
     return this;

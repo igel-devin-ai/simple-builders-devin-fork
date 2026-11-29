@@ -199,8 +199,7 @@ public class JacksonModuleGenerator {
         .add2Annotations(
             el ->
                 el.annotationType(JSON_DESERIALIZE_TYPE)
-                    .members(
-                        m -> m.put("builder", entry.generatedType().getClassName() + ".class")))
+                    .add2Members("builder", entry.generatedType().getClassName() + ".class"))
         .build();
   }
 
