@@ -104,6 +104,8 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     this.kind = initialValue(instance.getKind());
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
+    this.methods = initialValue(instance.getMethods());
+    this.annotations = initialValue(instance.getAnnotations());
   }
 
   /**

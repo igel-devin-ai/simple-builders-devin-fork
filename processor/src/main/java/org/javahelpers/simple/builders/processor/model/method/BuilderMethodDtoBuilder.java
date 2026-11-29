@@ -167,6 +167,9 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.sourceDescription = initialValue(instance.getSourceDescription());
     this.sourceFieldName = initialValue(instance.getSourceFieldName());
     this.isStatic = initialValue(instance.isStatic());
+    this.parameters = initialValue(instance.getParameters());
+    this.genericParameters = initialValue(instance.getGenericParameters());
+    this.annotations = initialValue(instance.getAnnotations());
   }
 
   /**

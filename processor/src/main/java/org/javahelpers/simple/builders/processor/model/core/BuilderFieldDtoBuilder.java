@@ -171,6 +171,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     this.originalFieldName = initialValue(instance.getOriginalFieldName());
     this.originalJavaDocDescription = initialValue(instance.getOriginalJavaDocDescription());
     this.parameterAnnotations = initialValue(instance.getParameterAnnotations());
+    this.methods = initialValue(instance.getMethods());
   }
 
   /**

@@ -105,24 +105,10 @@ class ProcessorDtoCollectionContractTest {
     property.invoke(builder, input);
     Object dto = build.invoke(builder);
     Object fromInstance = type.getConstructor(dto.getClass()).newInstance(dto);
-    assertEquals(List.of(), getter.invoke(build.invoke(fromInstance)));
-    property.invoke(fromInstance, getter.invoke(dto));
     Object copy = build.invoke(fromInstance);
     Method with = dto.getClass().getMethod("with", Consumer.class);
-    Object unchangedCopy = with.invoke(dto, (Consumer<Object>) ignored -> {});
-    assertEquals(List.of(), getter.invoke(unchangedCopy));
-    Consumer<Object> reapplyCollection =
-        b -> {
-          try {
-            property.invoke(b, getter.invoke(dto));
-          } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-          }
-        };
-    Object withCopy = with.invoke(dto, reapplyCollection);
+    Object withCopy = with.invoke(dto, (Consumer<Object>) ignored -> {});
     Object copyBuilder = dto.getClass().getMethod("with").invoke(dto);
-    assertEquals(List.of(), getter.invoke(build.invoke(copyBuilder)));
-    property.invoke(copyBuilder, getter.invoke(dto));
     Object withBuilderCopy = build.invoke(copyBuilder);
     input.clear();
     assertEquals(expected, getter.invoke(dto));
@@ -147,6 +133,27 @@ class ProcessorDtoCollectionContractTest {
     InvocationTargetException suppliedNull =
         assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, true));
     assertInstanceOf(NullPointerException.class, suppliedNull.getCause());
+
+    String addMethod =
+        switch (property.getName()) {
+          case "methods" -> "addMethod";
+          case "parameters" -> "addParameter";
+          case "annotations" -> "addAnnotation";
+          case "genericParameters" -> "addGenericParameter";
+          default -> throw new AssertionError(property);
+        };
+    Method add = dto.getClass().getMethod(addMethod, element.getClass());
+    for (Object independentCopy : List.of(copy, withCopy, withBuilderCopy)) {
+      add.invoke(independentCopy, element);
+      assertEquals(List.of(element, element), getter.invoke(independentCopy));
+      assertEquals(expected, getter.invoke(dto));
+    }
+    add.invoke(dto, element);
+    add.invoke(dto, element);
+    assertEquals(List.of(element, element, element), getter.invoke(dto));
+    for (Object independentCopy : List.of(copy, withCopy, withBuilderCopy)) {
+      assertEquals(List.of(element, element), getter.invoke(independentCopy));
+    }
   }
 
   private static void buildWithNull(Class<?> type, Method property, boolean supplied)
