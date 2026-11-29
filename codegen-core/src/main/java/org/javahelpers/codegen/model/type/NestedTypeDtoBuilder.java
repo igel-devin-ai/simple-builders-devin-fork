@@ -86,8 +86,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
   /** Tracked value for <code>kind</code>: kind. */
-  private TrackedValue<org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind> kind =
-      unsetValue();
+  private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
 
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
@@ -322,8 +321,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @param kindSupplier supplier for kind
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder kind(
-      Supplier<org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind> kindSupplier) {
+  public NestedTypeDtoBuilder kind(Supplier<NestedTypeDto.NestedTypeKind> kindSupplier) {
     this.kind = changedValue(kindSupplier.get());
     return this;
   }
@@ -337,8 +335,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @param kind kind
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder kind(
-      org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind kind) {
+  public NestedTypeDtoBuilder kind(NestedTypeDto.NestedTypeKind kind) {
     this.kind = changedValue(kind);
     return this;
   }
