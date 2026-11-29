@@ -53,7 +53,7 @@ class ImportCollectorTest {
 
   @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
-    TypeNameWildcard wildcard = TypeNameWildcard.extendsBound(TypeName.of(Instant.class));
+    TypeNameWildcard wildcard = INSTANT_EXTENDS_WILDCARD;
     GenerationTargetClassDto target = classDef("test", "Target");
     ClassFieldDto field = new ClassFieldDto();
     CodeTemplateDto code = new CodeTemplateDto();
@@ -77,7 +77,7 @@ class ImportCollectorTest {
 
   @Test
   void builderImportShortcutsTraverseWildcardBounds() {
-    TypeNameWildcard wildcard = TypeNameWildcard.extendsBound(TypeName.of(Instant.class));
+    TypeNameWildcard wildcard = INSTANT_EXTENDS_WILDCARD;
     GenerationTargetClassDto target =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
@@ -281,4 +281,8 @@ class ImportCollectorTest {
     assertTrue(fqns(classDef).contains("java.util.Collection"));
     assertTrue(fqns(classDef).contains("com.other.KeyDto"));
   }
+
+  /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
+  private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
+      TypeNameWildcard.extendsBound(Instant.class);
 }

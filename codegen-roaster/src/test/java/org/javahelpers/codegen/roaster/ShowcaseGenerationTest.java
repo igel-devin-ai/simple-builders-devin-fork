@@ -31,9 +31,12 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
-import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Showcase test that builds a complete class in one fluent chain and verifies the generated source
+ * end-to-end, demonstrating the streamed builder API for documentation purposes.
+ */
 class ShowcaseGenerationTest {
 
   @Test
@@ -88,7 +91,7 @@ class ShowcaseGenerationTest {
                             javadoc ->
                                 javadoc
                                     .description("Returns the display name.")
-                                    .add2Tags(new JavadocTagDto("return", "the display name")))
+                                    .returns("the display name"))
                         .code("return name;"))
             .add2Imports(List.class)
             .build();

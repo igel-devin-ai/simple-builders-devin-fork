@@ -43,6 +43,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
+import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -503,6 +504,35 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    */
   public BuilderMethodDtoBuilder javadoc(JavadocDto javadoc) {
     this.javadoc = changedValue(javadoc);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methodCodeDto</code> by executing the provided consumer.
+   *
+   * @param methodCodeDtoBuilderConsumer consumer providing an instance of a builder for
+   *     methodCodeDto
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder methodCodeDto(
+      Consumer<MethodCodeDtoBuilder> methodCodeDtoBuilderConsumer) {
+    MethodCodeDtoBuilder builder =
+        this.methodCodeDto.isSet()
+            ? new MethodCodeDtoBuilder(this.methodCodeDto.value())
+            : MethodCodeDtoBuilder.create();
+    methodCodeDtoBuilderConsumer.accept(builder);
+    this.methodCodeDto = changedValue(builder.build());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methodCodeDto</code>.
+   *
+   * @param methodCodeDto methodCodeDto
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder methodCodeDto(MethodCodeDto methodCodeDto) {
+    this.methodCodeDto = changedValue(methodCodeDto);
     return this;
   }
 

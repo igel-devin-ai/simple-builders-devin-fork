@@ -30,6 +30,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValueOf;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -1059,6 +1060,19 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   public MethodDtoBuilder add2GenericParameters(String name, TypeName... upperBounds) {
     return add2GenericParameters(
         GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return this builder instance
+   */
+  public MethodDtoBuilder add2GenericParametersWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return add2GenericParameters(
+        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**

@@ -39,6 +39,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
@@ -85,7 +86,7 @@ class RoasterCodeGeneratorTest {
                         .returnType(stringTypeNullableAnnotated())
                         .modifier(AccessModifier.PUBLIC)
                         .code("return null;")
-                        .add2Annotations(a -> a.annotationType(Deprecated.class)))
+                        .add2Annotations(Deprecated.class))
             .build();
 
     assertAnnotatedSource(
@@ -212,9 +213,7 @@ class RoasterCodeGeneratorTest {
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
             .add2ClassFields(
-                f ->
-                    f.fieldName("utilList")
-                        .fieldType(new TypeNameGeneric(java.util.List.class, String.class)),
+                f -> f.fieldName("utilList").fieldTypeGeneric(java.util.List.class, String.class),
                 f -> f.fieldName("awtList").fieldType("java.awt", "List"))
             .build();
 
@@ -345,7 +344,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "GenericBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2Generics("T", TypeName.of(Number.class))
+            .add2GenericsWithUpperBound("T", Number.class)
             .add2Methods(
                 m ->
                     m.methodName("of")
@@ -353,7 +352,7 @@ class RoasterCodeGeneratorTest {
                         .modifier(AccessModifier.PUBLIC)
                         .isStatic(true)
                         .code("return null;")
-                        .add2GenericParameters("R", TypeName.of(Number.class))
+                        .add2GenericParametersWithUpperBound("R", Number.class)
                         .add2Parameters(new TypeNameVariable("R"), "input"))
             .build();
 
@@ -544,7 +543,7 @@ class RoasterCodeGeneratorTest {
             .add2Methods(
                 m ->
                     m.methodName("items")
-                        .returnTypeGeneric(List.class, String.class)
+                        .returnTypeList(String.class)
                         .modifier(AccessModifier.PUBLIC)
                         .javadoc(
                             javadoc ->
@@ -553,8 +552,8 @@ class RoasterCodeGeneratorTest {
                                     .param("values", "items to add")
                                     .returns("this builder"))
                         .code("return null;")
-                        .add2Annotations(a -> a.annotationType(Override.class))
-                        .add2Parameters(new TypeNameGeneric(List.class, String.class), "values"))
+                        .add2Annotations(Override.class)
+                        .add2Parameters(TypeNameList.of(String.class), "values"))
             .build();
 
     assertGeneratedSource(

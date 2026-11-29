@@ -1406,6 +1406,19 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return this builder instance
+   */
+  public GenerationTargetClassDtoBuilder add2GenericsWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return add2Generics(
+        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>

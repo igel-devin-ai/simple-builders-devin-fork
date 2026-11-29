@@ -25,7 +25,6 @@
 package org.javahelpers.simple.builders.processor.generators.builder;
 
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
@@ -130,7 +129,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     constructor.setJavadoc(
         JavadocDtoBuilder.create()
             .description("Initialisation of builder for {@code %s} by a instance.", targetFullName)
-            .add2Tags(new JavadocTagDto("param", "instance object instance for initialisiation"))
+            .param("instance", "object instance for initialisiation")
             .build());
 
     return constructor;

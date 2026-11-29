@@ -23,7 +23,6 @@
  */
 package org.javahelpers.simple.builders.processor.generators.builder;
 
-import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -98,10 +97,8 @@ public class BuilderImplementationAnnotationEnhancer implements BuilderEnhancer 
    */
   private AnnotationDto createBuilderImplementationAnnotation(BuilderDefinitionDto builderDto) {
     return AnnotationDtoBuilder.create()
-        .annotationType(JavaLangMapper.map2TypeName(BuilderImplementation.class))
-        .members(
-            m ->
-                m.put("forClass", builderDto.getBuildingTargetTypeName().getClassName() + ".class"))
+        .annotationType(BuilderImplementation.class)
+        .add2Members("forClass", builderDto.getBuildingTargetTypeName().getClassName() + ".class")
         .build();
   }
 }

@@ -85,13 +85,13 @@ public class ConditionalEnhancer implements BuilderEnhancer {
   private static final int PRIORITY = 80;
 
   // Ordering constants for method generation order
-  private static final int ORDERING_CONDITIONAL =
-      1100; // After builder methods (1000), before toString (2000)
+  private static final int ORDERING_CONDITIONAL = 1100;
+
+  // After builder methods (1000), before toString (2000)
   private static final int ORDERING_CONDITIONAL_POSITIVE_ONLY = 1100;
 
   /** Name of the condition parameter in the generated conditional methods. */
-  private static final String CONDITION_PARAMETER =
-      "condition"; // After builder methods (1000), before toString (2000)
+  private static final String CONDITION_PARAMETER = "condition";
 
   @Override
   public int getPriority() {
