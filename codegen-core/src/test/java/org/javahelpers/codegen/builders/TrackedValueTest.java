@@ -27,8 +27,10 @@ package org.javahelpers.codegen.builders;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -82,6 +84,45 @@ class TrackedValueTest {
     assertFalse(tracked.isChanged());
     assertTrue(tracked.isInitial());
     assertTrue(tracked.isSet());
+  }
+
+  @Test
+  void shouldCreateInitialValueOfPresentOptional() {
+    TrackedValue<String> tracked = TrackedValue.initialValueOf(Optional.of("test"));
+
+    assertEquals(TrackedValue.initialValue("test"), tracked);
+    assertEquals("test", tracked.value());
+    assertFalse(tracked.isChanged());
+    assertTrue(tracked.isInitial());
+    assertTrue(tracked.isSet());
+  }
+
+  @Test
+  void shouldCreateUnsetValueOfEmptyOptional() {
+    TrackedValue<String> tracked = TrackedValue.initialValueOf(Optional.empty());
+
+    assertEquals(TrackedValue.unsetValue(), tracked);
+    assertNull(tracked.value());
+    assertFalse(tracked.isChanged());
+    assertFalse(tracked.isInitial());
+    assertFalse(tracked.isSet());
+  }
+
+  @Test
+  void shouldRejectNullOptional() {
+    assertThrows(NullPointerException.class, () -> TrackedValue.initialValueOf(null));
+  }
+
+  @Test
+  void shouldPreserveOptionalTypedInitialValues() {
+    TrackedValue<Optional<String>> present = TrackedValue.initialValue(Optional.of("test"));
+    TrackedValue<Optional<String>> empty = TrackedValue.initialValue(Optional.empty());
+
+    assertEquals(Optional.of("test"), present.value());
+    assertTrue(present.isInitial());
+    assertEquals(Optional.empty(), empty.value());
+    assertTrue(empty.isInitial());
+    assertTrue(empty.isSet());
   }
 
   @Test

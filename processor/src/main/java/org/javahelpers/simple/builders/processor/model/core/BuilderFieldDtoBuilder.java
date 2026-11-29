@@ -26,6 +26,7 @@ package org.javahelpers.simple.builders.processor.model.core;
 
 import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
+import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValueOf;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
@@ -161,7 +162,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @param instance object instance for initialisiation
    */
   public BuilderFieldDtoBuilder(BuilderFieldDto instance) {
-    instance.getDefaultValue().ifPresent(value -> this.defaultValue = initialValue(value));
+    this.defaultValue = initialValueOf(instance.getDefaultValue());
     this.deprecationInfo = initialValue(instance.getDeprecationInfo());
     this.fieldGenerics = initialValue(instance.getFieldGenerics());
     this.fieldNameInBuilder = initialValue(instance.getFieldNameInBuilder());
@@ -173,7 +174,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     this.originalJavaDocDescription = initialValue(instance.getOriginalJavaDocDescription());
     this.parameterAnnotations = initialValue(instance.getParameterAnnotations());
     this.methods = initialValue(instance.getMethods());
-    instance.getSetterName().ifPresent(value -> this.setterName = initialValue(value));
+    this.setterName = initialValueOf(instance.getSetterName());
   }
 
   /**

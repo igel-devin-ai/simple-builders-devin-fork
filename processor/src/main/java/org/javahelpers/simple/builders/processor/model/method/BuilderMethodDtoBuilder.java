@@ -26,6 +26,7 @@ package org.javahelpers.simple.builders.processor.model.method;
 
 import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
+import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValueOf;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
@@ -164,6 +165,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.constructorField = initialValue(instance.isConstructorField());
     this.exampleChainFragment = initialValue(instance.getExampleChainFragment());
     this.javadoc = initialValue(instance.getJavadoc());
+    this.methodCodeDto = initialValue(instance.getMethodCodeDto());
+    this.modifier = initialValueOf(instance.getModifier());
     this.ordering = initialValue(instance.getOrdering());
     this.priority = initialValue(instance.getPriority());
     this.sourceDescription = initialValue(instance.getSourceDescription());
@@ -172,8 +175,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.parameters = initialValue(instance.getParameters());
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.annotations = initialValue(instance.getAnnotations());
-    instance.getModifier().ifPresent(value -> this.modifier = initialValue(value));
-    this.methodCodeDto = initialValue(instance.getMethodCodeDto());
   }
 
   /**

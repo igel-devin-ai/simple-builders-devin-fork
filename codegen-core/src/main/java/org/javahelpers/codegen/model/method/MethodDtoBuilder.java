@@ -26,6 +26,7 @@ package org.javahelpers.codegen.model.method;
 
 import static org.javahelpers.codegen.builders.TrackedValue.changedValue;
 import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
+import static org.javahelpers.codegen.builders.TrackedValue.initialValueOf;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
@@ -147,7 +148,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.javadoc = initialValue(instance.getJavadoc());
     this.methodCodeDto = initialValue(instance.getMethodCodeDto());
-    instance.getModifier().ifPresent(value -> this.modifier = initialValue(value));
+    this.modifier = initialValueOf(instance.getModifier());
     this.parameters = initialValue(instance.getParameters());
     this.isStatic = initialValue(instance.isStatic());
   }
