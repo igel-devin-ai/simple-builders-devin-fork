@@ -48,15 +48,24 @@ import org.junit.jupiter.api.Test;
 class ImportCollectorTest {
 
   @Test
-  void convenienceImportMethodsPopulateImportCollections() {
+  void convenienceImportMethodsTraverseWildcardBounds() {
+    TypeNameWildcard wildcard = TypeNameWildcard.extendsBound(TypeName.of(Instant.class));
     GenerationTargetClassDto target =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
-            .add2Imports(Instant.class)
+            .add2Imports(new TypeNameWildcard())
+            .add2Imports(wildcard)
             .build();
-    ClassFieldDto field = ClassFieldDtoBuilder.create().add2FieldTypeImports(Instant.class).build();
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create()
+            .add2FieldTypeImports(new TypeNameWildcard())
+            .add2FieldTypeImports(wildcard)
+            .build();
     CodeTemplateDto code =
-        CodeTemplateDtoBuilder.create().add2CodeBlockImports(Instant.class).build();
+        CodeTemplateDtoBuilder.create()
+            .add2CodeBlockImports(new TypeNameWildcard())
+            .add2CodeBlockImports(wildcard)
+            .build();
     String expected =
         """
         java.time.Instant""";

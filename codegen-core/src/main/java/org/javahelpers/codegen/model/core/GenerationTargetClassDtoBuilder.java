@@ -66,6 +66,7 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameSet;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 
 /**
  * Builder for {@code org.javahelpers.codegen.model.core.GenerationTargetClassDto}.
@@ -795,7 +796,17 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return this builder
    */
   public GenerationTargetClassDtoBuilder add2Imports(TypeName typeName) {
-    return add2Imports(new RegularImport(typeName));
+    if (typeName instanceof TypeNameWildcard wildcard) {
+      wildcard.getBound().ifPresent(this::add2Imports);
+    } else if (typeName instanceof TypeNameGeneric generic) {
+      add2Imports(generic.getRawType());
+      generic.getInnerTypeArguments().forEach(this::add2Imports);
+    } else if (typeName instanceof TypeNameArray array) {
+      add2Imports(array.getTypeOfArray());
+    } else {
+      add2Imports(new RegularImport(typeName));
+    }
+    return this;
   }
 
   /**
