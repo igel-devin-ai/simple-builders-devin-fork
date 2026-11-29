@@ -47,9 +47,6 @@ import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.model.type.TypeNameArray;
-import org.javahelpers.codegen.model.type.TypeNameGeneric;
-import org.javahelpers.codegen.model.type.TypeNameWildcard;
 
 /**
  * Builder for {@code org.javahelpers.codegen.model.method.MethodCodeDto}.
@@ -236,16 +233,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * @return this builder
    */
   public MethodCodeDtoBuilder add2CodeBlockImports(TypeName typeName) {
-    if (typeName instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(this::add2CodeBlockImports);
-    } else if (typeName instanceof TypeNameGeneric generic) {
-      add2CodeBlockImports(generic.getRawType());
-      generic.getInnerTypeArguments().forEach(this::add2CodeBlockImports);
-    } else if (typeName instanceof TypeNameArray array) {
-      add2CodeBlockImports(array.getTypeOfArray());
-    } else {
-      add2CodeBlockImports(new RegularImport(typeName));
-    }
+    ImportStatement.forType(typeName).forEach(this::add2CodeBlockImports);
     return this;
   }
 

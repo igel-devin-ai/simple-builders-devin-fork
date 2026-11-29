@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -37,9 +38,12 @@ import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.junit.jupiter.api.Test;
@@ -49,6 +53,32 @@ class ImportCollectorTest {
 
   @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
+    TypeNameWildcard wildcard = TypeNameWildcard.extendsBound(TypeName.of(Instant.class));
+    GenerationTargetClassDto target = classDef("test", "Target");
+    ClassFieldDto field = new ClassFieldDto();
+    CodeTemplateDto code = new CodeTemplateDto();
+    target.addImport(new TypeNameWildcard());
+    target.addImport(wildcard);
+    field.addImport(new TypeNameWildcard());
+    field.addImport(wildcard);
+    code.addCodeBlockImport(new TypeNameWildcard());
+    code.addCodeBlockImport(wildcard);
+    String expected =
+        """
+        java.time.Instant""";
+    assertEquals(expected, fqnsText(target.getImports()));
+    assertEquals(expected, fqnsText(field.getFieldTypeImports()));
+    assertEquals(expected, fqnsText(code.getCodeBlockImports()));
+  }
+
+  private static GenerationTargetClassDto classDef(String pkg, String name) {
+    GenerationTargetClassDto classDef = new GenerationTargetClassDto();
+    classDef.setTypeName(new TypeName(pkg, name));
+    return classDef;
+  }
+
+  @Test
+  void builderImportShortcutsTraverseWildcardBounds() {
     TypeNameWildcard wildcard = TypeNameWildcard.extendsBound(TypeName.of(Instant.class));
     GenerationTargetClassDto target =
         GenerationTargetClassDtoBuilder.create()
@@ -66,12 +96,100 @@ class ImportCollectorTest {
             .add2CodeBlockImports(new TypeNameWildcard())
             .add2CodeBlockImports(wildcard)
             .build();
+    var methodCode =
+        MethodCodeDtoBuilder.create()
+            .add2CodeBlockImports(new TypeNameWildcard())
+            .add2CodeBlockImports(wildcard)
+            .build();
+    var javadocCode =
+        JavadocCodeBlockDtoBuilder.create()
+            .add2CodeBlockImports(new TypeNameWildcard())
+            .add2CodeBlockImports(wildcard)
+            .build();
     String expected =
         """
         java.time.Instant""";
     assertEquals(expected, fqnsText(target.getImports()));
     assertEquals(expected, fqnsText(field.getFieldTypeImports()));
     assertEquals(expected, fqnsText(code.getCodeBlockImports()));
+    assertEquals(expected, fqnsText(methodCode.getCodeBlockImports()));
+    assertEquals(expected, fqnsText(javadocCode.getCodeBlockImports()));
+  }
+
+  @Test
+  void importShortcutsTraverseGenericArrayAndLowerBound() {
+    TypeName type =
+        new TypeNameArray(
+            new TypeNameGeneric(
+                TypeName.of(List.class),
+                List.of(TypeNameWildcard.superBound(new TypeNameArray(TypeName.of(File.class))))));
+    String expected = "java.util.List\njava.io.File";
+    GenerationTargetClassDto target = classDef("test", "Target");
+    ClassFieldDto field = new ClassFieldDto();
+    CodeTemplateDto code = new CodeTemplateDto();
+    target.addImport(type);
+    field.addImport(type);
+    code.addCodeBlockImport(type);
+    assertEquals(expected, fqnsText(target.getImports()));
+    assertEquals(expected, fqnsText(field.getFieldTypeImports()));
+    assertEquals(expected, fqnsText(code.getCodeBlockImports()));
+    assertEquals(
+        expected,
+        fqnsText(GenerationTargetClassDtoBuilder.create().add2Imports(type).build().getImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            ClassFieldDtoBuilder.create()
+                .add2FieldTypeImports(type)
+                .build()
+                .getFieldTypeImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            CodeTemplateDtoBuilder.create()
+                .add2CodeBlockImports(type)
+                .build()
+                .getCodeBlockImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            MethodCodeDtoBuilder.create()
+                .add2CodeBlockImports(type)
+                .build()
+                .getCodeBlockImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            JavadocCodeBlockDtoBuilder.create()
+                .add2CodeBlockImports(type)
+                .build()
+                .getCodeBlockImports()));
+  }
+
+  @Test
+  void importShortcutsRejectNullTypes() {
+    GenerationTargetClassDto target = classDef("test", "Target");
+    ClassFieldDto field = new ClassFieldDto();
+    CodeTemplateDto code = new CodeTemplateDto();
+    var targetBuilder = GenerationTargetClassDtoBuilder.create();
+    var fieldBuilder = ClassFieldDtoBuilder.create();
+    var codeBuilder = CodeTemplateDtoBuilder.create();
+    var methodCodeBuilder = MethodCodeDtoBuilder.create();
+    var javadocCodeBuilder = JavadocCodeBlockDtoBuilder.create();
+    assertThrows(IllegalArgumentException.class, () -> target.addImport((TypeName) null));
+    assertThrows(IllegalArgumentException.class, () -> field.addImport((TypeName) null));
+    assertThrows(IllegalArgumentException.class, () -> code.addCodeBlockImport((TypeName) null));
+    assertThrows(IllegalArgumentException.class, () -> targetBuilder.add2Imports((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> fieldBuilder.add2FieldTypeImports((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> codeBuilder.add2CodeBlockImports((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> methodCodeBuilder.add2CodeBlockImports((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> javadocCodeBuilder.add2CodeBlockImports((TypeName) null));
   }
 
   @Test

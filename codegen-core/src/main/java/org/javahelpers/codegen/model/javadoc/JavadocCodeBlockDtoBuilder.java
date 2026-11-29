@@ -50,9 +50,6 @@ import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.model.type.TypeNameArray;
-import org.javahelpers.codegen.model.type.TypeNameGeneric;
-import org.javahelpers.codegen.model.type.TypeNameWildcard;
 
 /**
  * Builder for {@code org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto}.
@@ -240,16 +237,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @return this builder
    */
   public JavadocCodeBlockDtoBuilder add2CodeBlockImports(TypeName typeName) {
-    if (typeName instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(this::add2CodeBlockImports);
-    } else if (typeName instanceof TypeNameGeneric generic) {
-      add2CodeBlockImports(generic.getRawType());
-      generic.getInnerTypeArguments().forEach(this::add2CodeBlockImports);
-    } else if (typeName instanceof TypeNameArray array) {
-      add2CodeBlockImports(array.getTypeOfArray());
-    } else {
-      add2CodeBlockImports(new RegularImport(typeName));
-    }
+    ImportStatement.forType(typeName).forEach(this::add2CodeBlockImports);
     return this;
   }
 

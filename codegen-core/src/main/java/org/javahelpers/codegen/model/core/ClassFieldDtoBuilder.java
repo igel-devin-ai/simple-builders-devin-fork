@@ -52,7 +52,6 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameSet;
-import org.javahelpers.codegen.model.type.TypeNameWildcard;
 
 /**
  * Builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}.
@@ -410,16 +409,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @return this builder
    */
   public ClassFieldDtoBuilder add2FieldTypeImports(TypeName typeName) {
-    if (typeName instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(this::add2FieldTypeImports);
-    } else if (typeName instanceof TypeNameGeneric generic) {
-      add2FieldTypeImports(generic.getRawType());
-      generic.getInnerTypeArguments().forEach(this::add2FieldTypeImports);
-    } else if (typeName instanceof TypeNameArray array) {
-      add2FieldTypeImports(array.getTypeOfArray());
-    } else {
-      add2FieldTypeImports(new RegularImport(typeName));
-    }
+    ImportStatement.forType(typeName).forEach(this::add2FieldTypeImports);
     return this;
   }
 

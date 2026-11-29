@@ -37,9 +37,6 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.model.type.TypeNameArray;
-import org.javahelpers.codegen.model.type.TypeNameGeneric;
-import org.javahelpers.codegen.model.type.TypeNameWildcard;
 
 /**
  * Represents a field declaration in the generated class.
@@ -132,16 +129,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    * @param typeName the type to import
    */
   public void addImport(TypeName typeName) {
-    if (typeName instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(this::addImport);
-    } else if (typeName instanceof TypeNameGeneric generic) {
-      addImport(generic.getRawType());
-      generic.getInnerTypeArguments().forEach(this::addImport);
-    } else if (typeName instanceof TypeNameArray array) {
-      addImport(array.getTypeOfArray());
-    } else {
-      this.fieldTypeImports.add(new RegularImport(typeName));
-    }
+    this.fieldTypeImports.addAll(ImportStatement.forType(typeName));
   }
 
   /**
