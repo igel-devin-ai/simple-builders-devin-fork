@@ -35,7 +35,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
-import org.javahelpers.codegen.builders.BuilderToStringStyle;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 
@@ -416,7 +415,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   }
 
   /**
-   * Adds a {@code @deprecated} tag with formatted description (shortcut mirroring {@link
+   * Adds a deprecation tag with formatted description (shortcut mirroring {@link
    * JavadocDto#addDeprecated}).
    *
    * <p>The description is passed through {@link String#format(String, Object...)}; a literal
@@ -461,13 +460,13 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   }
 
   /**
-   * Returns a string representation of this builder, including only fields that have been set.
+   * Returns a string representation of this builder, including the state of each tracked field.
    *
    * @return string representation of the builder
    */
   @Override
   public String toString() {
-    return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE)
+    return new ToStringBuilder(this)
         .append("description", this.description)
         .append("exampleUsageCodeBlock", this.exampleUsageCodeBlock)
         .append("tags", this.tags)

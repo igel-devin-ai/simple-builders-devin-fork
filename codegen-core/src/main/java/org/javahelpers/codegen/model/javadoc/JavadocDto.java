@@ -248,7 +248,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   }
 
   /**
-   * Adds a @deprecated tag with optional formatted description.
+   * Adds a deprecation tag with optional formatted description.
    *
    * <p>Supports String.format-style formatting when args are provided.
    *

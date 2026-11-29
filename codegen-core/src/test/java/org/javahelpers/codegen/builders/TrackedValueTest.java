@@ -31,9 +31,38 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.junit.jupiter.api.Test;
 
 class TrackedValueTest {
+
+  @Test
+  void toStringFormatsSetValues() {
+    assertEquals("changed", TrackedValue.changedValue("changed").toString());
+    assertEquals("initial", TrackedValue.initialValue("initial").toString());
+    assertEquals("", TrackedValue.changedValue("").toString());
+    assertEquals("42", TrackedValue.changedValue(42).toString());
+    assertEquals("{1,2}", TrackedValue.changedValue(new int[] {1, 2}).toString());
+  }
+
+  @Test
+  void toStringDistinguishesUnsetFromExplicitNull() {
+    assertEquals("<unset>", TrackedValue.unsetValue().toString());
+    assertEquals("<null>", TrackedValue.changedValue(null).toString());
+    assertEquals("<null>", TrackedValue.initialValue(null).toString());
+  }
+
+  @Test
+  void builderToStringUsesDefaultStyleAndTrackedValues() {
+    AnnotationDtoBuilder builder = AnnotationDtoBuilder.create().annotationType(Deprecated.class);
+
+    assertEquals(
+        AnnotationDtoBuilder.class.getName()
+            + "@"
+            + Integer.toHexString(System.identityHashCode(builder))
+            + "[annotationType=java.lang.Deprecated,members=<unset>]",
+        builder.toString());
+  }
 
   @Test
   void shouldCreateUnsetValue() {

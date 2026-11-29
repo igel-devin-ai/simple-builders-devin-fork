@@ -25,6 +25,8 @@
 package org.javahelpers.codegen.builders;
 
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Represents a value together with a flag indicating whether it has been explicitly changed.
@@ -51,6 +53,18 @@ import java.util.function.Consumer;
  * @param isInitial whether the value is an initial value from an existing instance
  */
 public record TrackedValue<T>(T value, boolean isChanged, boolean isInitial) {
+
+  /**
+   * Returns the formatted value if set, or {@code <unset>} otherwise.
+   *
+   * @return a string representation of the tracked value
+   */
+  @Override
+  public String toString() {
+    return isSet()
+        ? new ToStringBuilder(this, ToStringStyle.SIMPLE_STYLE).append(value).toString()
+        : "<unset>";
+  }
 
   /**
    * Checks if this value has been set (either as initial value or changed).

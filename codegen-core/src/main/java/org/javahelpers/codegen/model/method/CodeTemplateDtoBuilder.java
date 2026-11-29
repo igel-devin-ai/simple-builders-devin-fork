@@ -39,7 +39,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
-import org.javahelpers.codegen.builders.BuilderToStringStyle;
 import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -475,13 +474,13 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   }
 
   /**
-   * Returns a string representation of this builder, including only fields that have been set.
+   * Returns a string representation of this builder, including the state of each tracked field.
    *
    * @return string representation of the builder
    */
   @Override
   public String toString() {
-    return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE)
+    return new ToStringBuilder(this)
         .append("codeArguments", this.codeArguments)
         .append("codeBlockImports", this.codeBlockImports)
         .append("codeFormat", this.codeFormat)

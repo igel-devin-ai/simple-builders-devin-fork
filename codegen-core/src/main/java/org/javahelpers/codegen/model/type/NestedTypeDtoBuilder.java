@@ -34,7 +34,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.javahelpers.codegen.builders.BuilderToStringStyle;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -596,13 +595,13 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
-   * Returns a string representation of this builder, including only fields that have been set.
+   * Returns a string representation of this builder, including the state of each tracked field.
    *
    * @return string representation of the builder
    */
   @Override
   public String toString() {
-    return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE)
+    return new ToStringBuilder(this)
         .append("annotations", this.annotations)
         .append("javadoc", this.javadoc)
         .append("kind", this.kind)

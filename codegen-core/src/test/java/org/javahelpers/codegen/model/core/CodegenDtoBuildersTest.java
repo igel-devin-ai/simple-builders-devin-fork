@@ -286,7 +286,7 @@ class CodegenDtoBuildersTest {
             .add2Methods(m -> m.methodName("apply"))
             .add2Constructors(c -> {})
             .add2Generics(g -> g.name("T").upperBounds(List.of(TypeName.of(Number.class))))
-            .interfaces(Set.of(contract))
+            .add2Interfaces(Runnable.class)
             .add2NestedTypes(n -> n.typeName("Factory"))
             .add2ClassAnnotations(ANNOTATION)
             .add2Imports(List.class)
