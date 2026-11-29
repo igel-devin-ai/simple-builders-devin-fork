@@ -226,7 +226,7 @@ class CustomizingDocumentationTest {
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
-                            .add2Parameters(
+                            .parameter(
                                 el -> el.parameterName("value")
                                         .parameterTypeName(String.class))
                             .code("return this." + fieldName + "(value.toUpperCase());")
@@ -438,7 +438,7 @@ class CustomizingDocumentationTest {
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
-                            .add2Parameters(
+                            .parameter(
                                 el -> el.parameterName(parameterName)
                                         .parameterTypeName(String.class))
                             .methodCodeDto(
@@ -450,8 +450,8 @@ class CustomizingDocumentationTest {
                                           return this; }
                                         throw new IllegalArgumentException("Invalid email: " + $paramName:N);
                                         \""".formatted(fieldName))
-                                    .add2CodeArguments("paramName", parameterName)
-                                    .add2CodeArguments("builderFieldWrapper", TRACKED_VALUE_TYPE))
+                                    .codeArgument("paramName", parameterName)
+                                    .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
                             .build());
                 }
 
@@ -500,7 +500,7 @@ class CustomizingDocumentationTest {
                 public boolean appliesTo(BuilderDefinitionDto builderDto, TypeName dtoType, BuilderProcessingContext context) {
                     // Only apply to DTOs with validation annotations
                     return builderDto.getAllFieldsForBuilder().stream()
-                        .flatMap(field -> field.getParameterAnnotations().stream())
+                        .flatMap(f -> f.getParameterAnnotations().stream())
                         .anyMatch(annotation ->
                             annotation.getAnnotationType() != null &&
                             org.apache.commons.lang3.StringUtils.startsWith(
@@ -629,7 +629,7 @@ class CustomizingDocumentationTest {
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
-                            .add2Parameters(
+                            .parameter(
                                 el -> el.parameterName(parameterName)
                                         .parameterTypeName(String.class))
                             .methodCodeDto(
@@ -640,7 +640,7 @@ class CustomizingDocumentationTest {
                                         catch (java.time.format.DateTimeParseException e) {
                                         throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }
                                         \""".formatted(fieldName))
-                                    .add2CodeArguments("paramName", parameterName))
+                                    .codeArgument("paramName", parameterName))
                             .build());
                 }
 
@@ -694,7 +694,7 @@ class CustomizingDocumentationTest {
                             .methodName("from")
                             .returnType(builderType)
                             .isStatic(true)
-                            .add2Parameters(
+                            .parameter(
                                 el -> el.parameterName("template")
                                         .parameterTypeName(builderType))
                             .code("return new %s();".formatted(builderType.getClassName()))

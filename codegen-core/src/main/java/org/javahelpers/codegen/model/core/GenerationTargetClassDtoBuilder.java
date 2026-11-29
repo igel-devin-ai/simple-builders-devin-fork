@@ -81,37 +81,37 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * GenerationTargetClassDto result = GenerationTargetClassDtoBuilder.create()
  *     .classAnnotations(Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .add2ClassAnnotations(element -> element.annotationType(Deprecated.class))
- *     .add2ClassAnnotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
- *     .add2ClassAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .classAnnotation(element -> element.annotationType(Deprecated.class))
+ *     .classAnnotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .classAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .classFields(List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()))
  *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()))
- *     .add2ClassFields(element -> element.fieldName("value").fieldType(String.class))
- *     .add2ClassFields(first -> first.fieldName("value").fieldType(String.class), second -> second.fieldName("value").fieldType(String.class))
- *     .add2ClassFields(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build())
+ *     .classField(element -> element.fieldName("value").fieldType(String.class))
+ *     .classField(first -> first.fieldName("value").fieldType(String.class), second -> second.fieldName("value").fieldType(String.class))
+ *     .classField(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build())
  *     .classJavadoc(new JavadocDto())
  *     .classJavadoc(JavadocDto::new)
  *     .classJavadoc(javadocDtoBuilder -> javadocDtoBuilder)
  *     .constructors(List.of(ConstructorDtoBuilder.create().build()))
  *     .constructors(() -> List.of(ConstructorDtoBuilder.create().build()))
- *     .add2Constructors(element -> {})
- *     .add2Constructors(first -> {}, second -> {})
- *     .add2Constructors(ConstructorDtoBuilder.create().build())
+ *     .constructor(element -> {})
+ *     .constructor(first -> {}, second -> {})
+ *     .constructor(ConstructorDtoBuilder.create().build())
  *     .generics(List.of(GenericParameterDtoBuilder.create().build()))
  *     .generics(() -> List.of(GenericParameterDtoBuilder.create().build()))
- *     .add2Generics(element -> {})
- *     .add2Generics(first -> {}, second -> {})
- *     .add2Generics(GenericParameterDtoBuilder.create().build())
+ *     .generic(element -> {})
+ *     .generic(first -> {}, second -> {})
+ *     .generic(GenericParameterDtoBuilder.create().build())
  *     .methods(List.of(MethodDtoBuilder.create().methodName("run").build()))
  *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()))
- *     .add2Methods(element -> element.methodName("run"))
- *     .add2Methods(first -> first.methodName("run"), second -> second.methodName("run"))
- *     .add2Methods(MethodDtoBuilder.create().methodName("run").build())
+ *     .method(element -> element.methodName("run"))
+ *     .method(first -> first.methodName("run"), second -> second.methodName("run"))
+ *     .method(MethodDtoBuilder.create().methodName("run").build())
  *     .nestedTypes(List.of(NestedTypeDtoBuilder.create().build()))
  *     .nestedTypes(() -> List.of(NestedTypeDtoBuilder.create().build()))
- *     .add2NestedTypes(element -> {})
- *     .add2NestedTypes(first -> {}, second -> {})
- *     .add2NestedTypes(NestedTypeDtoBuilder.create().build())
+ *     .nestedType(element -> {})
+ *     .nestedType(first -> {}, second -> {})
+ *     .nestedType(NestedTypeDtoBuilder.create().build())
  *     .build();
  * }</pre>
  */
@@ -239,13 +239,13 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ClassAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * builder.classAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassAnnotations(AnnotationDto element) {
+  public GenerationTargetClassDtoBuilder classAnnotation(AnnotationDto element) {
     Set<AnnotationDto> newCollection;
     if (this.classAnnotations.isSet()) {
       newCollection = new HashSet<>(this.classAnnotations.value());
@@ -263,9 +263,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassAnnotations(Class<?> annotationType) {
-    return add2ClassAnnotations(
-        AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  public GenerationTargetClassDtoBuilder classAnnotation(Class<?> annotationType) {
+    return classAnnotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**
@@ -275,9 +274,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassAnnotations(
-      String packageName, String className) {
-    return add2ClassAnnotations(
+  public GenerationTargetClassDtoBuilder classAnnotation(String packageName, String className) {
+    return classAnnotation(
         AnnotationDtoBuilder.create().annotationType(packageName, className).build());
   }
 
@@ -287,11 +285,11 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param classAnnotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassAnnotations(
+  public GenerationTargetClassDtoBuilder classAnnotation(
       Consumer<AnnotationDtoBuilder> classAnnotationBuilderConsumer) {
     AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
     classAnnotationBuilderConsumer.accept(elementBuilder);
-    return add2ClassAnnotations(elementBuilder.build());
+    return classAnnotation(elementBuilder.build());
   }
 
   /**
@@ -301,10 +299,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder add2ClassAnnotations(
+  public final GenerationTargetClassDtoBuilder classAnnotation(
       Consumer<AnnotationDtoBuilder>... classAnnotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : classAnnotationBuilderConsumers) {
-      add2ClassAnnotations(consumer);
+      classAnnotation(consumer);
     }
     return this;
   }
@@ -356,13 +354,13 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ClassFields(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build());
+   * builder.classField(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassFields(ClassFieldDto element) {
+  public GenerationTargetClassDtoBuilder classField(ClassFieldDto element) {
     List<ClassFieldDto> newCollection;
     if (this.classFields.isSet()) {
       newCollection = new ArrayList<>(this.classFields.value());
@@ -380,11 +378,11 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param classFieldBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassFields(
+  public GenerationTargetClassDtoBuilder classField(
       Consumer<ClassFieldDtoBuilder> classFieldBuilderConsumer) {
     ClassFieldDtoBuilder elementBuilder = ClassFieldDtoBuilder.create();
     classFieldBuilderConsumer.accept(elementBuilder);
-    return add2ClassFields(elementBuilder.build());
+    return classField(elementBuilder.build());
   }
 
   /**
@@ -394,10 +392,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder add2ClassFields(
+  public final GenerationTargetClassDtoBuilder classField(
       Consumer<ClassFieldDtoBuilder>... classFieldBuilderConsumers) {
     for (Consumer<ClassFieldDtoBuilder> consumer : classFieldBuilderConsumers) {
-      add2ClassFields(consumer);
+      classField(consumer);
     }
     return this;
   }
@@ -537,13 +535,13 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Constructors(ConstructorDtoBuilder.create().build());
+   * builder.constructor(ConstructorDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Constructors(ConstructorDto element) {
+  public GenerationTargetClassDtoBuilder constructor(ConstructorDto element) {
     List<ConstructorDto> newCollection;
     if (this.constructors.isSet()) {
       newCollection = new ArrayList<>(this.constructors.value());
@@ -561,11 +559,11 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param constructorBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Constructors(
+  public GenerationTargetClassDtoBuilder constructor(
       Consumer<ConstructorDtoBuilder> constructorBuilderConsumer) {
     ConstructorDtoBuilder elementBuilder = ConstructorDtoBuilder.create();
     constructorBuilderConsumer.accept(elementBuilder);
-    return add2Constructors(elementBuilder.build());
+    return constructor(elementBuilder.build());
   }
 
   /**
@@ -575,10 +573,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder add2Constructors(
+  public final GenerationTargetClassDtoBuilder constructor(
       Consumer<ConstructorDtoBuilder>... constructorBuilderConsumers) {
     for (Consumer<ConstructorDtoBuilder> consumer : constructorBuilderConsumers) {
-      add2Constructors(consumer);
+      constructor(consumer);
     }
     return this;
   }
@@ -660,13 +658,13 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Generics(GenericParameterDtoBuilder.create().build());
+   * builder.generic(GenericParameterDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Generics(GenericParameterDto element) {
+  public GenerationTargetClassDtoBuilder generic(GenericParameterDto element) {
     List<GenericParameterDto> newCollection;
     if (this.generics.isSet()) {
       newCollection = new ArrayList<>(this.generics.value());
@@ -684,11 +682,11 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param genericBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Generics(
+  public GenerationTargetClassDtoBuilder generic(
       Consumer<GenericParameterDtoBuilder> genericBuilderConsumer) {
     GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
     genericBuilderConsumer.accept(elementBuilder);
-    return add2Generics(elementBuilder.build());
+    return generic(elementBuilder.build());
   }
 
   /**
@@ -698,10 +696,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder add2Generics(
+  public final GenerationTargetClassDtoBuilder generic(
       Consumer<GenericParameterDtoBuilder>... genericBuilderConsumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : genericBuilderConsumers) {
-      add2Generics(consumer);
+      generic(consumer);
     }
     return this;
   }
@@ -753,7 +751,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Imports(ImportStatement element) {
+  public GenerationTargetClassDtoBuilder importStatement(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.imports.isSet()) {
       newCollection = new HashSet<>(this.imports.value());
@@ -771,8 +769,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param clazz class to import
    * @return this builder
    */
-  public GenerationTargetClassDtoBuilder add2Imports(Class<?> clazz) {
-    return add2Imports(new RegularImport(TypeName.of(clazz)));
+  public GenerationTargetClassDtoBuilder importStatement(Class<?> clazz) {
+    return importStatement(new RegularImport(TypeName.of(clazz)));
   }
 
   /**
@@ -781,8 +779,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param typeName type to import
    * @return this builder
    */
-  public GenerationTargetClassDtoBuilder add2Imports(TypeName typeName) {
-    ImportStatement.forType(typeName).forEach(this::add2Imports);
+  public GenerationTargetClassDtoBuilder importStatement(TypeName typeName) {
+    ImportStatement.forType(typeName).forEach(this::importStatement);
     return this;
   }
 
@@ -853,7 +851,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Interfaces(InterfaceName element) {
+  public GenerationTargetClassDtoBuilder interfaceName(InterfaceName element) {
     Set<InterfaceName> newCollection;
     if (this.interfaces.isSet()) {
       newCollection = new HashSet<>(this.interfaces.value());
@@ -933,13 +931,13 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(MethodDtoBuilder.create().methodName("run").build());
+   * builder.method(MethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Methods(MethodDto element) {
+  public GenerationTargetClassDtoBuilder method(MethodDto element) {
     List<MethodDto> newCollection;
     if (this.methods.isSet()) {
       newCollection = new ArrayList<>(this.methods.value());
@@ -957,11 +955,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param methodBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Methods(
-      Consumer<MethodDtoBuilder> methodBuilderConsumer) {
+  public GenerationTargetClassDtoBuilder method(Consumer<MethodDtoBuilder> methodBuilderConsumer) {
     MethodDtoBuilder elementBuilder = MethodDtoBuilder.create();
     methodBuilderConsumer.accept(elementBuilder);
-    return add2Methods(elementBuilder.build());
+    return method(elementBuilder.build());
   }
 
   /**
@@ -971,10 +968,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder add2Methods(
+  public final GenerationTargetClassDtoBuilder method(
       Consumer<MethodDtoBuilder>... methodBuilderConsumers) {
     for (Consumer<MethodDtoBuilder> consumer : methodBuilderConsumers) {
-      add2Methods(consumer);
+      method(consumer);
     }
     return this;
   }
@@ -1025,13 +1022,13 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2NestedTypes(NestedTypeDtoBuilder.create().build());
+   * builder.nestedType(NestedTypeDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2NestedTypes(NestedTypeDto element) {
+  public GenerationTargetClassDtoBuilder nestedType(NestedTypeDto element) {
     List<NestedTypeDto> newCollection;
     if (this.nestedTypes.isSet()) {
       newCollection = new ArrayList<>(this.nestedTypes.value());
@@ -1049,11 +1046,11 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param nestedTypeBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2NestedTypes(
+  public GenerationTargetClassDtoBuilder nestedType(
       Consumer<NestedTypeDtoBuilder> nestedTypeBuilderConsumer) {
     NestedTypeDtoBuilder elementBuilder = NestedTypeDtoBuilder.create();
     nestedTypeBuilderConsumer.accept(elementBuilder);
-    return add2NestedTypes(elementBuilder.build());
+    return nestedType(elementBuilder.build());
   }
 
   /**
@@ -1063,10 +1060,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder add2NestedTypes(
+  public final GenerationTargetClassDtoBuilder nestedType(
       Consumer<NestedTypeDtoBuilder>... nestedTypeBuilderConsumers) {
     for (Consumer<NestedTypeDtoBuilder> consumer : nestedTypeBuilderConsumers) {
-      add2NestedTypes(consumer);
+      nestedType(consumer);
     }
     return this;
   }
@@ -1346,8 +1343,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param memberName the name of the static member
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2StaticImports(Class<?> clazz, String memberName) {
-    return add2Imports(new StaticImport(TypeName.of(clazz), memberName));
+  public GenerationTargetClassDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return importStatement(new StaticImport(TypeName.of(clazz), memberName));
   }
 
   /**
@@ -1358,8 +1355,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param memberName the name of the static member
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2StaticImports(TypeName type, String memberName) {
-    return add2Imports(new StaticImport(type, memberName));
+  public GenerationTargetClassDtoBuilder staticImport(TypeName type, String memberName) {
+    return importStatement(new StaticImport(type, memberName));
   }
 
   /**
@@ -1368,8 +1365,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param clazz the interface class
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Interfaces(Class<?> clazz) {
-    return add2Interfaces(new InterfaceName(clazz.getPackageName(), clazz.getSimpleName()));
+  public GenerationTargetClassDtoBuilder interfaceName(Class<?> clazz) {
+    return interfaceName(new InterfaceName(clazz.getPackageName(), clazz.getSimpleName()));
   }
 
   /**
@@ -1379,8 +1376,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param simpleName the simple name of the interface
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Interfaces(String packageName, String simpleName) {
-    return add2Interfaces(new InterfaceName(packageName, simpleName));
+  public GenerationTargetClassDtoBuilder interfaceName(String packageName, String simpleName) {
+    return interfaceName(new InterfaceName(packageName, simpleName));
   }
 
   /**
@@ -1389,8 +1386,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param name the name of the generic parameter
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Generics(String name) {
-    return add2Generics(GenericParameterDtoBuilder.create().name(name).build());
+  public GenerationTargetClassDtoBuilder generic(String name) {
+    return generic(GenericParameterDtoBuilder.create().name(name).build());
   }
 
   /**
@@ -1400,9 +1397,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param upperBounds the upper bounds of the generic parameter
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Generics(String name, TypeName... upperBounds) {
-    return add2Generics(
-        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  public GenerationTargetClassDtoBuilder generic(String name, TypeName... upperBounds) {
+    return generic(GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
   }
 
   /**
@@ -1412,10 +1408,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param upperBounds upper bound classes of the generic parameter
    * @return this builder instance
    */
-  public GenerationTargetClassDtoBuilder add2GenericsWithUpperBound(
+  public GenerationTargetClassDtoBuilder genericWithUpperBound(
       String name, Class<?>... upperBounds) {
-    return add2Generics(
-        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+    return generic(name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**

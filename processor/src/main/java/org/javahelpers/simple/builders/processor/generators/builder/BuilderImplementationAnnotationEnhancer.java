@@ -98,7 +98,7 @@ public class BuilderImplementationAnnotationEnhancer implements BuilderEnhancer 
   private AnnotationDto createBuilderImplementationAnnotation(BuilderDefinitionDto builderDto) {
     return AnnotationDtoBuilder.create()
         .annotationType(BuilderImplementation.class)
-        .add2Members("forClass", builderDto.getBuildingTargetTypeName().getClassName() + ".class")
+        .member("forClass", builderDto.getBuildingTargetTypeName().getClassName() + ".class")
         .build();
   }
 }

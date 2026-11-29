@@ -68,9 +68,9 @@ class ProcessorDtoBuilderCopyTest {
                 .javaDoc(javadoc())
                 .nonNullable(true)
                 .deprecationInfo(new DeprecationInfoDto(annotation(), "use replacement"))
-                .add2FieldGenerics(g -> g.name("T").upperBounds(Number.class))
-                .add2ParameterAnnotations(annotation())
-                .add2Methods(method())
+                .fieldGeneric(g -> g.name("T").upperBounds(Number.class))
+                .parameterAnnotation(annotation())
+                .method(method())
                 .build(),
             GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build(),
             method(),
@@ -79,8 +79,8 @@ class ProcessorDtoBuilderCopyTest {
                 .kind(NestedTypeDto.NestedTypeKind.CLASS)
                 .visibility(AccessModifier.PRIVATE)
                 .javadoc(javadoc())
-                .add2Methods(method())
-                .add2Annotations(annotation())
+                .method(method())
+                .annotation(annotation())
                 .build())
         .map(
             source ->
@@ -149,15 +149,12 @@ class ProcessorDtoBuilderCopyTest {
   private static AnnotationDto annotation() {
     return AnnotationDtoBuilder.create()
         .annotationType(Deprecated.class)
-        .add2Members("since", "\"2\"")
+        .member("since", "\"2\"")
         .build();
   }
 
   private static JavadocDto javadoc() {
-    return JavadocDtoBuilder.create()
-        .description("100% literal")
-        .add2Tags("return", "a value")
-        .build();
+    return JavadocDtoBuilder.create().description("100% literal").tag("return", "a value").build();
   }
 
   private static BuilderMethodDto method() {
@@ -175,14 +172,14 @@ class ProcessorDtoBuilderCopyTest {
             .sourceDescription("source")
             .javadoc(javadoc())
             .code("return $value:N;")
-            .add2Parameters(
+            .parameter(
                 MethodParameterDtoBuilder.create()
                     .parameterName("value")
                     .parameterTypeName(String.class)
                     .build())
-            .add2GenericParameters(
+            .genericParameter(
                 GenericParameterDtoBuilder.create().name("T").upperBounds(Number.class).build())
-            .add2Annotations(annotation())
+            .annotation(annotation())
             .build();
     dto.addArgument("value", "payload");
     dto.getMethodCodeDto().addCodeBlockImport(String.class);

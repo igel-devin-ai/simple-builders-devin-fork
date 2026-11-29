@@ -81,30 +81,30 @@ class ImportCollectorTest {
     GenerationTargetClassDto target =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
-            .add2Imports(new TypeNameWildcard())
-            .add2Imports(wildcard)
+            .importStatement(new TypeNameWildcard())
+            .importStatement(wildcard)
             .build();
     ClassFieldDto field =
         ClassFieldDtoBuilder.create()
             .fieldName("value")
             .fieldType(String.class)
-            .add2FieldTypeImports(new TypeNameWildcard())
-            .add2FieldTypeImports(wildcard)
+            .fieldTypeImport(new TypeNameWildcard())
+            .fieldTypeImport(wildcard)
             .build();
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
-            .add2CodeBlockImports(new TypeNameWildcard())
-            .add2CodeBlockImports(wildcard)
+            .codeBlockImport(new TypeNameWildcard())
+            .codeBlockImport(wildcard)
             .build();
     var methodCode =
         MethodCodeDtoBuilder.create()
-            .add2CodeBlockImports(new TypeNameWildcard())
-            .add2CodeBlockImports(wildcard)
+            .codeBlockImport(new TypeNameWildcard())
+            .codeBlockImport(wildcard)
             .build();
     var javadocCode =
         JavadocCodeBlockDtoBuilder.create()
-            .add2CodeBlockImports(new TypeNameWildcard())
-            .add2CodeBlockImports(wildcard)
+            .codeBlockImport(new TypeNameWildcard())
+            .codeBlockImport(wildcard)
             .build();
     String expected =
         """
@@ -136,35 +136,30 @@ class ImportCollectorTest {
     assertEquals(expected, fqnsText(code.getCodeBlockImports()));
     assertEquals(
         expected,
-        fqnsText(GenerationTargetClassDtoBuilder.create().add2Imports(type).build().getImports()));
+        fqnsText(
+            GenerationTargetClassDtoBuilder.create().importStatement(type).build().getImports()));
     assertEquals(
         expected,
         fqnsText(
             ClassFieldDtoBuilder.create()
                 .fieldName("value")
                 .fieldType(String.class)
-                .add2FieldTypeImports(type)
+                .fieldTypeImport(type)
                 .build()
                 .getFieldTypeImports()));
     assertEquals(
         expected,
         fqnsText(
-            CodeTemplateDtoBuilder.create()
-                .add2CodeBlockImports(type)
-                .build()
-                .getCodeBlockImports()));
+            CodeTemplateDtoBuilder.create().codeBlockImport(type).build().getCodeBlockImports()));
     assertEquals(
         expected,
         fqnsText(
-            MethodCodeDtoBuilder.create()
-                .add2CodeBlockImports(type)
-                .build()
-                .getCodeBlockImports()));
+            MethodCodeDtoBuilder.create().codeBlockImport(type).build().getCodeBlockImports()));
     assertEquals(
         expected,
         fqnsText(
             JavadocCodeBlockDtoBuilder.create()
-                .add2CodeBlockImports(type)
+                .codeBlockImport(type)
                 .build()
                 .getCodeBlockImports()));
   }
@@ -183,17 +178,16 @@ class ImportCollectorTest {
     assertThrows(IllegalArgumentException.class, () -> target.addImport((TypeName) null));
     assertThrows(IllegalArgumentException.class, () -> field.addImport((TypeName) null));
     assertThrows(IllegalArgumentException.class, () -> code.addCodeBlockImport((TypeName) null));
-    assertThrows(IllegalArgumentException.class, () -> targetBuilder.add2Imports((TypeName) null));
     assertThrows(
-        IllegalArgumentException.class, () -> fieldBuilder.add2FieldTypeImports((TypeName) null));
+        IllegalArgumentException.class, () -> targetBuilder.importStatement((TypeName) null));
     assertThrows(
-        IllegalArgumentException.class, () -> codeBuilder.add2CodeBlockImports((TypeName) null));
+        IllegalArgumentException.class, () -> fieldBuilder.fieldTypeImport((TypeName) null));
     assertThrows(
-        IllegalArgumentException.class,
-        () -> methodCodeBuilder.add2CodeBlockImports((TypeName) null));
+        IllegalArgumentException.class, () -> codeBuilder.codeBlockImport((TypeName) null));
     assertThrows(
-        IllegalArgumentException.class,
-        () -> javadocCodeBuilder.add2CodeBlockImports((TypeName) null));
+        IllegalArgumentException.class, () -> methodCodeBuilder.codeBlockImport((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> javadocCodeBuilder.codeBlockImport((TypeName) null));
   }
 
   @Test
@@ -228,7 +222,7 @@ class ImportCollectorTest {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .add2ClassFields(
+            .classField(
                 f -> f.fieldName("samePackage").fieldType("com.example", "Sibling"),
                 f -> f.fieldName("langType").fieldType("java.lang", "String"),
                 f -> f.fieldName("needed").fieldType("java.util", "Optional"))
@@ -242,7 +236,7 @@ class ImportCollectorTest {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .add2ClassFields(
+            .classField(
                 f -> f.fieldName("z").fieldType("java.util", "TreeSet"),
                 f -> f.fieldName("a").fieldType("java.util", "ArrayDeque"),
                 f -> f.fieldName("m").fieldType("java.time", "Instant"))
@@ -257,8 +251,8 @@ class ImportCollectorTest {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .add2ClassFields(f -> f.fieldName("needed").fieldType("java.util", "Optional"))
-            .add2Imports((ImportStatement) null)
+            .classField(f -> f.fieldName("needed").fieldType("java.util", "Optional"))
+            .importStatement((ImportStatement) null)
             .build();
 
     assertEquals(List.of("java.util.Optional"), fqns(classDef));
@@ -269,13 +263,12 @@ class ImportCollectorTest {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .add2ClassFields(
-                f -> f.fieldName("mapping").fieldType("com.example", "StringIntegerMap"))
-            .add2Methods(
+            .classField(f -> f.fieldName("mapping").fieldType("com.example", "StringIntegerMap"))
+            .method(
                 m ->
                     m.methodName("values")
                         .returnType("java.util", "Collection")
-                        .add2Parameters(new TypeName("com.other", "KeyDto"), "key"))
+                        .parameter(new TypeName("com.other", "KeyDto"), "key"))
             .build();
 
     assertTrue(fqns(classDef).contains("java.util.Collection"));

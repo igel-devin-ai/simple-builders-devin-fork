@@ -174,7 +174,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @param value member value
    * @return this builder
    */
-  public AnnotationDtoBuilder add2Members(String key, String value) {
+  public AnnotationDtoBuilder member(String key, String value) {
     Map<String, String> newMap =
         this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
     newMap.put(key, value);

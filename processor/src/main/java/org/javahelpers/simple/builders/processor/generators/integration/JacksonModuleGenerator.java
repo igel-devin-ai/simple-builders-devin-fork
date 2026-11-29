@@ -196,10 +196,10 @@ public class JacksonModuleGenerator {
         .typeName(entry.dtoType().getClassName() + "Mixin")
         .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
         .visibility(AccessModifier.PRIVATE)
-        .add2Annotations(
+        .annotation(
             el ->
                 el.annotationType(JSON_DESERIALIZE_TYPE)
-                    .add2Members("builder", entry.generatedType().getClassName() + ".class"))
+                    .member("builder", entry.generatedType().getClassName() + ".class"))
         .build();
   }
 

@@ -58,9 +58,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  * ConstructorDto result = ConstructorDtoBuilder.create()
  *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .add2Annotations(element -> element.annotationType(Deprecated.class))
- *     .add2Annotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
- *     .add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .annotation(element -> element.annotationType(Deprecated.class))
+ *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .javadoc(new JavadocDto())
  *     .javadoc(JavadocDto::new)
  *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
@@ -69,9 +69,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     .methodCodeDto(methodCodeDtoBuilder -> methodCodeDtoBuilder)
  *     .parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
  *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
- *     .add2Parameters(element -> element.parameterName("value").parameterTypeName(String.class))
- *     .add2Parameters(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
- *     .add2Parameters(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
+ *     .parameter(element -> element.parameterName("value").parameterTypeName(String.class))
+ *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
+ *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
  *     .build();
  * }</pre>
  */
@@ -134,13 +134,13 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Annotations(AnnotationDto element) {
+  public ConstructorDtoBuilder annotation(AnnotationDto element) {
     List<AnnotationDto> newCollection;
     if (this.annotations.isSet()) {
       newCollection = new ArrayList<>(this.annotations.value());
@@ -158,8 +158,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Annotations(Class<?> annotationType) {
-    return add2Annotations(AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  public ConstructorDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**
@@ -169,9 +169,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Annotations(String packageName, String className) {
-    return add2Annotations(
-        AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  public ConstructorDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
   }
 
   /**
@@ -180,11 +179,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Annotations(
+  public ConstructorDtoBuilder annotation(
       Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
     AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
     annotationBuilderConsumer.accept(elementBuilder);
-    return add2Annotations(elementBuilder.build());
+    return annotation(elementBuilder.build());
   }
 
   /**
@@ -194,10 +193,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final ConstructorDtoBuilder add2Annotations(
+  public final ConstructorDtoBuilder annotation(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
-      add2Annotations(consumer);
+      annotation(consumer);
     }
     return this;
   }
@@ -380,13 +379,13 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Parameters(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
+   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Parameters(MethodParameterDto element) {
+  public ConstructorDtoBuilder parameter(MethodParameterDto element) {
     List<MethodParameterDto> newCollection;
     if (this.parameters.isSet()) {
       newCollection = new ArrayList<>(this.parameters.value());
@@ -404,11 +403,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param parameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Parameters(
+  public ConstructorDtoBuilder parameter(
       Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
     MethodParameterDtoBuilder elementBuilder = MethodParameterDtoBuilder.create();
     parameterBuilderConsumer.accept(elementBuilder);
-    return add2Parameters(elementBuilder.build());
+    return parameter(elementBuilder.build());
   }
 
   /**
@@ -418,10 +417,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final ConstructorDtoBuilder add2Parameters(
+  public final ConstructorDtoBuilder parameter(
       Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
     for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
-      add2Parameters(consumer);
+      parameter(consumer);
     }
     return this;
   }
@@ -531,8 +530,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param name the parameter name
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Parameters(Class<?> type, String name) {
-    return add2Parameters(
+  public ConstructorDtoBuilder parameter(Class<?> type, String name) {
+    return parameter(
         MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
   }
 
@@ -543,8 +542,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param name the parameter name
    * @return current instance of builder
    */
-  public ConstructorDtoBuilder add2Parameters(TypeName type, String name) {
-    return add2Parameters(
+  public ConstructorDtoBuilder parameter(TypeName type, String name) {
+    return parameter(
         MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
   }
 

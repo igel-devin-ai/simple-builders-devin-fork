@@ -129,12 +129,12 @@ class RequiredDtoValuesTest {
   void validRequiredValuesBuildThroughConsumersAndShortcuts() {
     GenerationTargetClassDto dto =
         GenerationTargetClassDtoBuilder.create()
-            .add2ClassFields(f -> f.fieldName("value").fieldType(String.class))
-            .add2Methods(
+            .classField(f -> f.fieldName("value").fieldType(String.class))
+            .method(
                 m ->
                     m.methodName("run")
-                        .add2Parameters(String.class, "value")
-                        .add2Annotations(Deprecated.class))
+                        .parameter(String.class, "value")
+                        .annotation(Deprecated.class))
             .build();
 
     assertEquals(TypeName.of(String.class), dto.getClassFields().get(0).getFieldType());

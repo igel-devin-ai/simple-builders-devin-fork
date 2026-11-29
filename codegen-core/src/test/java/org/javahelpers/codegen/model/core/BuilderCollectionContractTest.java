@@ -82,7 +82,7 @@ class BuilderCollectionContractTest {
         .flatMap(
             type ->
                 Arrays.stream(type.getDeclaredMethods())
-                    .filter(method -> method.getParameterCount() == 1)
+                    .filter(m -> m.getParameterCount() == 1)
                     .filter(
                         method ->
                             Collection.class.isAssignableFrom(method.getParameterTypes()[0])

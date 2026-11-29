@@ -54,21 +54,20 @@ class GenerationTargetClassDtoBuilderTest {
   @Test
   void collectionConsumersAppendWhileCollectionsAndSuppliersReplace() {
     GenerationTargetClassDtoBuilder builder = GenerationTargetClassDtoBuilder.create();
-    Consumer<ClassFieldDtoBuilder> first =
-        field -> field.fieldName("first").fieldType(String.class);
+    Consumer<ClassFieldDtoBuilder> first = f -> f.fieldName("first").fieldType(String.class);
     builder
-        .add2ClassFields(first)
-        .add2ClassFields(field -> field.fieldName("second").fieldType(String.class))
-        .add2ClassFields(
-            field -> field.fieldName("third").fieldType(String.class),
-            field -> field.fieldName("fourth").fieldType(String.class))
-        .add2ClassFields();
+        .classField(first)
+        .classField(f -> f.fieldName("second").fieldType(String.class))
+        .classField(
+            f -> f.fieldName("third").fieldType(String.class),
+            f -> f.fieldName("fourth").fieldType(String.class))
+        .classField();
     assertEquals(
         List.of("first", "second", "third", "fourth"),
         builder.build().getClassFields().stream().map(ClassFieldDto::getFieldName).toList());
 
     Consumer<ClassFieldDtoBuilder> missing = null;
-    assertThrows(NullPointerException.class, () -> builder.add2ClassFields(missing));
+    assertThrows(NullPointerException.class, () -> builder.classField(missing));
     assertEquals(4, builder.build().getClassFields().size());
 
     ClassFieldDto replacement =
@@ -107,7 +106,7 @@ class GenerationTargetClassDtoBuilderTest {
     GenerationTargetClassDto dto =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "EmptyBuilder")
-            .classJavadoc(javadoc -> javadoc.description("Builder for {@link %s}.", "Person"))
+            .classJavadoc(j -> j.description("Builder for {@link %s}.", "Person"))
             .build();
 
     assertEquals("Builder for {@link Person}.", dto.getClassJavadoc().getDescription());
@@ -150,52 +149,52 @@ class GenerationTargetClassDtoBuilderTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("example", "Target")
             .superType(Number.class)
-            .add2ClassFields(field -> field.fieldName("value").fieldTypeList(String.class))
-            .add2Constructors(
+            .classField(f -> f.fieldName("value").fieldTypeList(String.class))
+            .constructor(
                 constructor ->
                     constructor
                         .code("// init")
-                        .add2Parameters(
+                        .parameter(
                             parameter ->
                                 parameter
                                     .parameterName("arg")
                                     .parameterTypeNameArray(String.class)))
-            .add2Methods(
+            .method(
                 method ->
                     method
                         .methodName("getName")
                         .code("return Optional.empty();")
                         .returnTypeGeneric(Optional.class, String.class)
-                        .add2Parameters(
+                        .parameter(
                             parameter ->
                                 parameter
                                     .parameterName("v")
                                     .parameterTypeNameMap(String.class, Integer.class))
-                        .add2GenericParameters(
+                        .genericParameter(
                             generic ->
                                 generic
                                     .name("T")
-                                    .add2UpperBounds(Number.class)
-                                    .add2UpperBounds(TypeNameSet.of(Number.class)))
-                        .add2Annotations(Deprecated.class))
-            .add2Generics(generic -> generic.name("E"))
-            .add2Interfaces(Runnable.class)
-            .add2NestedTypes(
+                                    .upperBound(Number.class)
+                                    .upperBound(TypeNameSet.of(Number.class)))
+                        .annotation(Deprecated.class))
+            .generic(g -> g.name("E"))
+            .interfaceName(Runnable.class)
+            .nestedType(
                 nested ->
                     nested
                         .typeName("Factory")
-                        .add2Methods(
+                        .method(
                             method ->
                                 method
                                     .methodName("create")
                                     .returnType("test.Target", "Factory")
                                     .code("return new Factory();")))
-            .add2ClassAnnotations(
+            .classAnnotation(
                 annotation ->
                     annotation
                         .annotationType("java.lang", "Deprecated")
                         .members(Map.of("since", "\"1\"")))
-            .add2Imports(List.class)
+            .importStatement(List.class)
             .build();
 
     assertEquals(new TypeName("example", "Target"), dto.getTypeName());

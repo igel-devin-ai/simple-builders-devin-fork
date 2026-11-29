@@ -74,8 +74,8 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  *
  * // Usage of generated Builder:
  * var result = ExampleDtoBuilder.builder()
- *     .add2Tags("tag1")
- *     .add2Tags("tag2")
+ *     .tag("tag1")
+ *     .tag("tag2")
  *     .add2Categories("cat1")
  *     .build();
  * }</pre>
@@ -152,7 +152,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
         BuilderMethodDtoBuilder.create()
             .methodName(methodName)
             .returnType(builderType)
-            .add2Parameters(el -> el.parameterName("element").parameterTypeName(elementType))
+            .parameter(el -> el.parameterName("element").parameterTypeName(elementType))
             .modifier(getMethodAccessModifier(context))
             .build();
 

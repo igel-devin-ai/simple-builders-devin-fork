@@ -102,15 +102,14 @@ class ProcessorDtoBuildersTest {
   void collectionConsumersAppendWhileCollectionsAndSuppliersReplace() {
     BuilderMethodDtoBuilder builder = BuilderMethodDtoBuilder.create().methodName("example");
     Consumer<MethodParameterDtoBuilder> first =
-        parameter -> parameter.parameterName("first").parameterTypeName(String.class);
+        p -> p.parameterName("first").parameterTypeName(String.class);
     builder
-        .add2Parameters(first)
-        .add2Parameters(
-            parameter -> parameter.parameterName("second").parameterTypeName(String.class))
-        .add2Parameters(
-            parameter -> parameter.parameterName("third").parameterTypeName(String.class),
-            parameter -> parameter.parameterName("fourth").parameterTypeName(String.class))
-        .add2Parameters();
+        .parameter(first)
+        .parameter(p -> p.parameterName("second").parameterTypeName(String.class))
+        .parameter(
+            p -> p.parameterName("third").parameterTypeName(String.class),
+            p -> p.parameterName("fourth").parameterTypeName(String.class))
+        .parameter();
     assertEquals(
         List.of("first", "second", "third", "fourth"),
         builder.build().getParameters().stream()
@@ -118,7 +117,7 @@ class ProcessorDtoBuildersTest {
             .toList());
 
     Consumer<MethodParameterDtoBuilder> missing = null;
-    assertThrows(NullPointerException.class, () -> builder.add2Parameters(missing));
+    assertThrows(NullPointerException.class, () -> builder.parameter(missing));
     assertEquals(4, builder.build().getParameters().size());
 
     MethodParameterDto replacement =
@@ -145,8 +144,8 @@ class ProcessorDtoBuildersTest {
             .setterName("setPersons")
             .fieldType(String.class)
             .nonNullable(true)
-            .add2FieldGenerics(g -> g.name("T"))
-            .add2ParameterAnnotations(a -> a.annotationType("java.lang", "Deprecated"))
+            .fieldGeneric(g -> g.name("T"))
+            .parameterAnnotation(a -> a.annotationType("java.lang", "Deprecated"))
             .defaultValue("\"none\"")
             .build();
 
@@ -191,8 +190,7 @@ class ProcessorDtoBuildersTest {
             .isStatic(true)
             .modifier(AccessModifier.PRIVATE)
             .sourceFieldName("persons")
-            .add2Parameters(
-                el -> el.parameterName("value").parameterTypeName("java.lang", "String"))
+            .parameter(el -> el.parameterName("value").parameterTypeName("java.lang", "String"))
             .build();
 
     assertEquals("persons", dto.getMethodName());
@@ -217,7 +215,7 @@ class ProcessorDtoBuildersTest {
             .typeName("Factory")
             .kind(NestedTypeDto.NestedTypeKind.CLASS)
             .visibility(AccessModifier.PROTECTED)
-            .add2Methods(el -> el.methodName("create"))
+            .method(el -> el.methodName("create"))
             .build();
 
     assertEquals("Factory", dto.getTypeName());
@@ -240,17 +238,17 @@ class ProcessorDtoBuildersTest {
     AnnotationDto anno =
         AnnotationDtoBuilder.create().annotationType("java.lang", "Deprecated").build();
     GenericParameterDto generic =
-        GenericParameterDtoBuilder.create().name("T").add2UpperBounds(String.class).build();
+        GenericParameterDtoBuilder.create().name("T").upperBound(String.class).build();
 
     BuilderMethodDto dto =
         BuilderMethodDtoBuilder.create()
             .methodName("m")
             .parameters(List.of(param))
             .parameters(() -> List.of(param))
-            .add2Parameters(el -> el.parameterName("x").parameterTypeName(String.class))
-            .add2Parameters(param)
-            .add2Annotations(anno)
-            .add2GenericParameters(generic)
+            .parameter(el -> el.parameterName("x").parameterTypeName(String.class))
+            .parameter(param)
+            .annotation(anno)
+            .genericParameter(generic)
             .build();
 
     assertEquals(3, dto.getParameters().size());
@@ -269,8 +267,8 @@ class ProcessorDtoBuildersTest {
         BuilderFieldDtoBuilder.create()
             .fieldType("java.lang", "String")
             .fieldTypeList(String.class)
-            .add2Methods(el -> el.methodName("setter"))
-            .add2Methods(BuilderMethodDtoBuilder.create().methodName("other").build())
+            .method(el -> el.methodName("setter"))
+            .method(BuilderMethodDtoBuilder.create().methodName("other").build())
             .build();
 
     assertEquals(2, dto.getMethods().size());
@@ -282,8 +280,8 @@ class ProcessorDtoBuildersTest {
     BuilderNestedTypeDto dto =
         BuilderNestedTypeDtoBuilder.create()
             .typeName("Inner")
-            .add2Annotations(el -> el.annotationType("java.lang", "Deprecated"))
-            .add2Annotations(
+            .annotation(el -> el.annotationType("java.lang", "Deprecated"))
+            .annotation(
                 AnnotationDtoBuilder.create().annotationType("java.lang", "Deprecated").build())
             .build();
 

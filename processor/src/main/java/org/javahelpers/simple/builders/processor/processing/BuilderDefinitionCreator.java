@@ -481,8 +481,8 @@ public class BuilderDefinitionCreator {
         .visibility(AccessModifier.PRIVATE)
         .literalInitializer("unsetValue()")
         .javadoc(field.getJavaDoc())
-        .add2FieldTypeImports("org.javahelpers.simple.builders.core.util", "TrackedValue")
-        .add2FieldTypeImports(field.getFieldType())
+        .fieldTypeImport("org.javahelpers.simple.builders.core.util", "TrackedValue")
+        .fieldTypeImport(field.getFieldType())
         .build();
   }
 
@@ -1400,7 +1400,7 @@ public class BuilderDefinitionCreator {
   private static AnnotationDto createSuppressWarningsAnnotation() {
     return AnnotationDtoBuilder.create()
         .annotationType(SuppressWarnings.class)
-        .add2Members("value", "{\"deprecation\", \"removal\"}")
+        .member("value", "{\"deprecation\", \"removal\"}")
         .build();
   }
 

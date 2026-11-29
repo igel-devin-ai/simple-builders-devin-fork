@@ -261,7 +261,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * @param element the element to add
    * @return current instance of builder
    */
-  public JavadocDtoBuilder add2Tags(JavadocTagDto element) {
+  public JavadocDtoBuilder tag(JavadocTagDto element) {
     List<JavadocTagDto> newCollection;
     if (this.tags.isSet()) {
       newCollection = new ArrayList<>(this.tags.value());
@@ -376,7 +376,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * @return current instance of builder
    */
   public JavadocDtoBuilder param(String paramName, String descriptionFormat, Object... args) {
-    return add2Tags(
+    return tag(
         new JavadocTagDto(
             JavadocTag.PARAM, paramName + " " + String.format(descriptionFormat, args)));
   }
@@ -393,7 +393,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * @return current instance of builder
    */
   public JavadocDtoBuilder returns(String descriptionFormat, Object... args) {
-    return add2Tags(new JavadocTagDto(JavadocTag.RETURN, String.format(descriptionFormat, args)));
+    return tag(new JavadocTagDto(JavadocTag.RETURN, String.format(descriptionFormat, args)));
   }
 
   /**
@@ -410,7 +410,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    */
   public JavadocDtoBuilder throwsTag(
       String exceptionName, String descriptionFormat, Object... args) {
-    return add2Tags(
+    return tag(
         new JavadocTagDto(
             JavadocTag.THROWS, exceptionName + " " + String.format(descriptionFormat, args)));
   }
@@ -427,8 +427,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * @return current instance of builder
    */
   public JavadocDtoBuilder deprecated(String descriptionFormat, Object... args) {
-    return add2Tags(
-        new JavadocTagDto(JavadocTag.DEPRECATED, String.format(descriptionFormat, args)));
+    return tag(new JavadocTagDto(JavadocTag.DEPRECATED, String.format(descriptionFormat, args)));
   }
 
   /**
@@ -438,8 +437,8 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * @param tagValue the tag value
    * @return current instance of builder
    */
-  public JavadocDtoBuilder add2Tags(String tagName, String tagValue) {
-    return add2Tags(new JavadocTagDto(tagName, tagValue));
+  public JavadocDtoBuilder tag(String tagName, String tagValue) {
+    return tag(new JavadocTagDto(tagName, tagValue));
   }
 
   /**

@@ -126,7 +126,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
             // Add @Override annotation only if implementing IBuilderBase interface
             .conditional(
                 () -> builderDto.getConfiguration().shouldImplementBuilderBase(),
-                b -> b.add2Annotations(Override.class));
+                b -> b.annotation(Override.class));
 
     // Create method implementation with validation and setter application
     StringBuilder code = new StringBuilder();
@@ -202,9 +202,9 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
         .methodCodeDto(
             mc ->
                 mc.codeFormat(code.toString())
-                    .add2CodeArguments("dtoBaseType", builderDto.getBuildingTargetTypeName())
-                    .add2CodeArguments("buildResultType", returnType)
-                    .add2CodeBlockImports(IllegalStateException.class))
+                    .codeArgument("dtoBaseType", builderDto.getBuildingTargetTypeName())
+                    .codeArgument("buildResultType", returnType)
+                    .codeBlockImport(IllegalStateException.class))
         .javadoc(
             JavadocDtoBuilder.create()
                 .description("Builds the configured DTO instance.")
@@ -248,8 +248,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     method.setJavadoc(
         JavadocDtoBuilder.create()
             .description("Creating a new builder for {@code %s}.", targetFullName)
-            .add2Tags(
-                new JavadocTagDto("return", "builder for {@code %s}".formatted(targetFullName)))
+            .tag(new JavadocTagDto("return", "builder for {@code %s}".formatted(targetFullName)))
             .exampleUsageCodeBlock(
                 e ->
                     e.codeFormat(
@@ -272,15 +271,15 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
         .ordering(ORDERING_TO_STRING)
         .priority(BuilderMethodDto.PRIORITY_HIGHEST)
         .modifier(AccessModifier.PUBLIC)
-        .add2Annotations(Override.class)
+        .annotation(Override.class)
         .methodCodeDto(
             code ->
                 code.codeFormat(
                         "return new $toStringBuilder:T(this, $toStringStyle:T.INSTANCE)"
                             + createToStringAppendCalls(builderDto)
                             + "\n        .toString();")
-                    .add2CodeArguments("toStringBuilder", toStringBuilderType)
-                    .add2CodeArguments("toStringStyle", toStringStyleType))
+                    .codeArgument("toStringBuilder", toStringBuilderType)
+                    .codeArgument("toStringStyle", toStringStyleType))
         .javadoc(
             JavadocDtoBuilder.create()
                 .description(

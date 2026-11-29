@@ -144,7 +144,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
         .methodName("with")
         .returnType(dtoType)
         // Parameter: Consumer<BuilderType> b
-        .add2Parameters(el -> el.parameterName("b").parameterTypeName(consumerType))
+        .parameter(el -> el.parameterName("b").parameterTypeName(consumerType))
         .methodCodeDto(
             code ->
                 code.codeFormat(
@@ -158,11 +158,11 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
                         b.accept(builder);
                         return builder.build();
                         """)
-                    .add2CodeArguments("builderType", builderDef.getBuilderTypeName())
-                    .add2CodeArguments("dtoType", builderDef.getBuildingTargetTypeName())
-                    .add2CodeArguments(
+                    .codeArgument("builderType", builderDef.getBuilderTypeName())
+                    .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
+                    .codeArgument(
                         "classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class))
-                    .add2CodeArguments(
+                    .codeArgument(
                         "illegalargumentexception",
                         JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
         .javadoc(
@@ -196,11 +196,11 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
                           throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
                         }
                         """)
-                    .add2CodeArguments("builderType", builderDef.getBuilderTypeName())
-                    .add2CodeArguments("dtoType", builderDef.getBuildingTargetTypeName())
-                    .add2CodeArguments(
+                    .codeArgument("builderType", builderDef.getBuilderTypeName())
+                    .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
+                    .codeArgument(
                         "classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class))
-                    .add2CodeArguments(
+                    .codeArgument(
                         "illegalargumentexception",
                         JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
         .javadoc(

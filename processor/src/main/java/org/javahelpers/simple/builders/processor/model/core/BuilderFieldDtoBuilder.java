@@ -74,9 +74,9 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *     .defaultValue(sb -> sb.append("text"))
  *     .fieldGenerics(List.of(GenericParameterDtoBuilder.create().build()))
  *     .fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().build()))
- *     .add2FieldGenerics(element -> {})
- *     .add2FieldGenerics(first -> {}, second -> {})
- *     .add2FieldGenerics(GenericParameterDtoBuilder.create().build())
+ *     .fieldGeneric(element -> {})
+ *     .fieldGeneric(first -> {}, second -> {})
+ *     .fieldGeneric(GenericParameterDtoBuilder.create().build())
  *     .fieldNameInBuilder("example fieldNameInBuilder")
  *     .fieldNameInBuilder("Hello %s", "World")
  *     .fieldNameInBuilder(() -> "example fieldNameInBuilder")
@@ -99,9 +99,9 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *     .originalJavaDocDescription(sb -> sb.append("text"))
  *     .parameterAnnotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .parameterAnnotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .add2ParameterAnnotations(element -> {})
- *     .add2ParameterAnnotations(first -> {}, second -> {})
- *     .add2ParameterAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .parameterAnnotation(element -> {})
+ *     .parameterAnnotation(first -> {}, second -> {})
+ *     .parameterAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .setterName("example setterName")
  *     .setterName("Hello %s", "World")
  *     .setterName(() -> "example setterName")
@@ -317,13 +317,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2FieldGenerics(GenericParameterDtoBuilder.create().build());
+   * builder.fieldGeneric(GenericParameterDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2FieldGenerics(GenericParameterDto element) {
+  public BuilderFieldDtoBuilder fieldGeneric(GenericParameterDto element) {
     List<GenericParameterDto> newCollection;
     if (this.fieldGenerics.isSet()) {
       newCollection = new ArrayList<>(this.fieldGenerics.value());
@@ -341,11 +341,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @param fieldGenericBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2FieldGenerics(
+  public BuilderFieldDtoBuilder fieldGeneric(
       Consumer<GenericParameterDtoBuilder> fieldGenericBuilderConsumer) {
     GenericParameterDtoBuilder elementBuilder = new GenericParameterDtoBuilder();
     fieldGenericBuilderConsumer.accept(elementBuilder);
-    return add2FieldGenerics(elementBuilder.build());
+    return fieldGeneric(elementBuilder.build());
   }
 
   /**
@@ -355,10 +355,10 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderFieldDtoBuilder add2FieldGenerics(
+  public final BuilderFieldDtoBuilder fieldGeneric(
       Consumer<GenericParameterDtoBuilder>... fieldGenericBuilderConsumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : fieldGenericBuilderConsumers) {
-      add2FieldGenerics(consumer);
+      fieldGeneric(consumer);
     }
     return this;
   }
@@ -1000,13 +1000,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ParameterAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * builder.parameterAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2ParameterAnnotations(AnnotationDto element) {
+  public BuilderFieldDtoBuilder parameterAnnotation(AnnotationDto element) {
     List<AnnotationDto> newCollection;
     if (this.parameterAnnotations.isSet()) {
       newCollection = new ArrayList<>(this.parameterAnnotations.value());
@@ -1024,8 +1024,8 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2ParameterAnnotations(Class<?> annotationType) {
-    return add2ParameterAnnotations(
+  public BuilderFieldDtoBuilder parameterAnnotation(Class<?> annotationType) {
+    return parameterAnnotation(
         AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
@@ -1036,8 +1036,8 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2ParameterAnnotations(String packageName, String className) {
-    return add2ParameterAnnotations(
+  public BuilderFieldDtoBuilder parameterAnnotation(String packageName, String className) {
+    return parameterAnnotation(
         AnnotationDtoBuilder.create().annotationType(packageName, className).build());
   }
 
@@ -1047,11 +1047,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @param parameterAnnotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2ParameterAnnotations(
+  public BuilderFieldDtoBuilder parameterAnnotation(
       Consumer<AnnotationDtoBuilder> parameterAnnotationBuilderConsumer) {
     AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
     parameterAnnotationBuilderConsumer.accept(elementBuilder);
-    return add2ParameterAnnotations(elementBuilder.build());
+    return parameterAnnotation(elementBuilder.build());
   }
 
   /**
@@ -1061,10 +1061,10 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderFieldDtoBuilder add2ParameterAnnotations(
+  public final BuilderFieldDtoBuilder parameterAnnotation(
       Consumer<AnnotationDtoBuilder>... parameterAnnotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : parameterAnnotationBuilderConsumers) {
-      add2ParameterAnnotations(consumer);
+      parameterAnnotation(consumer);
     }
     return this;
   }
@@ -1235,13 +1235,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(BuilderMethodDtoBuilder.create().methodName("run").build());
+   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2Methods(BuilderMethodDto element) {
+  public BuilderFieldDtoBuilder method(BuilderMethodDto element) {
     List<BuilderMethodDto> newCollection;
     if (this.methods.isSet()) {
       newCollection = new ArrayList<>(this.methods.value());
@@ -1259,11 +1259,10 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @param methodBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder add2Methods(
-      Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
+  public BuilderFieldDtoBuilder method(Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
     BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
     methodBuilderConsumer.accept(elementBuilder);
-    return add2Methods(elementBuilder.build());
+    return method(elementBuilder.build());
   }
 
   /**
@@ -1273,10 +1272,10 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderFieldDtoBuilder add2Methods(
+  public final BuilderFieldDtoBuilder method(
       Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
     for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
-      add2Methods(consumer);
+      method(consumer);
     }
     return this;
   }

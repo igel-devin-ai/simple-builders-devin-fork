@@ -57,7 +57,7 @@ class RoasterCodeGeneratorTest {
   void preservesLeadingFieldTypeAnnotation() throws Exception {
     GenerationTargetClassDto classDef =
         annotatedClassDefinition()
-            .add2ClassFields(
+            .classField(
                 f ->
                     f.fieldName("value")
                         .fieldType(stringTypeNullableAnnotated())
@@ -80,13 +80,13 @@ class RoasterCodeGeneratorTest {
   void preservesLeadingReturnTypeAnnotation() throws Exception {
     GenerationTargetClassDto classDef =
         annotatedClassDefinition()
-            .add2Methods(
+            .method(
                 m ->
                     m.methodName("value")
                         .returnType(stringTypeNullableAnnotated())
                         .modifier(AccessModifier.PUBLIC)
                         .code("return null;")
-                        .add2Annotations(Deprecated.class))
+                        .annotation(Deprecated.class))
             .build();
 
     assertAnnotatedSource(
@@ -112,18 +112,18 @@ class RoasterCodeGeneratorTest {
         new TypeNameGeneric(TypeName.of(List.class), listOfStringsAnnotated);
     GenerationTargetClassDto classDef =
         annotatedClassDefinition()
-            .add2Methods(
+            .method(
                 m ->
                     m.methodName("values")
                         .returnType(listOfStringsAnnotated)
                         .modifier(AccessModifier.PUBLIC)
                         .code("return null;"))
-            .add2NestedTypes(
+            .nestedType(
                 n ->
                     n.typeName("Nested")
                         .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
                         .visibility(AccessModifier.PUBLIC)
-                        .add2Methods(
+                        .method(
                             m ->
                                 m.methodName("values")
                                     .returnType(listOfListsAnnotated)
@@ -189,7 +189,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "DateBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2ClassFields(
+            .classField(
                 f -> f.fieldName("utilDate").fieldType("java.util", "Date"),
                 f -> f.fieldName("sqlDate").fieldType("java.sql", "Date"))
             .build();
@@ -212,7 +212,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "ListBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2ClassFields(
+            .classField(
                 f -> f.fieldName("utilList").fieldTypeGeneric(java.util.List.class, String.class),
                 f -> f.fieldName("awtList").fieldType("java.awt", "List"))
             .build();
@@ -237,22 +237,22 @@ class RoasterCodeGeneratorTest {
             .formattingMode(FormattingMode.NONE)
             // Two distinct NonNull annotations on different declaration sites: the one that wins
             // the import renders simple, the other stays qualified.
-            .add2ClassAnnotations(a -> a.annotationType("org.a", "NonNull"))
-            .add2Methods(
+            .classAnnotation(a -> a.annotationType("org.a", "NonNull"))
+            .method(
                 m ->
                     m.methodName("x")
                         .returnType(String.class)
                         .modifier(AccessModifier.PUBLIC)
                         .code("return null;")
-                        .add2Annotations(a -> a.annotationType("org.b", "NonNull"))
-                        .add2Parameters(
+                        .annotation(a -> a.annotationType("org.b", "NonNull"))
+                        .parameter(
                             p ->
                                 p.parameterName("in")
                                     .parameterTypeName(String.class)
-                                    .add2Annotations(a -> a.annotationType("org.a", "NonNull"))))
+                                    .annotation(a -> a.annotationType("org.a", "NonNull"))))
             // Two distinct interfaces sharing a simple name.
-            .add2Interfaces("org.a", "Cloneable")
-            .add2Interfaces("org.b", "Cloneable")
+            .interfaceName("org.a", "Cloneable")
+            .interfaceName("org.b", "Cloneable")
             .build();
 
     assertGeneratedSource(
@@ -282,14 +282,14 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "AmbiguousBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2Methods(
+            .method(
                 m ->
                     m.methodName("x")
                         .returnType(String.class)
                         .modifier(AccessModifier.PUBLIC)
                         .code("return null;")
-                        .add2Annotations(a -> a.annotationType("org.a", "Nullable")))
-            .add2ClassFields(f -> f.fieldName("value").fieldType(fieldType))
+                        .annotation(a -> a.annotationType("org.a", "Nullable")))
+            .classField(f -> f.fieldName("value").fieldType(fieldType))
             .build();
 
     assertGeneratedSource(
@@ -316,11 +316,11 @@ class RoasterCodeGeneratorTest {
             .formattingMode(FormattingMode.NONE)
             .classJavadoc("Builder for {@link Person}.")
             .superType("test", "AbstractBuilder")
-            .add2ClassAnnotations(
+            .classAnnotation(
                 a ->
                     a.annotationType("javax.annotation", "Generated")
-                        .add2Members("value", "\"simple-builders\""))
-            .add2Interfaces("java.io", "Serializable")
+                        .member("value", "\"simple-builders\""))
+            .interfaceName("java.io", "Serializable")
             .build();
 
     assertGeneratedSource(
@@ -344,16 +344,16 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "GenericBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2GenericsWithUpperBound("T", Number.class)
-            .add2Methods(
+            .genericWithUpperBound("T", Number.class)
+            .method(
                 m ->
                     m.methodName("of")
                         .returnType(new TypeNameVariable("T"))
                         .modifier(AccessModifier.PUBLIC)
                         .isStatic(true)
                         .code("return null;")
-                        .add2GenericParametersWithUpperBound("R", Number.class)
-                        .add2Parameters(new TypeNameVariable("R"), "input"))
+                        .genericParameterWithUpperBound("R", Number.class)
+                        .parameter(new TypeNameVariable("R"), "input"))
             .build();
 
     assertGeneratedSource(
@@ -374,16 +374,16 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "MiscBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2Methods(
+            .method(
                 m ->
                     m.methodName("close")
                         .modifier(AccessModifier.PACKAGE_PRIVATE)
-                        .add2Parameters(
+                        .parameter(
                             p -> p.parameterName("items").parameterTypeNameArray(String.class))
-                        .add2Annotations(
+                        .annotation(
                             a ->
                                 a.annotationType(SuppressWarnings.class)
-                                    .add2Members("value", "\"unchecked\"")))
+                                    .member("value", "\"unchecked\"")))
             .build();
 
     assertGeneratedSource(
@@ -404,7 +404,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "DocBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2Methods(
+            .method(
                 m ->
                     m.methodName("apply")
                         .returnType(TypeNamePrimitive.VOID)
@@ -413,7 +413,7 @@ class RoasterCodeGeneratorTest {
                             javadoc ->
                                 javadoc
                                     .description("Applies the values.")
-                                    .add2Tags(JavadocTagDto.withoutValue("since"))
+                                    .tag(JavadocTagDto.withoutValue("since"))
                                     .exampleUsageCodeBlock(b -> b.codeFormat("builder.apply();"))))
             .build();
 
@@ -441,12 +441,11 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "NestedBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2NestedTypes(
+            .nestedType(
                 n ->
                     n.typeName("Callback")
                         .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
-                        .add2Methods(
-                            m -> m.methodName("onDone").returnType(TypeNamePrimitive.VOID)))
+                        .method(m -> m.methodName("onDone").returnType(TypeNamePrimitive.VOID)))
             .build();
 
     assertGeneratedSource(
@@ -468,21 +467,20 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "CtorBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2ClassFields(
+            .classField(
                 f ->
                     f.fieldName("DEFAULT_SIZE")
                         .fieldType(TypeNamePrimitive.INT)
                         .visibility(AccessModifier.PRIVATE)
                         .literalInitializer("42"))
-            .add2Constructors(
+            .constructor(
                 c ->
                     c.visibility(AccessModifier.PROTECTED)
-                        .add2Parameters(
+                        .parameter(
                             p ->
                                 p.parameterName("capacity")
                                     .parameterTypeName(TypeNamePrimitive.INT)
-                                    .add2Annotations(
-                                        a -> a.annotationType("test.anno", "NonNull"))))
+                                    .annotation(a -> a.annotationType("test.anno", "NonNull"))))
             .build();
 
     assertGeneratedSource(
@@ -504,13 +502,13 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "OuterBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2NestedTypes(
+            .nestedType(
                 n ->
                     n.typeName("Helper")
                         .kind(NestedTypeDto.NestedTypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
-                        .javadoc(javadoc -> javadoc.description("Nested helper."))
-                        .add2Methods(
+                        .javadoc(j -> j.description("Nested helper."))
+                        .method(
                             m ->
                                 m.methodName("assist")
                                     .returnType(TypeNamePrimitive.VOID)
@@ -540,7 +538,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "RichBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2Methods(
+            .method(
                 m ->
                     m.methodName("items")
                         .returnTypeList(String.class)
@@ -552,8 +550,8 @@ class RoasterCodeGeneratorTest {
                                     .param("values", "items to add")
                                     .returns("this builder"))
                         .code("return null;")
-                        .add2Annotations(Override.class)
-                        .add2Parameters(TypeNameList.of(String.class), "values"))
+                        .annotation(Override.class)
+                        .parameter(TypeNameList.of(String.class), "values"))
             .build();
 
     assertGeneratedSource(
@@ -603,13 +601,13 @@ class RoasterCodeGeneratorTest {
         .typeName(builderType)
         .classAccessModifier(AccessModifier.PUBLIC)
         .formattingMode(FormattingMode.NONE)
-        .add2ClassFields(
+        .classField(
             f ->
                 f.fieldName("target")
                     .fieldType(personType)
                     .visibility(AccessModifier.PRIVATE)
                     .literalInitializer("new Person()"))
-        .add2Methods(
+        .method(
             m ->
                 m.methodName("name")
                     .returnType(builderType)
@@ -618,7 +616,7 @@ class RoasterCodeGeneratorTest {
                         """
                         target.setName(name);
                         return this;""")
-                    .add2Parameters(String.class, "name"),
+                    .parameter(String.class, "name"),
             m ->
                 m.methodName("build")
                     .returnType(personType)

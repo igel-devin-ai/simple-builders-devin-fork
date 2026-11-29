@@ -161,8 +161,8 @@ class RoasterMapperTest {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create()
             .annotationType("test.anno", "Meta")
-            .add2Members("value", "\"x\"")
-            .add2Members("order", "3")
+            .member("value", "\"x\"")
+            .member("order", "3")
             .build();
     assertEquals("@Meta(\"x\", order = 3)", RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
@@ -221,10 +221,10 @@ class RoasterMapperTest {
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $name:S, $type:T, $boxed:B, $raw:N;")
-            .add2CodeArguments("name", "val")
-            .add2CodeArguments("type", TypeNamePrimitive.INT)
-            .add2CodeArguments("boxed", TypeNamePrimitive.INT)
-            .add2CodeArguments("raw", "literal")
+            .codeArgument("name", "val")
+            .codeArgument("type", TypeNamePrimitive.INT)
+            .codeArgument("boxed", TypeNamePrimitive.INT)
+            .codeArgument("raw", "literal")
             .build();
 
     assertEquals(
@@ -250,7 +250,7 @@ class RoasterMapperTest {
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $x:X;")
-            .add2CodeArguments(new MethodCodePlaceholder<String>("x", "v") {})
+            .codeArgument(new MethodCodePlaceholder<String>("x", "v") {})
             .build();
     assertThrows(
         RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, Set.of()));

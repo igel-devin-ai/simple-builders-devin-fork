@@ -122,7 +122,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @param element the element to add
    * @return current instance of builder
    */
-  public JavadocCodeBlockDtoBuilder add2CodeArguments(MethodCodePlaceholder<?> element) {
+  public JavadocCodeBlockDtoBuilder codeArgument(MethodCodePlaceholder<?> element) {
     List<MethodCodePlaceholder<?>> newCollection;
     if (this.codeArguments.isSet()) {
       newCollection = new ArrayList<>(this.codeArguments.value());
@@ -202,7 +202,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @param element the element to add
    * @return current instance of builder
    */
-  public JavadocCodeBlockDtoBuilder add2CodeBlockImports(ImportStatement element) {
+  public JavadocCodeBlockDtoBuilder codeBlockImport(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.codeBlockImports.isSet()) {
       newCollection = new HashSet<>(this.codeBlockImports.value());
@@ -220,8 +220,8 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @param clazz class to import
    * @return this builder
    */
-  public JavadocCodeBlockDtoBuilder add2CodeBlockImports(Class<?> clazz) {
-    return add2CodeBlockImports(new RegularImport(TypeName.of(clazz)));
+  public JavadocCodeBlockDtoBuilder codeBlockImport(Class<?> clazz) {
+    return codeBlockImport(new RegularImport(TypeName.of(clazz)));
   }
 
   /**
@@ -230,8 +230,8 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @param typeName type to import
    * @return this builder
    */
-  public JavadocCodeBlockDtoBuilder add2CodeBlockImports(TypeName typeName) {
-    ImportStatement.forType(typeName).forEach(this::add2CodeBlockImports);
+  public JavadocCodeBlockDtoBuilder codeBlockImport(TypeName typeName) {
+    ImportStatement.forType(typeName).forEach(this::codeBlockImport);
     return this;
   }
 
@@ -417,8 +417,8 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @param value value to fill in codeformat
    * @return current instance of builder
    */
-  public JavadocCodeBlockDtoBuilder add2CodeArguments(String name, String value) {
-    return add2CodeArguments(new MethodCodeStringPlaceholder(name, value));
+  public JavadocCodeBlockDtoBuilder codeArgument(String name, String value) {
+    return codeArgument(new MethodCodeStringPlaceholder(name, value));
   }
 
   /**
@@ -429,9 +429,9 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @param value type value to fill in codeformat
    * @return current instance of builder
    */
-  public JavadocCodeBlockDtoBuilder add2CodeArguments(String name, TypeName value) {
-    add2CodeBlockImports(value);
-    return add2CodeArguments(new MethodCodeTypePlaceholder(name, value));
+  public JavadocCodeBlockDtoBuilder codeArgument(String name, TypeName value) {
+    codeBlockImport(value);
+    return codeArgument(new MethodCodeTypePlaceholder(name, value));
   }
 
   /**
@@ -442,8 +442,8 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * @param memberName the name of the static member
    * @return current instance of builder
    */
-  public JavadocCodeBlockDtoBuilder add2StaticImports(Class<?> clazz, String memberName) {
-    return add2CodeBlockImports(new StaticImport(TypeName.of(clazz), memberName));
+  public JavadocCodeBlockDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
   }
 
   /**

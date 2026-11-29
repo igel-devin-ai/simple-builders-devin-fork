@@ -71,18 +71,18 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .methodName(sb -> sb.append("text"))
  *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .add2Annotations(element -> element.annotationType(Deprecated.class))
- *     .add2Annotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
- *     .add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .annotation(element -> element.annotationType(Deprecated.class))
+ *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .code("example code")
  *     .code("Hello %s", "World")
  *     .code(() -> "example code")
  *     .code(sb -> sb.append("text"))
  *     .genericParameters(List.of(GenericParameterDtoBuilder.create().build()))
  *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create().build()))
- *     .add2GenericParameters(element -> {})
- *     .add2GenericParameters(first -> {}, second -> {})
- *     .add2GenericParameters(GenericParameterDtoBuilder.create().build())
+ *     .genericParameter(element -> {})
+ *     .genericParameter(first -> {}, second -> {})
+ *     .genericParameter(GenericParameterDtoBuilder.create().build())
  *     .javadoc(new JavadocDto())
  *     .javadoc(JavadocDto::new)
  *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
@@ -91,9 +91,9 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .methodCodeDto(methodCodeDtoBuilder -> methodCodeDtoBuilder)
  *     .parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
  *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
- *     .add2Parameters(element -> element.parameterName("value").parameterTypeName(String.class))
- *     .add2Parameters(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
- *     .add2Parameters(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
+ *     .parameter(element -> element.parameterName("value").parameterTypeName(String.class))
+ *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
+ *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
  *     .isStatic(true)
  *     .isStatic(() -> true)
  *     .build();
@@ -177,13 +177,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Annotations(AnnotationDto element) {
+  public MethodDtoBuilder annotation(AnnotationDto element) {
     List<AnnotationDto> newCollection;
     if (this.annotations.isSet()) {
       newCollection = new ArrayList<>(this.annotations.value());
@@ -201,8 +201,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Annotations(Class<?> annotationType) {
-    return add2Annotations(AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  public MethodDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**
@@ -212,9 +212,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Annotations(String packageName, String className) {
-    return add2Annotations(
-        AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  public MethodDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
   }
 
   /**
@@ -223,11 +222,10 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Annotations(
-      Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
+  public MethodDtoBuilder annotation(Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
     AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
     annotationBuilderConsumer.accept(elementBuilder);
-    return add2Annotations(elementBuilder.build());
+    return annotation(elementBuilder.build());
   }
 
   /**
@@ -237,10 +235,10 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodDtoBuilder add2Annotations(
+  public final MethodDtoBuilder annotation(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
-      add2Annotations(consumer);
+      annotation(consumer);
     }
     return this;
   }
@@ -371,13 +369,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2GenericParameters(GenericParameterDtoBuilder.create().build());
+   * builder.genericParameter(GenericParameterDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2GenericParameters(GenericParameterDto element) {
+  public MethodDtoBuilder genericParameter(GenericParameterDto element) {
     List<GenericParameterDto> newCollection;
     if (this.genericParameters.isSet()) {
       newCollection = new ArrayList<>(this.genericParameters.value());
@@ -395,11 +393,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2GenericParameters(
+  public MethodDtoBuilder genericParameter(
       Consumer<GenericParameterDtoBuilder> genericParameterBuilderConsumer) {
     GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
     genericParameterBuilderConsumer.accept(elementBuilder);
-    return add2GenericParameters(elementBuilder.build());
+    return genericParameter(elementBuilder.build());
   }
 
   /**
@@ -409,10 +407,10 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodDtoBuilder add2GenericParameters(
+  public final MethodDtoBuilder genericParameter(
       Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
-      add2GenericParameters(consumer);
+      genericParameter(consumer);
     }
     return this;
   }
@@ -745,13 +743,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Parameters(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
+   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Parameters(MethodParameterDto element) {
+  public MethodDtoBuilder parameter(MethodParameterDto element) {
     List<MethodParameterDto> newCollection;
     if (this.parameters.isSet()) {
       newCollection = new ArrayList<>(this.parameters.value());
@@ -769,11 +767,10 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param parameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Parameters(
-      Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
+  public MethodDtoBuilder parameter(Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
     MethodParameterDtoBuilder elementBuilder = MethodParameterDtoBuilder.create();
     parameterBuilderConsumer.accept(elementBuilder);
-    return add2Parameters(elementBuilder.build());
+    return parameter(elementBuilder.build());
   }
 
   /**
@@ -783,10 +780,10 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodDtoBuilder add2Parameters(
+  public final MethodDtoBuilder parameter(
       Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
     for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
-      add2Parameters(consumer);
+      parameter(consumer);
     }
     return this;
   }
@@ -1023,8 +1020,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param name the parameter name
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Parameters(Class<?> type, String name) {
-    return add2Parameters(
+  public MethodDtoBuilder parameter(Class<?> type, String name) {
+    return parameter(
         MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
   }
 
@@ -1035,8 +1032,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param name the parameter name
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Parameters(TypeName type, String name) {
-    return add2Parameters(
+  public MethodDtoBuilder parameter(TypeName type, String name) {
+    return parameter(
         MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
   }
 
@@ -1046,8 +1043,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param name the name of the generic parameter
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2GenericParameters(String name) {
-    return add2GenericParameters(GenericParameterDtoBuilder.create().name(name).build());
+  public MethodDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
   }
 
   /**
@@ -1057,8 +1054,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param upperBounds the upper bounds of the generic parameter
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2GenericParameters(String name, TypeName... upperBounds) {
-    return add2GenericParameters(
+  public MethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
         GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
   }
 
@@ -1069,9 +1066,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param upperBounds upper bound classes of the generic parameter
    * @return this builder instance
    */
-  public MethodDtoBuilder add2GenericParametersWithUpperBound(
-      String name, Class<?>... upperBounds) {
-    return add2GenericParameters(
+  public MethodDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
+    return genericParameter(
         name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 

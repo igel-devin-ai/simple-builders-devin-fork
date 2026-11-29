@@ -189,7 +189,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenericParameterDtoBuilder add2UpperBounds(TypeName element) {
+  public GenericParameterDtoBuilder upperBound(TypeName element) {
     List<TypeName> newCollection;
     if (this.upperBounds.isSet()) {
       newCollection = new ArrayList<>(this.upperBounds.value());
@@ -202,13 +202,13 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   }
 
   /**
-   * Sets <code>add2UpperBounds</code> by class.
+   * Sets <code>upperBound</code> by class.
    *
-   * @param element the class to set as <code>add2UpperBounds</code>
+   * @param element the class to set as <code>upperBound</code>
    * @return fluent {@code builder} instance
    */
-  public GenericParameterDtoBuilder add2UpperBounds(Class<?> element) {
-    return add2UpperBounds(TypeName.of(element));
+  public GenericParameterDtoBuilder upperBound(Class<?> element) {
+    return upperBound(TypeName.of(element));
   }
 
   /**

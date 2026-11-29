@@ -59,33 +59,33 @@ class DtoBuilderCopyTest {
                 .visibility(AccessModifier.PUBLIC)
                 .literalInitializer("\"value\"")
                 .javadoc(javadoc())
-                .add2FieldTypeImports(String.class)
+                .fieldTypeImport(String.class)
                 .build(),
             GenerationTargetClassDtoBuilder.create()
                 .typeName("example", "Target")
                 .classAccessModifier(AccessModifier.PUBLIC)
                 .superType(Number.class)
-                .add2ClassFields(f -> f.fieldName("value").fieldType(String.class))
-                .add2Constructors(constructor())
-                .add2Methods(method())
-                .add2Generics(generic())
-                .add2Imports(String.class)
-                .add2NestedTypes(nested())
-                .add2ClassAnnotations(annotation())
-                .add2Interfaces(Runnable.class)
+                .classField(f -> f.fieldName("value").fieldType(String.class))
+                .constructor(constructor())
+                .method(method())
+                .generic(generic())
+                .importStatement(String.class)
+                .nestedType(nested())
+                .classAnnotation(annotation())
+                .interfaceName(Runnable.class)
                 .classJavadoc(javadoc())
                 .formattingMode(FormattingMode.NONE)
                 .build(),
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")
-                .add2CodeArguments("value", "example")
-                .add2CodeBlockImports(String.class)
+                .codeArgument("value", "example")
+                .codeBlockImport(String.class)
                 .build(),
             javadoc(),
             CodeTemplateDtoBuilder.create()
                 .codeFormat("$value:N")
-                .add2CodeArguments("value", "example")
-                .add2CodeBlockImports(String.class)
+                .codeArgument("value", "example")
+                .codeBlockImport(String.class)
                 .build(),
             constructor(),
             body(),
@@ -142,19 +142,19 @@ class DtoBuilderCopyTest {
   private static AnnotationDto annotation() {
     return AnnotationDtoBuilder.create()
         .annotationType(Deprecated.class)
-        .add2Members("since", "\"2\"")
+        .member("since", "\"2\"")
         .build();
   }
 
   private static JavadocDto javadoc() {
     return JavadocDtoBuilder.create()
         .description("100% literal")
-        .add2Tags("return", "a value")
+        .tag("return", "a value")
         .exampleUsageCodeBlock(
             b ->
                 b.codeFormat("$value:N")
-                    .add2CodeArguments("value", "example")
-                    .add2CodeBlockImports(String.class))
+                    .codeArgument("value", "example")
+                    .codeBlockImport(String.class))
         .build();
   }
 
@@ -162,7 +162,7 @@ class DtoBuilderCopyTest {
     return MethodParameterDtoBuilder.create()
         .parameterName("value")
         .parameterTypeName(String.class)
-        .add2Annotations(annotation())
+        .annotation(annotation())
         .build();
   }
 
@@ -173,8 +173,8 @@ class DtoBuilderCopyTest {
   private static MethodCodeDto body() {
     return MethodCodeDtoBuilder.create()
         .codeFormat("return $value:N;")
-        .add2CodeArguments("value", "example")
-        .add2CodeBlockImports(String.class)
+        .codeArgument("value", "example")
+        .codeBlockImport(String.class)
         .build();
   }
 
@@ -185,9 +185,9 @@ class DtoBuilderCopyTest {
         .modifier(AccessModifier.PUBLIC)
         .isStatic(true)
         .javadoc(javadoc())
-        .add2Annotations(annotation())
-        .add2Parameters(parameter())
-        .add2GenericParameters(generic())
+        .annotation(annotation())
+        .parameter(parameter())
+        .genericParameter(generic())
         .methodCodeDto(body())
         .build();
   }
@@ -196,8 +196,8 @@ class DtoBuilderCopyTest {
     return ConstructorDtoBuilder.create()
         .visibility(AccessModifier.PRIVATE)
         .javadoc(javadoc())
-        .add2Annotations(annotation())
-        .add2Parameters(parameter())
+        .annotation(annotation())
+        .parameter(parameter())
         .methodCodeDto(body())
         .build();
   }
@@ -208,8 +208,8 @@ class DtoBuilderCopyTest {
         .kind(NestedTypeDto.NestedTypeKind.CLASS)
         .visibility(AccessModifier.PRIVATE)
         .javadoc(javadoc())
-        .add2Methods(method())
-        .add2Annotations(annotation())
+        .method(method())
+        .annotation(annotation())
         .build();
   }
 

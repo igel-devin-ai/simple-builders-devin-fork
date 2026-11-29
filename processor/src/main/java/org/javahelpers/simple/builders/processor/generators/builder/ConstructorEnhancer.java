@@ -83,7 +83,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     ConstructorDto constructor =
         ConstructorDtoBuilder.create()
             .visibility(builderDto.getConfiguration().getBuilderConstructorAccess())
-            .add2Parameters(
+            .parameter(
                 el ->
                     el.parameterName("instance")
                         .parameterTypeName(builderDto.getBuildingTargetTypeName()))

@@ -66,13 +66,13 @@ class RoasterCodeGeneratorResilienceTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "FailingBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .add2Constructors(
+            .constructor(
                 c ->
                     c.visibility(AccessModifier.PUBLIC)
                         .methodCodeDto(
                             code ->
                                 code.codeFormat("return $value:X;")
-                                    .add2CodeArguments(
+                                    .codeArgument(
                                         new UnsupportedPlaceholder("value", "irrelevant"))))
             .build();
 
@@ -101,8 +101,8 @@ class RoasterCodeGeneratorResilienceTest {
             .typeName("com.example", "DuplicateSignatureBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2Methods(duplicateSignatureMethod("first"))
-            .add2Methods(duplicateSignatureMethod("second"))
+            .method(duplicateSignatureMethod("first"))
+            .method(duplicateSignatureMethod("second"))
             .build();
 
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
@@ -123,7 +123,7 @@ class RoasterCodeGeneratorResilienceTest {
         .returnType("com.example", "DuplicateSignatureBuilder")
         .modifier(AccessModifier.PUBLIC)
         .code("return this; // " + marker)
-        .add2Parameters(String.class, "value")
+        .parameter(String.class, "value")
         .build();
   }
 }

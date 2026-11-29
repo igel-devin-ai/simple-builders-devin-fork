@@ -315,8 +315,7 @@ public final class MethodGeneratorUtil {
             .modifier(AccessModifier.PRIVATE)
             .isStatic(true)
             .ordering(2100) // last: private helpers go below toString
-            .add2Parameters(
-                el -> el.parameterName("value").parameterTypeName(prefillCall.sourceType()))
+            .parameter(el -> el.parameterName("value").parameterTypeName(prefillCall.sourceType()))
             .build();
     StringBuilder code = new StringBuilder();
     code.append("$builderType:T builder = ")

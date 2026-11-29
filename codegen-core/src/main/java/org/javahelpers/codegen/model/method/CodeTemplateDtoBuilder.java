@@ -118,7 +118,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * @param element the element to add
    * @return current instance of builder
    */
-  public CodeTemplateDtoBuilder add2CodeArguments(MethodCodePlaceholder<?> element) {
+  public CodeTemplateDtoBuilder codeArgument(MethodCodePlaceholder<?> element) {
     List<MethodCodePlaceholder<?>> newCollection;
     if (this.codeArguments.isSet()) {
       newCollection = new ArrayList<>(this.codeArguments.value());
@@ -198,7 +198,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * @param element the element to add
    * @return current instance of builder
    */
-  public CodeTemplateDtoBuilder add2CodeBlockImports(ImportStatement element) {
+  public CodeTemplateDtoBuilder codeBlockImport(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.codeBlockImports.isSet()) {
       newCollection = new HashSet<>(this.codeBlockImports.value());
@@ -216,8 +216,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * @param clazz class to import
    * @return this builder
    */
-  public CodeTemplateDtoBuilder add2CodeBlockImports(Class<?> clazz) {
-    return add2CodeBlockImports(new RegularImport(TypeName.of(clazz)));
+  public CodeTemplateDtoBuilder codeBlockImport(Class<?> clazz) {
+    return codeBlockImport(new RegularImport(TypeName.of(clazz)));
   }
 
   /**
@@ -226,8 +226,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * @param typeName type to import
    * @return this builder
    */
-  public CodeTemplateDtoBuilder add2CodeBlockImports(TypeName typeName) {
-    ImportStatement.forType(typeName).forEach(this::add2CodeBlockImports);
+  public CodeTemplateDtoBuilder codeBlockImport(TypeName typeName) {
+    ImportStatement.forType(typeName).forEach(this::codeBlockImport);
     return this;
   }
 
@@ -417,8 +417,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * @param value value to fill in codeformat
    * @return current instance of builder
    */
-  public CodeTemplateDtoBuilder add2CodeArguments(String name, String value) {
-    return add2CodeArguments(new MethodCodeStringPlaceholder(name, value));
+  public CodeTemplateDtoBuilder codeArgument(String name, String value) {
+    return codeArgument(new MethodCodeStringPlaceholder(name, value));
   }
 
   /**
@@ -429,9 +429,9 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * @param value type value to fill in codeformat
    * @return current instance of builder
    */
-  public CodeTemplateDtoBuilder add2CodeArguments(String name, TypeName value) {
-    add2CodeBlockImports(value);
-    return add2CodeArguments(new MethodCodeTypePlaceholder(name, value));
+  public CodeTemplateDtoBuilder codeArgument(String name, TypeName value) {
+    codeBlockImport(value);
+    return codeArgument(new MethodCodeTypePlaceholder(name, value));
   }
 
   /**
@@ -442,8 +442,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * @param memberName the name of the static member
    * @return current instance of builder
    */
-  public CodeTemplateDtoBuilder add2StaticImports(Class<?> clazz, String memberName) {
-    return add2CodeBlockImports(new StaticImport(TypeName.of(clazz), memberName));
+  public CodeTemplateDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
   }
 
   /**

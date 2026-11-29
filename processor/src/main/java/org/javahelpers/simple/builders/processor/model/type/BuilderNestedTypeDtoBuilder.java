@@ -371,13 +371,13 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(BuilderMethodDtoBuilder.create().methodName("run").build());
+   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder add2Methods(BuilderMethodDto element) {
+  public BuilderNestedTypeDtoBuilder method(BuilderMethodDto element) {
     List<BuilderMethodDto> newCollection;
     if (this.methods.isSet()) {
       newCollection = new ArrayList<>(this.methods.value());
@@ -395,11 +395,11 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @param methodBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder add2Methods(
+  public BuilderNestedTypeDtoBuilder method(
       Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
     BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
     methodBuilderConsumer.accept(elementBuilder);
-    return add2Methods(elementBuilder.build());
+    return method(elementBuilder.build());
   }
 
   /**
@@ -409,10 +409,10 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder add2Methods(
+  public final BuilderNestedTypeDtoBuilder method(
       Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
     for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
-      add2Methods(consumer);
+      method(consumer);
     }
     return this;
   }
@@ -463,13 +463,13 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder add2Annotations(AnnotationDto element) {
+  public BuilderNestedTypeDtoBuilder annotation(AnnotationDto element) {
     List<AnnotationDto> newCollection;
     if (this.annotations.isSet()) {
       newCollection = new ArrayList<>(this.annotations.value());
@@ -487,8 +487,8 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder add2Annotations(Class<?> annotationType) {
-    return add2Annotations(AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  public BuilderNestedTypeDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**
@@ -498,9 +498,8 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder add2Annotations(String packageName, String className) {
-    return add2Annotations(
-        AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  public BuilderNestedTypeDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
   }
 
   /**
@@ -509,11 +508,11 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder add2Annotations(
+  public BuilderNestedTypeDtoBuilder annotation(
       Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
     AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
     annotationBuilderConsumer.accept(elementBuilder);
-    return add2Annotations(elementBuilder.build());
+    return annotation(elementBuilder.build());
   }
 
   /**
@@ -523,10 +522,10 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder add2Annotations(
+  public final BuilderNestedTypeDtoBuilder annotation(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
-      add2Annotations(consumer);
+      annotation(consumer);
     }
     return this;
   }

@@ -53,7 +53,7 @@ class CodegenDtoBuildersTest {
   private static final AnnotationDto ANNOTATION =
       AnnotationDtoBuilder.create()
           .annotationType(Deprecated.class)
-          .add2Members("since", "\"1\"")
+          .member("since", "\"1\"")
           .build();
   private static final ImportStatement IMPORT = new RegularImport(List.class);
   private static final MethodCodePlaceholder<?> ARGUMENT =
@@ -76,7 +76,7 @@ class CodegenDtoBuildersTest {
     AnnotationDto dto =
         AnnotationDtoBuilder.create()
             .annotationType(Deprecated.class)
-            .add2Members("since", "\"2\"")
+            .member("since", "\"2\"")
             .build();
     assertEquals(TypeName.of(Deprecated.class), dto.getAnnotationType());
     assertEquals(Map.of("since", "\"2\""), dto.getMembers());
@@ -88,7 +88,7 @@ class CodegenDtoBuildersTest {
         ClassFieldDtoBuilder.create()
             .fieldName("names")
             .fieldType(List.class)
-            .add2FieldTypeImports(List.class)
+            .fieldTypeImport(List.class)
             .build();
     assertEquals("names", dto.getFieldName());
     assertEquals(TypeName.of(List.class), dto.getFieldType());
@@ -112,9 +112,9 @@ class CodegenDtoBuildersTest {
         MethodDtoBuilder.create()
             .methodName("render")
             .isStatic(true)
-            .add2Parameters(parameter)
-            .add2GenericParameters(generic)
-            .add2Annotations(ANNOTATION)
+            .parameter(parameter)
+            .genericParameter(generic)
+            .annotation(ANNOTATION)
             .methodCodeDto(code)
             .build();
     assertEquals("render", dto.getMethodName());
@@ -134,8 +134,8 @@ class CodegenDtoBuildersTest {
     MethodCodeDto code = code();
     ConstructorDto dto =
         ConstructorDtoBuilder.create()
-            .add2Parameters(parameter)
-            .add2Annotations(ANNOTATION)
+            .parameter(parameter)
+            .annotation(ANNOTATION)
             .methodCodeDto(code)
             .build();
     assertEquals(List.of(parameter), dto.getParameters());
@@ -156,8 +156,8 @@ class CodegenDtoBuildersTest {
     NestedTypeDto dto =
         NestedTypeDtoBuilder.create()
             .typeName("Factory")
-            .add2Methods(method)
-            .add2Annotations(ANNOTATION)
+            .method(method)
+            .annotation(ANNOTATION)
             .build();
     assertEquals("Factory", dto.getTypeName());
     assertEquals(List.of(method), dto.getMethods());
@@ -167,7 +167,7 @@ class CodegenDtoBuildersTest {
   @Test
   void buildsJavadoc() {
     JavadocTagDto tag = new JavadocTagDto("return", "a value");
-    JavadocDto dto = JavadocDtoBuilder.create().description("Summary").add2Tags(tag).build();
+    JavadocDto dto = JavadocDtoBuilder.create().description("Summary").tag(tag).build();
     assertEquals("Summary", dto.getDescription());
     assertEquals(List.of(tag), dto.getTags());
   }
@@ -198,7 +198,7 @@ class CodegenDtoBuildersTest {
                                 copy.getExampleUsageCodeBlock().getCodeFormat());
                           },
                           () -> {
-                            JavadocDto modified = original.with(b -> b.add2Tags(additionalTag));
+                            JavadocDto modified = original.with(b -> b.tag(additionalTag));
                             assertEquals(description, modified.getDescription());
                             assertEquals(List.of(originalTag, additionalTag), modified.getTags());
                             assertNotSame(example, modified.getExampleUsageCodeBlock());
@@ -223,7 +223,7 @@ class CodegenDtoBuildersTest {
     assertEquals(List.of(tag), copied.getTags());
     assertNull(JavadocDtoBuilder.create().build().getDescription());
 
-    JavadocDto modified = original.with(b -> b.add2Tags("return", "a value"));
+    JavadocDto modified = original.with(b -> b.tag("return", "a value"));
     assertNull(modified.getDescription());
     assertEquals(List.of(tag, new JavadocTagDto("return", "a value")), modified.getTags());
     modified = original.with(b -> b.description("Summary"));
@@ -262,8 +262,8 @@ class CodegenDtoBuildersTest {
     assertCode(
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $value:S;")
-            .add2CodeArguments(ARGUMENT)
-            .add2CodeBlockImports(List.class)
+            .codeArgument(ARGUMENT)
+            .codeBlockImport(List.class)
             .build());
   }
 
@@ -277,8 +277,8 @@ class CodegenDtoBuildersTest {
     assertCode(
         JavadocCodeBlockDtoBuilder.create()
             .codeFormat("return $value:S;")
-            .add2CodeArguments(ARGUMENT)
-            .add2CodeBlockImports(List.class)
+            .codeArgument(ARGUMENT)
+            .codeBlockImport(List.class)
             .build());
   }
 
@@ -288,14 +288,14 @@ class CodegenDtoBuildersTest {
     GenerationTargetClassDto dto =
         GenerationTargetClassDtoBuilder.create()
             .typeName("example", "Target")
-            .add2ClassFields(f -> f.fieldName("value").fieldType(String.class))
-            .add2Methods(m -> m.methodName("apply"))
-            .add2Constructors(c -> {})
-            .add2Generics(g -> g.name("T").upperBounds(List.of(TypeName.of(Number.class))))
-            .add2Interfaces(Runnable.class)
-            .add2NestedTypes(n -> n.typeName("Factory"))
-            .add2ClassAnnotations(ANNOTATION)
-            .add2Imports(List.class)
+            .classField(f -> f.fieldName("value").fieldType(String.class))
+            .method(m -> m.methodName("apply"))
+            .constructor(c -> {})
+            .generic(g -> g.name("T").upperBounds(List.of(TypeName.of(Number.class))))
+            .interfaceName(Runnable.class)
+            .nestedType(n -> n.typeName("Factory"))
+            .classAnnotation(ANNOTATION)
+            .importStatement(List.class)
             .build();
     assertEquals(new TypeName("example", "Target"), dto.getTypeName());
     assertEquals("value", dto.getClassFields().get(0).getFieldName());

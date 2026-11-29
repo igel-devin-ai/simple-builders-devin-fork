@@ -119,7 +119,7 @@ public class JacksonAnnotationEnhancer implements BuilderEnhancer {
     String withPrefix = setterPrefix != null ? "\"" + setterPrefix + "\"" : "\"\"";
     return AnnotationDtoBuilder.create()
         .annotationType("com.fasterxml.jackson.databind.annotation", "JsonPOJOBuilder")
-        .add2Members("withPrefix", withPrefix)
+        .member("withPrefix", withPrefix)
         .build();
   }
 }

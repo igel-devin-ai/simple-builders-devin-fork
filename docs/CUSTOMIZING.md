@@ -114,7 +114,7 @@ public class CustomValidationGenerator implements MethodGenerator {
             BuilderMethodDtoBuilder.create()
                 .methodName(methodName)
                 .returnType(builderType)
-                .add2Parameters(
+                .parameter(
                     el -> el.parameterName(parameterName)
                             .parameterTypeName(String.class))
                 .methodCodeDto(
@@ -123,8 +123,8 @@ public class CustomValidationGenerator implements MethodGenerator {
                             """
                             if ($paramName:N != null && $paramName:N.contains("@")) {                              this.%s = $builderFieldWrapper:T.changedValue($paramName:N);                              return this; }                            throw new IllegalArgumentException("Invalid email: " + $paramName:N);"""
                                 .formatted(fieldName))
-                        .add2CodeArguments("paramName", parameterName)
-                        .add2CodeArguments("builderFieldWrapper", TRACKED_VALUE_TYPE))
+                        .codeArgument("paramName", parameterName)
+                        .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
                 .build();
 
         return List.of(method);
@@ -433,7 +433,7 @@ public class DateParserGenerator implements MethodGenerator {
             BuilderMethodDtoBuilder.create()
                 .methodName(methodName)
                 .returnType(builderType)
-                .add2Parameters(
+                .parameter(
                     el -> el.parameterName(parameterName)
                             .parameterTypeName(String.class))
                 .methodCodeDto(
@@ -442,7 +442,7 @@ public class DateParserGenerator implements MethodGenerator {
                             """
                             try { return this.%s(java.time.LocalDate.parse($paramName:N)); }                            catch (java.time.format.DateTimeParseException e) {                            throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }"""
                                 .formatted(fieldName))
-                        .add2CodeArguments("paramName", parameterName))
+                        .codeArgument("paramName", parameterName))
                 .build();
 
         return List.of(method);
@@ -477,7 +477,7 @@ public class BuilderFactoryEnhancer implements BuilderEnhancer {
                 .methodName("from")
                 .returnType(builderType)
                 .isStatic(true)
-                .add2Parameters(
+                .parameter(
                     el -> el.parameterName("template")
                             .parameterTypeName(builderType))
                 .code("return new %s();".formatted(builderType.getClassName()))

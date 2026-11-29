@@ -379,7 +379,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param element the element to add
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder add2FieldTypeImports(ImportStatement element) {
+  public ClassFieldDtoBuilder fieldTypeImport(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.fieldTypeImports.isSet()) {
       newCollection = new HashSet<>(this.fieldTypeImports.value());
@@ -397,8 +397,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param clazz class to import
    * @return this builder
    */
-  public ClassFieldDtoBuilder add2FieldTypeImports(Class<?> clazz) {
-    return add2FieldTypeImports(new RegularImport(TypeName.of(clazz)));
+  public ClassFieldDtoBuilder fieldTypeImport(Class<?> clazz) {
+    return fieldTypeImport(new RegularImport(TypeName.of(clazz)));
   }
 
   /**
@@ -415,12 +415,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param className simple name of the type to import
    * @return this builder instance
    */
-  public ClassFieldDtoBuilder add2FieldTypeImports(String packageName, String className) {
-    return add2FieldTypeImports(new TypeName(packageName, className));
+  public ClassFieldDtoBuilder fieldTypeImport(String packageName, String className) {
+    return fieldTypeImport(new TypeName(packageName, className));
   }
 
-  public ClassFieldDtoBuilder add2FieldTypeImports(TypeName typeName) {
-    ImportStatement.forType(typeName).forEach(this::add2FieldTypeImports);
+  public ClassFieldDtoBuilder fieldTypeImport(TypeName typeName) {
+    ImportStatement.forType(typeName).forEach(this::fieldTypeImport);
     return this;
   }
 
@@ -704,8 +704,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param memberName the name of the static member
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder add2StaticImports(Class<?> clazz, String memberName) {
-    return add2FieldTypeImports(new StaticImport(TypeName.of(clazz), memberName));
+  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
   }
 
   /**
@@ -716,8 +716,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param memberName the name of the static member
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder add2StaticImports(TypeName type, String memberName) {
-    return add2FieldTypeImports(new StaticImport(type, memberName));
+  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
+    return fieldTypeImport(new StaticImport(type, memberName));
   }
 
   /**

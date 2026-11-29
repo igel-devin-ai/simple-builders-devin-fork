@@ -60,9 +60,9 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * MethodParameterDto result = MethodParameterDtoBuilder.create()
  *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .add2Annotations(element -> element.annotationType(Deprecated.class))
- *     .add2Annotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
- *     .add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .annotation(element -> element.annotationType(Deprecated.class))
+ *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .parameterName("example parameterName")
  *     .parameterName("Hello %s", "World")
  *     .parameterName(() -> "example parameterName")
@@ -122,13 +122,13 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public MethodParameterDtoBuilder add2Annotations(AnnotationDto element) {
+  public MethodParameterDtoBuilder annotation(AnnotationDto element) {
     List<AnnotationDto> newCollection;
     if (this.annotations.isSet()) {
       newCollection = new ArrayList<>(this.annotations.value());
@@ -146,8 +146,8 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public MethodParameterDtoBuilder add2Annotations(Class<?> annotationType) {
-    return add2Annotations(AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  public MethodParameterDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**
@@ -157,9 +157,8 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public MethodParameterDtoBuilder add2Annotations(String packageName, String className) {
-    return add2Annotations(
-        AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  public MethodParameterDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
   }
 
   /**
@@ -168,11 +167,11 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public MethodParameterDtoBuilder add2Annotations(
+  public MethodParameterDtoBuilder annotation(
       Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
     AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
     annotationBuilderConsumer.accept(elementBuilder);
-    return add2Annotations(elementBuilder.build());
+    return annotation(elementBuilder.build());
   }
 
   /**
@@ -182,10 +181,10 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodParameterDtoBuilder add2Annotations(
+  public final MethodParameterDtoBuilder annotation(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
-      add2Annotations(consumer);
+      annotation(consumer);
     }
     return this;
   }

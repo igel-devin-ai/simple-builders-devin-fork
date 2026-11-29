@@ -46,13 +46,13 @@ class ShowcaseGenerationTest {
             .typeName("example.profile", "UserProfile")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .classJavadoc(javadoc -> javadoc.description("A user's display name and tags."))
-            .add2ClassAnnotations(
+            .classJavadoc(j -> j.description("A user's display name and tags."))
+            .classAnnotation(
                 annotation ->
                     annotation
                         .annotationType(SuppressWarnings.class)
-                        .members(members -> members.put("value", "\"unused\"")))
-            .add2ClassFields(
+                        .members(mm -> mm.put("value", "\"unused\"")))
+            .classField(
                 field ->
                     field
                         .fieldName("name")
@@ -63,11 +63,11 @@ class ShowcaseGenerationTest {
                         .fieldName("tags")
                         .fieldTypeList(String.class)
                         .visibility(AccessModifier.PRIVATE))
-            .add2Constructors(
+            .constructor(
                 constructor ->
                     constructor
                         .visibility(AccessModifier.PUBLIC)
-                        .add2Parameters(
+                        .parameter(
                             parameter ->
                                 parameter.parameterName("name").parameterTypeName(String.class),
                             parameter ->
@@ -79,9 +79,9 @@ class ShowcaseGenerationTest {
                                         this.$name:N = $name:N;
                                         this.$tags:N = $tags:N;
                                         """)
-                                    .add2CodeArguments("name", "name")
-                                    .add2CodeArguments("tags", "tags")))
-            .add2Methods(
+                                    .codeArgument("name", "name")
+                                    .codeArgument("tags", "tags")))
+            .method(
                 method ->
                     method
                         .methodName("getName")
@@ -93,7 +93,7 @@ class ShowcaseGenerationTest {
                                     .description("Returns the display name.")
                                     .returns("the display name"))
                         .code("return name;"))
-            .add2Imports(List.class)
+            .importStatement(List.class)
             .build();
 
     assertGeneratedSource(

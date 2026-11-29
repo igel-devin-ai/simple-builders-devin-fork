@@ -151,7 +151,7 @@ public class MinimalCodegenProcessorTest {
               .typeName(definition.builderTypeName())
               .classAccessModifier(AccessModifier.PUBLIC)
               .formattingMode(FormattingMode.NONE)
-              .add2ClassFields(
+              .classField(
                   f ->
                       f.fieldName("target")
                           .fieldType(definition.sourceTypeName())
@@ -162,7 +162,7 @@ public class MinimalCodegenProcessorTest {
         String setterName = setter.getSimpleName().toString();
         String methodName = StringUtils.uncapitalize(Strings.CI.removeStart(setterName, "set"));
         String paramName = setter.getParameters().get(0).getSimpleName().toString();
-        builder.add2Methods(
+        builder.method(
             m ->
                 m.methodName(methodName)
                     .returnType(definition.builderTypeName())
@@ -173,13 +173,13 @@ public class MinimalCodegenProcessorTest {
                                     """
                             target.$setterName:N($paramName:N);
                             return this;""")
-                                .add2CodeArguments("setterName", setterName)
-                                .add2CodeArguments("paramName", paramName))
-                    .add2Parameters(
+                                .codeArgument("setterName", setterName)
+                                .codeArgument("paramName", paramName))
+                    .parameter(
                         JavaLangMapper.map2MethodParameter(setter.getParameters().get(0), ctx)));
       }
       return builder
-          .add2Methods(
+          .method(
               m ->
                   m.methodName("build")
                       .returnType(definition.sourceTypeName())
