@@ -367,6 +367,9 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * Adds a {@code @param} tag with formatted description (shortcut mirroring {@link
    * JavadocDto#addParam}).
    *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code param("rate", "100%%")}.
+   *
    * @param paramName the parameter name
    * @param descriptionFormat the format string for the parameter description
    * @param args optional arguments referenced by format specifiers
@@ -382,6 +385,9 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * Adds a {@code @return} tag with formatted description (shortcut mirroring {@link
    * JavadocDto#addReturn}).
    *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code returns("100%%")}.
+   *
    * @param descriptionFormat the format string for the return description
    * @param args optional arguments referenced by format specifiers
    * @return current instance of builder
@@ -393,6 +399,9 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /**
    * Adds a {@code @throws} tag with formatted description (shortcut mirroring {@link
    * JavadocDto#addThrows}).
+   *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code throwsTag("Exception", "100%%")}.
    *
    * @param exceptionName the exception name
    * @param descriptionFormat the format string for the exception description
@@ -409,6 +418,9 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /**
    * Adds a {@code @deprecated} tag with formatted description (shortcut mirroring {@link
    * JavadocDto#addDeprecated}).
+   *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code deprecated("100%%")}.
    *
    * @param descriptionFormat the format string for the deprecation description
    * @param args optional arguments referenced by format specifiers
