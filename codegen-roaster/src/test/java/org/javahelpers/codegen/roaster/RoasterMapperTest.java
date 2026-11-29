@@ -126,7 +126,7 @@ class RoasterMapperTest {
   void mapType_prependsTypeUseAnnotations() {
     TypeName annotated = TypeName.of(String.class);
     AnnotationDto nonNull =
-        AnnotationDtoBuilder.create().annotationType(new TypeName("test.anno", "NonNull")).build();
+        AnnotationDtoBuilder.create().annotationType("test.anno", "NonNull").build();
     annotated.addAnnotation(nonNull);
     assertEquals("@NonNull String", RoasterMapper.mapType(annotated, Set.of()));
   }
@@ -152,7 +152,7 @@ class RoasterMapperTest {
   @Test
   void mapAnnotation_rendersMarkerWithoutMembers() {
     AnnotationDto annotation =
-        AnnotationDtoBuilder.create().annotationType(new TypeName("test.anno", "Marker")).build();
+        AnnotationDtoBuilder.create().annotationType("test.anno", "Marker").build();
     assertEquals("@Marker", RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
@@ -160,7 +160,7 @@ class RoasterMapperTest {
   void mapAnnotation_rendersValueMemberBareAndOthersNamed() {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create()
-            .annotationType(new TypeName("test.anno", "Meta"))
+            .annotationType("test.anno", "Meta")
             .add2Members("value", "\"x\"")
             .add2Members("order", "3")
             .build();
@@ -196,8 +196,7 @@ class RoasterMapperTest {
   @Test
   void mapInterfaceToTypeName_prependsTypeUseAnnotations() {
     InterfaceName iface = new InterfaceName("java.io", "Serializable");
-    AnnotationDto marker =
-        AnnotationDtoBuilder.create().annotationType(new TypeName("test.anno", "Tag")).build();
+    AnnotationDto marker = AnnotationDtoBuilder.create().annotationType("test.anno", "Tag").build();
     iface.addAnnotation(marker);
     assertEquals("@Tag Serializable", RoasterMapper.mapInterfaceToTypeName(iface, Set.of()));
   }
@@ -238,8 +237,8 @@ class RoasterMapperTest {
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
             .codeFormat(
-                "TrackedValue.initialValue(x); TrackedValue.changedValue(y);"
-                    + " TrackedValue.unsetValue();")
+                """
+                TrackedValue.initialValue(x); TrackedValue.changedValue(y); TrackedValue.unsetValue();""")
             .build();
     assertEquals(
         "initialValue(x); changedValue(y); unsetValue();",
@@ -248,8 +247,11 @@ class RoasterMapperTest {
 
   @Test
   void resolveCodeTemplate_rejectsUnknownPlaceholderKinds() {
-    CodeTemplateDto code = CodeTemplateDtoBuilder.create().codeFormat("return $x:X;").build();
-    code.addCodeArgument(new MethodCodePlaceholder<String>("x", "v") {});
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $x:X;")
+            .add2CodeArguments(new MethodCodePlaceholder<String>("x", "v") {})
+            .build();
     assertThrows(
         RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, Set.of()));
   }

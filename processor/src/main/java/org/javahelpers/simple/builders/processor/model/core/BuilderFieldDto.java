@@ -59,7 +59,7 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   private TypeName fieldType;
 
   /** List of all methods in builder, which provide helpers to change the field. */
-  private List<BuilderMethodDto> fieldSetterMethodsList = new ArrayList<>();
+  private final List<BuilderMethodDto> fieldSetterMethodsList = new ArrayList<>();
 
   /**
    * Original javadoc description extracted from setter or constructor parameter. This is used when
@@ -71,7 +71,7 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   private JavadocDto javaDoc;
 
   /** Method-level generics declared on the setter, to be reused in builder methods. */
-  private List<GenericParameterDto> fieldGenerics = new ArrayList<>();
+  private final List<GenericParameterDto> fieldGenerics = new ArrayList<>();
 
   /**
    * Metadata about the getter method resolved for this field (name and deprecation status). The
@@ -91,7 +91,7 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    * Parameter-level annotations extracted from the field parameter (constructor or setter param).
    * These are separate from type-use annotations and should be applied to method parameters.
    */
-  private List<AnnotationDto> parameterAnnotations = new ArrayList<>();
+  private final List<AnnotationDto> parameterAnnotations = new ArrayList<>();
 
   /**
    * Default value expression for this field, or {@code null} if no default is declared. The

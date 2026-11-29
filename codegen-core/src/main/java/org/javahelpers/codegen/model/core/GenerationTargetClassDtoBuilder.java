@@ -515,6 +515,16 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
+   * Sets the class-level javadoc from a plain description text.
+   *
+   * @param description javadoc description of the generated class
+   * @return this builder instance
+   */
+  public GenerationTargetClassDtoBuilder classJavadoc(String description) {
+    return classJavadoc(new JavadocDto(description));
+  }
+
+  /**
    * Adds a single element to <code>constructors</code>.
    *
    * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)

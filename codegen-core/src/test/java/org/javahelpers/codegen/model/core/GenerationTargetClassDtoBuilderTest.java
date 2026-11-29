@@ -38,7 +38,6 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.RegularImport;
-import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -87,8 +86,8 @@ class GenerationTargetClassDtoBuilderTest {
             .typeName("test", "AnnotatedBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .classJavadoc(new JavadocDto("Builder for {@link Person}."))
-            .superType(new TypeName("test", "AbstractBuilder"))
+            .classJavadoc("Builder for {@link Person}.")
+            .superType("test", "AbstractBuilder")
             .build();
 
     assertEquals(new TypeName("test", "AnnotatedBuilder"), dto.getTypeName());
@@ -159,8 +158,8 @@ class GenerationTargetClassDtoBuilderTest {
             .add2Methods(
                 method ->
                     method
-                        .methodName("apply")
-                        .code("return null;")
+                        .methodName("getName")
+                        .code("return Optional.empty();")
                         .returnTypeGeneric(Optional.class, String.class)
                         .add2Parameters(
                             parameter ->
@@ -173,12 +172,19 @@ class GenerationTargetClassDtoBuilderTest {
                                     .name("T")
                                     .add2UpperBounds(Number.class)
                                     .add2UpperBoundsSet(TypeName.of(Number.class)))
-                        .add2Annotations(annotation -> annotation.annotationType(Deprecated.class)))
+                        .add2Annotations(Deprecated.class))
             .add2Generics(generic -> generic.name("E"))
             .add2Interfaces(Runnable.class)
             .add2NestedTypes(
                 nested ->
-                    nested.typeName("Factory").add2Methods(method -> method.methodName("create")))
+                    nested
+                        .typeName("Factory")
+                        .add2Methods(
+                            method ->
+                                method
+                                    .methodName("create")
+                                    .returnType("test.Target", "Factory")
+                                    .code("return new Factory();")))
             .add2ClassAnnotations(
                 annotation ->
                     annotation
@@ -195,7 +201,7 @@ class GenerationTargetClassDtoBuilderTest {
     assertEquals(
         TypeNameArray.of(String.class),
         dto.getConstructors().get(0).getParameters().get(0).getParameterType());
-    assertEquals("apply", dto.getMethods().get(0).getMethodName());
+    assertEquals("getName", dto.getMethods().get(0).getMethodName());
     assertEquals(
         TypeNameGeneric.of(Optional.class, String.class), dto.getMethods().get(0).getReturnType());
     assertEquals("v", dto.getMethods().get(0).getParameters().get(0).getParameterName());

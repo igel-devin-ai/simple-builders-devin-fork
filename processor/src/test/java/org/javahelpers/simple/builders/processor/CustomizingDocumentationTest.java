@@ -524,7 +524,7 @@ class CustomizingDocumentationTest {
                     if (isValidationAvailable(context)) {
                         AnnotationDto validAnnotation =
                             AnnotationDtoBuilder.create()
-                                .annotationType(new TypeName("javax.validation", "Valid"))
+                                .annotationType("javax.validation", "Valid")
                                 .build();
                         builderDto.addClassAnnotation(validAnnotation);
                     }

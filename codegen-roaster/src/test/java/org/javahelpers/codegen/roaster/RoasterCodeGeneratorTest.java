@@ -320,7 +320,7 @@ class RoasterCodeGeneratorTest {
             .formattingMode(FormattingMode.NONE)
             .classJavadoc(
                 JavadocDtoBuilder.create().description("Builder for {@link Person}.").build())
-            .superType(new TypeName("test", "AbstractBuilder"))
+            .superType("test", "AbstractBuilder")
             .add2ClassAnnotations(
                 a ->
                     a.annotationType("javax.annotation", "Generated")

@@ -117,9 +117,7 @@ public class CodeTemplateDto {
    * @throws NullPointerException if codeArguments is null
    */
   public void setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments) {
-    List<MethodCodePlaceholder<?>> copy = new ArrayList<>(Objects.requireNonNull(codeArguments));
-    this.codeArguments.clear();
-    this.codeArguments.addAll(copy);
+    this.codeArguments = new ArrayList<>(Objects.requireNonNull(codeArguments));
   }
 
   /**

@@ -48,7 +48,7 @@ import org.junit.jupiter.api.Test;
 class ImportCollectorTest {
 
   @Test
-  void convenienceImportMethodsTraverseWildcardBounds() {
+  void convenienceImportMethodsPopulateImportCollections() {
     GenerationTargetClassDto target =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
@@ -127,8 +127,8 @@ class ImportCollectorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
             .add2ClassFields(f -> f.fieldName("needed").fieldType("java.util", "Optional"))
+            .add2Imports((ImportStatement) null)
             .build();
-    classDef.addImport((ImportStatement) null);
 
     assertEquals(List.of("java.util.Optional"), fqns(classDef));
   }
