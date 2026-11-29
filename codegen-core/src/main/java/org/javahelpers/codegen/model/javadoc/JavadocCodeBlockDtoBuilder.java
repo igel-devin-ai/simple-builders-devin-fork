@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -116,8 +117,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Adds a single element to <code>codeArguments</code>.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeArguments()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -137,8 +137,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeArguments</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeArguments()}.
    *
    * @param codeArgumentsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -158,8 +157,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeArguments</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeArguments()}.
    *
    * @param codeArgumentsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -173,8 +171,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeArguments</code>.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeArguments()}.
    *
    * @param codeArguments the replacement collection (not null)
    * @return current instance of builder
@@ -187,8 +184,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeArguments</code>.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeArguments()}.
    *
    * @param codeArguments the replacement collection (not null)
    * @return current instance of builder
@@ -201,8 +197,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Adds a single element to <code>codeBlockImports</code>.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -243,8 +238,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeBlockImports</code>.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
    *
    * @param codeBlockImports the replacement collection (not null)
    * @return current instance of builder
@@ -258,8 +252,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * Sets the value for <code>codeBlockImports</code> using a builder consumer that produces the
    * value.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
    *
    * @param codeBlockImportsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -279,8 +272,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeBlockImports</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
    *
    * @param codeBlockImportsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -294,8 +286,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeBlockImports</code>.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
    *
    * @param codeBlockImports the replacement collection (not null)
    * @return current instance of builder
@@ -308,8 +299,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeFormat</code> by executing the provided consumer.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeFormat(String) setCodeFormat(String
-   * codeFormat)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeFormat()}.
    *
    * <h4>Example:</h4>
    *
@@ -331,8 +321,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeFormat</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeFormat(String) setCodeFormat(String
-   * codeFormat)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeFormat()}.
    *
    * <h4>Example:</h4>
    *
@@ -352,8 +341,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
    * Sets the String value for <code>codeFormat</code> by using String.format(format, args). See
    * {@link String#format(String, Object...)} for details.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeFormat(String) setCodeFormat(String
-   * codeFormat)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeFormat()}.
    *
    * <h4>Example:</h4>
    *
@@ -373,8 +361,7 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   /**
    * Sets the value for <code>codeFormat</code>.
    *
-   * <p>Generated from setter {@link JavadocCodeBlockDto#setCodeFormat(String) setCodeFormat(String
-   * codeFormat)}
+   * <p>Configures {@link JavadocCodeBlockDto#getCodeFormat()}.
    *
    * <h4>Example:</h4>
    *
@@ -471,8 +458,10 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   @Override
   public JavadocCodeBlockDto build() {
     JavadocCodeBlockDto result = new JavadocCodeBlockDto();
-    this.codeArguments.ifSet(result::setCodeArguments);
-    this.codeBlockImports.ifSet(result::setCodeBlockImports);
+    this.codeArguments.ifSet(
+        values -> Objects.requireNonNull(values).forEach(result::addCodeArgument));
+    this.codeBlockImports.ifSet(
+        values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
     this.codeFormat.ifSet(result::setCodeFormat);
     return result;
   }

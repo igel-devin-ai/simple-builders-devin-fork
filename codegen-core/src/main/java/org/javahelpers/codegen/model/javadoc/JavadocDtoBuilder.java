@@ -30,6 +30,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -255,7 +256,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /**
    * Adds a single element to <code>tags</code>.
    *
-   * <p>Generated from setter {@link JavadocDto#setTags(List) setTags(List<JavadocTagDto> tags)}
+   * <p>Configures {@link JavadocDto#getTags()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -275,7 +276,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /**
    * Sets the value for <code>tags</code>.
    *
-   * <p>Generated from setter {@link JavadocDto#setTags(List) setTags(List<JavadocTagDto> tags)}
+   * <p>Configures {@link JavadocDto#getTags()}.
    *
    * @param tags the replacement collection (not null)
    * @return current instance of builder
@@ -288,7 +289,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /**
    * Sets the value for <code>tags</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link JavadocDto#setTags(List) setTags(List<JavadocTagDto> tags)}
+   * <p>Configures {@link JavadocDto#getTags()}.
    *
    * @param tagsBuilderConsumer consumer providing an instance of a builder for the replacement
    *     collection (not null)
@@ -307,7 +308,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /**
    * Sets the value for <code>tags</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link JavadocDto#setTags(List) setTags(List<JavadocTagDto> tags)}
+   * <p>Configures {@link JavadocDto#getTags()}.
    *
    * @param tagsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -320,7 +321,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /**
    * Sets the value for <code>tags</code>.
    *
-   * <p>Generated from setter {@link JavadocDto#setTags(List) setTags(List<JavadocTagDto> tags)}
+   * <p>Configures {@link JavadocDto#getTags()}.
    *
    * @param tags the replacement collection (not null)
    * @return current instance of builder
@@ -455,7 +456,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
     JavadocDto result = new JavadocDto();
     this.description.ifSet(result::setDescription);
     this.exampleUsageCodeBlock.ifSet(result::setExampleUsageCodeBlock);
-    this.tags.ifSet(result::setTags);
+    this.tags.ifSet(values -> result.getTags().addAll(Objects.requireNonNull(values)));
     return result;
   }
 

@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -62,13 +61,13 @@ public class MethodDto implements MethodDtoBuilder.With {
   private JavadocDto javadoc;
 
   /** List of annotations on this method. */
-  private List<AnnotationDto> annotations = new ArrayList<>();
+  private final List<AnnotationDto> annotations = new ArrayList<>();
 
   /** List of parameters of Method. */
-  private LinkedList<MethodParameterDto> parameters = new LinkedList<>();
+  private final LinkedList<MethodParameterDto> parameters = new LinkedList<>();
 
   /** List of generic type parameters for the method (e.g., <T, K, V>). */
-  private List<GenericParameterDto> genericParameters = new ArrayList<>();
+  private final List<GenericParameterDto> genericParameters = new ArrayList<>();
 
   /** Definition of inner implementation for method. */
   private final MethodCodeDto methodCodeDto = new MethodCodeDto();
@@ -129,19 +128,6 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Copies the structured method body into this DTO's own code template.
-   *
-   * @param code the structured method body (not null)
-   * @throws NullPointerException if code is null
-   */
-  public void setMethodCodeDto(MethodCodeDto code) {
-    Objects.requireNonNull(code, "code");
-    methodCodeDto.setCodeFormat(code.getCodeFormat());
-    methodCodeDto.setCodeArguments(code.getCodeArguments());
-    methodCodeDto.setCodeBlockImports(code.getCodeBlockImports());
-  }
-
-  /**
    * Checks if the method has a code block.
    *
    * @return true if the method has a code block, false otherwise
@@ -178,16 +164,6 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Replaces parameters with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param parameters the replacement collection (not null)
-   * @throws NullPointerException if parameters is null
-   */
-  public void setParameters(List<MethodParameterDto> parameters) {
-    this.parameters = new LinkedList<>(Objects.requireNonNull(parameters));
-  }
-
-  /**
    * Getting a list of parameters of method.
    *
    * @return List of parameters
@@ -203,17 +179,6 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public void addGenericParameter(GenericParameterDto genericParameter) {
     this.genericParameters.add(genericParameter);
-  }
-
-  /**
-   * Replaces genericParameters with the given collection; the DTO retains its own mutable
-   * collection.
-   *
-   * @param genericParameters the replacement collection (not null)
-   * @throws NullPointerException if genericParameters is null
-   */
-  public void setGenericParameters(List<GenericParameterDto> genericParameters) {
-    this.genericParameters = new ArrayList<>(Objects.requireNonNull(genericParameters));
   }
 
   /**
@@ -331,16 +296,6 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
-  }
-
-  /**
-   * Replaces annotations with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param annotations the replacement collection (not null)
-   * @throws NullPointerException if annotations is null
-   */
-  public void setAnnotations(List<AnnotationDto> annotations) {
-    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 
   /**

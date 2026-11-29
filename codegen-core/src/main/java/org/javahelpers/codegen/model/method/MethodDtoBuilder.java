@@ -30,6 +30,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -66,11 +67,11 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .methodName("Hello %s", "World")
  *     .methodName(() -> "example methodName")
  *     .methodName(sb -> sb.append("text"))
- *     .annotations(List.of(AnnotationDtoBuilder.create().build()))
- *     .annotations(() -> List.of(AnnotationDtoBuilder.create().build()))
- *     .add2Annotations(element -> {})
- *     .add2Annotations(first -> {}, second -> {})
- *     .add2Annotations(AnnotationDtoBuilder.create().build())
+ *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .add2Annotations(element -> element.annotationType(Deprecated.class))
+ *     .add2Annotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .code("example code")
  *     .code("Hello %s", "World")
  *     .code(() -> "example code")
@@ -86,11 +87,11 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .methodCodeDto(new MethodCodeDto())
  *     .methodCodeDto(MethodCodeDto::new)
  *     .methodCodeDto(methodCodeDtoBuilder -> methodCodeDtoBuilder)
- *     .parameters(List.of(MethodParameterDtoBuilder.create().build()))
- *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().build()))
- *     .add2Parameters(element -> {})
- *     .add2Parameters(first -> {}, second -> {})
- *     .add2Parameters(MethodParameterDtoBuilder.create().build())
+ *     .parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
+ *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
+ *     .add2Parameters(element -> element.parameterName("value").parameterTypeName(String.class))
+ *     .add2Parameters(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
+ *     .add2Parameters(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
  *     .isStatic(true)
  *     .isStatic(() -> true)
  *     .build();
@@ -168,13 +169,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Adds a single element to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().build());
+   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -245,13 +245,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>annotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotationsSupplier supplier for the replacement collection (not null)
@@ -265,13 +264,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotations the replacement collection (not null)
@@ -365,8 +363,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Adds a single element to <code>genericParameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link MethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -420,8 +417,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link MethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -441,8 +437,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>genericParameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link MethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -566,8 +561,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>methodCodeDto</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link MethodDto#setMethodCodeDto(MethodCodeDto)
-   * setMethodCodeDto(MethodCodeDto methodCodeDto)}
+   * <p>Configures {@link MethodDto#getMethodCodeDto()}.
    *
    * <h4>Example:</h4>
    *
@@ -593,8 +587,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>methodCodeDto</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setMethodCodeDto(MethodCodeDto)
-   * setMethodCodeDto(MethodCodeDto methodCodeDto)}
+   * <p>Configures {@link MethodDto#getMethodCodeDto()}.
    *
    * <h4>Example:</h4>
    *
@@ -613,8 +606,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>methodCodeDto</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setMethodCodeDto(MethodCodeDto)
-   * setMethodCodeDto(MethodCodeDto methodCodeDto)}
+   * <p>Configures {@link MethodDto#getMethodCodeDto()}.
    *
    * <h4>Example:</h4>
    *
@@ -745,13 +737,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Adds a single element to <code>parameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link MethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Parameters(MethodParameterDtoBuilder.create().build());
+   * builder.add2Parameters(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -800,13 +791,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>parameters</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link MethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().build()));
+   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
    * }</pre>
    *
    * @param parametersSupplier supplier for the replacement collection (not null)
@@ -820,13 +810,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>parameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link MethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().build()));
+   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
    * }</pre>
    *
    * @param parameters the replacement collection (not null)
@@ -1081,18 +1070,34 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   @Override
   public MethodDto build() {
+    if (!this.methodName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'methodName' must be set before calling build()");
+    }
+    if (this.methodName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'methodName' is marked as non-null but null value was provided");
+    }
     if (this.isStatic.isSet() && this.isStatic.value() == null) {
       throw new IllegalStateException(
           "Field 'isStatic' is marked as non-null but null value was provided");
     }
     MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
-    this.annotations.ifSet(result::setAnnotations);
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.code.ifSet(result::setCode);
-    this.genericParameters.ifSet(result::setGenericParameters);
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
-    this.methodCodeDto.ifSet(result::setMethodCodeDto);
+    this.methodCodeDto.ifSet(
+        code -> {
+          Objects.requireNonNull(code, "code");
+          result.getMethodCodeDto().setCodeFormat(code.getCodeFormat());
+          code.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
+          result.getMethodCodeDto().getCodeBlockImports().addAll(code.getCodeBlockImports());
+        });
     this.modifier.ifSet(result::setModifier);
-    this.parameters.ifSet(result::setParameters);
+    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.isStatic.ifSet(result::setStatic);
     return result;
   }

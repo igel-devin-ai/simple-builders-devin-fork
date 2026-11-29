@@ -30,6 +30,7 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -95,11 +96,11 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *     .originalJavaDocDescription("Hello %s", "World")
  *     .originalJavaDocDescription(() -> "example originalJavaDocDescription")
  *     .originalJavaDocDescription(sb -> sb.append("text"))
- *     .parameterAnnotations(List.of(AnnotationDtoBuilder.create().build()))
- *     .parameterAnnotations(() -> List.of(AnnotationDtoBuilder.create().build()))
+ *     .parameterAnnotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .parameterAnnotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .add2ParameterAnnotations(element -> {})
  *     .add2ParameterAnnotations(first -> {}, second -> {})
- *     .add2ParameterAnnotations(AnnotationDtoBuilder.create().build())
+ *     .add2ParameterAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .setterName("example setterName")
  *     .setterName("Hello %s", "World")
  *     .setterName(() -> "example setterName")
@@ -995,7 +996,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ParameterAnnotations(AnnotationDtoBuilder.create().build());
+   * builder.add2ParameterAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -1073,7 +1074,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameterAnnotations(() -> List.of(AnnotationDtoBuilder.create().build()));
+   * builder.parameterAnnotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param parameterAnnotationsSupplier supplier for parameterAnnotations
@@ -1094,7 +1095,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameterAnnotations(List.of(AnnotationDtoBuilder.create().build()));
+   * builder.parameterAnnotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param parameterAnnotations parameterAnnotations
@@ -1225,13 +1226,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Adds a single element to <code>methods</code>.
    *
-   * <p>Generated from setter {@link BuilderFieldDto#setMethods(List)
-   * setMethods(List<BuilderMethodDto> methods)}
+   * <p>Configures {@link BuilderFieldDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(BuilderMethodDtoBuilder.create().build());
+   * builder.add2Methods(BuilderMethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
@@ -1280,13 +1280,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets the value for <code>methods</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderFieldDto#setMethods(List)
-   * setMethods(List<BuilderMethodDto> methods)}
+   * <p>Configures {@link BuilderFieldDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().build()));
+   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methodsSupplier supplier for methods
@@ -1300,13 +1299,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets the value for <code>methods</code>.
    *
-   * <p>Generated from setter {@link BuilderFieldDto#setMethods(List)
-   * setMethods(List<BuilderMethodDto> methods)}
+   * <p>Configures {@link BuilderFieldDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(List.of(BuilderMethodDtoBuilder.create().build()));
+   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methods methods
@@ -1345,7 +1343,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     this.originalJavaDocDescription.ifSet(result::setOriginalJavaDocDescription);
     this.parameterAnnotations.ifSet(result::setParameterAnnotations);
     this.setterName.ifSet(result::setSetterName);
-    this.methods.ifSet(result::setMethods);
+    this.methods.ifSet(values -> Objects.requireNonNull(values).forEach(result::addMethod));
     return result;
   }
 

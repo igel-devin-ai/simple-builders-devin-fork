@@ -26,7 +26,6 @@ package org.javahelpers.codegen.model.method;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.type.TypeName;
 
@@ -40,7 +39,7 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   private TypeName parameterType;
 
   /** Annotations to be applied to this parameter. */
-  private List<AnnotationDto> annotations = new ArrayList<>();
+  private final List<AnnotationDto> annotations = new ArrayList<>();
 
   /**
    * Getting name of parameter
@@ -94,15 +93,5 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
    */
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
-  }
-
-  /**
-   * Replaces annotations with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param annotations the replacement collection (not null)
-   * @throws NullPointerException if annotations is null
-   */
-  public void setAnnotations(List<AnnotationDto> annotations) {
-    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 }

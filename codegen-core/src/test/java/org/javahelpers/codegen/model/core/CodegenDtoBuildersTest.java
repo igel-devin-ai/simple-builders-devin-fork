@@ -26,8 +26,6 @@ package org.javahelpers.codegen.model.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
@@ -65,7 +63,9 @@ class CodegenDtoBuildersTest {
   void staticFlagAcceptsBooleanSupplier() {
     for (boolean value : List.of(true, false)) {
       BooleanSupplier supplier = () -> value;
-      assertEquals(value, MethodDtoBuilder.create().isStatic(supplier).build().isStatic());
+      assertEquals(
+          value,
+          MethodDtoBuilder.create().methodName("apply").isStatic(supplier).build().isStatic());
     }
     MethodDtoBuilder builder = MethodDtoBuilder.create();
     assertThrows(NullPointerException.class, () -> builder.isStatic((BooleanSupplier) null));
@@ -124,7 +124,7 @@ class CodegenDtoBuildersTest {
     assertEquals(List.of(ANNOTATION), dto.getAnnotations());
     assertCode(dto.getMethodCodeDto());
     assertNotSame(code, dto.getMethodCodeDto());
-    code.setCodeArguments(List.of());
+    code.addCodeArgument(new MethodCodeStringPlaceholder("other", "value"));
     assertEquals(List.of(ARGUMENT), dto.getMethodCodeDto().getCodeArguments());
   }
 
@@ -209,7 +209,7 @@ class CodegenDtoBuildersTest {
   void copiesJavadocWithoutDescription() {
     JavadocTagDto tag = new JavadocTagDto("since", "1.0");
     JavadocDto original = new JavadocDto();
-    original.setTags(List.of(tag));
+    original.getTags().add(tag);
 
     JavadocDtoBuilder copy = assertDoesNotThrow(() -> new JavadocDtoBuilder(original));
     JavadocDto copied = copy.build();
@@ -282,7 +282,7 @@ class CodegenDtoBuildersTest {
     GenerationTargetClassDto dto =
         GenerationTargetClassDtoBuilder.create()
             .typeName("example", "Target")
-            .add2ClassFields(f -> f.fieldName("value"))
+            .add2ClassFields(f -> f.fieldName("value").fieldType(String.class))
             .add2Methods(m -> m.methodName("apply"))
             .add2Constructors(c -> {})
             .add2Generics(g -> g.name("T").upperBounds(List.of(TypeName.of(Number.class))))
@@ -302,68 +302,20 @@ class CodegenDtoBuildersTest {
     assertEquals(Set.of(IMPORT), dto.getImports());
   }
 
-  @TestFactory
-  Stream<DynamicTest> collectionSettersCopyClearAndRejectNull() {
-    return Stream.of(
-            GenerationTargetClassDto.class,
-            ClassFieldDto.class,
-            MethodDto.class,
-            ConstructorDto.class,
-            MethodParameterDto.class,
-            CodeTemplateDto.class,
-            GenericParameterDto.class,
-            NestedTypeDto.class,
-            AnnotationDto.class,
-            JavadocDto.class)
-        .flatMap(type -> Arrays.stream(type.getDeclaredMethods()))
-        .filter(method -> method.getName().startsWith("set") && method.getParameterCount() == 1)
-        .filter(
-            method ->
-                Collection.class.isAssignableFrom(method.getParameterTypes()[0])
-                    || Map.class.isAssignableFrom(method.getParameterTypes()[0]))
-        .map(
-            setter ->
-                DynamicTest.dynamicTest(
-                    setter.getDeclaringClass().getSimpleName() + "." + setter.getName(),
-                    () -> assertCollectionContract(setter)));
-  }
-
-  private static void assertCollectionContract(Method setter) throws Exception {
-    Object dto = setter.getDeclaringClass().getConstructor().newInstance();
-    Method getter = setter.getDeclaringClass().getMethod("get" + setter.getName().substring(3));
-    boolean map = Map.class.isAssignableFrom(setter.getParameterTypes()[0]);
-    boolean set = Set.class.isAssignableFrom(setter.getParameterTypes()[0]);
-    Object marker = new Object();
-    Object input =
-        map
-            ? new LinkedHashMap<>(Map.of("key", marker))
-            : set ? new LinkedHashSet<>(Set.of(marker)) : new ArrayList<>(List.of(marker));
-    Object expected = map ? Map.of("key", marker) : set ? Set.of(marker) : List.of(marker);
-    setter.invoke(dto, input);
-    if (input instanceof Map<?, ?> values) {
-      values.clear();
-    } else {
-      ((Collection<?>) input).clear();
-    }
-    assertEquals(expected, getter.invoke(dto));
-    setter.invoke(dto, getter.invoke(dto));
-    assertEquals(expected, getter.invoke(dto));
-    InvocationTargetException failure =
-        assertThrows(
-            InvocationTargetException.class, () -> setter.invoke(dto, new Object[] {null}));
-    assertInstanceOf(NullPointerException.class, failure.getCause());
-    assertEquals(expected, getter.invoke(dto));
-    setter.invoke(dto, input);
-    assertEquals(input, getter.invoke(dto));
-  }
-
   @Test
   void structuredBodyRejectsNullAndSupportsSelfAssignment() {
-    MethodDto dto = MethodDtoBuilder.create().methodCodeDto(code()).build();
-    assertThrows(NullPointerException.class, () -> dto.setMethodCodeDto(null));
+    MethodDto dto = MethodDtoBuilder.create().methodName("apply").methodCodeDto(code()).build();
+    MethodDtoBuilder builder = new MethodDtoBuilder(dto).methodCodeDto((MethodCodeDto) null);
+    assertThrows(NullPointerException.class, builder::build);
     assertCode(dto.getMethodCodeDto());
-    dto.setMethodCodeDto(dto.getMethodCodeDto());
+    MethodDto copy = dto.with(b -> b.methodCodeDto(dto.getMethodCodeDto()));
+    assertCode(copy.getMethodCodeDto());
+    assertNotSame(dto.getMethodCodeDto(), copy.getMethodCodeDto());
     assertCode(dto.getMethodCodeDto());
+    dto.getMethodCodeDto().setCodeFormat("changed");
+    dto.getMethodCodeDto().addCodeArgument(new MethodCodeStringPlaceholder("other", "value"));
+    dto.getMethodCodeDto().getCodeBlockImports().clear();
+    assertCode(copy.getMethodCodeDto());
   }
 
   private static MethodParameterDto parameter() {

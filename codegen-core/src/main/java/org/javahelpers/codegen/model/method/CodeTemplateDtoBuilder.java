@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -112,8 +113,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Adds a single element to <code>codeArguments</code>.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link CodeTemplateDto#getCodeArguments()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -133,8 +133,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Sets the value for <code>codeArguments</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link CodeTemplateDto#getCodeArguments()}.
    *
    * @param codeArgumentsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -154,8 +153,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Sets the value for <code>codeArguments</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link CodeTemplateDto#getCodeArguments()}.
    *
    * @param codeArgumentsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -169,8 +167,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Sets the value for <code>codeArguments</code>.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link CodeTemplateDto#getCodeArguments()}.
    *
    * @param codeArguments the replacement collection (not null)
    * @return current instance of builder
@@ -183,8 +180,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Sets the value for <code>codeArguments</code>.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeArguments(List)
-   * setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments)}
+   * <p>Configures {@link CodeTemplateDto#getCodeArguments()}.
    *
    * @param codeArguments the replacement collection (not null)
    * @return current instance of builder
@@ -197,8 +193,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Adds a single element to <code>codeBlockImports</code>.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link CodeTemplateDto#getCodeBlockImports()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -239,8 +234,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Sets the value for <code>codeBlockImports</code>.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link CodeTemplateDto#getCodeBlockImports()}.
    *
    * @param codeBlockImports the replacement collection (not null)
    * @return current instance of builder
@@ -254,8 +248,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * Sets the value for <code>codeBlockImports</code> using a builder consumer that produces the
    * value.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link CodeTemplateDto#getCodeBlockImports()}.
    *
    * @param codeBlockImportsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -275,8 +268,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Sets the value for <code>codeBlockImports</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link CodeTemplateDto#getCodeBlockImports()}.
    *
    * @param codeBlockImportsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -290,8 +282,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   /**
    * Sets the value for <code>codeBlockImports</code>.
    *
-   * <p>Generated from setter {@link CodeTemplateDto#setCodeBlockImports(Set)
-   * setCodeBlockImports(Set<ImportStatement> codeBlockImports)}
+   * <p>Configures {@link CodeTemplateDto#getCodeBlockImports()}.
    *
    * @param codeBlockImports the replacement collection (not null)
    * @return current instance of builder
@@ -467,8 +458,10 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   @Override
   public CodeTemplateDto build() {
     CodeTemplateDto result = new CodeTemplateDto();
-    this.codeArguments.ifSet(result::setCodeArguments);
-    this.codeBlockImports.ifSet(result::setCodeBlockImports);
+    this.codeArguments.ifSet(
+        values -> Objects.requireNonNull(values).forEach(result::addCodeArgument));
+    this.codeBlockImports.ifSet(
+        values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
     this.codeFormat.ifSet(result::setCodeFormat);
     return result;
   }

@@ -27,7 +27,6 @@ package org.javahelpers.codegen.model.core;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -61,36 +60,36 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   private TypeName superType;
 
   /** Field declarations. */
-  private List<ClassFieldDto> classFields = new LinkedList<>();
+  private final List<ClassFieldDto> classFields = new LinkedList<>();
 
   /** Constructor definitions. */
-  private List<ConstructorDto> constructors = new LinkedList<>();
+  private final List<ConstructorDto> constructors = new LinkedList<>();
 
   /** All methods (unresolved — conflict resolution in generator). */
-  private List<MethodDto> methods = new LinkedList<>();
+  private final List<MethodDto> methods = new LinkedList<>();
 
   /** Generic parameters declared on the target DTO (e.g., {@code <T extends Number, U>}). */
-  private List<GenericParameterDto> generics = new LinkedList<>();
+  private final List<GenericParameterDto> generics = new LinkedList<>();
 
   /** Imports (both regular and static imports). */
-  private Set<ImportStatement> imports = new LinkedHashSet<>();
+  private final Set<ImportStatement> imports = new LinkedHashSet<>();
 
   /** Nested types (interfaces or classes) to be generated inside the generated class. */
-  private List<NestedTypeDto> nestedTypes = new LinkedList<>();
+  private final List<NestedTypeDto> nestedTypes = new LinkedList<>();
 
   /**
    * Class-level annotations to be added to the generated class.
    *
    * <p>Uses a Set to ensure annotation uniqueness and prevent duplicates.
    */
-  private Set<AnnotationDto> classAnnotations = new LinkedHashSet<>();
+  private final Set<AnnotationDto> classAnnotations = new LinkedHashSet<>();
 
   /**
    * Interfaces to be implemented by the generated class.
    *
    * <p>Uses a Set to ensure interface uniqueness and prevent duplicates.
    */
-  private Set<InterfaceName> interfaces = new LinkedHashSet<>();
+  private final Set<InterfaceName> interfaces = new LinkedHashSet<>();
 
   /** Class-level JavaDoc for the generated class. */
   private JavadocDto classJavadoc;
@@ -130,16 +129,6 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
     this.classFields.add(classField);
   }
 
-  /**
-   * Replaces classFields with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param classFields the replacement collection (not null)
-   * @throws NullPointerException if classFields is null
-   */
-  public void setClassFields(List<ClassFieldDto> classFields) {
-    this.classFields = new LinkedList<>(Objects.requireNonNull(classFields));
-  }
-
   public List<ConstructorDto> getConstructors() {
     return constructors;
   }
@@ -148,32 +137,12 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
     this.constructors.add(constructor);
   }
 
-  /**
-   * Replaces constructors with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param constructors the replacement collection (not null)
-   * @throws NullPointerException if constructors is null
-   */
-  public void setConstructors(List<ConstructorDto> constructors) {
-    this.constructors = new LinkedList<>(Objects.requireNonNull(constructors));
-  }
-
   public List<MethodDto> getMethods() {
     return methods;
   }
 
   public void addMethod(MethodDto method) {
     this.methods.add(method);
-  }
-
-  /**
-   * Replaces methods with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param methods the replacement collection (not null)
-   * @throws NullPointerException if methods is null
-   */
-  public void setMethods(List<MethodDto> methods) {
-    this.methods = new LinkedList<>(Objects.requireNonNull(methods));
   }
 
   public Set<ImportStatement> getImports() {
@@ -226,32 +195,12 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   }
 
   /**
-   * Replaces imports with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param imports the replacement collection (not null)
-   * @throws NullPointerException if imports is null
-   */
-  public void setImports(Set<ImportStatement> imports) {
-    this.imports = new LinkedHashSet<>(Objects.requireNonNull(imports));
-  }
-
-  /**
    * Adds a generic parameter definition.
    *
    * @param generic the generic parameter to add
    */
   public void addGeneric(GenericParameterDto generic) {
     generics.add(generic);
-  }
-
-  /**
-   * Replaces generics with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param generics the replacement collection (not null)
-   * @throws NullPointerException if generics is null
-   */
-  public void setGenerics(List<GenericParameterDto> generics) {
-    this.generics = new LinkedList<>(Objects.requireNonNull(generics));
   }
 
   /**
@@ -283,16 +232,6 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   }
 
   /**
-   * Replaces nestedTypes with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param nestedTypes the replacement collection (not null)
-   * @throws NullPointerException if nestedTypes is null
-   */
-  public void setNestedTypes(List<NestedTypeDto> nestedTypes) {
-    this.nestedTypes = new LinkedList<>(Objects.requireNonNull(nestedTypes));
-  }
-
-  /**
    * Returns the set of class-level annotations.
    *
    * @return the set of class annotations (unique, no duplicates)
@@ -311,17 +250,6 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   }
 
   /**
-   * Replaces classAnnotations with the given collection; the DTO retains its own mutable
-   * collection.
-   *
-   * @param classAnnotations the replacement collection (not null)
-   * @throws NullPointerException if classAnnotations is null
-   */
-  public void setClassAnnotations(Set<AnnotationDto> classAnnotations) {
-    this.classAnnotations = new LinkedHashSet<>(Objects.requireNonNull(classAnnotations));
-  }
-
-  /**
    * Returns the set of interfaces to be implemented by the generated class.
    *
    * @return the set of interfaces (unique, no duplicates)
@@ -337,16 +265,6 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    */
   public void addInterface(InterfaceName interfaceType) {
     this.interfaces.add(interfaceType);
-  }
-
-  /**
-   * Replaces interfaces with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param interfaces the replacement collection (not null)
-   * @throws NullPointerException if interfaces is null
-   */
-  public void setInterfaces(Set<InterfaceName> interfaces) {
-    this.interfaces = new LinkedHashSet<>(Objects.requireNonNull(interfaces));
   }
 
   /**

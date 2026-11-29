@@ -53,11 +53,14 @@ class GenerationTargetClassDtoBuilderTest {
   @Test
   void collectionConsumersAppendWhileCollectionsAndSuppliersReplace() {
     GenerationTargetClassDtoBuilder builder = GenerationTargetClassDtoBuilder.create();
-    Consumer<ClassFieldDtoBuilder> first = field -> field.fieldName("first");
+    Consumer<ClassFieldDtoBuilder> first =
+        field -> field.fieldName("first").fieldType(String.class);
     builder
         .add2ClassFields(first)
-        .add2ClassFields(field -> field.fieldName("second"))
-        .add2ClassFields(field -> field.fieldName("third"), field -> field.fieldName("fourth"))
+        .add2ClassFields(field -> field.fieldName("second").fieldType(String.class))
+        .add2ClassFields(
+            field -> field.fieldName("third").fieldType(String.class),
+            field -> field.fieldName("fourth").fieldType(String.class))
         .add2ClassFields();
     assertEquals(
         List.of("first", "second", "third", "fourth"),
@@ -67,7 +70,8 @@ class GenerationTargetClassDtoBuilderTest {
     assertThrows(NullPointerException.class, () -> builder.add2ClassFields(missing));
     assertEquals(4, builder.build().getClassFields().size());
 
-    ClassFieldDto replacement = ClassFieldDtoBuilder.create().fieldName("replacement").build();
+    ClassFieldDto replacement =
+        ClassFieldDtoBuilder.create().fieldName("replacement").fieldType(String.class).build();
     builder.classFields(List.of(replacement));
     assertEquals(List.of(replacement), builder.build().getClassFields());
     builder.classFields(List::of);

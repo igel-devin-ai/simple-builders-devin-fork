@@ -101,13 +101,15 @@ class ProcessorDtoBuildersTest {
   @Test
   void collectionConsumersAppendWhileCollectionsAndSuppliersReplace() {
     BuilderMethodDtoBuilder builder = BuilderMethodDtoBuilder.create().methodName("example");
-    Consumer<MethodParameterDtoBuilder> first = parameter -> parameter.parameterName("first");
+    Consumer<MethodParameterDtoBuilder> first =
+        parameter -> parameter.parameterName("first").parameterTypeName(String.class);
     builder
         .add2Parameters(first)
-        .add2Parameters(parameter -> parameter.parameterName("second"))
         .add2Parameters(
-            parameter -> parameter.parameterName("third"),
-            parameter -> parameter.parameterName("fourth"))
+            parameter -> parameter.parameterName("second").parameterTypeName(String.class))
+        .add2Parameters(
+            parameter -> parameter.parameterName("third").parameterTypeName(String.class),
+            parameter -> parameter.parameterName("fourth").parameterTypeName(String.class))
         .add2Parameters();
     assertEquals(
         List.of("first", "second", "third", "fourth"),
@@ -120,7 +122,10 @@ class ProcessorDtoBuildersTest {
     assertEquals(4, builder.build().getParameters().size());
 
     MethodParameterDto replacement =
-        MethodParameterDtoBuilder.create().parameterName("replacement").build();
+        MethodParameterDtoBuilder.create()
+            .parameterName("replacement")
+            .parameterTypeName(String.class)
+            .build();
     builder.parameters(List.of(replacement));
     assertEquals(List.of(replacement), builder.build().getParameters());
     builder.parameters(List::of);
@@ -242,7 +247,7 @@ class ProcessorDtoBuildersTest {
             .methodName("m")
             .parameters(List.of(param))
             .parameters(() -> List.of(param))
-            .add2Parameters(el -> el.parameterName("x"))
+            .add2Parameters(el -> el.parameterName("x").parameterTypeName(String.class))
             .add2Parameters(param)
             .add2Annotations(anno)
             .add2GenericParameters(generic)

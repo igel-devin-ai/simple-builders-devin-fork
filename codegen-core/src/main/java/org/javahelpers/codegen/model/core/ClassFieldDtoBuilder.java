@@ -31,6 +31,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -373,8 +374,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /**
    * Adds a single element to <code>fieldTypeImports</code>.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFieldTypeImports(Set)
-   * setFieldTypeImports(Set<ImportStatement> fieldTypeImports)}
+   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -415,8 +415,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /**
    * Sets the value for <code>fieldTypeImports</code>.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFieldTypeImports(Set)
-   * setFieldTypeImports(Set<ImportStatement> fieldTypeImports)}
+   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
    *
    * @param fieldTypeImports the replacement collection (not null)
    * @return current instance of builder
@@ -430,8 +429,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * Sets the value for <code>fieldTypeImports</code> using a builder consumer that produces the
    * value.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFieldTypeImports(Set)
-   * setFieldTypeImports(Set<ImportStatement> fieldTypeImports)}
+   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
    *
    * @param fieldTypeImportsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -451,8 +449,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /**
    * Sets the value for <code>fieldTypeImports</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFieldTypeImports(Set)
-   * setFieldTypeImports(Set<ImportStatement> fieldTypeImports)}
+   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
    *
    * @param fieldTypeImportsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -466,8 +463,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /**
    * Sets the value for <code>fieldTypeImports</code>.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFieldTypeImports(Set)
-   * setFieldTypeImports(Set<ImportStatement> fieldTypeImports)}
+   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
    *
    * @param fieldTypeImports the replacement collection (not null)
    * @return current instance of builder
@@ -723,10 +719,27 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   @Override
   public ClassFieldDto build() {
+    if (!this.fieldName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'fieldName' must be set before calling build()");
+    }
+    if (this.fieldName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'fieldName' is marked as non-null but null value was provided");
+    }
+    if (!this.fieldType.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'fieldType' must be set before calling build()");
+    }
+    if (this.fieldType.value() == null) {
+      throw new IllegalStateException(
+          "Field 'fieldType' is marked as non-null but null value was provided");
+    }
     ClassFieldDto result = new ClassFieldDto();
     this.fieldName.ifSet(result::setFieldName);
     this.fieldType.ifSet(result::setFieldType);
-    this.fieldTypeImports.ifSet(result::setFieldTypeImports);
+    this.fieldTypeImports.ifSet(
+        values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.literalInitializer.ifSet(result::setLiteralInitializer);
     this.visibility.ifSet(result::setVisibility);

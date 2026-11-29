@@ -27,7 +27,6 @@ package org.javahelpers.codegen.model.method;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Objects;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -42,7 +41,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 public class ConstructorDto implements ConstructorDtoBuilder.With {
 
   /** Constructor parameters. */
-  private LinkedList<MethodParameterDto> parameters = new LinkedList<>();
+  private final LinkedList<MethodParameterDto> parameters = new LinkedList<>();
 
   /** Constructor body code with type placeholders. */
   private MethodCodeDto methodCodeDto = new MethodCodeDto();
@@ -54,7 +53,7 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
   private JavadocDto javadoc;
 
   /** Constructor annotations. */
-  private List<AnnotationDto> annotations = new ArrayList<>();
+  private final List<AnnotationDto> annotations = new ArrayList<>();
 
   public List<MethodParameterDto> getParameters() {
     return parameters;
@@ -62,16 +61,6 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
 
   public void addParameter(MethodParameterDto parameter) {
     this.parameters.add(parameter);
-  }
-
-  /**
-   * Replaces parameters with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param parameters the replacement collection (not null)
-   * @throws NullPointerException if parameters is null
-   */
-  public void setParameters(List<MethodParameterDto> parameters) {
-    this.parameters = new LinkedList<>(Objects.requireNonNull(parameters));
   }
 
   /**
@@ -123,16 +112,6 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
 
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
-  }
-
-  /**
-   * Replaces annotations with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param annotations the replacement collection (not null)
-   * @throws NullPointerException if annotations is null
-   */
-  public void setAnnotations(List<AnnotationDto> annotations) {
-    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 
   /**

@@ -30,6 +30,7 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -363,13 +364,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Adds a single element to <code>methods</code>.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setMethods(List)
-   * setMethods(List<BuilderMethodDto> methods)}
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(BuilderMethodDtoBuilder.create().build());
+   * builder.add2Methods(BuilderMethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
@@ -418,13 +418,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>methods</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setMethods(List)
-   * setMethods(List<BuilderMethodDto> methods)}
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().build()));
+   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methodsSupplier supplier for methods
@@ -438,13 +437,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>methods</code>.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setMethods(List)
-   * setMethods(List<BuilderMethodDto> methods)}
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(List.of(BuilderMethodDtoBuilder.create().build()));
+   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methods methods
@@ -458,13 +456,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Adds a single element to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().build());
+   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -535,13 +532,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>annotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotationsSupplier supplier for annotations
@@ -556,13 +552,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>annotations</code>.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotations annotations
@@ -589,8 +584,9 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     this.kind.ifSet(result::setKind);
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
-    this.methods.ifSet(result::setMethods);
-    this.annotations.ifSet(result::setAnnotations);
+    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     return result;
   }
 

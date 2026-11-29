@@ -51,7 +51,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   private String description;
 
   /** List of Javadoc tags in the order they appear. */
-  private List<JavadocTagDto> tags = new ArrayList<>();
+  private final List<JavadocTagDto> tags = new ArrayList<>();
 
   /** The single usage-example code block for this Javadoc, if present. */
   private JavadocCodeBlockDto exampleUsageCodeBlock;
@@ -167,16 +167,6 @@ public class JavadocDto implements JavadocDtoBuilder.With {
     if (tagName != null) {
       tags.add(JavadocTagDto.withoutValue(tagName));
     }
-  }
-
-  /**
-   * Replaces tags with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param tags the replacement collection (not null)
-   * @throws NullPointerException if tags is null
-   */
-  public void setTags(List<JavadocTagDto> tags) {
-    this.tags = new ArrayList<>(Objects.requireNonNull(tags));
   }
 
   /**

@@ -26,7 +26,6 @@ package org.javahelpers.codegen.model.annotation;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.model.type.*;
@@ -45,7 +44,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    * for generation (e.g., "\"value\"", "123", "{1, 2, 3}"). LinkedHashMap preserves declaration
    * order.
    */
-  private Map<String, String> members = new LinkedHashMap<>();
+  private final Map<String, String> members = new LinkedHashMap<>();
 
   /**
    * Gets the annotation type.
@@ -91,16 +90,6 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    */
   public void addMember(String name, String value) {
     this.members.put(name, value);
-  }
-
-  /**
-   * Replaces members with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param members the replacement collection (not null)
-   * @throws NullPointerException if members is null
-   */
-  public void setMembers(Map<String, String> members) {
-    this.members = new LinkedHashMap<>(Objects.requireNonNull(members));
   }
 
   @Override

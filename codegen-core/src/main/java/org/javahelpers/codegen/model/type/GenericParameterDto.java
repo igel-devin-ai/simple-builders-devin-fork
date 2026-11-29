@@ -26,7 +26,6 @@ package org.javahelpers.codegen.model.type;
 
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Objects;
 
 /** Represents a generic type parameter (e.g., {@code T extends Number & Comparable<T>}). */
 public class GenericParameterDto implements GenericParameterDtoBuilder.With {
@@ -35,7 +34,7 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
   private String name;
 
   /** Optional upper bounds in declared order (empty if unbounded). */
-  private List<TypeName> upperBounds = new LinkedList<>();
+  private final List<TypeName> upperBounds = new LinkedList<>();
 
   /**
    * Gets the name of the generic parameter.
@@ -64,16 +63,6 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
     if (bound != null) {
       upperBounds.add(bound);
     }
-  }
-
-  /**
-   * Replaces upperBounds with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param upperBounds the replacement collection (not null)
-   * @throws NullPointerException if upperBounds is null
-   */
-  public void setUpperBounds(List<TypeName> upperBounds) {
-    this.upperBounds = new LinkedList<>(Objects.requireNonNull(upperBounds));
   }
 
   /**

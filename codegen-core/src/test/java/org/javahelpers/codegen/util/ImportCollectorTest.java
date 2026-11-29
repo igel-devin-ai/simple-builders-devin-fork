@@ -86,6 +86,8 @@ class ImportCollectorTest {
             .build();
     ClassFieldDto field =
         ClassFieldDtoBuilder.create()
+            .fieldName("value")
+            .fieldType(String.class)
             .add2FieldTypeImports(new TypeNameWildcard())
             .add2FieldTypeImports(wildcard)
             .build();
@@ -123,7 +125,8 @@ class ImportCollectorTest {
                 List.of(TypeNameWildcard.superBound(new TypeNameArray(TypeName.of(File.class))))));
     String expected = "java.util.List\njava.io.File";
     GenerationTargetClassDto target = classDef("test", "Target");
-    ClassFieldDto field = ClassFieldDtoBuilder.create().build();
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
     CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
     target.addImport(type);
     field.addImport(type);
@@ -138,6 +141,8 @@ class ImportCollectorTest {
         expected,
         fqnsText(
             ClassFieldDtoBuilder.create()
+                .fieldName("value")
+                .fieldType(String.class)
                 .add2FieldTypeImports(type)
                 .build()
                 .getFieldTypeImports()));
@@ -167,7 +172,8 @@ class ImportCollectorTest {
   @Test
   void importShortcutsRejectNullTypes() {
     GenerationTargetClassDto target = classDef("test", "Target");
-    ClassFieldDto field = ClassFieldDtoBuilder.create().build();
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
     CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
     var targetBuilder = GenerationTargetClassDtoBuilder.create();
     var fieldBuilder = ClassFieldDtoBuilder.create();

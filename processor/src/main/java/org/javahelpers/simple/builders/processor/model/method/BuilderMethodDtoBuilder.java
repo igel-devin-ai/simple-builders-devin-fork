@@ -30,6 +30,7 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
@@ -1049,13 +1050,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Adds a single element to <code>parameters</code>.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link BuilderMethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Parameters(MethodParameterDtoBuilder.create().build());
+   * builder.add2Parameters(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -1104,13 +1104,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Sets the value for <code>parameters</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link BuilderMethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().build()));
+   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
    * }</pre>
    *
    * @param parametersSupplier supplier for parameters
@@ -1124,13 +1123,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Sets the value for <code>parameters</code>.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link BuilderMethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().build()));
+   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
    * }</pre>
    *
    * @param parameters parameters
@@ -1144,8 +1142,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Adds a single element to <code>genericParameters</code>.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -1199,8 +1196,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -1220,8 +1216,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Sets the value for <code>genericParameters</code>.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -1240,13 +1235,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Adds a single element to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().build());
+   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -1317,13 +1311,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Sets the value for <code>annotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotationsSupplier supplier for annotations
@@ -1337,13 +1330,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /**
    * Sets the value for <code>annotations</code>.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotations annotations
@@ -1393,9 +1385,11 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.sourceDescription.ifSet(result::setSourceDescription);
     this.sourceFieldName.ifSet(result::setSourceFieldName);
     this.isStatic.ifSet(result::setStatic);
-    this.parameters.ifSet(result::setParameters);
-    this.genericParameters.ifSet(result::setGenericParameters);
-    this.annotations.ifSet(result::setAnnotations);
+    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     return result;
   }
 

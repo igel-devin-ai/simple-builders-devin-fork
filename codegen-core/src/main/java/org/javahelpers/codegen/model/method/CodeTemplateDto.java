@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -49,10 +48,10 @@ public class CodeTemplateDto {
   private String codeFormat;
 
   /** List of placeholders in CodeFormat. Containing dynamic values too. */
-  private List<MethodCodePlaceholder<?>> codeArguments = new ArrayList<>();
+  private final List<MethodCodePlaceholder<?>> codeArguments = new ArrayList<>();
 
   /** Types used in the code body that aren't covered by arguments. */
-  private Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
+  private final Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
 
   /**
    * Setting format of code.
@@ -108,16 +107,6 @@ public class CodeTemplateDto {
   }
 
   /**
-   * Replaces codeArguments with the given collection; the DTO retains its own mutable collection.
-   *
-   * @param codeArguments the replacement collection (not null)
-   * @throws NullPointerException if codeArguments is null
-   */
-  public void setCodeArguments(List<MethodCodePlaceholder<?>> codeArguments) {
-    this.codeArguments = new ArrayList<>(Objects.requireNonNull(codeArguments));
-  }
-
-  /**
    * Checks if this code DTO has code content.
    *
    * @return true if code format is not null and not blank
@@ -161,17 +150,6 @@ public class CodeTemplateDto {
    */
   public void addStaticImport(Class<?> clazz, String memberName) {
     this.codeBlockImports.add(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Replaces codeBlockImports with the given collection; the DTO retains its own mutable
-   * collection.
-   *
-   * @param codeBlockImports the replacement collection (not null)
-   * @throws NullPointerException if codeBlockImports is null
-   */
-  public void setCodeBlockImports(Set<ImportStatement> codeBlockImports) {
-    this.codeBlockImports = new LinkedHashSet<>(Objects.requireNonNull(codeBlockImports));
   }
 
   /**

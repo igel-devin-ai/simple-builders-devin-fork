@@ -31,6 +31,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -150,8 +151,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Sets the value for <code>members</code>.
    *
-   * <p>Generated from setter {@link AnnotationDto#setMembers(Map) setMembers(Map<String, String>
-   * members)}
+   * <p>Configures {@link AnnotationDto#getMembers()}.
    *
    * <h4>Example:</h4>
    *
@@ -185,8 +185,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Sets the value for <code>members</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link AnnotationDto#setMembers(Map) setMembers(Map<String, String>
-   * members)}
+   * <p>Configures {@link AnnotationDto#getMembers()}.
    *
    * @param membersBuilderConsumer consumer providing an instance of a builder for the replacement
    *     collection (not null)
@@ -206,8 +205,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Sets the value for <code>members</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link AnnotationDto#setMembers(Map) setMembers(Map<String, String>
-   * members)}
+   * <p>Configures {@link AnnotationDto#getMembers()}.
    *
    * <h4>Example:</h4>
    *
@@ -226,8 +224,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Sets the value for <code>members</code>.
    *
-   * <p>Generated from setter {@link AnnotationDto#setMembers(Map) setMembers(Map<String, String>
-   * members)}
+   * <p>Configures {@link AnnotationDto#getMembers()}.
    *
    * <h4>Example:</h4>
    *
@@ -286,9 +283,17 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    */
   @Override
   public AnnotationDto build() {
+    if (!this.annotationType.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'annotationType' must be set before calling build()");
+    }
+    if (this.annotationType.value() == null) {
+      throw new IllegalStateException(
+          "Field 'annotationType' is marked as non-null but null value was provided");
+    }
     AnnotationDto result = new AnnotationDto();
     this.annotationType.ifSet(result::setAnnotationType);
-    this.members.ifSet(result::setMembers);
+    this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
     return result;
   }
 

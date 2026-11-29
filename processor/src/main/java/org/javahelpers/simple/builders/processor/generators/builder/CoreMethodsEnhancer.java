@@ -244,7 +244,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
 
     // Add generic type parameters to method if builder has generics
     // (because this is a static function, the generic names from class are not available)
-    method.setGenericParameters(builderDto.getGenerics());
+    builderDto.getGenerics().forEach(method::addGenericParameter);
     method.addArgument("builderType", builderDto.getBuilderTypeName());
 
     String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();

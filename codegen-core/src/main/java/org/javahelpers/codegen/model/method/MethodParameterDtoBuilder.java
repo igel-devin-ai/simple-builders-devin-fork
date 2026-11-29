@@ -30,6 +30,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -57,11 +58,11 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *
  * <pre>{@code
  * MethodParameterDto result = MethodParameterDtoBuilder.create()
- *     .annotations(List.of(AnnotationDtoBuilder.create().build()))
- *     .annotations(() -> List.of(AnnotationDtoBuilder.create().build()))
- *     .add2Annotations(element -> {})
- *     .add2Annotations(first -> {}, second -> {})
- *     .add2Annotations(AnnotationDtoBuilder.create().build())
+ *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .add2Annotations(element -> element.annotationType(Deprecated.class))
+ *     .add2Annotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .parameterName("example parameterName")
  *     .parameterName("Hello %s", "World")
  *     .parameterName(() -> "example parameterName")
@@ -95,6 +96,7 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   public MethodParameterDtoBuilder(MethodParameterDto instance) {
     this.annotations = initialValue(instance.getAnnotations());
     this.parameterName = initialValue(instance.getParameterName());
+    this.parameterTypeName = initialValue(instance.getParameterType());
   }
 
   /**
@@ -115,13 +117,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   /**
    * Adds a single element to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodParameterDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodParameterDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().build());
+   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -192,13 +193,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   /**
    * Sets the value for <code>annotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodParameterDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodParameterDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotationsSupplier supplier for the replacement collection (not null)
@@ -212,13 +212,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   /**
    * Sets the value for <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodParameterDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodParameterDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotations the replacement collection (not null)
@@ -518,8 +517,25 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    */
   @Override
   public MethodParameterDto build() {
+    if (!this.parameterName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'parameterName' must be set before calling build()");
+    }
+    if (this.parameterName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'parameterName' is marked as non-null but null value was provided");
+    }
+    if (!this.parameterTypeName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'parameterTypeName' must be set before calling build()");
+    }
+    if (this.parameterTypeName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'parameterTypeName' is marked as non-null but null value was provided");
+    }
     MethodParameterDto result = new MethodParameterDto();
-    this.annotations.ifSet(result::setAnnotations);
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.parameterName.ifSet(result::setParameterName);
     this.parameterTypeName.ifSet(result::setParameterTypeName);
     return result;

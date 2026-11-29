@@ -27,7 +27,6 @@ package org.javahelpers.codegen.model.core;
 import static org.javahelpers.codegen.enums.AccessModifier.PRIVATE;
 
 import java.util.LinkedHashSet;
-import java.util.Objects;
 import java.util.Set;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -61,7 +60,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   private JavadocDto javadoc;
 
   /** Types to import for this field (e.g., TrackedValue, the boxed inner type). */
-  private Set<ImportStatement> fieldTypeImports = new LinkedHashSet<>();
+  private final Set<ImportStatement> fieldTypeImports = new LinkedHashSet<>();
 
   public String getFieldName() {
     return fieldName;
@@ -151,17 +150,6 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   public void addStaticImport(TypeName type, String memberName) {
     TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
     this.fieldTypeImports.add(new StaticImport(typeRaw, memberName));
-  }
-
-  /**
-   * Replaces fieldTypeImports with the given collection; the DTO retains its own mutable
-   * collection.
-   *
-   * @param fieldTypeImports the replacement collection (not null)
-   * @throws NullPointerException if fieldTypeImports is null
-   */
-  public void setFieldTypeImports(Set<ImportStatement> fieldTypeImports) {
-    this.fieldTypeImports = new LinkedHashSet<>(Objects.requireNonNull(fieldTypeImports));
   }
 
   /**

@@ -30,6 +30,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -56,19 +57,19 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *
  * <pre>{@code
  * NestedTypeDto result = NestedTypeDtoBuilder.create()
- *     .annotations(List.of(AnnotationDtoBuilder.create().build()))
- *     .annotations(() -> List.of(AnnotationDtoBuilder.create().build()))
- *     .add2Annotations(element -> {})
- *     .add2Annotations(first -> {}, second -> {})
- *     .add2Annotations(AnnotationDtoBuilder.create().build())
+ *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .add2Annotations(element -> element.annotationType(Deprecated.class))
+ *     .add2Annotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .javadoc(new JavadocDto())
  *     .javadoc(JavadocDto::new)
  *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
- *     .methods(List.of(MethodDtoBuilder.create().build()))
- *     .methods(() -> List.of(MethodDtoBuilder.create().build()))
- *     .add2Methods(element -> {})
- *     .add2Methods(first -> {}, second -> {})
- *     .add2Methods(MethodDtoBuilder.create().build())
+ *     .methods(List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .add2Methods(element -> element.methodName("run"))
+ *     .add2Methods(first -> first.methodName("run"), second -> second.methodName("run"))
+ *     .add2Methods(MethodDtoBuilder.create().methodName("run").build())
  *     .typeName("example typeName")
  *     .typeName("Hello %s", "World")
  *     .typeName(() -> "example typeName")
@@ -132,13 +133,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Adds a single element to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link NestedTypeDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().build());
+   * builder.add2Annotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -209,13 +209,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Sets the value for <code>annotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link NestedTypeDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotationsSupplier supplier for the replacement collection (not null)
@@ -229,13 +228,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Sets the value for <code>annotations</code>.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link NestedTypeDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotations the replacement collection (not null)
@@ -342,13 +340,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Adds a single element to <code>methods</code>.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setMethods(List) setMethods(List<MethodDto>
-   * methods)}
+   * <p>Configures {@link NestedTypeDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(MethodDtoBuilder.create().build());
+   * builder.add2Methods(MethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
@@ -396,13 +393,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Sets the value for <code>methods</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setMethods(List) setMethods(List<MethodDto>
-   * methods)}
+   * <p>Configures {@link NestedTypeDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(() -> List.of(MethodDtoBuilder.create().build()));
+   * builder.methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methodsSupplier supplier for the replacement collection (not null)
@@ -416,13 +412,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Sets the value for <code>methods</code>.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setMethods(List) setMethods(List<MethodDto>
-   * methods)}
+   * <p>Configures {@link NestedTypeDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(List.of(MethodDtoBuilder.create().build()));
+   * builder.methods(List.of(MethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methods the replacement collection (not null)
@@ -585,10 +580,11 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   @Override
   public NestedTypeDto build() {
     NestedTypeDto result = new NestedTypeDto();
-    this.annotations.ifSet(result::setAnnotations);
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.kind.ifSet(result::setKind);
-    this.methods.ifSet(result::setMethods);
+    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
     return result;

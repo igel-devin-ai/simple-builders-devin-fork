@@ -30,6 +30,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -181,8 +182,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   /**
    * Adds a single element to <code>upperBounds</code>.
    *
-   * <p>Generated from setter {@link GenericParameterDto#setUpperBounds(List)
-   * setUpperBounds(List<TypeName> upperBounds)}
+   * <p>Configures {@link GenericParameterDto#getUpperBounds()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -322,8 +322,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   /**
    * Sets the value for <code>upperBounds</code>.
    *
-   * <p>Generated from setter {@link GenericParameterDto#setUpperBounds(List)
-   * setUpperBounds(List<TypeName> upperBounds)}
+   * <p>Configures {@link GenericParameterDto#getUpperBounds()}.
    *
    * @param upperBounds the replacement collection (not null)
    * @return current instance of builder
@@ -336,8 +335,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   /**
    * Sets the value for <code>upperBounds</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link GenericParameterDto#setUpperBounds(List)
-   * setUpperBounds(List<TypeName> upperBounds)}
+   * <p>Configures {@link GenericParameterDto#getUpperBounds()}.
    *
    * @param upperBoundsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -357,8 +355,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   /**
    * Sets the value for <code>upperBounds</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenericParameterDto#setUpperBounds(List)
-   * setUpperBounds(List<TypeName> upperBounds)}
+   * <p>Configures {@link GenericParameterDto#getUpperBounds()}.
    *
    * @param upperBoundsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -371,8 +368,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   /**
    * Sets the value for <code>upperBounds</code>.
    *
-   * <p>Generated from setter {@link GenericParameterDto#setUpperBounds(List)
-   * setUpperBounds(List<TypeName> upperBounds)}
+   * <p>Configures {@link GenericParameterDto#getUpperBounds()}.
    *
    * @param upperBounds the replacement collection (not null)
    * @return current instance of builder
@@ -427,7 +423,8 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   public GenericParameterDto build() {
     GenericParameterDto result = new GenericParameterDto();
     this.name.ifSet(result::setName);
-    this.upperBounds.ifSet(result::setUpperBounds);
+    this.upperBounds.ifSet(
+        values -> result.getUpperBounds().addAll(Objects.requireNonNull(values)));
     return result;
   }
 

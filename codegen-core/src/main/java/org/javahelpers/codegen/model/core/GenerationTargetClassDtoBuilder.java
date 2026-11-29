@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -78,16 +79,16 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *
  * <pre>{@code
  * GenerationTargetClassDto result = GenerationTargetClassDtoBuilder.create()
- *     .classAnnotations(Set.of(AnnotationDtoBuilder.create().build()))
- *     .classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().build()))
- *     .add2ClassAnnotations(element -> {})
- *     .add2ClassAnnotations(first -> {}, second -> {})
- *     .add2ClassAnnotations(AnnotationDtoBuilder.create().build())
- *     .classFields(List.of(ClassFieldDtoBuilder.create().build()))
- *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().build()))
- *     .add2ClassFields(element -> {})
- *     .add2ClassFields(first -> {}, second -> {})
- *     .add2ClassFields(ClassFieldDtoBuilder.create().build())
+ *     .classAnnotations(Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .add2ClassAnnotations(element -> element.annotationType(Deprecated.class))
+ *     .add2ClassAnnotations(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .add2ClassAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .classFields(List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()))
+ *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()))
+ *     .add2ClassFields(element -> element.fieldName("value").fieldType(String.class))
+ *     .add2ClassFields(first -> first.fieldName("value").fieldType(String.class), second -> second.fieldName("value").fieldType(String.class))
+ *     .add2ClassFields(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build())
  *     .classJavadoc(new JavadocDto())
  *     .classJavadoc(JavadocDto::new)
  *     .classJavadoc(javadocDtoBuilder -> javadocDtoBuilder)
@@ -101,11 +102,11 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .add2Generics(element -> {})
  *     .add2Generics(first -> {}, second -> {})
  *     .add2Generics(GenericParameterDtoBuilder.create().build())
- *     .methods(List.of(MethodDtoBuilder.create().build()))
- *     .methods(() -> List.of(MethodDtoBuilder.create().build()))
- *     .add2Methods(element -> {})
- *     .add2Methods(first -> {}, second -> {})
- *     .add2Methods(MethodDtoBuilder.create().build())
+ *     .methods(List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .add2Methods(element -> element.methodName("run"))
+ *     .add2Methods(first -> first.methodName("run"), second -> second.methodName("run"))
+ *     .add2Methods(MethodDtoBuilder.create().methodName("run").build())
  *     .nestedTypes(List.of(NestedTypeDtoBuilder.create().build()))
  *     .nestedTypes(() -> List.of(NestedTypeDtoBuilder.create().build()))
  *     .add2NestedTypes(element -> {})
@@ -233,13 +234,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>classAnnotations</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ClassAnnotations(AnnotationDtoBuilder.create().build());
+   * builder.add2ClassAnnotations(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -312,13 +312,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>classAnnotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().build()));
+   * builder.classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param classAnnotationsSupplier supplier for the replacement collection (not null)
@@ -333,13 +332,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>classAnnotations</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classAnnotations(Set.of(AnnotationDtoBuilder.create().build()));
+   * builder.classAnnotations(Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param classAnnotations the replacement collection (not null)
@@ -353,13 +351,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>classFields</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassFields()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ClassFields(ClassFieldDtoBuilder.create().build());
+   * builder.add2ClassFields(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build());
    * }</pre>
    *
    * @param element the element to add
@@ -408,13 +405,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>classFields</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassFields()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classFields(() -> List.of(ClassFieldDtoBuilder.create().build()));
+   * builder.classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()));
    * }</pre>
    *
    * @param classFieldsSupplier supplier for the replacement collection (not null)
@@ -429,13 +425,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>classFields</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassFields()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classFields(List.of(ClassFieldDtoBuilder.create().build()));
+   * builder.classFields(List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()));
    * }</pre>
    *
    * @param classFields the replacement collection (not null)
@@ -537,8 +532,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>constructors</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
+   * <p>Configures {@link GenerationTargetClassDto#getConstructors()}.
    *
    * <h4>Example:</h4>
    *
@@ -592,8 +586,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>constructors</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
+   * <p>Configures {@link GenerationTargetClassDto#getConstructors()}.
    *
    * <h4>Example:</h4>
    *
@@ -613,8 +606,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>constructors</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
+   * <p>Configures {@link GenerationTargetClassDto#getConstructors()}.
    *
    * <h4>Example:</h4>
    *
@@ -663,8 +655,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>generics</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
+   * <p>Configures {@link GenerationTargetClassDto#getGenerics()}.
    *
    * <h4>Example:</h4>
    *
@@ -718,8 +709,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>generics</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
+   * <p>Configures {@link GenerationTargetClassDto#getGenerics()}.
    *
    * <h4>Example:</h4>
    *
@@ -739,8 +729,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>generics</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
+   * <p>Configures {@link GenerationTargetClassDto#getGenerics()}.
    *
    * <h4>Example:</h4>
    *
@@ -759,8 +748,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>imports</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -801,8 +789,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>imports</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param imports the replacement collection (not null)
    * @return current instance of builder
@@ -815,8 +802,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>imports</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param importsBuilderConsumer consumer providing an instance of a builder for the replacement
    *     collection (not null)
@@ -836,8 +822,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>imports</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param importsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -850,8 +835,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>imports</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param imports the replacement collection (not null)
    * @return current instance of builder
@@ -864,8 +848,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>interfaces</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param element the element to add
    * @return current instance of builder
@@ -885,8 +868,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>interfaces</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfaces the replacement collection (not null)
    * @return current instance of builder
@@ -899,8 +881,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>interfaces</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfacesBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -920,8 +901,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>interfaces</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfacesSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -935,8 +915,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>interfaces</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfaces the replacement collection (not null)
    * @return current instance of builder
@@ -949,13 +928,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>methods</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
+   * <p>Configures {@link GenerationTargetClassDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(MethodDtoBuilder.create().build());
+   * builder.add2Methods(MethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
@@ -1004,13 +982,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>methods</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
+   * <p>Configures {@link GenerationTargetClassDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(() -> List.of(MethodDtoBuilder.create().build()));
+   * builder.methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methodsSupplier supplier for the replacement collection (not null)
@@ -1024,13 +1001,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>methods</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
+   * <p>Configures {@link GenerationTargetClassDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(List.of(MethodDtoBuilder.create().build()));
+   * builder.methods(List.of(MethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methods the replacement collection (not null)
@@ -1044,8 +1020,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Adds a single element to <code>nestedTypes</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
+   * <p>Configures {@link GenerationTargetClassDto#getNestedTypes()}.
    *
    * <h4>Example:</h4>
    *
@@ -1099,8 +1074,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>nestedTypes</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
+   * <p>Configures {@link GenerationTargetClassDto#getNestedTypes()}.
    *
    * <h4>Example:</h4>
    *
@@ -1120,8 +1094,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>nestedTypes</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
+   * <p>Configures {@link GenerationTargetClassDto#getNestedTypes()}.
    *
    * <h4>Example:</h4>
    *
@@ -1445,16 +1418,20 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDto build() {
     GenerationTargetClassDto result = new GenerationTargetClassDto();
     this.classAccessModifier.ifSet(result::setClassAccessModifier);
-    this.classAnnotations.ifSet(result::setClassAnnotations);
-    this.classFields.ifSet(result::setClassFields);
+    this.classAnnotations.ifSet(
+        values -> result.getClassAnnotations().addAll(Objects.requireNonNull(values)));
+    this.classFields.ifSet(
+        values -> result.getClassFields().addAll(Objects.requireNonNull(values)));
     this.classJavadoc.ifSet(result::setClassJavadoc);
-    this.constructors.ifSet(result::setConstructors);
+    this.constructors.ifSet(
+        values -> result.getConstructors().addAll(Objects.requireNonNull(values)));
     this.formattingMode.ifSet(result::setFormattingMode);
-    this.generics.ifSet(result::setGenerics);
-    this.imports.ifSet(result::setImports);
-    this.interfaces.ifSet(result::setInterfaces);
-    this.methods.ifSet(result::setMethods);
-    this.nestedTypes.ifSet(result::setNestedTypes);
+    this.generics.ifSet(values -> result.getGenerics().addAll(Objects.requireNonNull(values)));
+    this.imports.ifSet(values -> result.getImports().addAll(Objects.requireNonNull(values)));
+    this.interfaces.ifSet(values -> result.getInterfaces().addAll(Objects.requireNonNull(values)));
+    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
+    this.nestedTypes.ifSet(
+        values -> result.getNestedTypes().addAll(Objects.requireNonNull(values)));
     this.superType.ifSet(result::setSuperType);
     this.typeName.ifSet(result::setTypeName);
     return result;
