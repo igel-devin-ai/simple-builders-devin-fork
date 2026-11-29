@@ -192,13 +192,19 @@ class CodegenDtoBuildersTest {
                             JavadocDto copy = new JavadocDtoBuilder(original).build();
                             assertEquals(description, copy.getDescription());
                             assertEquals(List.of(originalTag), copy.getTags());
-                            assertSame(example, copy.getExampleUsageCodeBlock());
+                            assertNotSame(example, copy.getExampleUsageCodeBlock());
+                            assertEquals(
+                                example.getCodeFormat(),
+                                copy.getExampleUsageCodeBlock().getCodeFormat());
                           },
                           () -> {
                             JavadocDto modified = original.with(b -> b.add2Tags(additionalTag));
                             assertEquals(description, modified.getDescription());
                             assertEquals(List.of(originalTag, additionalTag), modified.getTags());
-                            assertSame(example, modified.getExampleUsageCodeBlock());
+                            assertNotSame(example, modified.getExampleUsageCodeBlock());
+                            assertEquals(
+                                example.getCodeFormat(),
+                                modified.getExampleUsageCodeBlock().getCodeFormat());
                           });
                       assertEquals(description, original.getDescription());
                       assertEquals(List.of(originalTag), original.getTags());

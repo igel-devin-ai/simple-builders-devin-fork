@@ -1,0 +1,241 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025-2026 Andreas Igel
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package org.javahelpers.simple.builders.processor;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.core.DeprecationInfoDto;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
+import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
+import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
+import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+
+class ProcessorDtoBuilderCopyTest {
+  @TestFactory
+  Stream<DynamicTest> everyPropertySurvivesEveryCopyPath() {
+    return Stream.of(
+            BuilderFieldDtoBuilder.create()
+                .originalFieldName("value")
+                .fieldNameInBuilder("trackedValue")
+                .setterName("setValue")
+                .defaultValue("\"default\"")
+                .fieldType(String.class)
+                .getterInfo(
+                    GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build())
+                .originalJavaDocDescription("source description")
+                .javaDoc(javadoc())
+                .nonNullable(true)
+                .deprecationInfo(new DeprecationInfoDto(annotation(), "use replacement"))
+                .add2FieldGenerics(g -> g.name("T").upperBounds(TypeName.of(Number.class)))
+                .add2ParameterAnnotations(annotation())
+                .add2Methods(method())
+                .build(),
+            GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build(),
+            method(),
+            BuilderNestedTypeDtoBuilder.create()
+                .typeName("Nested")
+                .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                .visibility(AccessModifier.PRIVATE)
+                .javadoc(javadoc())
+                .add2Methods(method())
+                .add2Annotations(annotation())
+                .build())
+        .map(
+            source ->
+                DynamicTest.dynamicTest(
+                    source.getClass().getSimpleName(),
+                    () -> {
+                      for (Field field : fields(source)) {
+                        Object value = field.get(source);
+                        assertNotNull(value, field.toString());
+                        if (value instanceof Collection<?> values)
+                          assertFalse(values.isEmpty(), field.toString());
+                        if (value instanceof Optional<?> optional)
+                          assertTrue(optional.isPresent(), field.toString());
+                      }
+                      Class<?> builder = Class.forName(source.getClass().getName() + "Builder");
+                      Object fromConstructor =
+                          builder.getConstructor(source.getClass()).newInstance(source);
+                      assertState(source, builder.getMethod("build").invoke(fromConstructor));
+                      assertState(
+                          source,
+                          source
+                              .getClass()
+                              .getMethod("with", Consumer.class)
+                              .invoke(source, (Consumer<Object>) ignored -> {}));
+                      Object fromWith = source.getClass().getMethod("with").invoke(source);
+                      assertState(source, builder.getMethod("build").invoke(fromWith));
+                    }));
+  }
+
+  @Test
+  void absentOptionalsRemainUnset() throws Exception {
+    BuilderFieldDtoBuilder field =
+        new BuilderFieldDtoBuilder(BuilderFieldDtoBuilder.create().build());
+    assertUnset(field, "defaultValue");
+    assertUnset(field, "setterName");
+    assertTrue(field.build().getDefaultValue().isEmpty());
+    assertTrue(field.build().getSetterName().isEmpty());
+    BuilderMethodDtoBuilder method =
+        new BuilderMethodDtoBuilder(BuilderMethodDtoBuilder.create().build());
+    assertUnset(method, "modifier");
+    assertTrue(method.build().getModifier().isEmpty());
+  }
+
+  @Test
+  void copiedBodyCanBeChangedWithoutDiscardingArgumentsOrImports() {
+    BuilderMethodDto source = method();
+    BuilderMethodDtoBuilder builder = new BuilderMethodDtoBuilder(source).code("replacement");
+    BuilderMethodDto copy = builder.build();
+    assertEquals("replacement", copy.getMethodCodeDto().getCodeFormat());
+    assertEquals("return $value:N;", source.getMethodCodeDto().getCodeFormat());
+    assertEquals(
+        source.getMethodCodeDto().getCodeArguments(), copy.getMethodCodeDto().getCodeArguments());
+    assertEquals(
+        source.getMethodCodeDto().getCodeBlockImports(),
+        copy.getMethodCodeDto().getCodeBlockImports());
+    assertNotSame(copy.getMethodCodeDto(), builder.build().getMethodCodeDto());
+  }
+
+  private static void assertUnset(Object builder, String name) throws Exception {
+    Field field = builder.getClass().getDeclaredField(name);
+    field.setAccessible(true);
+    assertFalse(
+        ((org.javahelpers.simple.builders.core.util.TrackedValue<?>) field.get(builder)).isSet());
+  }
+
+  private static AnnotationDto annotation() {
+    return AnnotationDtoBuilder.create()
+        .annotationType(Deprecated.class)
+        .add2Members("since", "\"2\"")
+        .build();
+  }
+
+  private static JavadocDto javadoc() {
+    return JavadocDtoBuilder.create()
+        .description("100% literal")
+        .add2Tags("return", "a value")
+        .build();
+  }
+
+  private static BuilderMethodDto method() {
+    BuilderMethodDto dto =
+        BuilderMethodDtoBuilder.create()
+            .methodName("run")
+            .returnType(String.class)
+            .modifier(AccessModifier.PUBLIC)
+            .isStatic(true)
+            .priority(71)
+            .ordering(13)
+            .constructorField(true)
+            .exampleChainFragment("run()")
+            .sourceFieldName("value")
+            .sourceDescription("source")
+            .javadoc(javadoc())
+            .code("return $value:N;")
+            .add2Parameters(
+                MethodParameterDtoBuilder.create()
+                    .parameterName("value")
+                    .parameterTypeName(String.class)
+                    .build())
+            .add2GenericParameters(
+                GenericParameterDtoBuilder.create()
+                    .name("T")
+                    .upperBounds(TypeName.of(Number.class))
+                    .build())
+            .add2Annotations(annotation())
+            .build();
+    dto.addArgument("value", "payload");
+    dto.getMethodCodeDto().addCodeBlockImport(String.class);
+    return dto;
+  }
+
+  private static List<Field> fields(Object dto) {
+    List<Field> fields = new ArrayList<>();
+    for (Class<?> type = dto.getClass(); type != Object.class; type = type.getSuperclass()) {
+      for (Field field : type.getDeclaredFields()) {
+        if (!Modifier.isStatic(field.getModifiers())) {
+          field.setAccessible(true);
+          fields.add(field);
+        }
+      }
+    }
+    return fields;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void assertState(Object source, Object copy) throws Exception {
+    assertNotSame(source, copy);
+    assertEquals(source.getClass(), copy.getClass());
+    for (Field field : fields(source)) {
+      Object expected = field.get(source);
+      Object actual = field.get(copy);
+      if (expected instanceof CodeTemplateDto body) {
+        assertState(body, actual);
+        String format = body.getCodeFormat();
+        ((CodeTemplateDto) actual).setCodeFormat("copy changed");
+        assertEquals(format, body.getCodeFormat());
+        body.setCodeFormat("source changed");
+        assertEquals("copy changed", ((CodeTemplateDto) actual).getCodeFormat());
+        body.setCodeFormat(format);
+        ((CodeTemplateDto) actual).setCodeFormat(format);
+      } else {
+        assertEquals(expected, actual, field.toString());
+        if (expected instanceof Collection<?> values) {
+          assertNotSame(expected, actual, field.toString());
+          List<?> snapshot = new ArrayList<>(values);
+          Collection<Object> target = (Collection<Object>) actual;
+          target.clear();
+          assertEquals(snapshot, new ArrayList<>(values), field.toString());
+          target.addAll(snapshot);
+          values.clear();
+          assertEquals(snapshot, new ArrayList<>(target), field.toString());
+          ((Collection<Object>) values).addAll(snapshot);
+        }
+      }
+    }
+  }
+}

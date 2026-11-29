@@ -147,6 +147,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.javadoc = initialValue(instance.getJavadoc());
     this.methodCodeDto = initialValue(instance.getMethodCodeDto());
+    instance.getModifier().ifPresent(value -> this.modifier = initialValue(value));
     this.parameters = initialValue(instance.getParameters());
     this.isStatic = initialValue(instance.isStatic());
   }

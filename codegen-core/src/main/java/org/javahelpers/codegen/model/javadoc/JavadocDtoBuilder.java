@@ -455,7 +455,10 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   public JavadocDto build() {
     JavadocDto result = new JavadocDto();
     this.description.ifSet(result::setDescription);
-    this.exampleUsageCodeBlock.ifSet(result::setExampleUsageCodeBlock);
+    this.exampleUsageCodeBlock.ifSet(
+        body ->
+            result.setExampleUsageCodeBlock(
+                body == null ? null : new JavadocCodeBlockDtoBuilder(body).build()));
     this.tags.ifSet(values -> result.getTags().addAll(Objects.requireNonNull(values)));
     return result;
   }

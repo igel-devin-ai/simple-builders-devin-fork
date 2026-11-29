@@ -161,6 +161,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @param instance object instance for initialisiation
    */
   public BuilderFieldDtoBuilder(BuilderFieldDto instance) {
+    instance.getDefaultValue().ifPresent(value -> this.defaultValue = initialValue(value));
     this.deprecationInfo = initialValue(instance.getDeprecationInfo());
     this.fieldGenerics = initialValue(instance.getFieldGenerics());
     this.fieldNameInBuilder = initialValue(instance.getFieldNameInBuilder());
@@ -172,6 +173,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     this.originalJavaDocDescription = initialValue(instance.getOriginalJavaDocDescription());
     this.parameterAnnotations = initialValue(instance.getParameterAnnotations());
     this.methods = initialValue(instance.getMethods());
+    instance.getSetterName().ifPresent(value -> this.setterName = initialValue(value));
   }
 
   /**

@@ -41,6 +41,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -143,6 +144,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   private TrackedValue<List<MethodParameterDto>> parameters = unsetValue();
   private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
+  private TrackedValue<MethodCodeDto> methodCodeDto = unsetValue();
 
   /**
    * Empty constructor of builder for {@code
@@ -170,6 +172,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.parameters = initialValue(instance.getParameters());
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.annotations = initialValue(instance.getAnnotations());
+    instance.getModifier().ifPresent(value -> this.modifier = initialValue(value));
+    this.methodCodeDto = initialValue(instance.getMethodCodeDto());
   }
 
   /**
@@ -1378,6 +1382,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     }
     BuilderMethodDto result =
         new BuilderMethodDto(this.methodName.value(), this.returnType.value());
+    this.methodCodeDto.ifSet(
+        body -> {
+          result.getMethodCodeDto().setCodeFormat(body.getCodeFormat());
+          body.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
+          result.getMethodCodeDto().getCodeBlockImports().addAll(body.getCodeBlockImports());
+        });
     this.code.ifSet(result::setCode);
     this.constructorField.ifSet(result::setConstructorField);
     this.exampleChainFragment.ifSet(result::setExampleChainFragment);

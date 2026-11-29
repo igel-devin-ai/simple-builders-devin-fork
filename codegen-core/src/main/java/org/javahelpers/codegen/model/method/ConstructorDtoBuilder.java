@@ -585,7 +585,9 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
-    this.methodCodeDto.ifSet(result::setMethodCodeDto);
+    this.methodCodeDto.ifSet(
+        body ->
+            result.setMethodCodeDto(body == null ? null : new MethodCodeDtoBuilder(body).build()));
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.visibility.ifSet(result::setVisibility);
     return result;
