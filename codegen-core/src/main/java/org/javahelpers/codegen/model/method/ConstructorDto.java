@@ -42,7 +42,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 public class ConstructorDto implements ConstructorDtoBuilder.With {
 
   /** Constructor parameters. */
-  private final LinkedList<MethodParameterDto> parameters = new LinkedList<>();
+  private LinkedList<MethodParameterDto> parameters = new LinkedList<>();
 
   /** Constructor body code with type placeholders. */
   private MethodCodeDto methodCodeDto = new MethodCodeDto();
@@ -54,7 +54,7 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
   private JavadocDto javadoc;
 
   /** Constructor annotations. */
-  private final List<AnnotationDto> annotations = new ArrayList<>();
+  private List<AnnotationDto> annotations = new ArrayList<>();
 
   public List<MethodParameterDto> getParameters() {
     return parameters;
@@ -71,11 +71,7 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
    * @throws NullPointerException if parameters is null
    */
   public void setParameters(List<MethodParameterDto> parameters) {
-    Objects.requireNonNull(parameters);
-    if (parameters != this.parameters) {
-      this.parameters.clear();
-      this.parameters.addAll(parameters);
-    }
+    this.parameters = new LinkedList<>(Objects.requireNonNull(parameters));
   }
 
   /**
@@ -136,11 +132,7 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
    * @throws NullPointerException if annotations is null
    */
   public void setAnnotations(List<AnnotationDto> annotations) {
-    Objects.requireNonNull(annotations);
-    if (annotations != this.annotations) {
-      this.annotations.clear();
-      this.annotations.addAll(annotations);
-    }
+    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 
   /**

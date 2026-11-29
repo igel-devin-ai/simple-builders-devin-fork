@@ -35,7 +35,7 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
   private String name;
 
   /** Optional upper bounds in declared order (empty if unbounded). */
-  private final List<TypeName> upperBounds = new LinkedList<>();
+  private List<TypeName> upperBounds = new LinkedList<>();
 
   /**
    * Gets the name of the generic parameter.
@@ -73,11 +73,7 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
    * @throws NullPointerException if upperBounds is null
    */
   public void setUpperBounds(List<TypeName> upperBounds) {
-    Objects.requireNonNull(upperBounds);
-    if (upperBounds != this.upperBounds) {
-      this.upperBounds.clear();
-      this.upperBounds.addAll(upperBounds);
-    }
+    this.upperBounds = new LinkedList<>(Objects.requireNonNull(upperBounds));
   }
 
   /**

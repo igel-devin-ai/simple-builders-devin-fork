@@ -52,10 +52,10 @@ public class CodeTemplateDto {
   private String codeFormat;
 
   /** List of placeholders in CodeFormat. Containing dynamic values too. */
-  private final List<MethodCodePlaceholder<?>> codeArguments = new ArrayList<>();
+  private List<MethodCodePlaceholder<?>> codeArguments = new ArrayList<>();
 
   /** Types used in the code body that aren't covered by arguments. */
-  private final Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
+  private Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
 
   /**
    * Setting format of code.
@@ -185,11 +185,7 @@ public class CodeTemplateDto {
    * @throws NullPointerException if codeBlockImports is null
    */
   public void setCodeBlockImports(Set<ImportStatement> codeBlockImports) {
-    Objects.requireNonNull(codeBlockImports);
-    if (codeBlockImports != this.codeBlockImports) {
-      this.codeBlockImports.clear();
-      this.codeBlockImports.addAll(codeBlockImports);
-    }
+    this.codeBlockImports = new LinkedHashSet<>(Objects.requireNonNull(codeBlockImports));
   }
 
   /**

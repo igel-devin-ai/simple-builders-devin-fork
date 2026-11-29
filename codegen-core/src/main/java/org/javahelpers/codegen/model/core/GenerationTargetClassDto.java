@@ -64,36 +64,36 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   private TypeName superType;
 
   /** Field declarations. */
-  private final List<ClassFieldDto> classFields = new LinkedList<>();
+  private List<ClassFieldDto> classFields = new LinkedList<>();
 
   /** Constructor definitions. */
-  private final List<ConstructorDto> constructors = new LinkedList<>();
+  private List<ConstructorDto> constructors = new LinkedList<>();
 
   /** All methods (unresolved — conflict resolution in generator). */
-  private final List<MethodDto> methods = new LinkedList<>();
+  private List<MethodDto> methods = new LinkedList<>();
 
   /** Generic parameters declared on the target DTO (e.g., {@code <T extends Number, U>}). */
-  private final List<GenericParameterDto> generics = new LinkedList<>();
+  private List<GenericParameterDto> generics = new LinkedList<>();
 
   /** Imports (both regular and static imports). */
-  private final Set<ImportStatement> imports = new LinkedHashSet<>();
+  private Set<ImportStatement> imports = new LinkedHashSet<>();
 
   /** Nested types (interfaces or classes) to be generated inside the generated class. */
-  private final List<NestedTypeDto> nestedTypes = new LinkedList<>();
+  private List<NestedTypeDto> nestedTypes = new LinkedList<>();
 
   /**
    * Class-level annotations to be added to the generated class.
    *
    * <p>Uses a Set to ensure annotation uniqueness and prevent duplicates.
    */
-  private final Set<AnnotationDto> classAnnotations = new LinkedHashSet<>();
+  private Set<AnnotationDto> classAnnotations = new LinkedHashSet<>();
 
   /**
    * Interfaces to be implemented by the generated class.
    *
    * <p>Uses a Set to ensure interface uniqueness and prevent duplicates.
    */
-  private final Set<InterfaceName> interfaces = new LinkedHashSet<>();
+  private Set<InterfaceName> interfaces = new LinkedHashSet<>();
 
   /** Class-level JavaDoc for the generated class. */
   private JavadocDto classJavadoc;
@@ -140,11 +140,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if classFields is null
    */
   public void setClassFields(List<ClassFieldDto> classFields) {
-    Objects.requireNonNull(classFields);
-    if (classFields != this.classFields) {
-      this.classFields.clear();
-      this.classFields.addAll(classFields);
-    }
+    this.classFields = new LinkedList<>(Objects.requireNonNull(classFields));
   }
 
   public List<ConstructorDto> getConstructors() {
@@ -162,11 +158,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if constructors is null
    */
   public void setConstructors(List<ConstructorDto> constructors) {
-    Objects.requireNonNull(constructors);
-    if (constructors != this.constructors) {
-      this.constructors.clear();
-      this.constructors.addAll(constructors);
-    }
+    this.constructors = new LinkedList<>(Objects.requireNonNull(constructors));
   }
 
   public List<MethodDto> getMethods() {
@@ -184,11 +176,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if methods is null
    */
   public void setMethods(List<MethodDto> methods) {
-    Objects.requireNonNull(methods);
-    if (methods != this.methods) {
-      this.methods.clear();
-      this.methods.addAll(methods);
-    }
+    this.methods = new LinkedList<>(Objects.requireNonNull(methods));
   }
 
   public Set<ImportStatement> getImports() {
@@ -256,11 +244,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if imports is null
    */
   public void setImports(Set<ImportStatement> imports) {
-    Objects.requireNonNull(imports);
-    if (imports != this.imports) {
-      this.imports.clear();
-      this.imports.addAll(imports);
-    }
+    this.imports = new LinkedHashSet<>(Objects.requireNonNull(imports));
   }
 
   /**
@@ -279,11 +263,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if generics is null
    */
   public void setGenerics(List<GenericParameterDto> generics) {
-    Objects.requireNonNull(generics);
-    if (generics != this.generics) {
-      this.generics.clear();
-      this.generics.addAll(generics);
-    }
+    this.generics = new LinkedList<>(Objects.requireNonNull(generics));
   }
 
   /**
@@ -321,11 +301,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if nestedTypes is null
    */
   public void setNestedTypes(List<NestedTypeDto> nestedTypes) {
-    Objects.requireNonNull(nestedTypes);
-    if (nestedTypes != this.nestedTypes) {
-      this.nestedTypes.clear();
-      this.nestedTypes.addAll(nestedTypes);
-    }
+    this.nestedTypes = new LinkedList<>(Objects.requireNonNull(nestedTypes));
   }
 
   /**
@@ -354,11 +330,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if classAnnotations is null
    */
   public void setClassAnnotations(Set<AnnotationDto> classAnnotations) {
-    Objects.requireNonNull(classAnnotations);
-    if (classAnnotations != this.classAnnotations) {
-      this.classAnnotations.clear();
-      this.classAnnotations.addAll(classAnnotations);
-    }
+    this.classAnnotations = new LinkedHashSet<>(Objects.requireNonNull(classAnnotations));
   }
 
   /**
@@ -386,11 +358,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    * @throws NullPointerException if interfaces is null
    */
   public void setInterfaces(Set<InterfaceName> interfaces) {
-    Objects.requireNonNull(interfaces);
-    if (interfaces != this.interfaces) {
-      this.interfaces.clear();
-      this.interfaces.addAll(interfaces);
-    }
+    this.interfaces = new LinkedHashSet<>(Objects.requireNonNull(interfaces));
   }
 
   /**

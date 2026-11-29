@@ -57,13 +57,13 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
   private AccessModifier visibility = AccessModifier.PUBLIC;
 
   /** Methods to be generated in this nested type (generation-side). */
-  private final List<BuilderMethodDto> methods = new LinkedList<>();
+  private List<BuilderMethodDto> methods = new LinkedList<>();
 
   /** Javadoc comment for this nested type. */
   private JavadocDto javadoc;
 
   /** Type-level annotations for this nested type. */
-  private final List<AnnotationDto> annotations = new ArrayList<>();
+  private List<AnnotationDto> annotations = new ArrayList<>();
 
   public String getTypeName() {
     return typeName;
@@ -104,11 +104,7 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
    * @throws NullPointerException if methods is null
    */
   public void setMethods(List<BuilderMethodDto> methods) {
-    Objects.requireNonNull(methods);
-    if (methods != this.methods) {
-      this.methods.clear();
-      this.methods.addAll(methods);
-    }
+    this.methods = new LinkedList<>(Objects.requireNonNull(methods));
   }
 
   public JavadocDto getJavadoc() {
@@ -134,10 +130,6 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
    * @throws NullPointerException if annotations is null
    */
   public void setAnnotations(List<AnnotationDto> annotations) {
-    Objects.requireNonNull(annotations);
-    if (annotations != this.annotations) {
-      this.annotations.clear();
-      this.annotations.addAll(annotations);
-    }
+    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 }

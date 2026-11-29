@@ -79,13 +79,13 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   private JavadocDto javadoc;
 
   /** List of annotations on this method. */
-  private final List<AnnotationDto> annotations = new ArrayList<>();
+  private List<AnnotationDto> annotations = new ArrayList<>();
 
   /** List of parameters of Method. */
-  private final LinkedList<MethodParameterDto> parameters = new LinkedList<>();
+  private LinkedList<MethodParameterDto> parameters = new LinkedList<>();
 
   /** List of generic type parameters for the method (e.g., <T, K, V>). */
-  private final List<GenericParameterDto> genericParameters = new ArrayList<>();
+  private List<GenericParameterDto> genericParameters = new ArrayList<>();
 
   /** Definition of inner implementation for method. */
   private final MethodCodeDto methodCodeDto = new MethodCodeDto();
@@ -296,11 +296,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @throws NullPointerException if parameters is null
    */
   public void setParameters(List<MethodParameterDto> parameters) {
-    Objects.requireNonNull(parameters);
-    if (parameters != this.parameters) {
-      this.parameters.clear();
-      this.parameters.addAll(parameters);
-    }
+    this.parameters = new LinkedList<>(Objects.requireNonNull(parameters));
   }
 
   /**
@@ -329,11 +325,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @throws NullPointerException if genericParameters is null
    */
   public void setGenericParameters(List<GenericParameterDto> genericParameters) {
-    Objects.requireNonNull(genericParameters);
-    if (genericParameters != this.genericParameters) {
-      this.genericParameters.clear();
-      this.genericParameters.addAll(genericParameters);
-    }
+    this.genericParameters = new ArrayList<>(Objects.requireNonNull(genericParameters));
   }
 
   /**
@@ -460,11 +452,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @throws NullPointerException if annotations is null
    */
   public void setAnnotations(List<AnnotationDto> annotations) {
-    Objects.requireNonNull(annotations);
-    if (annotations != this.annotations) {
-      this.annotations.clear();
-      this.annotations.addAll(annotations);
-    }
+    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 
   /**

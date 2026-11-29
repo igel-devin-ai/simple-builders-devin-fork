@@ -45,7 +45,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    * for generation (e.g., "\"value\"", "123", "{1, 2, 3}"). LinkedHashMap preserves declaration
    * order.
    */
-  private final Map<String, String> members = new LinkedHashMap<>();
+  private Map<String, String> members = new LinkedHashMap<>();
 
   /**
    * Gets the annotation type.
@@ -100,9 +100,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    * @throws NullPointerException if members is null
    */
   public void setMembers(Map<String, String> members) {
-    Map<String, String> copy = new LinkedHashMap<>(Objects.requireNonNull(members));
-    this.members.clear();
-    this.members.putAll(copy);
+    this.members = new LinkedHashMap<>(Objects.requireNonNull(members));
   }
 
   @Override

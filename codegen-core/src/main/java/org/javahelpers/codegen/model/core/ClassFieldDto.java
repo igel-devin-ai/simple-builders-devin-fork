@@ -64,7 +64,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   private JavadocDto javadoc;
 
   /** Types to import for this field (e.g., TrackedValue, the boxed inner type). */
-  private final Set<ImportStatement> fieldTypeImports = new LinkedHashSet<>();
+  private Set<ImportStatement> fieldTypeImports = new LinkedHashSet<>();
 
   public String getFieldName() {
     return fieldName;
@@ -173,11 +173,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    * @throws NullPointerException if fieldTypeImports is null
    */
   public void setFieldTypeImports(Set<ImportStatement> fieldTypeImports) {
-    Objects.requireNonNull(fieldTypeImports);
-    if (fieldTypeImports != this.fieldTypeImports) {
-      this.fieldTypeImports.clear();
-      this.fieldTypeImports.addAll(fieldTypeImports);
-    }
+    this.fieldTypeImports = new LinkedHashSet<>(Objects.requireNonNull(fieldTypeImports));
   }
 
   /**

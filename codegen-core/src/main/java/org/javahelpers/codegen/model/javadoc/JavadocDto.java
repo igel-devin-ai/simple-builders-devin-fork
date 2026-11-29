@@ -51,7 +51,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   private String description;
 
   /** List of Javadoc tags in the order they appear. */
-  private final List<JavadocTagDto> tags = new ArrayList<>();
+  private List<JavadocTagDto> tags = new ArrayList<>();
 
   /** The single usage-example code block for this Javadoc, if present. */
   private JavadocCodeBlockDto exampleUsageCodeBlock;
@@ -176,11 +176,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    * @throws NullPointerException if tags is null
    */
   public void setTags(List<JavadocTagDto> tags) {
-    Objects.requireNonNull(tags);
-    if (tags != this.tags) {
-      this.tags.clear();
-      this.tags.addAll(tags);
-    }
+    this.tags = new ArrayList<>(Objects.requireNonNull(tags));
   }
 
   /**

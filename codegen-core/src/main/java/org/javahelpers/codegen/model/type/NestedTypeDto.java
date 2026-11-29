@@ -54,13 +54,13 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   private AccessModifier visibility = AccessModifier.PUBLIC;
 
   /** Methods to be generated in this nested type. */
-  private final List<MethodDto> methods = new LinkedList<>();
+  private List<MethodDto> methods = new LinkedList<>();
 
   /** Javadoc comment for this nested type. */
   private JavadocDto javadoc;
 
   /** Type-level annotations for this nested type. */
-  private final List<AnnotationDto> annotations = new ArrayList<>();
+  private List<AnnotationDto> annotations = new ArrayList<>();
 
   public enum NestedTypeKind {
     INTERFACE,
@@ -106,11 +106,7 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    * @throws NullPointerException if methods is null
    */
   public void setMethods(List<MethodDto> methods) {
-    Objects.requireNonNull(methods);
-    if (methods != this.methods) {
-      this.methods.clear();
-      this.methods.addAll(methods);
-    }
+    this.methods = new LinkedList<>(Objects.requireNonNull(methods));
   }
 
   public JavadocDto getJavadoc() {
@@ -136,10 +132,6 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    * @throws NullPointerException if annotations is null
    */
   public void setAnnotations(List<AnnotationDto> annotations) {
-    Objects.requireNonNull(annotations);
-    if (annotations != this.annotations) {
-      this.annotations.clear();
-      this.annotations.addAll(annotations);
-    }
+    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 }

@@ -40,7 +40,7 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   private TypeName parameterType;
 
   /** Annotations to be applied to this parameter. */
-  private final List<AnnotationDto> annotations = new ArrayList<>();
+  private List<AnnotationDto> annotations = new ArrayList<>();
 
   /**
    * Getting name of parameter
@@ -103,10 +103,6 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
    * @throws NullPointerException if annotations is null
    */
   public void setAnnotations(List<AnnotationDto> annotations) {
-    Objects.requireNonNull(annotations);
-    if (annotations != this.annotations) {
-      this.annotations.clear();
-      this.annotations.addAll(annotations);
-    }
+    this.annotations = new ArrayList<>(Objects.requireNonNull(annotations));
   }
 }
