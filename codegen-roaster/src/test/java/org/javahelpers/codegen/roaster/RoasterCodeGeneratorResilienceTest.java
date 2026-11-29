@@ -27,7 +27,6 @@ package org.javahelpers.codegen.roaster;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.util.List;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.SourceFormatter;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -35,11 +34,9 @@ import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
-import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
-import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
 import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
@@ -73,11 +70,10 @@ class RoasterCodeGeneratorResilienceTest {
                 c ->
                     c.visibility(AccessModifier.PUBLIC)
                         .methodCodeDto(
-                            MethodCodeDtoBuilder.create()
-                                .codeFormat("return $value:X;")
-                                .add2CodeArguments(
-                                    new UnsupportedPlaceholder("value", "irrelevant"))
-                                .build()))
+                            code ->
+                                code.codeFormat("return $value:X;")
+                                    .add2CodeArguments(
+                                        new UnsupportedPlaceholder("value", "irrelevant"))))
             .build();
 
     ProcessingLogger logger = CapturingProcessingLogger.create().logger();
@@ -105,7 +101,8 @@ class RoasterCodeGeneratorResilienceTest {
             .typeName("com.example", "DuplicateSignatureBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .methods(List.of(duplicateSignatureMethod("first"), duplicateSignatureMethod("second")))
+            .add2Methods(duplicateSignatureMethod("first"))
+            .add2Methods(duplicateSignatureMethod("second"))
             .build();
 
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
@@ -123,10 +120,10 @@ class RoasterCodeGeneratorResilienceTest {
   private static MethodDto duplicateSignatureMethod(String marker) {
     return MethodDtoBuilder.create()
         .methodName("name")
-        .returnType(new TypeName("com.example", "DuplicateSignatureBuilder"))
+        .returnType("com.example", "DuplicateSignatureBuilder")
         .modifier(AccessModifier.PUBLIC)
         .code("return this; // " + marker)
-        .add2Parameters(p -> p.parameterName("value").parameterTypeName(String.class))
+        .add2Parameters(String.class, "value")
         .build();
   }
 }

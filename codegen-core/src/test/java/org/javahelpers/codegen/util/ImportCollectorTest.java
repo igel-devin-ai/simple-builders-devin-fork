@@ -72,9 +72,7 @@ class ImportCollectorTest {
   }
 
   private static GenerationTargetClassDto classDef(String pkg, String name) {
-    GenerationTargetClassDto classDef = new GenerationTargetClassDto();
-    classDef.setTypeName(new TypeName(pkg, name));
-    return classDef;
+    return GenerationTargetClassDtoBuilder.create().typeName(pkg, name).build();
   }
 
   @Test
@@ -125,8 +123,8 @@ class ImportCollectorTest {
                 List.of(TypeNameWildcard.superBound(new TypeNameArray(TypeName.of(File.class))))));
     String expected = "java.util.List\njava.io.File";
     GenerationTargetClassDto target = classDef("test", "Target");
-    ClassFieldDto field = new ClassFieldDto();
-    CodeTemplateDto code = new CodeTemplateDto();
+    ClassFieldDto field = ClassFieldDtoBuilder.create().build();
+    CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
     target.addImport(type);
     field.addImport(type);
     code.addCodeBlockImport(type);
@@ -169,8 +167,8 @@ class ImportCollectorTest {
   @Test
   void importShortcutsRejectNullTypes() {
     GenerationTargetClassDto target = classDef("test", "Target");
-    ClassFieldDto field = new ClassFieldDto();
-    CodeTemplateDto code = new CodeTemplateDto();
+    ClassFieldDto field = ClassFieldDtoBuilder.create().build();
+    CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
     var targetBuilder = GenerationTargetClassDtoBuilder.create();
     var fieldBuilder = ClassFieldDtoBuilder.create();
     var codeBuilder = CodeTemplateDtoBuilder.create();
@@ -271,8 +269,7 @@ class ImportCollectorTest {
                 m ->
                     m.methodName("values")
                         .returnType("java.util", "Collection")
-                        .add2Parameters(
-                            p -> p.parameterName("key").parameterTypeName("com.other", "KeyDto")))
+                        .add2Parameters(new TypeName("com.other", "KeyDto"), "key"))
             .build();
 
     assertTrue(fqns(classDef).contains("java.util.Collection"));

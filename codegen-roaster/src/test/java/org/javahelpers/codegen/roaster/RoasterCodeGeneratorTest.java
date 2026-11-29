@@ -30,14 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.util.List;
-import java.util.Map;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
-import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
-import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -318,13 +315,12 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "AnnotatedBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .classJavadoc(
-                JavadocDtoBuilder.create().description("Builder for {@link Person}.").build())
+            .classJavadoc("Builder for {@link Person}.")
             .superType("test", "AbstractBuilder")
             .add2ClassAnnotations(
                 a ->
                     a.annotationType("javax.annotation", "Generated")
-                        .members(Map.of("value", "\"simple-builders\"")))
+                        .add2Members("value", "\"simple-builders\""))
             .add2Interfaces("java.io", "Serializable")
             .build();
 
@@ -349,7 +345,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "GenericBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .add2Generics(g -> g.name("T").add2UpperBounds(Number.class))
+            .add2Generics("T", TypeName.of(Number.class))
             .add2Methods(
                 m ->
                     m.methodName("of")
@@ -357,11 +353,8 @@ class RoasterCodeGeneratorTest {
                         .modifier(AccessModifier.PUBLIC)
                         .isStatic(true)
                         .code("return null;")
-                        .add2GenericParameters(g -> g.name("R").add2UpperBounds(Number.class))
-                        .add2Parameters(
-                            p ->
-                                p.parameterName("input")
-                                    .parameterTypeName(new TypeNameVariable("R"))))
+                        .add2GenericParameters("R", TypeName.of(Number.class))
+                        .add2Parameters(new TypeNameVariable("R"), "input"))
             .build();
 
     assertGeneratedSource(
@@ -391,7 +384,7 @@ class RoasterCodeGeneratorTest {
                         .add2Annotations(
                             a ->
                                 a.annotationType(SuppressWarnings.class)
-                                    .members(Map.of("value", "\"unchecked\""))))
+                                    .add2Members("value", "\"unchecked\"")))
             .build();
 
     assertGeneratedSource(
@@ -422,10 +415,7 @@ class RoasterCodeGeneratorTest {
                                 javadoc
                                     .description("Applies the values.")
                                     .add2Tags(JavadocTagDto.withoutValue("since"))
-                                    .exampleUsageCodeBlock(
-                                        JavadocCodeBlockDtoBuilder.create()
-                                            .codeFormat("builder.apply();")
-                                            .build())))
+                                    .exampleUsageCodeBlock(b -> b.codeFormat("builder.apply();"))))
             .build();
 
     assertGeneratedSource(
@@ -560,14 +550,11 @@ class RoasterCodeGeneratorTest {
                             javadoc ->
                                 javadoc
                                     .description("Adds items.")
-                                    .add2Tags(new JavadocTagDto("param", "values items to add"))
-                                    .add2Tags(new JavadocTagDto("return", "this builder")))
+                                    .param("values", "items to add")
+                                    .returns("this builder"))
                         .code("return null;")
                         .add2Annotations(a -> a.annotationType(Override.class))
-                        .add2Parameters(
-                            p ->
-                                p.parameterName("values")
-                                    .parameterTypeNameGeneric(List.class, String.class)))
+                        .add2Parameters(new TypeNameGeneric(List.class, String.class), "values"))
             .build();
 
     assertGeneratedSource(
@@ -632,7 +619,7 @@ class RoasterCodeGeneratorTest {
                         """
                         target.setName(name);
                         return this;""")
-                    .add2Parameters(p -> p.parameterName("name").parameterTypeName(String.class)),
+                    .add2Parameters(String.class, "name"),
             m ->
                 m.methodName("build")
                     .returnType(personType)
