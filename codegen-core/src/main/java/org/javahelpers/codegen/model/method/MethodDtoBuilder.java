@@ -1090,11 +1090,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
         values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.methodCodeDto.ifSet(
-        code -> {
-          Objects.requireNonNull(code, "code");
-          result.getMethodCodeDto().setCodeFormat(code.getCodeFormat());
-          code.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
-          result.getMethodCodeDto().getCodeBlockImports().addAll(code.getCodeBlockImports());
+        methodCode -> {
+          Objects.requireNonNull(methodCode, "methodCode");
+          result.getMethodCodeDto().setCodeFormat(methodCode.getCodeFormat());
+          methodCode.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
+          result.getMethodCodeDto().getCodeBlockImports().addAll(methodCode.getCodeBlockImports());
         });
     this.modifier.ifSet(result::setModifier);
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
