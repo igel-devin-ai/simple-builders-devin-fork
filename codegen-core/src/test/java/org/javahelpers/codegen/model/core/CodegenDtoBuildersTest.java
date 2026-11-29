@@ -57,7 +57,7 @@ class CodegenDtoBuildersTest {
           .annotationType(Deprecated.class)
           .add2Members("since", "\"1\"")
           .build();
-  private static final ImportStatement IMPORT = new RegularImport(TypeName.of(List.class));
+  private static final ImportStatement IMPORT = new RegularImport(List.class);
   private static final MethodCodePlaceholder<?> ARGUMENT =
       new MethodCodeStringPlaceholder("value", "message");
 

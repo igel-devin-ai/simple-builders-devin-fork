@@ -34,7 +34,6 @@ import java.util.Map;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
@@ -256,8 +255,8 @@ class RoasterCodeGeneratorTest {
                                     .parameterTypeName(String.class)
                                     .add2Annotations(a -> a.annotationType("org.a", "NonNull"))))
             // Two distinct interfaces sharing a simple name.
-            .interfaces(
-                new InterfaceName("org.a", "Cloneable"), new InterfaceName("org.b", "Cloneable"))
+            .add2Interfaces("org.a", "Cloneable")
+            .add2Interfaces("org.b", "Cloneable")
             .build();
 
     assertGeneratedSource(

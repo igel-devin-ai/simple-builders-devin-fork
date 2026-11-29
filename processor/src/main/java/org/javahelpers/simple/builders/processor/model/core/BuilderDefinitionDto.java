@@ -196,7 +196,7 @@ public class BuilderDefinitionDto implements CodegenDefinition {
   }
 
   public void addImport(Class<?> clazz) {
-    addImport(new RegularImport(TypeName.of(clazz)));
+    addImport(new RegularImport(clazz));
   }
 
   public void addImport(TypeName typeName) {

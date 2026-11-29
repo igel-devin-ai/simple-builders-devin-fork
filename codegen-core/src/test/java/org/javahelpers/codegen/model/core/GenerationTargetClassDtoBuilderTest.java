@@ -149,13 +149,18 @@ class GenerationTargetClassDtoBuilderTest {
             .add2ClassFields(field -> field.fieldName("value").fieldTypeList(String.class))
             .add2Constructors(
                 constructor ->
-                    constructor.add2Parameters(
-                        parameter ->
-                            parameter.parameterName("arg").parameterTypeNameArray(String.class)))
+                    constructor
+                        .code("// init")
+                        .add2Parameters(
+                            parameter ->
+                                parameter
+                                    .parameterName("arg")
+                                    .parameterTypeNameArray(String.class)))
             .add2Methods(
                 method ->
                     method
                         .methodName("apply")
+                        .code("return null;")
                         .returnTypeGeneric(Optional.class, String.class)
                         .add2Parameters(
                             parameter ->
@@ -170,7 +175,7 @@ class GenerationTargetClassDtoBuilderTest {
                                     .add2UpperBoundsSet(TypeName.of(Number.class)))
                         .add2Annotations(annotation -> annotation.annotationType(Deprecated.class)))
             .add2Generics(generic -> generic.name("E"))
-            .interfaces(new InterfaceName("java.lang", "Runnable"))
+            .add2Interfaces(Runnable.class)
             .add2NestedTypes(
                 nested ->
                     nested.typeName("Factory").add2Methods(method -> method.methodName("create")))
@@ -179,7 +184,7 @@ class GenerationTargetClassDtoBuilderTest {
                     annotation
                         .annotationType("java.lang", "Deprecated")
                         .members(Map.of("since", "\"1\"")))
-            .imports(new RegularImport(TypeName.of(List.class)))
+            .imports(new RegularImport(List.class))
             .build();
 
     assertEquals(new TypeName("example", "Target"), dto.getTypeName());
@@ -205,7 +210,7 @@ class GenerationTargetClassDtoBuilderTest {
     assertEquals("create", dto.getNestedTypes().get(0).getMethods().get(0).getMethodName());
     assertEquals(
         Map.of("since", "\"1\""), dto.getClassAnnotations().iterator().next().getMembers());
-    assertEquals(Set.of(new RegularImport(TypeName.of(List.class))), dto.getImports());
+    assertEquals(Set.of(new RegularImport(List.class)), dto.getImports());
 
     // The DTO implements its builder's With interface: copy-and-modify in one call.
     GenerationTargetClassDto renamed = dto.with(b -> b.typeName("java.lang", "Integer"));
