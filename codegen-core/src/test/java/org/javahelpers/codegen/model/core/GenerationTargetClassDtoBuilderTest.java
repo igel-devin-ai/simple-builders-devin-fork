@@ -184,7 +184,7 @@ class GenerationTargetClassDtoBuilderTest {
                     annotation
                         .annotationType("java.lang", "Deprecated")
                         .members(Map.of("since", "\"1\"")))
-            .imports(new RegularImport(List.class))
+            .add2Imports(List.class)
             .build();
 
     assertEquals(new TypeName("example", "Target"), dto.getTypeName());
