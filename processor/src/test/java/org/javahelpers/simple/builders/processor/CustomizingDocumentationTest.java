@@ -222,18 +222,15 @@ class CustomizingDocumentationTest {
                     String fieldName = field.getFieldNameInBuilder();
                     String methodName = "custom" + capitalize(fieldName);
 
-                    BuilderMethodDto method =
+                    return List.of(
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
                             .add2Parameters(
                                 el -> el.parameterName("value")
                                         .parameterTypeName(String.class))
-                            .build();
-
-                    method.setCode("return this." + fieldName + "(value.toUpperCase());");
-
-                    return List.of(method);
+                            .code("return this." + fieldName + "(value.toUpperCase());")
+                            .build());
                 }
 
                 @Override
@@ -242,8 +239,7 @@ class CustomizingDocumentationTest {
                 }
 
                 private String capitalize(String str) {
-                    if (str == null || str.isEmpty()) return str;
-                    return str.substring(0, 1).toUpperCase() + str.substring(1);
+                    return org.apache.commons.lang3.StringUtils.capitalize(str);
                 }
             }
             """;
@@ -438,24 +434,25 @@ class CustomizingDocumentationTest {
                     String methodName = "validated" + capitalize(fieldName);
 
                     String parameterName = fieldName;
-                    BuilderMethodDto method =
+                    return List.of(
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
                             .add2Parameters(
                                 el -> el.parameterName(parameterName)
                                         .parameterTypeName(String.class))
-                            .build();
-
-                    method.setCode(String.format(
-                        "if (%s != null && %s.contains(\\"@\\")) { " +
-                        "this.%s = $builderFieldWrapper:T.changedValue(%s); " +
-                        "return this; } " +
-                        "throw new IllegalArgumentException(\\"Invalid email: \\" + %s);",
-                        parameterName, parameterName, fieldName, parameterName, parameterName));
-                    method.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
-
-                    return List.of(method);
+                            .methodCodeDto(
+                                code -> code
+                                    .codeFormat(
+                                        \"""
+                                        if ($paramName:N != null && $paramName:N.contains("@")) {
+                                          this.%s = $builderFieldWrapper:T.changedValue($paramName:N);
+                                          return this; }
+                                        throw new IllegalArgumentException("Invalid email: " + $paramName:N);
+                                        \""".formatted(fieldName))
+                                    .add2CodeArguments("paramName", parameterName)
+                                    .add2CodeArguments("builderFieldWrapper", TRACKED_VALUE_TYPE))
+                            .build());
                 }
 
                 @Override
@@ -464,8 +461,7 @@ class CustomizingDocumentationTest {
                 }
 
                 private String capitalize(String str) {
-                    if (str == null || str.isEmpty()) return str;
-                    return str.substring(0, 1).toUpperCase() + str.substring(1);
+                    return org.apache.commons.lang3.StringUtils.capitalize(str);
                 }
             }
             """;
@@ -629,22 +625,23 @@ class CustomizingDocumentationTest {
                     String methodName = fieldName + "FromString";
 
                     String parameterName = fieldName + "String";
-                    BuilderMethodDto method =
+                    return List.of(
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
                             .add2Parameters(
                                 el -> el.parameterName(parameterName)
                                         .parameterTypeName(String.class))
-                            .build();
-
-                    method.setCode(String.format(
-                        "try { return this.%s(java.time.LocalDate.parse(%s)); } " +
-                        "catch (java.time.format.DateTimeParseException e) { " +
-                        "throw new IllegalArgumentException(\\"Invalid date format: \\" + %s, e); }",
-                        fieldName, parameterName, parameterName));
-
-                    return List.of(method);
+                            .methodCodeDto(
+                                code -> code
+                                    .codeFormat(
+                                        \"""
+                                        try { return this.%s(java.time.LocalDate.parse($paramName:N)); }
+                                        catch (java.time.format.DateTimeParseException e) {
+                                        throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }
+                                        \""".formatted(fieldName))
+                                    .add2CodeArguments("paramName", parameterName))
+                            .build());
                 }
 
                 @Override
@@ -692,7 +689,7 @@ class CustomizingDocumentationTest {
                     TypeName builderType = builderDto.getBuilderTypeName();
 
                     // Add static factory method (conceptual - actual API may differ)
-                    BuilderMethodDto factoryMethod =
+                    builderDto.addMethod(
                         BuilderMethodDtoBuilder.create()
                             .methodName("from")
                             .returnType(builderType)
@@ -700,12 +697,8 @@ class CustomizingDocumentationTest {
                             .add2Parameters(
                                 el -> el.parameterName("template")
                                         .parameterTypeName(builderType))
-                            .build();
-
-                    factoryMethod.setCode(String.format("return new %s();", builderType.getClassName()));
-
-                    // Note: addStaticMethod is conceptual - shows the pattern
-                    builderDto.addMethod(factoryMethod);
+                            .code("return new %s();".formatted(builderType.getClassName()))
+                            .build());
 
                     context.debug("Added factory method to builder %s", builderType.getClassName());
                 }
