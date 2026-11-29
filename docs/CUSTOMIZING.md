@@ -107,7 +107,7 @@ public class CustomValidationGenerator implements MethodGenerator {
     @Override
     public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
         String fieldName = field.getFieldNameInBuilder();
-        String methodName = "validated" + capitalize(fieldName);
+        String methodName = "validated" + StringUtils.capitalize(fieldName);
 
         String parameterName = fieldName;
         BuilderMethodDto method =
@@ -121,9 +121,13 @@ public class CustomValidationGenerator implements MethodGenerator {
                     code -> code
                         .codeFormat(
                             """
-                            if ($paramName:N != null && $paramName:N.contains("@")) {                              this.%s = $builderFieldWrapper:T.changedValue($paramName:N);                              return this; }                            throw new IllegalArgumentException("Invalid email: " + $paramName:N);"""
-                                .formatted(fieldName))
+                            if ($paramName:N != null && $paramName:N.contains("@")) {
+                              this.$fieldName:N = $builderFieldWrapper:T.changedValue($paramName:N);
+                              return this; }
+                            throw new IllegalArgumentException("Invalid email: " + $paramName:N);
+                            """)
                         .codeArgument("paramName", parameterName)
+                        .codeArgument("fieldName", fieldName)
                         .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
                 .build();
 
@@ -135,9 +139,7 @@ public class CustomValidationGenerator implements MethodGenerator {
         return 1000; // Higher than default generators
     }
 
-    private String capitalize(String str) {
-        return org.apache.commons.lang3.StringUtils.capitalize(str);
-    }
+
 }
 ```
 
@@ -195,7 +197,7 @@ public class CustomValidationEnhancer implements BuilderEnhancer {
     private BuilderMethodDto createValidateMethod() {
         return BuilderMethodDtoBuilder.create()
             .methodName("validate")
-            .returnType(Void.class)
+            .returnType("java.lang", "Void")
             .code("// Validation logic here")
             .build();
     }
@@ -440,9 +442,12 @@ public class DateParserGenerator implements MethodGenerator {
                     code -> code
                         .codeFormat(
                             """
-                            try { return this.%s(java.time.LocalDate.parse($paramName:N)); }                            catch (java.time.format.DateTimeParseException e) {                            throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }"""
-                                .formatted(fieldName))
-                        .codeArgument("paramName", parameterName))
+                            try { return this.$fieldName:N(java.time.LocalDate.parse($paramName:N)); }
+                            catch (java.time.format.DateTimeParseException e) {
+                            throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }
+                            """)
+                        .codeArgument("paramName", parameterName)
+                        .codeArgument("fieldName", fieldName))
                 .build();
 
         return List.of(method);

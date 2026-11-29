@@ -187,8 +187,7 @@ public final class MethodGeneratorUtil {
             .parameterTypeName(parameterType)
             .conditional(
                 () -> field.getParameterAnnotations() != null,
-                b -> b.annotations(field.getParameterAnnotations()),
-                b -> b.annotations(List.of()))
+                b -> b.annotations(field.getParameterAnnotations()))
             .build();
 
     BuilderMethodDto methodDto =

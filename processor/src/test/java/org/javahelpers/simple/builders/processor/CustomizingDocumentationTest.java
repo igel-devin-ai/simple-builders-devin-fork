@@ -220,7 +220,7 @@ class CustomizingDocumentationTest {
                 @Override
                 public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
                     String fieldName = field.getFieldNameInBuilder();
-                    String methodName = "custom" + capitalize(fieldName);
+                    String methodName = "custom" + org.apache.commons.lang3.StringUtils.capitalize(fieldName);
 
                     return List.of(
                         BuilderMethodDtoBuilder.create()
@@ -238,9 +238,6 @@ class CustomizingDocumentationTest {
                     return 200;
                 }
 
-                private String capitalize(String str) {
-                    return org.apache.commons.lang3.StringUtils.capitalize(str);
-                }
             }
             """;
 
@@ -431,7 +428,7 @@ class CustomizingDocumentationTest {
                 @Override
                 public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
                     String fieldName = field.getFieldNameInBuilder();
-                    String methodName = "validated" + capitalize(fieldName);
+                    String methodName = "validated" + org.apache.commons.lang3.StringUtils.capitalize(fieldName);
 
                     String parameterName = fieldName;
                     return List.of(
@@ -446,11 +443,12 @@ class CustomizingDocumentationTest {
                                     .codeFormat(
                                         \"""
                                         if ($paramName:N != null && $paramName:N.contains("@")) {
-                                          this.%s = $builderFieldWrapper:T.changedValue($paramName:N);
+                                          this.$fieldName:N = $builderFieldWrapper:T.changedValue($paramName:N);
                                           return this; }
                                         throw new IllegalArgumentException("Invalid email: " + $paramName:N);
-                                        \""".formatted(fieldName))
+                                        \""")
                                     .codeArgument("paramName", parameterName)
+                                    .codeArgument("fieldName", fieldName)
                                     .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
                             .build());
                 }
@@ -460,9 +458,6 @@ class CustomizingDocumentationTest {
                     return 1000;
                 }
 
-                private String capitalize(String str) {
-                    return org.apache.commons.lang3.StringUtils.capitalize(str);
-                }
             }
             """;
 
@@ -636,11 +631,12 @@ class CustomizingDocumentationTest {
                                 code -> code
                                     .codeFormat(
                                         \"""
-                                        try { return this.%s(java.time.LocalDate.parse($paramName:N)); }
+                                        try { return this.$fieldName:N(java.time.LocalDate.parse($paramName:N)); }
                                         catch (java.time.format.DateTimeParseException e) {
                                         throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }
-                                        \""".formatted(fieldName))
-                                    .codeArgument("paramName", parameterName))
+                                        \""")
+                                    .codeArgument("paramName", parameterName)
+                                    .codeArgument("fieldName", fieldName))
                             .build());
                 }
 
@@ -697,7 +693,10 @@ class CustomizingDocumentationTest {
                             .parameter(
                                 el -> el.parameterName("template")
                                         .parameterTypeName(builderType))
-                            .code("return new %s();".formatted(builderType.getClassName()))
+                            .methodCodeDto(
+                                code -> code
+                                    .codeFormat("return new $builderType:N();")
+                                    .codeArgument("builderType", builderType.getClassName()))
                             .build());
 
                     context.debug("Added factory method to builder %s", builderType.getClassName());
