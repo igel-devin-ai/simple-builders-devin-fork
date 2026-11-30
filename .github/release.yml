@@ -3,12 +3,19 @@ changelog:
     labels:
       - ignore-for-release
       - pipeline
+      - ci
+      - test
+      - github-actions
     authors:
       # Exclude bots from being mentioned as contributors
       - dependabot
       - dependabot[bot]
   
   categories:
+    - title: 💥 Breaking Changes
+      labels:
+        - breaking-change
+        
     - title: 🚀 Features
       labels:
         - enhancement
