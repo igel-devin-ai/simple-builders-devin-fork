@@ -64,6 +64,16 @@ public final class TypeNameWildcard extends TypeName {
   }
 
   /**
+   * Creates a wildcard with an upper (extends) bound of the given class.
+   *
+   * @param bound upper bound class
+   * @return wildcard with extends bound
+   */
+  public static TypeNameWildcard extendsBound(Class<?> bound) {
+    return extendsBound(TypeName.of(bound));
+  }
+
+  /**
    * Creates a lower-bounded wildcard.
    *
    * @param bound the non-null lower bound

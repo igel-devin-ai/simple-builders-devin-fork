@@ -45,7 +45,7 @@ import org.apache.commons.lang3.StringUtils;
  *     .addReturn("a new PersonDto instance");
  * }</pre>
  */
-public class JavadocDto {
+public class JavadocDto implements JavadocDtoBuilder.With {
 
   /** The main description text (everything before the first tag). */
   private String description;
@@ -108,6 +108,15 @@ public class JavadocDto {
    */
   public String getDescription() {
     return description;
+  }
+
+  /**
+   * Sets the main description text without formatting.
+   *
+   * @param description the main description text
+   */
+  public void setDescription(String description) {
+    this.description = description;
   }
 
   /**
@@ -229,7 +238,7 @@ public class JavadocDto {
   }
 
   /**
-   * Adds a @deprecated tag with optional formatted description.
+   * Adds a deprecation tag with optional formatted description.
    *
    * <p>Supports String.format-style formatting when args are provided.
    *

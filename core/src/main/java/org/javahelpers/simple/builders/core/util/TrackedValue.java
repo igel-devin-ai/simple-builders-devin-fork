@@ -24,6 +24,8 @@
 
 package org.javahelpers.simple.builders.core.util;
 
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -134,6 +136,21 @@ public record TrackedValue<T>(T value, boolean isChanged, boolean isInitial) {
    */
   public static <T> TrackedValue<T> initialValue(T value) {
     return new TrackedValue<>(value, false, true);
+  }
+
+  /**
+   * Creates a tracked value representing an initial value from a present {@link Optional}, or an
+   * unset state if the optional is empty.
+   *
+   * @param <T> the value type
+   * @param value the optional initial value (must not be {@code null})
+   * @return an initial value if present, otherwise an unset value
+   * @throws NullPointerException if {@code value} is {@code null}
+   */
+  public static <T> TrackedValue<T> initialValueOf(Optional<T> value) {
+    return Objects.requireNonNull(value)
+        .map(TrackedValue::initialValue)
+        .orElseGet(TrackedValue::unsetValue);
   }
 
   /**
