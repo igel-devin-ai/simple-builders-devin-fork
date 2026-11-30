@@ -58,7 +58,10 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   /** Javadoc comment for this nested type. */
   private JavadocDto javadoc;
 
-  /** Type-level annotations for this nested type. */
+  /**
+   * Type-level annotations for this nested type. Needed for cases like Jackson mixin interfaces
+   * carrying {@code @JsonDeserialize(builder = ...)} — see JacksonModuleGenerator.
+   */
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
   public enum NestedTypeKind {

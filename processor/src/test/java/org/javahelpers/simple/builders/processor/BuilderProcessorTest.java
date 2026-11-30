@@ -56,13 +56,11 @@ class BuilderProcessorTest {
             .compile(
                 JavaFileObjects.forSourceString(
                     "other.Outer",
-                    """
-                    package other;
-                    public class Outer<T> {
-                      public class Inner {}
-                      public class Inner2<U> {}
-                    }
-                    """),
+                    "package other;"
+                        + "public class Outer<T> {"
+                        + "  public class Inner {}"
+                        + "  public class Inner2<U> {}"
+                        + "}"),
                 ProcessorTestUtils.simpleBuilderClass(
                     "test",
                     "InnerDto",
@@ -98,11 +96,9 @@ class BuilderProcessorTest {
         ProcessorTestUtils.simpleBuilderClass(
             "test",
             className,
-            """
-                private Integer value;
-                public Integer getValue() { return value; }
-                public void setValue(Integer value) { this.value = value; }
-            """);
+            "private Integer value;"
+                + "public Integer getValue() { return value; }"
+                + "public void setValue(Integer value) { this.value = value; }");
 
     Compilation compilation = compile(sourceFile);
 
@@ -120,11 +116,9 @@ class BuilderProcessorTest {
         ProcessorTestUtils.simpleBuilderClass(
             "test",
             "VerboseTest",
-            """
-                private String name;
-                public String getName() { return name; }
-                public void setName(String name) { this.name = name; }
-            """);
+            "private String name;"
+                + "public String getName() { return name; }"
+                + "public void setName(String name) { this.name = name; }");
 
     // When: Compile with verbose=true to enable debug logging
     Compilation compilation =
@@ -224,11 +218,9 @@ class BuilderProcessorTest {
         ProcessorTestUtils.simpleBuilderClass(
             "test",
             "MinimalLogTest",
-            """
-                private String name;
-                public String getName() { return name; }
-                public void setName(String name) { this.name = name; }
-            """);
+            "private String name;"
+                + "public String getName() { return name; }"
+                + "public void setName(String name) { this.name = name; }");
 
     // When: Compile without verbose flag — default logging
     Compilation compilation = compile(sourceFile);

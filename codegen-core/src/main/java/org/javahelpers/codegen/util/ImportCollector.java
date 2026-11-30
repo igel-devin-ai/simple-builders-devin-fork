@@ -207,12 +207,12 @@ public class ImportCollector {
         .flatMap(constructor -> constructor.getMethodCodeDto().getCodeBlockImports().stream())
         .forEach(this::addImport);
 
-    // Add nested-type annotation imports
+    // Add imports required by type-level annotations of nested types
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getAnnotations().stream())
         .forEach(this::addAnnotationImports);
 
-    // Add nested-type method imports
+    // Add imports required by methods of nested types (signatures, bodies, annotations)
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getMethods().stream())
         .forEach(this::addMethodImports);

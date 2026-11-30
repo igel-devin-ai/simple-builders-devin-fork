@@ -56,30 +56,28 @@ class RoasterCodeGeneratorTest {
 
   @Test
   void preservesGenericOwnersAndEarlierAnnotationsWhenParsingParameters() throws Exception {
-    GenerationTargetClassDto classDef = new GenerationTargetClassDto();
-    classDef.setTypeName(new TypeName("test", "Target"));
-    classDef.setClassAccessModifier(AccessModifier.PUBLIC);
     TypeName owner = new TypeNameGeneric(new TypeName("other", "Outer"), TypeName.of(String.class));
     TypeName member =
         new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(Integer.class));
-    MethodDto method = new MethodDto("accept", null);
-    method.setModifier(AccessModifier.PUBLIC);
-    MethodParameterDto first = new MethodParameterDto();
-    first.setParameterName("first");
-    first.setParameterTypeName(TypeName.of(String.class));
-    AnnotationDto deprecated = new AnnotationDto();
-    deprecated.setAnnotationType(TypeName.of(Deprecated.class));
-    first.addAnnotation(deprecated);
-    method.addParameter(first);
-    MethodParameterDto second = new MethodParameterDto();
-    second.setParameterName("second");
-    second.setParameterTypeName(member);
-    method.addParameter(second);
-    MethodParameterDto rest = new MethodParameterDto();
-    rest.setParameterName("rest");
-    rest.setParameterTypeName(new TypeNameArray(member));
-    method.addParameter(rest);
-    classDef.addMethod(method);
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .method(
+                m ->
+                    m.methodName("accept")
+                        .modifier(AccessModifier.PUBLIC)
+                        .parameter(
+                            p ->
+                                p.parameterName("first")
+                                    .parameterTypeName(String.class)
+                                    .annotation(Deprecated.class))
+                        .parameter(p -> p.parameterName("second").parameterTypeName(member))
+                        .parameter(
+                            p ->
+                                p.parameterName("rest")
+                                    .parameterTypeName(new TypeNameArray(member))))
+            .build();
     assertGeneratedSource(
         """
         package test;

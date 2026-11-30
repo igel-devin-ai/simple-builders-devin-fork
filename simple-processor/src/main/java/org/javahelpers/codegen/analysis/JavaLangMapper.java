@@ -182,7 +182,7 @@ public final class JavaLangMapper {
     // Non-static inner classes need an enclosing instance, so they are never directly instantiable.
     if (!typeName.hasEmptyConstructor()
         && isConcreteClass(typeElement)
-        && !(isMember(typeElement) && isNotStatic(typeElement))
+        && !isNonStaticInnerClass(typeElement)
         && !TypeNameAnalyser.isJavaClass(typeName)
         && JavaLangAnalyser.hasEmptyConstructor(typeElement, context)) {
       typeName.setHasEmptyConstructor(true);
@@ -239,17 +239,23 @@ public final class JavaLangMapper {
     return new TypeName(packageName, simpleName);
   }
 
-  private static boolean isMember(TypeElement element) {
-    return element.getNestingKind() == NestingKind.MEMBER;
-  }
-
-  private static boolean isNotStatic(TypeElement element) {
-    return !element.getModifiers().contains(Modifier.STATIC);
+  /**
+   * Checks whether the element is a non-static inner class: nested in another type ({@link
+   * NestingKind#MEMBER}) and missing the {@code static} modifier. Instantiating such a class
+   * requires an enclosing instance ({@code outer.new Inner()}), so it can never be created with a
+   * plain {@code new Inner()}.
+   *
+   * @param element the type element to check
+   * @return true if the element is a non-static member (inner) class
+   */
+  private static boolean isNonStaticInnerClass(TypeElement element) {
+    return element.getNestingKind() == NestingKind.MEMBER
+        && !element.getModifiers().contains(Modifier.STATIC);
   }
 
   private static TypeName toTypeName(DeclaredType type, TypeMappingContext context) {
     TypeElement element = (TypeElement) type.asElement();
-    if (isMember(element) && isNotStatic(element)) {
+    if (isNonStaticInnerClass(element)) {
       return new TypeNameNested(
           extractType(type.getEnclosingType(), context), element.getSimpleName().toString());
     }

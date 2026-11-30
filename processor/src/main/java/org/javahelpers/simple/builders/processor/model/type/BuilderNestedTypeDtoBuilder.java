@@ -84,7 +84,10 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /** Tracked value for <code>visibility</code>: visibility. */
   private TrackedValue<AccessModifier> visibility = unsetValue();
 
+  /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<BuilderMethodDto>> methods = unsetValue();
+
+  /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
   /**
