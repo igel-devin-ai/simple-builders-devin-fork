@@ -488,8 +488,9 @@ public class BuilderFactoryEnhancer implements BuilderEnhancer {
                     el -> el.parameterName("template")
                             .parameterTypeName(builderType))
                 .methodCodeDto(
-                        code -> code.codeFormat("return new $builderType:N();")
-                            .codeArgument("builderType", builderType.getClassName()))
+                    code -> code
+                        .codeFormat("return new $builderType:N();")
+                        .codeArgument("builderType", builderType.getClassName()))
                 .build());
         
         context.debug("Added factory method to builder %s", builderType.getClassName());
