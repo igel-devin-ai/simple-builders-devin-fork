@@ -172,7 +172,7 @@ public class JacksonModuleGenerator {
       String packageName, Set<JacksonModuleEntryDto> entries, FormattingMode formattingMode) {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
-            .typeName(new TypeName(packageName, MODULE_CLASS_NAME))
+            .typeName(packageName, MODULE_CLASS_NAME)
             .classAccessModifier(AccessModifier.PUBLIC)
             .superType(SIMPLE_MODULE_TYPE)
             .formattingMode(formattingMode)

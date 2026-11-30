@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
@@ -206,11 +205,12 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
                     .codeArgument("buildResultType", returnType)
                     .codeBlockImport(IllegalStateException.class))
         .javadoc(
-            JavadocDtoBuilder.create()
-                .description("Builds the configured DTO instance.")
-                .exampleUsageCodeBlock(
-                    e -> e.codeFormat("%s result = builder.build();".formatted(targetSimpleName)))
-                .build())
+            j ->
+                j.description("Builds the configured DTO instance.")
+                    .exampleUsageCodeBlock(
+                        e ->
+                            e.codeFormat(
+                                "%s result = builder.build();".formatted(targetSimpleName))))
         .build();
   }
 
@@ -248,7 +248,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     method.setJavadoc(
         JavadocDtoBuilder.create()
             .description("Creating a new builder for {@code %s}.", targetFullName)
-            .tag(new JavadocTagDto("return", "builder for {@code %s}".formatted(targetFullName)))
+            .returns("builder for {@code %s}".formatted(targetFullName))
             .exampleUsageCodeBlock(
                 e ->
                     e.codeFormat(
@@ -281,11 +281,10 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
                     .codeArgument("toStringBuilder", toStringBuilderType)
                     .codeArgument("toStringStyle", toStringStyleType))
         .javadoc(
-            JavadocDtoBuilder.create()
-                .description(
-                    "Returns a string representation of this builder, including only fields that have been set.")
-                .returns("string representation of the builder")
-                .build())
+            j ->
+                j.description(
+                        "Returns a string representation of this builder, including only fields that have been set.")
+                    .returns("string representation of the builder"))
         .build();
   }
 

@@ -25,7 +25,6 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -177,12 +176,11 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
                         "illegalargumentexception",
                         JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
         .javadoc(
-            JavadocDtoBuilder.create()
-                .description(
-                    "Initializes a builder from an instance of this class, using methods of this builder to change values and returns the new built object.")
-                .param("b", "the consumer to apply modifications")
-                .returns("the modified instance")
-                .build())
+            j ->
+                j.description(
+                        "Initializes a builder from an instance of this class, using methods of this builder to change values and returns the new built object.")
+                    .param("b", "the consumer to apply modifications")
+                    .returns("the modified instance"))
         .build();
   }
 
@@ -208,10 +206,9 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
                         "illegalargumentexception",
                         JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
         .javadoc(
-            JavadocDtoBuilder.create()
-                .description("Creates a builder initialized from this instance.")
-                .returns("a builder initialized with this instance's values")
-                .build())
+            j ->
+                j.description("Creates a builder initialized from this instance.")
+                    .returns("a builder initialized with this instance's values"))
         .build();
   }
 }
