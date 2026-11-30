@@ -1366,15 +1366,27 @@ public class BuilderDefinitionCreator {
       }
       return annotatedCtor;
     }
-    ExecutableElement selected = null;
-    for (ExecutableElement ctor :
-        JavaLangAnalyser.findAccessibleConstructors(annotatedType, context)) {
-      if (!shouldMethodBeIncludedInBuilder(ctor)) {
-        continue;
-      }
-      if (selected == null || ctor.getParameters().size() > selected.getParameters().size()) {
-        selected = ctor;
-      }
+    List<ExecutableElement> candidates =
+        JavaLangAnalyser.findAccessibleConstructors(annotatedType, context).stream()
+            .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder)
+            .toList();
+    int maxParameterCount =
+        candidates.stream().mapToInt(ctor -> ctor.getParameters().size()).max().orElse(-1);
+    List<ExecutableElement> tiedConstructors =
+        candidates.stream()
+            .filter(ctor -> ctor.getParameters().size() == maxParameterCount)
+            .toList();
+    ExecutableElement selected = tiedConstructors.isEmpty() ? null : tiedConstructors.get(0);
+    if (tiedConstructors.size() > 1) {
+      context.warning(
+          annotatedType,
+          "Multiple accessible constructors with %d parameter(s) found on '%s': %s. Using '%s'. "
+              + "Choose explicitly with @SimpleBuilderConstructor, or constructorParameterTypes "
+              + "in @SimpleBuilderFor for external types.",
+          maxParameterCount,
+          annotatedType.getQualifiedName(),
+          tiedConstructors.stream().map(Object::toString).collect(Collectors.joining(", ")),
+          selected);
     }
     if (selected == null) {
       throw new BuilderException(

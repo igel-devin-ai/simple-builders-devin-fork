@@ -86,6 +86,15 @@ public class PersonDto {
 }
 ```
 
+## Constructor Selection
+
+Without `@SimpleBuilderConstructor`, the accessible constructor with the most parameters is used.
+If several constructors have that same parameter count, the first declared constructor is kept for
+compatibility, but the processor emits a compiler warning listing the tied constructors and the
+selected one. Choose the constructor explicitly with `@SimpleBuilderConstructor`; for external
+types, `constructorParameterTypes` in `@SimpleBuilderFor` is the intended explicit selection
+mechanism.
+
 ## Property Detection and Ignoring Members
 
 Builder properties come from the selected constructor's parameters and eligible setters (including inherited setters). A setter must:
