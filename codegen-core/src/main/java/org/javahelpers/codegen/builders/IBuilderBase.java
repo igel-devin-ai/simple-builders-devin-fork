@@ -22,21 +22,23 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.simple.builders.processor.generators.util;
+package org.javahelpers.codegen.builders;
 
 /**
- * Constants for commonly used javadoc text in builder generation.
+ * Interface for all generated builders.
  *
- * <p>This class contains reusable javadoc descriptions and text snippets that are used across
- * multiple builder method generators.
+ * <p><b>Origin:</b> copied from {@code
+ * org.javahelpers.simple.builders.core.interfaces.IBuilderBase} of simple-builders-core so that
+ * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
+ * module must work without forcing a simple-builders-core dependency onto codegen users.
+ *
+ * @param <T> the type of build instances
  */
-public final class JavadocConstants {
-
-  /** Common return description for builder methods that return the builder instance. */
-  public static final String RETURN_BUILDER_INSTANCE = "current instance of builder";
-
-  /** Private constructor to prevent instantiation. */
-  private JavadocConstants() {
-    throw new UnsupportedOperationException("Utility class");
-  }
+public interface IBuilderBase<T> {
+  /**
+   * Baseinterface for all builders.
+   *
+   * @return building target of builder
+   */
+  T build();
 }

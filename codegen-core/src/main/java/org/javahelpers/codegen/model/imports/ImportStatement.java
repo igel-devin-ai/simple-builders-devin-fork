@@ -30,7 +30,35 @@
  */
 package org.javahelpers.codegen.model.imports;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
+
 public interface ImportStatement {
+
+  /**
+   * Returns regular imports for a type and its type arguments or wildcard bound.
+   *
+   * @param typeName the type to import (not null)
+   * @return imports in traversal order; empty for an unbounded wildcard
+   * @throws IllegalArgumentException if the type is null
+   */
+  static List<ImportStatement> forType(TypeName typeName) {
+    if (typeName instanceof TypeNameWildcard wildcard) {
+      return wildcard.getBound().map(ImportStatement::forType).orElseGet(List::of);
+    } else if (typeName instanceof TypeNameGeneric generic) {
+      List<ImportStatement> imports = new ArrayList<>(forType(generic.getRawType()));
+      generic.getInnerTypeArguments().forEach(type -> imports.addAll(forType(type)));
+      return imports;
+    } else if (typeName instanceof TypeNameArray array) {
+      return forType(array.getTypeOfArray());
+    } else {
+      return List.of(new RegularImport(typeName));
+    }
+  }
 
   /**
    * Returns the fully qualified name for this import.

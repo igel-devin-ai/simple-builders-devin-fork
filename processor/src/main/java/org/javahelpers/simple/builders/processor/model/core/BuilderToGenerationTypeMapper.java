@@ -31,12 +31,15 @@ import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
 
@@ -148,16 +151,17 @@ public class BuilderToGenerationTypeMapper {
    * @return a new {@link MethodDto} with all rendering fields copied
    */
   private MethodDto toMethodDto(BuilderMethodDto classMethod) {
-    MethodDto method = new MethodDto(classMethod.getMethodName(), classMethod.getReturnType());
-    method.setModifier(classMethod.getModifier().orElse(null));
-    method.setStatic(classMethod.isStatic());
-
-    if (configuration.shouldGenerateJavaDoc()) {
-      method.setJavadoc(buildMethodJavadoc(classMethod));
-    }
-    classMethod.getAnnotations().forEach(method::addAnnotation);
-    classMethod.getParameters().forEach(method::addParameter);
-    classMethod.getGenericParameters().forEach(method::addGenericParameter);
+    MethodDto method =
+        MethodDtoBuilder.create()
+            .methodName(classMethod.getMethodName())
+            .returnType(classMethod.getReturnType())
+            .modifier(classMethod.getModifier().orElse(null))
+            .isStatic(classMethod.isStatic())
+            .javadoc(configuration.shouldGenerateJavaDoc() ? buildMethodJavadoc(classMethod) : null)
+            .annotations(classMethod.getAnnotations())
+            .parameters(classMethod.getParameters())
+            .genericParameters(classMethod.getGenericParameters())
+            .build();
 
     // Copy method code: set code format, copy all arguments, and preserve explicit code-block
     // imports
@@ -307,7 +311,7 @@ public class BuilderToGenerationTypeMapper {
     JavadocDto javadoc = classMethod.getJavadoc();
     if (StringUtils.isNotBlank(classMethod.getSourceFieldName())) {
       if (javadoc == null) {
-        javadoc = new JavadocDto();
+        javadoc = JavadocDtoBuilder.create().build();
       }
       String sourceDescription = classMethod.getSourceDescription();
       if (sourceDescription != null) {
@@ -328,15 +332,13 @@ public class BuilderToGenerationTypeMapper {
    * @return a new {@link NestedTypeDto} with all rendering fields copied
    */
   public NestedTypeDto toNestedTypeDto(BuilderNestedTypeDto builderNestedType) {
-    NestedTypeDto nestedType = new NestedTypeDto();
-    nestedType.setTypeName(builderNestedType.getTypeName());
-    nestedType.setKind(builderNestedType.getKind());
-    nestedType.setVisibility(builderNestedType.getVisibility());
-    if (configuration.shouldGenerateJavaDoc()) {
-      nestedType.setJavadoc(builderNestedType.getJavadoc());
-    }
-    builderNestedType.getAnnotations().forEach(nestedType::addAnnotation);
-    builderNestedType.getMethods().forEach(method -> nestedType.addMethod(toMethodDto(method)));
-    return nestedType;
+    return NestedTypeDtoBuilder.create()
+        .typeName(builderNestedType.getTypeName())
+        .kind(builderNestedType.getKind())
+        .visibility(builderNestedType.getVisibility())
+        .javadoc(configuration.shouldGenerateJavaDoc() ? builderNestedType.getJavadoc() : null)
+        .annotations(builderNestedType.getAnnotations())
+        .methods(builderNestedType.getMethods().stream().map(this::toMethodDto).toList())
+        .build();
   }
 }

@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -33,12 +34,16 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
-import org.javahelpers.codegen.model.method.MethodDto;
-import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
@@ -46,6 +51,9 @@ import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link ImportCollector}: skip rules, generic args and sort order. */
 class ImportCollectorTest {
+  /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
+  private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
+      TypeNameWildcard.extendsBound(Instant.class);
 
   @Test
   void nestedImportsEraseOwnersAndCollectTheirArguments() {
@@ -65,22 +73,137 @@ class ImportCollectorTest {
 
   @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
-    TypeNameWildcard wildcard = TypeNameWildcard.extendsBound(TypeName.of(Instant.class));
     GenerationTargetClassDto target = classDef("test", "Target");
     ClassFieldDto field = new ClassFieldDto();
     CodeTemplateDto code = new CodeTemplateDto();
     target.addImport(new TypeNameWildcard());
-    target.addImport(wildcard);
+    target.addImport(INSTANT_EXTENDS_WILDCARD);
     field.addImport(new TypeNameWildcard());
-    field.addImport(wildcard);
+    field.addImport(INSTANT_EXTENDS_WILDCARD);
     code.addCodeBlockImport(new TypeNameWildcard());
-    code.addCodeBlockImport(wildcard);
+    code.addCodeBlockImport(INSTANT_EXTENDS_WILDCARD);
     String expected =
         """
         java.time.Instant""";
     assertEquals(expected, fqnsText(target.getImports()));
     assertEquals(expected, fqnsText(field.getFieldTypeImports()));
     assertEquals(expected, fqnsText(code.getCodeBlockImports()));
+  }
+
+  @Test
+  void builderImportShortcutsTraverseWildcardBounds() {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .importStatement(new TypeNameWildcard())
+            .importStatement(INSTANT_EXTENDS_WILDCARD)
+            .build();
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create()
+            .fieldName("value")
+            .fieldType(String.class)
+            .fieldTypeImport(new TypeNameWildcard())
+            .fieldTypeImport(INSTANT_EXTENDS_WILDCARD)
+            .build();
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeBlockImport(new TypeNameWildcard())
+            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
+            .build();
+    var methodCode =
+        MethodCodeDtoBuilder.create()
+            .codeBlockImport(new TypeNameWildcard())
+            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
+            .build();
+    var javadocCode =
+        JavadocCodeBlockDtoBuilder.create()
+            .codeBlockImport(new TypeNameWildcard())
+            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
+            .build();
+    String expected =
+        """
+        java.time.Instant""";
+    assertEquals(expected, fqnsText(target.getImports()));
+    assertEquals(expected, fqnsText(field.getFieldTypeImports()));
+    assertEquals(expected, fqnsText(code.getCodeBlockImports()));
+    assertEquals(expected, fqnsText(methodCode.getCodeBlockImports()));
+    assertEquals(expected, fqnsText(javadocCode.getCodeBlockImports()));
+  }
+
+  @Test
+  void importShortcutsTraverseGenericArrayAndLowerBound() {
+    // File[][] as lower bound of a wildcard type argument of List, wrapped in an array:
+    // List<? super File[][]>[]
+    TypeNameArray fileArray = new TypeNameArray(TypeName.of(File.class));
+    TypeNameWildcard superFileArray = TypeNameWildcard.superBound(fileArray);
+    TypeNameGeneric listOfWildcard =
+        new TypeNameGeneric(TypeName.of(List.class), List.of(superFileArray));
+    TypeName type = new TypeNameArray(listOfWildcard);
+    String expected = "java.util.List\njava.io.File";
+    GenerationTargetClassDto target = classDef("test", "Target");
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
+    CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
+    target.addImport(type);
+    field.addImport(type);
+    code.addCodeBlockImport(type);
+    assertEquals(expected, fqnsText(target.getImports()));
+    assertEquals(expected, fqnsText(field.getFieldTypeImports()));
+    assertEquals(expected, fqnsText(code.getCodeBlockImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            GenerationTargetClassDtoBuilder.create().importStatement(type).build().getImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            ClassFieldDtoBuilder.create()
+                .fieldName("value")
+                .fieldType(String.class)
+                .fieldTypeImport(type)
+                .build()
+                .getFieldTypeImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            CodeTemplateDtoBuilder.create().codeBlockImport(type).build().getCodeBlockImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            MethodCodeDtoBuilder.create().codeBlockImport(type).build().getCodeBlockImports()));
+    assertEquals(
+        expected,
+        fqnsText(
+            JavadocCodeBlockDtoBuilder.create()
+                .codeBlockImport(type)
+                .build()
+                .getCodeBlockImports()));
+  }
+
+  @Test
+  void importShortcutsRejectNullTypes() {
+    GenerationTargetClassDto target = classDef("test", "Target");
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
+    CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
+    var targetBuilder = GenerationTargetClassDtoBuilder.create();
+    var fieldBuilder = ClassFieldDtoBuilder.create();
+    var codeBuilder = CodeTemplateDtoBuilder.create();
+    var methodCodeBuilder = MethodCodeDtoBuilder.create();
+    var javadocCodeBuilder = JavadocCodeBlockDtoBuilder.create();
+    assertThrows(IllegalArgumentException.class, () -> target.addImport((TypeName) null));
+    assertThrows(IllegalArgumentException.class, () -> field.addImport((TypeName) null));
+    assertThrows(IllegalArgumentException.class, () -> code.addCodeBlockImport((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> targetBuilder.importStatement((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> fieldBuilder.fieldTypeImport((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> codeBuilder.codeBlockImport((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> methodCodeBuilder.codeBlockImport((TypeName) null));
+    assertThrows(
+        IllegalArgumentException.class, () -> javadocCodeBuilder.codeBlockImport((TypeName) null));
   }
 
   @Test
@@ -110,35 +233,30 @@ class ImportCollectorTest {
         .toList();
   }
 
-  private static GenerationTargetClassDto classDef(String pkg, String name) {
-    GenerationTargetClassDto classDef = new GenerationTargetClassDto();
-    classDef.setTypeName(new TypeName(pkg, name));
-    return classDef;
-  }
-
-  private static ClassFieldDto field(String name, String pkg, String type) {
-    ClassFieldDto field = new ClassFieldDto();
-    field.setFieldName(name);
-    field.setFieldType(new TypeName(pkg, type));
-    return field;
-  }
-
   @Test
   void skipsJavaLangAndSamePackageTypes() {
-    GenerationTargetClassDto classDef = classDef("com.example", "Dto");
-    classDef.addClassField(field("samePackage", "com.example", "Sibling"));
-    classDef.addClassField(field("langType", "java.lang", "String"));
-    classDef.addClassField(field("needed", "java.util", "Optional"));
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(
+                f -> f.fieldName("samePackage").fieldType("com.example", "Sibling"),
+                f -> f.fieldName("langType").fieldType("java.lang", "String"),
+                f -> f.fieldName("needed").fieldType("java.util", "Optional"))
+            .build();
 
     assertEquals(List.of("java.util.Optional"), fqns(classDef));
   }
 
   @Test
   void importsSortedAlphabetically() {
-    GenerationTargetClassDto classDef = classDef("com.example", "Dto");
-    classDef.addClassField(field("z", "java.util", "TreeSet"));
-    classDef.addClassField(field("a", "java.util", "ArrayDeque"));
-    classDef.addClassField(field("m", "java.time", "Instant"));
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(
+                f -> f.fieldName("z").fieldType("java.util", "TreeSet"),
+                f -> f.fieldName("a").fieldType("java.util", "ArrayDeque"),
+                f -> f.fieldName("m").fieldType("java.time", "Instant"))
+            .build();
 
     assertEquals(
         List.of("java.time.Instant", "java.util.ArrayDeque", "java.util.TreeSet"), fqns(classDef));
@@ -146,26 +264,34 @@ class ImportCollectorTest {
 
   @Test
   void toleratesNullImportStatements() {
-    GenerationTargetClassDto classDef = classDef("com.example", "Dto");
-    classDef.addImport((ImportStatement) null);
-    classDef.addClassField(field("needed", "java.util", "Optional"));
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(f -> f.fieldName("needed").fieldType("java.util", "Optional"))
+            .importStatement((ImportStatement) null)
+            .build();
 
     assertEquals(List.of("java.util.Optional"), fqns(classDef));
   }
 
   @Test
   void genericTypeImportsRawTypeAndArguments() {
-    GenerationTargetClassDto classDef = classDef("com.example", "Dto");
-    classDef.addClassField(field("mapping", "com.example", "StringIntegerMap"));
-
-    MethodDto method = new MethodDto("values", new TypeName("java.util", "Collection"));
-    MethodParameterDto param = new MethodParameterDto();
-    param.setParameterName("key");
-    param.setParameterTypeName(new TypeName("com.other", "KeyDto"));
-    method.addParameter(param);
-    classDef.addMethod(method);
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(f -> f.fieldName("mapping").fieldType("com.example", "StringIntegerMap"))
+            .method(
+                m ->
+                    m.methodName("values")
+                        .returnType("java.util", "Collection")
+                        .parameter(new TypeName("com.other", "KeyDto"), "key"))
+            .build();
 
     assertTrue(fqns(classDef).contains("java.util.Collection"));
     assertTrue(fqns(classDef).contains("com.other.KeyDto"));
+  }
+
+  private static GenerationTargetClassDto classDef(String pkg, String name) {
+    return GenerationTargetClassDtoBuilder.create().typeName(pkg, name).build();
   }
 }

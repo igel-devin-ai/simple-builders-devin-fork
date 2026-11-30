@@ -579,7 +579,7 @@ public final class BuilderScopeResolver {
       TypeElement referencedType, TypeName referencedTypeName) {
     List<ExecutableElement> factories =
         JavaLangAnalyser.findMethodsStatic(referencedType, List.of(), context).stream()
-            .filter(method -> method.getReturnType().getKind() == TypeKind.DECLARED)
+            .filter(m -> m.getReturnType().getKind() == TypeKind.DECLARED)
             .sorted(
                 Comparator.comparingInt(
                     method -> "builder".contentEquals(method.getSimpleName()) ? 0 : 1))
@@ -715,7 +715,7 @@ public final class BuilderScopeResolver {
             Comparator.comparingInt(
                     (ExecutableElement method) ->
                         preferredFactoryNameRank(method.getSimpleName().toString()))
-                .thenComparing(method -> method.getSimpleName().toString()))
+                .thenComparing(m -> m.getSimpleName().toString()))
         .map(method -> new TypeInstantiation.StaticFactoryCall(method.getSimpleName().toString()));
   }
 
@@ -746,7 +746,7 @@ public final class BuilderScopeResolver {
             Comparator.comparingInt(
                     (ExecutableElement method) ->
                         "build".contentEquals(method.getSimpleName()) ? 0 : 1)
-                .thenComparing(method -> method.getSimpleName().toString()));
+                .thenComparing(m -> m.getSimpleName().toString()));
   }
 
   private void refreshForConfigurationIfNeeded() {

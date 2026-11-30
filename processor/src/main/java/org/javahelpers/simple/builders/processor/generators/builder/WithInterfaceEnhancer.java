@@ -25,8 +25,6 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.model.javadoc.JavadocDto;
-import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -34,7 +32,9 @@ import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
@@ -86,6 +86,27 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  */
 public class WithInterfaceEnhancer implements BuilderEnhancer {
 
+  private static final String WITH_CONSUMER_CODE_FORMAT =
+      """
+      $builderType:T builder;
+      try {
+        builder = new $builderType:T($dtoType:T.class.cast(this));
+      } catch ($classcastexception:T ex) {
+        throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
+      }
+      b.accept(builder);
+      return builder.build();
+      """;
+
+  private static final String WITH_BUILDER_CODE_FORMAT =
+      """
+      try {
+        return new $builderType:T($dtoType:T.class.cast(this));
+      } catch ($classcastexception:T ex) {
+        throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
+      }
+      """;
+
   private static final int PRIORITY = 95;
 
   @Override
@@ -112,23 +133,19 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
    * @return the nested type DTO for the With interface
    */
   private BuilderNestedTypeDto createWithInterface(BuilderDefinitionDto builderDto) {
-    BuilderNestedTypeDto withInterface = new BuilderNestedTypeDto();
-    withInterface.setTypeName("With");
-    withInterface.setKind(NestedTypeDto.NestedTypeKind.INTERFACE);
-    withInterface.setVisibility(AccessModifier.PUBLIC);
-    withInterface.setJavadoc(
-        new JavadocDto(
-            "Interface that can be implemented by the DTO to provide fluent modification methods."));
-
-    // Create the first method: DtoType with(Consumer<BuilderType> b)
-    BuilderMethodDto withConsumerMethod = createWithConsumerMethod(builderDto);
-    withInterface.addMethod(withConsumerMethod);
-
-    // Create the second method: BuilderType with()
-    BuilderMethodDto withBuilderMethod = createWithBuilderMethod(builderDto);
-    withInterface.addMethod(withBuilderMethod);
-
-    return withInterface;
+    return BuilderNestedTypeDtoBuilder.create()
+        .typeName("With")
+        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+        .visibility(AccessModifier.PUBLIC)
+        .javadoc(
+            j ->
+                j.description(
+                    "Interface that can be implemented by the DTO to provide fluent modification methods."))
+        // First method: DtoType with(Consumer<BuilderType> b)
+        .method(createWithConsumerMethod(builderDto))
+        // Second method: BuilderType with()
+        .method(createWithBuilderMethod(builderDto))
+        .build();
   }
 
   /**
@@ -140,42 +157,31 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
   private BuilderMethodDto createWithConsumerMethod(BuilderDefinitionDto builderDef) {
     // Return type is the DTO type
     TypeName dtoType = builderDef.getBuildingTargetTypeName();
-    BuilderMethodDto method = new BuilderMethodDto("with", dtoType);
-
-    // Parameter: Consumer<BuilderType> b
-    MethodParameterDto parameter = new MethodParameterDto();
-    parameter.setParameterName("b");
     // For interface methods, we store the full type as a string
     TypeNameGeneric consumerType =
         MethodGeneratorUtil.createConsumerType(builderDef.getBuilderTypeName());
-    parameter.setParameterTypeName(consumerType);
-    method.addParameter(parameter);
-
-    // Add implementation with validation to catch wrong implementations
-    method.setCode(
-        """
-        $builderType:T builder;
-        try {
-          builder = new $builderType:T($dtoType:T.class.cast(this));
-        } catch ($classcastexception:T ex) {
-          throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
-        }
-        b.accept(builder);
-        return builder.build();
-        """);
-    method.addArgument("builderType", builderDef.getBuilderTypeName());
-    method.addArgument("dtoType", builderDef.getBuildingTargetTypeName());
-    method.addArgument("classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class));
-    method.addArgument(
-        "illegalargumentexception", JavaLangMapper.map2TypeName(IllegalArgumentException.class));
-
-    method.setJavadoc(
-        new JavadocDto(
-                "Initializes a builder from an instance of this class, using methods of this builder to change values and returns the new built object.")
-            .addParam("b", "the consumer to apply modifications")
-            .addReturn("the modified instance"));
-
-    return method;
+    return BuilderMethodDtoBuilder.create()
+        .methodName("with")
+        .returnType(dtoType)
+        // Parameter: Consumer<BuilderType> b
+        .parameter(el -> el.parameterName("b").parameterTypeName(consumerType))
+        .methodCodeDto(
+            code ->
+                code.codeFormat(WITH_CONSUMER_CODE_FORMAT)
+                    .codeArgument("builderType", builderDef.getBuilderTypeName())
+                    .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
+                    .codeArgument(
+                        "classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class))
+                    .codeArgument(
+                        "illegalargumentexception",
+                        JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
+        .javadoc(
+            j ->
+                j.description(
+                        "Initializes a builder from an instance of this class, using methods of this builder to change values and returns the new built object.")
+                    .param("b", "the consumer to apply modifications")
+                    .returns("the modified instance"))
+        .build();
   }
 
   /**
@@ -186,27 +192,23 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
    */
   private BuilderMethodDto createWithBuilderMethod(BuilderDefinitionDto builderDef) {
     // Return type is the Builder type
-    BuilderMethodDto method = new BuilderMethodDto("with", builderDef.getBuilderTypeName());
-
-    // Add implementation with validation to catch wrong implementations
-    method.setCode(
-        """
-        try {
-          return new $builderType:T($dtoType:T.class.cast(this));
-        } catch ($classcastexception:T ex) {
-          throw new $illegalargumentexception:T("The interface '$builderType:T.With' should only be implemented by classes, which could be casted to '$dtoType:T'", ex);
-        }
-        """);
-    method.addArgument("builderType", builderDef.getBuilderTypeName());
-    method.addArgument("dtoType", builderDef.getBuildingTargetTypeName());
-    method.addArgument("classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class));
-    method.addArgument(
-        "illegalargumentexception", JavaLangMapper.map2TypeName(IllegalArgumentException.class));
-
-    method.setJavadoc(
-        new JavadocDto("Creates a builder initialized from this instance.")
-            .addReturn("a builder initialized with this instance's values"));
-
-    return method;
+    return BuilderMethodDtoBuilder.create()
+        .methodName("with")
+        .returnType(builderDef.getBuilderTypeName())
+        .methodCodeDto(
+            code ->
+                code.codeFormat(WITH_BUILDER_CODE_FORMAT)
+                    .codeArgument("builderType", builderDef.getBuilderTypeName())
+                    .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
+                    .codeArgument(
+                        "classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class))
+                    .codeArgument(
+                        "illegalargumentexception",
+                        JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
+        .javadoc(
+            j ->
+                j.description("Creates a builder initialized from this instance.")
+                    .returns("a builder initialized with this instance's values"))
+        .build();
   }
 }

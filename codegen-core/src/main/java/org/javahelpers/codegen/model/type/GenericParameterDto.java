@@ -28,7 +28,8 @@ import java.util.LinkedList;
 import java.util.List;
 
 /** Represents a generic type parameter (e.g., {@code T extends Number & Comparable<T>}). */
-public class GenericParameterDto {
+public class GenericParameterDto implements GenericParameterDtoBuilder.With {
+
   /** The name of the generic parameter (e.g., "T"). */
   private String name;
 

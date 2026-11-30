@@ -30,11 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.List;
 import java.util.Set;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -134,8 +134,8 @@ class RoasterMapperTest {
   @Test
   void mapType_prependsTypeUseAnnotations() {
     TypeName annotated = TypeName.of(String.class);
-    AnnotationDto nonNull = new AnnotationDto();
-    nonNull.setAnnotationType(new TypeName("test.anno", "NonNull"));
+    AnnotationDto nonNull =
+        AnnotationDtoBuilder.create().annotationType("test.anno", "NonNull").build();
     annotated.addAnnotation(nonNull);
     assertEquals("@NonNull String", RoasterMapper.mapType(annotated, Set.of()));
   }
@@ -160,30 +160,34 @@ class RoasterMapperTest {
 
   @Test
   void mapAnnotation_rendersMarkerWithoutMembers() {
-    AnnotationDto annotation = new AnnotationDto();
-    annotation.setAnnotationType(new TypeName("test.anno", "Marker"));
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create().annotationType("test.anno", "Marker").build();
     assertEquals("@Marker", RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
   @Test
   void mapAnnotation_rendersValueMemberBareAndOthersNamed() {
-    AnnotationDto annotation = new AnnotationDto();
-    annotation.setAnnotationType(new TypeName("test.anno", "Meta"));
-    annotation.addMember("value", "\"x\"");
-    annotation.addMember("order", "3");
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .member("value", "\"x\"")
+            .member("order", "3")
+            .build();
     assertEquals("@Meta(\"x\", order = 3)", RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
   @Test
   void mapAnnotation_wrapsFailuresInMapperException() {
-    AnnotationDto annotation = new AnnotationDto();
-    annotation.setAnnotationType(
-        new TypeName("test.anno", "Broken") {
-          @Override
-          public List<AnnotationDto> getAnnotations() {
-            throw new IllegalStateException("boom");
-          }
-        });
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType(
+                new TypeName("test.anno", "Broken") {
+                  @Override
+                  public List<AnnotationDto> getAnnotations() {
+                    throw new IllegalStateException("boom");
+                  }
+                })
+            .build();
     assertThrows(
         RoasterMapperException.class, () -> RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
@@ -201,8 +205,7 @@ class RoasterMapperTest {
   @Test
   void mapInterfaceToTypeName_prependsTypeUseAnnotations() {
     InterfaceName iface = new InterfaceName("java.io", "Serializable");
-    AnnotationDto marker = new AnnotationDto();
-    marker.setAnnotationType(new TypeName("test.anno", "Tag"));
+    AnnotationDto marker = AnnotationDtoBuilder.create().annotationType("test.anno", "Tag").build();
     iface.addAnnotation(marker);
     assertEquals("@Tag Serializable", RoasterMapper.mapInterfaceToTypeName(iface, Set.of()));
   }
@@ -224,12 +227,14 @@ class RoasterMapperTest {
 
   @Test
   void resolveCodeTemplate_replacesStringAndTypePlaceholders() {
-    CodeTemplateDto code = new CodeTemplateDto();
-    code.setCodeFormat("return $name:S, $type:T, $boxed:B, $raw:N;");
-    code.addCodeArgument(new MethodCodeStringPlaceholder("name", "val"));
-    code.addCodeArgument(new MethodCodeTypePlaceholder("type", TypeNamePrimitive.INT));
-    code.addCodeArgument(new MethodCodeTypePlaceholder("boxed", TypeNamePrimitive.INT));
-    code.addCodeArgument(new MethodCodeStringPlaceholder("raw", "literal"));
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $name:S, $type:T, $boxed:B, $raw:N;")
+            .codeArgument("name", "val")
+            .codeArgument("type", TypeNamePrimitive.INT)
+            .codeArgument("boxed", TypeNamePrimitive.INT)
+            .codeArgument("raw", "literal")
+            .build();
 
     assertEquals(
         "return \"val\", int, Integer, literal;",
@@ -238,9 +243,12 @@ class RoasterMapperTest {
 
   @Test
   void resolveCodeTemplate_rewritesTrackedValueFactoryNames() {
-    CodeTemplateDto code = new CodeTemplateDto();
-    code.setCodeFormat(
-        "TrackedValue.initialValue(x); TrackedValue.changedValue(y); TrackedValue.unsetValue();");
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat(
+                """
+                TrackedValue.initialValue(x); TrackedValue.changedValue(y); TrackedValue.unsetValue();""")
+            .build();
     assertEquals(
         "initialValue(x); changedValue(y); unsetValue();",
         RoasterMapper.resolveCodeTemplate(code, Set.of()));
@@ -248,9 +256,11 @@ class RoasterMapperTest {
 
   @Test
   void resolveCodeTemplate_rejectsUnknownPlaceholderKinds() {
-    CodeTemplateDto code = new CodeTemplateDto();
-    code.setCodeFormat("return $x:X;");
-    code.addCodeArgument(new MethodCodePlaceholder<String>("x", "v") {});
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $x:X;")
+            .codeArgument(new MethodCodePlaceholder<String>("x", "v") {})
+            .build();
     assertThrows(
         RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, Set.of()));
   }
