@@ -73,10 +73,6 @@ class ImportCollectorTest {
     assertEquals(expected, fqnsText(code.getCodeBlockImports()));
   }
 
-  private static GenerationTargetClassDto classDef(String pkg, String name) {
-    return GenerationTargetClassDtoBuilder.create().typeName(pkg, name).build();
-  }
-
   @Test
   void builderImportShortcutsTraverseWildcardBounds() {
     GenerationTargetClassDto target =
@@ -276,5 +272,9 @@ class ImportCollectorTest {
 
     assertTrue(fqns(classDef).contains("java.util.Collection"));
     assertTrue(fqns(classDef).contains("com.other.KeyDto"));
+  }
+
+  private static GenerationTargetClassDto classDef(String pkg, String name) {
+    return GenerationTargetClassDtoBuilder.create().typeName(pkg, name).build();
   }
 }
