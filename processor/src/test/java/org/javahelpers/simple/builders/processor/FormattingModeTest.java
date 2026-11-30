@@ -104,6 +104,8 @@ class FormattingModeTest {
         import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
         import java.util.function.BooleanSupplier;
         import java.util.function.Consumer;
+        import java.util.function.IntSupplier;
+        import java.util.function.IntUnaryOperator;
         import java.util.function.Supplier;
         import java.util.function.UnaryOperator;
         import javax.annotation.processing.Generated;
@@ -183,8 +185,8 @@ class FormattingModeTest {
            * @param countSupplier supplier for count
            * @return current instance of builder
            */
-          public FormatTestDtoBuilder count(Supplier<Integer> countSupplier) {
-            this.count = changedValue(countSupplier.get());
+          public FormatTestDtoBuilder count(IntSupplier countSupplier) {
+            this.count = changedValue(countSupplier.getAsInt());
             return this;
           }
 
@@ -216,11 +218,11 @@ class FormattingModeTest {
            * @return current instance of builder
            * @throws IllegalStateException if <code>count</code> has not been set yet
            */
-          public FormatTestDtoBuilder countUpdate(UnaryOperator<Integer> countUpdater) {
+          public FormatTestDtoBuilder countUpdate(IntUnaryOperator countUpdater) {
             if (!this.count.isSet()) {
               throw new IllegalStateException("Cannot update 'count' before it is set");
             }
-            this.count = changedValue(countUpdater.apply(this.count.value()));
+            this.count = changedValue(countUpdater.applyAsInt(this.count.value()));
             return this;
           }
 

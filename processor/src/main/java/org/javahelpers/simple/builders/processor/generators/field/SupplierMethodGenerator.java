@@ -32,12 +32,17 @@ import static org.javahelpers.simple.builders.processor.generators.util.MethodGe
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
+import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.BuilderJavadocConstants;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -48,8 +53,9 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  * Generates Supplier-based methods for builder fields.
  *
  * <p>This generator creates methods that accept {@code Supplier<T>} functional interfaces for lazy
- * initialization of field values. The supplier is invoked immediately when the setter is called,
- * and the result is stored in the builder.
+ * initialization of field values. Primitive {@code boolean}, {@code int}, {@code long}, and {@code
+ * double} fields use the matching primitive supplier interface instead. The supplier is invoked
+ * immediately when the setter is called, and the result is stored in the builder.
  *
  * <p><b>Important behavior:</b> The supplier is evaluated eagerly when the method is called, not
  * lazily when {@code build()} is invoked. This is useful for deferred initialization, dynamic value
@@ -110,9 +116,39 @@ public class SupplierMethodGenerator implements MethodGenerator {
     return Collections.singletonList(supplierMethod);
   }
 
+  private static TypeName supplierType(TypeName fieldType) {
+    if (fieldType instanceof TypeNamePrimitive primitive) {
+      TypeName specialized =
+          switch (primitive.getType()) {
+            case BOOLEAN -> TypeName.of(BooleanSupplier.class);
+            case INT -> TypeName.of(IntSupplier.class);
+            case LONG -> TypeName.of(LongSupplier.class);
+            case DOUBLE -> TypeName.of(DoubleSupplier.class);
+            default -> null;
+          };
+      if (specialized != null) {
+        return specialized;
+      }
+    }
+    return new TypeNameGeneric(map2TypeName(Supplier.class), fieldType);
+  }
+
+  private static String supplierAccessor(TypeName fieldType) {
+    if (fieldType instanceof TypeNamePrimitive primitive) {
+      return switch (primitive.getType()) {
+        case BOOLEAN -> "getAsBoolean";
+        case INT -> "getAsInt";
+        case LONG -> "getAsLong";
+        case DOUBLE -> "getAsDouble";
+        default -> "get";
+      };
+    }
+    return "get";
+  }
+
   /**
-   * Creates a supplier method that accepts a {@code Supplier<T>} and invokes it to get the field
-   * value.
+   * Creates a supplier method that accepts a {@code Supplier<T>} or primitive supplier and invokes
+   * it to get the field value.
    *
    * @param fieldName the estimated field name (used for method name)
    * @param fieldNameInBuilder the builder field name (may be renamed)
@@ -129,7 +165,8 @@ public class SupplierMethodGenerator implements MethodGenerator {
       TypeName fieldType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    TypeNameGeneric supplierType = new TypeNameGeneric(map2TypeName(Supplier.class), fieldType);
+    TypeName supplierType = supplierType(fieldType);
+    String supplierAccessor = supplierAccessor(fieldType);
     String parameterName = fieldName + SUFFIX_SUPPLIER;
 
     MethodParameterDto parameter =
@@ -143,12 +180,13 @@ public class SupplierMethodGenerator implements MethodGenerator {
 
     methodDto.setCode(
         """
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue($dtoMethodParam:N.get());
+        this.$fieldName:N = $builderFieldWrapper:T.changedValue($dtoMethodParam:N.$supplierAccessor:N());
         return this;
         """);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParam", parameterName);
     methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addArgument("supplierAccessor", supplierAccessor);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
 
     methodDto.setJavadoc(

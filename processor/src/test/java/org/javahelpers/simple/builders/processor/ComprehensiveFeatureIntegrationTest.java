@@ -90,6 +90,8 @@ class ComprehensiveFeatureIntegrationTest {
         import java.util.Set;
         import java.util.function.BooleanSupplier;
         import java.util.function.Consumer;
+        import java.util.function.IntSupplier;
+        import java.util.function.IntUnaryOperator;
         import java.util.function.Supplier;
         import java.util.function.UnaryOperator;
         import javax.annotation.processing.Generated;
@@ -351,8 +353,8 @@ class ComprehensiveFeatureIntegrationTest {
            * @param ageSupplier supplier for age
            * @return current instance of builder
            */
-          public PersonDtoBuilder age(Supplier<Integer> ageSupplier) {
-            this.age = changedValue(ageSupplier.get());
+          public PersonDtoBuilder age(IntSupplier ageSupplier) {
+            this.age = changedValue(ageSupplier.getAsInt());
             return this;
           }
 
@@ -399,11 +401,11 @@ class ComprehensiveFeatureIntegrationTest {
            * @return current instance of builder
            * @throws IllegalStateException if <code>age</code> has not been set yet
            */
-          public PersonDtoBuilder ageUpdate(UnaryOperator<Integer> ageUpdater) {
+          public PersonDtoBuilder ageUpdate(IntUnaryOperator ageUpdater) {
             if (!this.age.isSet()) {
               throw new IllegalStateException("Cannot update 'age' before it is set");
             }
-            this.age = changedValue(ageUpdater.apply(this.age.value()));
+            this.age = changedValue(ageUpdater.applyAsInt(this.age.value()));
             return this;
           }
 
