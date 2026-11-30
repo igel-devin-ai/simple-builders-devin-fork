@@ -64,7 +64,7 @@ class TypeNameWildcardTest {
 
   @Test
   void rejectsMissingBound() {
-    assertThrows(NullPointerException.class, () -> TypeNameWildcard.extendsBound(null));
+    assertThrows(NullPointerException.class, () -> TypeNameWildcard.extendsBound((TypeName) null));
     assertThrows(NullPointerException.class, () -> TypeNameWildcard.superBound(null));
   }
 }

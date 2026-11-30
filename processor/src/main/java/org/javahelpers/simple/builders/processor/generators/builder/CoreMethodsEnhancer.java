@@ -25,18 +25,15 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
-import org.javahelpers.codegen.model.javadoc.JavadocDto;
-import org.javahelpers.codegen.model.type.GenericParameterDto;
+import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
@@ -118,17 +115,17 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     TypeName returnType =
         MethodGeneratorUtil.createGenericTypeName(
             builderDto.getBuildingTargetTypeName(), builderDto.getGenerics());
-    BuilderMethodDto method = new BuilderMethodDto("build", returnType);
-    method.setOrdering(ORDERING_BUILD);
-    method.setPriority(BuilderMethodDto.PRIORITY_HIGHEST);
-    method.setModifier(AccessModifier.PUBLIC);
-
-    // Add @Override annotation only if implementing IBuilderBase interface
-    if (builderDto.getConfiguration().shouldImplementBuilderBase()) {
-      AnnotationDto overrideAnnotation = new AnnotationDto();
-      overrideAnnotation.setAnnotationType(JavaLangMapper.map2TypeName(Override.class));
-      method.addAnnotation(overrideAnnotation);
-    }
+    BuilderMethodDtoBuilder methodBuilder =
+        BuilderMethodDtoBuilder.create()
+            .methodName("build")
+            .returnType(returnType)
+            .ordering(ORDERING_BUILD)
+            .priority(BuilderMethodDto.PRIORITY_HIGHEST)
+            .modifier(AccessModifier.PUBLIC)
+            // Add @Override annotation only if implementing IBuilderBase interface
+            .conditional(
+                () -> builderDto.getConfiguration().shouldImplementBuilderBase(),
+                b -> b.annotation(Override.class));
 
     // Create method implementation with validation and setter application
     StringBuilder code = new StringBuilder();
@@ -198,21 +195,23 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
 
     code.append("return result;");
 
-    method.setCode(code.toString());
-    method.addArgument("dtoBaseType", builderDto.getBuildingTargetTypeName());
-    method.addArgument("buildResultType", returnType);
-    method.getMethodCodeDto().addCodeBlockImport(IllegalStateException.class);
-    JavadocDto javadoc = new JavadocDto("Builds the configured DTO instance.");
-
     // Add example to build() method
-    JavadocCodeBlockDto exampleBlock = new JavadocCodeBlockDto();
     String targetSimpleName = builderDto.getBuildingTargetTypeName().getClassName();
-    exampleBlock.setCodeFormat("%s result = builder.build();".formatted(targetSimpleName));
-    javadoc.setExampleUsageCodeBlock(exampleBlock);
-
-    method.setJavadoc(javadoc);
-
-    return method;
+    return methodBuilder
+        .methodCodeDto(
+            mc ->
+                mc.codeFormat(code.toString())
+                    .codeArgument("dtoBaseType", builderDto.getBuildingTargetTypeName())
+                    .codeArgument("buildResultType", returnType)
+                    .codeBlockImport(IllegalStateException.class))
+        .javadoc(
+            j ->
+                j.description("Builds the configured DTO instance.")
+                    .exampleUsageCodeBlock(
+                        e ->
+                            e.codeFormat(
+                                "%s result = builder.build();".formatted(targetSimpleName))))
+        .build();
   }
 
   /** Creates the static create() method. */
@@ -220,11 +219,15 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     TypeName returnType =
         MethodGeneratorUtil.createGenericTypeName(
             builderDto.getBuilderTypeName(), builderDto.getGenerics());
-    BuilderMethodDto method = new BuilderMethodDto("create", returnType);
-    method.setOrdering(ORDERING_CREATE);
-    method.setPriority(BuilderMethodDto.PRIORITY_HIGHEST);
-    method.setModifier(AccessModifier.PUBLIC);
-    method.setStatic(true);
+    BuilderMethodDto method =
+        BuilderMethodDtoBuilder.create()
+            .methodName("create")
+            .returnType(returnType)
+            .ordering(ORDERING_CREATE)
+            .priority(BuilderMethodDto.PRIORITY_HIGHEST)
+            .modifier(AccessModifier.PUBLIC)
+            .isStatic(true)
+            .build();
 
     // Use appropriate code template based on whether we have generics
     if (builderDto.getGenerics().isEmpty()) {
@@ -235,62 +238,54 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
 
     // Add generic type parameters to method if builder has generics
     // (because this is a static function, the generic names from class are not available)
-    for (GenericParameterDto genericParam : builderDto.getGenerics()) {
-      method.addGenericParameter(genericParam);
-    }
+    builderDto.getGenerics().forEach(method::addGenericParameter);
     method.addArgument("builderType", builderDto.getBuilderTypeName());
 
     String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
     String builderSimpleName = builderDto.getBuilderTypeName().getClassName();
 
-    JavadocDto javadoc =
-        new JavadocDto("Creating a new builder for {@code %s}.", targetFullName)
-            .addReturn("builder for {@code %s}", targetFullName);
-
     // Add example to create() method
-    JavadocCodeBlockDto exampleBlock = new JavadocCodeBlockDto();
-    exampleBlock.setCodeFormat(
-        "%s builder = %s.create();".formatted(builderSimpleName, builderSimpleName));
-    javadoc.setExampleUsageCodeBlock(exampleBlock);
-
-    method.setJavadoc(javadoc);
+    method.setJavadoc(
+        JavadocDtoBuilder.create()
+            .description("Creating a new builder for {@code %s}.", targetFullName)
+            .returns("builder for {@code %s}".formatted(targetFullName))
+            .exampleUsageCodeBlock(
+                e ->
+                    e.codeFormat(
+                        "%s builder = %s.create();"
+                            .formatted(builderSimpleName, builderSimpleName)))
+            .build());
 
     return method;
   }
 
   /** Creates the toString() method. */
   protected BuilderMethodDto createToStringMethod(BuilderDefinitionDto builderDto) {
-    BuilderMethodDto method = new BuilderMethodDto("toString", TypeName.of(String.class));
-    method.setOrdering(ORDERING_TO_STRING);
-    method.setPriority(BuilderMethodDto.PRIORITY_HIGHEST);
-    method.setModifier(AccessModifier.PUBLIC);
-    AnnotationDto overrideAnnotation = new AnnotationDto();
-    overrideAnnotation.setAnnotationType(JavaLangMapper.map2TypeName(Override.class));
-    method.addAnnotation(overrideAnnotation);
-
-    // Create method implementation
-    method.setCode(
-        "return new $toStringBuilder:T(this, $toStringStyle:T.INSTANCE)"
-            + createToStringAppendCalls(builderDto)
-            + "\n        .toString();");
-
-    // Add template arguments for code generation
     TypeName toStringBuilderType =
         new TypeName("org.apache.commons.lang3.builder", "ToStringBuilder");
     TypeName toStringStyleType =
         new TypeName("org.javahelpers.simple.builders.core.util", "BuilderToStringStyle");
-
-    method.addArgument("toStringBuilder", toStringBuilderType);
-    method.addArgument("toStringStyle", toStringStyleType);
-    method.getMethodCodeDto().addCodeBlockImport(toStringBuilderType);
-    method.getMethodCodeDto().addCodeBlockImport(toStringStyleType);
-
-    method.setJavadoc(
-        new JavadocDto(
-                "Returns a string representation of this builder, including only fields that have been set.")
-            .addReturn("string representation of the builder"));
-
-    return method;
+    return BuilderMethodDtoBuilder.create()
+        .methodName("toString")
+        .returnType(String.class)
+        .ordering(ORDERING_TO_STRING)
+        .priority(BuilderMethodDto.PRIORITY_HIGHEST)
+        .modifier(AccessModifier.PUBLIC)
+        .annotation(Override.class)
+        .methodCodeDto(
+            code ->
+                code.codeFormat(
+                        "return new $toStringBuilder:T(this, $toStringStyle:T.INSTANCE)"
+                            + createToStringAppendCalls(builderDto)
+                            + "\n        .toString();")
+                    .codeArgument("toStringBuilder", toStringBuilderType)
+                    .codeArgument("toStringStyle", toStringStyleType))
+        .javadoc(
+            j ->
+                j.description(
+                        "Returns a string representation of this builder, including only fields that have been set.")
+                    .returns("string representation of the builder"))
+        .build();
   }
 
   /** Creates the constructor arguments string for the build() method. */

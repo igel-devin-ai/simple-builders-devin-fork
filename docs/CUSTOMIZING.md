@@ -86,13 +86,17 @@ package com.yourpackage;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
-import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 import java.util.List;
 
 public class CustomValidationGenerator implements MethodGenerator {
+
+    private static final TypeName TRACKED_VALUE_TYPE =
+        new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue");
     
     @Override
     public boolean appliesTo(BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
@@ -103,33 +107,29 @@ public class CustomValidationGenerator implements MethodGenerator {
     
     @Override
     public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
-        String fieldInDto = field.getOriginalFieldName();
-        String fieldInBuilder = field.getFieldNameInBuilder();
-        String methodName = "validated" + capitalize(fieldInDto);
-        
-        // Generate validation setter method
-        BuilderMethodDto method = new BuilderMethodDto(methodName, builderType);
-        
-        // Add parameter
-        String parameterName = fieldInDto;
-        MethodParameterDto parameter = new MethodParameterDto();
-        parameter.setParameterName(parameterName);
-        parameter.setParameterTypeName(new TypeName("java.lang", "String"));
-        method.addParameter(parameter);
-        
-        method.setCode("""
-            if (!isValidEmail(%s != null && %s.contains("@"))) {
-                throw new IllegalArgumentException("Invalid email: " + %s);
-            }
-            this.%s = $builderFieldWrapper:T.changedValue(%s);
-            return this;
-            """.formatted(parameterName, 
-            parameterName, 
-            parameterName, 
-            fieldName, 
-            parameterName));
-        method.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
-            
+        String fieldName = field.getFieldNameInBuilder();
+        String methodName = "validated" + StringUtils.capitalize(fieldName);
+
+        String parameterName = fieldName;
+        BuilderMethodDto method =
+            BuilderMethodDtoBuilder.create()
+                .methodName(methodName)
+                .returnType(builderType)
+                .parameter(p -> p.parameterName(parameterName).parameterTypeName(String.class))
+                .methodCodeDto(
+                    code -> code
+                        .codeFormat(
+                            """
+                            if ($paramName:N != null && $paramName:N.contains("@")) {
+                              this.$fieldName:N = $builderFieldWrapper:T.changedValue($paramName:N);
+                              return this; }
+                            throw new IllegalArgumentException("Invalid email: " + $paramName:N);
+                            """)
+                        .codeArgument("paramName", parameterName)
+                        .codeArgument("fieldName", fieldName)
+                        .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
+                .build();
+
         return List.of(method);
     }
     
@@ -137,6 +137,7 @@ public class CustomValidationGenerator implements MethodGenerator {
     public int getPriority() {
         return 1000; // Higher than default generators
     }
+
 }
 ```
 
@@ -146,8 +147,13 @@ public class CustomValidationGenerator implements MethodGenerator {
 package com.yourpackage;
 
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 public class CustomValidationEnhancer implements BuilderEnhancer {
@@ -159,7 +165,7 @@ public class CustomValidationEnhancer implements BuilderEnhancer {
             .flatMap(field -> field.getParameterAnnotations().stream())
             .anyMatch(annotation -> 
                 annotation.getAnnotationType() != null &&
-                org.apache.commons.lang3.StringUtils.startsWith(
+                StringUtils.startsWith(
                     annotation.getAnnotationType().getFullQualifiedName(),
                     "javax.validation.constraints."));
     }
@@ -168,13 +174,14 @@ public class CustomValidationEnhancer implements BuilderEnhancer {
     public void enhanceBuilder(BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
         // Add validation method to builder
         BuilderMethodDto validateMethod = createValidateMethod();
-        builderDto.addCoreMethod(validateMethod);
+        builderDto.addMethod(validateMethod);
         
         // Add @Valid annotation if available
         if (isValidationAvailable(context)) {
-            AnnotationDto validAnnotation = new AnnotationDto();
-            validAnnotation.setAnnotationType(new TypeName("javax.validation", "Valid"));
-            builderDto.addClassAnnotation(validAnnotation);
+            builderDto.addClassAnnotation(
+                AnnotationDtoBuilder.create()
+                    .annotationType("javax.validation", "Valid")
+                    .build());
         }
         
         context.debug("Added validation enhancements to builder %s", 
@@ -187,10 +194,11 @@ public class CustomValidationEnhancer implements BuilderEnhancer {
     }
     
     private BuilderMethodDto createValidateMethod() {
-        TypeName returnType = new TypeName("java.lang", "Void");
-        BuilderMethodDto method = new BuilderMethodDto("validate", returnType);
-        method.setCode("// Validation logic here");
-        return method;
+        return BuilderMethodDtoBuilder.create()
+            .methodName("validate")
+            .returnType("java.lang", "Void")
+            .code("// Validation logic here")
+            .build();
     }
     
     private boolean isValidationAvailable(BuilderProcessingContext context) {
@@ -418,27 +426,29 @@ public class DateParserGenerator implements MethodGenerator {
     
     @Override
     public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
-        String fieldInDto = field.getOriginalFieldName();
-        String fieldInBuilder = field.getFieldNameInBuilder();
-        String methodName = fieldInDto + "FromString";
-        
-        BuilderMethodDto method = new BuilderMethodDto(methodName, builderType);
-        
-        // Add parameter
-        String parameterName = fieldInDto + "String";
-        MethodParameterDto parameter = new MethodParameterDto();
-        parameter.setParameterName(parameterName);
-        parameter.setParameterTypeName(new TypeName("java.lang", "String"));
-        method.addParameter(parameter);
-        
-        method.setCode("""
-            try {
-                return this.%s(LocalDate.parse(%s));
-            } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException("Invalid date format: " + %s, e);
-            }
-            """.formatted(fieldName, parameterName, parameterName));
-            
+        String fieldName = field.getFieldNameInBuilder();
+        String methodName = fieldName + "FromString";
+
+        String parameterName = fieldName + "String";
+        BuilderMethodDto method =
+            BuilderMethodDtoBuilder.create()
+                .methodName(methodName)
+                .returnType(builderType)
+                .parameter(p -> p.parameterName(parameterName).parameterTypeName(String.class))
+                .methodCodeDto(
+                    code -> code
+                        .codeFormat(
+                            """
+                            try {
+                              return this.$fieldName:N(java.time.LocalDate.parse($paramName:N));
+                            } catch (java.time.format.DateTimeParseException e) {
+                              throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e);
+                            }
+                            """)
+                        .codeArgument("paramName", parameterName)
+                        .codeArgument("fieldName", fieldName))
+                .build();
+
         return List.of(method);
     }
     
@@ -464,22 +474,19 @@ public class BuilderFactoryEnhancer implements BuilderEnhancer {
     @Override
     public void enhanceBuilder(BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
         TypeName builderType = builderDto.getBuilderTypeName();
-        TypeName dtoType = builderDto.getTargetTypeName();
         
         // Add static factory method
-        BuilderMethodDto factoryMethod = new BuilderMethodDto("from", builderType);
-        factoryMethod.setStatic(true);
-        
-        // Add parameter
-        MethodParameterDto parameter = new MethodParameterDto();
-        parameter.setParameterName("template");
-        parameter.setParameterTypeName(dtoType);
-        factoryMethod.addParameter(parameter);
-        
-        factoryMethod.setCode("return new %s(template);");
-        factoryMethod.addArgument("builderType", builderType.getClassName());
-            
-        builderDto.addStaticMethod(factoryMethod);
+        builderDto.addMethod(
+            BuilderMethodDtoBuilder.create()
+                .methodName("from")
+                .returnType(builderType)
+                .isStatic(true)
+                .parameter(p -> p.parameterName("template").parameterTypeName(builderType))
+                .methodCodeDto(
+                    code -> code
+                        .codeFormat("return new $builderType:N();")
+                        .codeArgument("builderType", builderType.getClassName()))
+                .build());
         
         context.debug("Added factory method to builder %s", builderType.getClassName());
     }
