@@ -31,6 +31,7 @@ import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
@@ -86,7 +87,9 @@ public class ConstructorEnhancer implements BuilderEnhancer {
             .parameter(
                 el ->
                     el.parameterName("instance")
-                        .parameterTypeName(builderDto.getBuildingTargetTypeName()))
+                        .parameterTypeName(
+                            MethodGeneratorUtil.createGenericTypeName(
+                                builderDto.getBuildingTargetTypeName(), builderDto.getGenerics())))
             .build();
 
     // Build constructor code body

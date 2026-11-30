@@ -113,6 +113,15 @@ public class TypeName {
     return packageName.isEmpty() ? className : packageName + "." + className;
   }
 
+  /**
+   * Returns the qualified type name without type arguments.
+   *
+   * @return raw qualified name, suitable for imports and element lookup
+   */
+  public String getRawQualifiedName() {
+    return packageName.isEmpty() ? className : packageName + "." + className;
+  }
+
   /** Returns the full qualified name of this type. */
   @Override
   public String toString() {

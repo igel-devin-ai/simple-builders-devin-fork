@@ -47,9 +47,163 @@ import org.junit.jupiter.params.provider.ValueSource;
 class BuilderProcessorTest {
 
   @ParameterizedTest
+  @ValueSource(
+      strings = {
+        """
+      ?""",
+        """
+      ? extends java.lang.Number""",
+        """
+      ? extends java.time.Instant""",
+        """
+      ? super java.time.Instant"""
+      })
+  void shouldPreserveWildcardOwners(String argument) {
+    Compilation compilation =
+        compileOwnerProperty(
+            """
+        other.Outer<%s>.Inner"""
+                .formatted(argument));
+    assertThat(compilation).succeeded();
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        private TrackedValue<other.Outer<%s>.Inner> value = unsetValue();"""
+            .formatted(argument));
+    ProcessorAsserts.assertNotContaining(generated, "valueConsumer", "import other.Outer<");
+    if (argument.contains("Instant")) {
+      ProcessorAsserts.assertContaining(
+          generated,
+          """
+          import java.time.Instant;""");
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        """
+      T""",
+        """
+      T extends Number & Comparable<T>"""
+      })
+  void shouldKeepGenericDtoTypesThroughoutBuilder(String declaration) {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Xlint:rawtypes", "-Xlint:unchecked", "-Asimplebuilder.strict=true")
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                package other;
+                public class Outer<T> { public class Inner {} }
+                """),
+                JavaFileObjects.forSourceString(
+                    "test.InnerDto",
+                    """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class InnerDto<%s> implements InnerDtoBuilder.With<T> {
+                  private other.Outer<T>.Inner value;
+                  public other.Outer<T>.Inner getValue() { return value; }
+                  public void setValue(other.Outer<T>.Inner value) { this.value = value; }
+                }
+                """
+                        .formatted(declaration)));
+    assertThat(compilation).succeeded();
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        private TrackedValue<other.Outer<T>.Inner> value = unsetValue();""",
+        """
+        public InnerDtoBuilder(InnerDto<T> instance)""",
+        """
+        Consumer<InnerDtoBuilder<T>>""",
+        """
+        default InnerDto<T> with(""",
+        """
+        default InnerDtoBuilder<T> with()""");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        """
+      other.Outer<@org.jspecify.annotations.Nullable String>.Inner""",
+        """
+      java.util.List<@org.jspecify.annotations.Nullable String>"""
+      })
+  void shouldPreserveAnnotationsOnGenericArguments(String property) {
+    Compilation compilation = compileOwnerProperty(property);
+    assertThat(compilation).succeeded();
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        @Nullable String>""");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        """
+      java.util.List<other.Outer<String>.Inner>""",
+        """
+      java.util.List<java.util.Set<String>>""",
+        """
+      java.util.List<java.util.List<String>>"""
+      })
+  void shouldReportExistingParameterizedCollectionWarnings(String property) {
+    Compilation compilation = compileOwnerProperty(property);
+    assertThat(compilation).succeeded();
+    assertThat(compilation).hadWarningCount(1);
+    if (property.contains("java.util.List<java.util.List")) {
+      assertThat(compilation)
+          .hadWarningContaining(
+              """
+          Method conflict resolved for signature""");
+    } else {
+      assertThat(compilation)
+          .hadWarningContaining(
+              """
+          Possible heap pollution from parameterized vararg type""");
+    }
+  }
+
+  private Compilation compileOwnerProperty(String property) {
+    return ProcessorTestUtils.createCompiler()
+        .withOptions("-Xlint:rawtypes", "-Xlint:unchecked", "-Asimplebuilder.strict=true")
+        .compile(
+            JavaFileObjects.forSourceString(
+                "other.Outer",
+                """
+            package other;
+            public class Outer<T> { public class Inner {} }
+            """),
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "InnerDto",
+                """
+                private %1$s value;
+                public %1$s getValue() { return value; }
+                public void setValue(%1$s value) { this.value = value; }
+                """
+                    .formatted(property)));
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = {"Inner", "Inner2<Integer>"})
   void shouldPreserveGenericOwnerWithoutInstantiatingInnerClass(String member) {
-    String propertyType = "other.Outer<String>." + member;
+    String propertyType =
+        """
+        other.Outer<String>.%s"""
+            .formatted(member);
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
             .withOptions("-Xlint:rawtypes", "-Xlint:unchecked", "-Asimplebuilder.strict=true")
@@ -74,13 +228,24 @@ class BuilderProcessorTest {
     assertThat(compilation).hadErrorCount(0);
     assertThat(compilation).hadWarningCount(0);
     String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
-    String renderedType = "other.Outer<java.lang.String>." + member;
+    String renderedType =
+        """
+        other.Outer<java.lang.String>.%s"""
+            .formatted(member);
     ProcessorAsserts.assertContaining(
         generated,
-        "private TrackedValue<" + renderedType + "> value = unsetValue();",
-        "public InnerDtoBuilder value(" + renderedType + " value)",
-        "public InnerDtoBuilder value(Supplier<" + renderedType + "> valueSupplier)",
-        "public InnerDtoBuilder valueUpdate(UnaryOperator<" + renderedType + "> valueUpdater)");
+        """
+        private TrackedValue<%s> value = unsetValue();"""
+            .formatted(renderedType),
+        """
+        public InnerDtoBuilder value(%s value)"""
+            .formatted(renderedType),
+        """
+        public InnerDtoBuilder value(Supplier<%s> valueSupplier)"""
+            .formatted(renderedType),
+        """
+        public InnerDtoBuilder valueUpdate(UnaryOperator<%s> valueUpdater)"""
+            .formatted(renderedType));
     ProcessorAsserts.assertNotContaining(
         generated, "valueConsumer", "new Outer", "new other.Outer", "::new");
   }

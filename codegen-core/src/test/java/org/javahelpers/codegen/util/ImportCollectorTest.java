@@ -72,6 +72,40 @@ class ImportCollectorTest {
   }
 
   @Test
+  void nestedWildcardImportsAreRawAndDoNotCreateFalseCollisions() {
+    TypeName first =
+        new TypeNameNested(
+            new TypeNameGeneric(
+                new TypeName("other", "Outer"),
+                TypeNameWildcard.extendsBound(TypeName.of(Instant.class))),
+            "Inner");
+    TypeName second =
+        new TypeNameNested(
+            new TypeNameGeneric(
+                new TypeName("other", "Outer"),
+                TypeNameWildcard.superBound(TypeName.of(File.class))),
+            "Inner");
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(first).addTypeImports(second);
+    assertEquals(
+        """
+        java.io.File
+        java.time.Instant
+        other.Outer.Inner""",
+        fqnsText(collector.getSortedImports()));
+    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    GenerationTargetClassDto target = classDef("test", "Target");
+    target.addImport(first);
+    target.addImport(second);
+    collector.collectImports(target);
+    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    assertEquals(
+        """
+        other.Outer.Inner""",
+        new org.javahelpers.codegen.model.imports.RegularImport(first).getFullyQualifiedName());
+  }
+
+  @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
     GenerationTargetClassDto target = classDef("test", "Target");
     ClassFieldDto field = new ClassFieldDto();

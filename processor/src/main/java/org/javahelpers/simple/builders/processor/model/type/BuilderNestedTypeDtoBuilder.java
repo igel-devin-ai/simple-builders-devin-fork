@@ -40,6 +40,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
@@ -72,6 +73,18 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  */
 public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTypeDto> {
 
+  private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
+
+  public BuilderNestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
+    this.genericParameters = changedValue(parameters);
+    return this;
+  }
+
+  public BuilderNestedTypeDtoBuilder genericParameters(
+      Supplier<List<GenericParameterDto>> parameters) {
+    return genericParameters(parameters.get());
+  }
+
   /** Tracked value for <code>javadoc</code>: javadoc. */
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
@@ -103,6 +116,7 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @param instance object instance for initialisiation
    */
   public BuilderNestedTypeDtoBuilder(BuilderNestedTypeDto instance) {
+    this.genericParameters = initialValue(instance.getGenericParameters());
     this.javadoc = initialValue(instance.getJavadoc());
     this.kind = initialValue(instance.getKind());
     this.typeName = initialValue(instance.getTypeName());
@@ -584,6 +598,8 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   @Override
   public BuilderNestedTypeDto build() {
     BuilderNestedTypeDto result = new BuilderNestedTypeDto();
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.kind.ifSet(result::setKind);
     this.typeName.ifSet(result::setTypeName);
@@ -608,6 +624,7 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
         .append("visibility", this.visibility)
         .append("methods", this.methods)
         .append("annotations", this.annotations)
+        .append("genericParameters", this.genericParameters)
         .toString();
   }
 

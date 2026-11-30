@@ -371,6 +371,18 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             ? source.addNestedType(JavaInterfaceSource.class)
             : source.addNestedType(JavaClassSource.class);
     nestedSource.setName(nestedType.getTypeName());
+    for (var generic : nestedType.getGenericParameters()) {
+      TypeVariableSource<?> variable =
+          nestedSource instanceof JavaInterfaceSource iface
+              ? iface.addTypeVariable(generic.getName())
+              : ((JavaClassSource) nestedSource).addTypeVariable(generic.getName());
+      if (!generic.getUpperBounds().isEmpty()) {
+        variable.setBounds(
+            generic.getUpperBounds().stream()
+                .map(type -> mapType(type, collidingSimpleNames))
+                .toArray(String[]::new));
+      }
+    }
     applyVisibility(nestedSource, nestedType.getVisibility());
     applyAnnotations(nestedSource, nestedType.getAnnotations());
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
@@ -630,11 +642,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
     String existing =
         method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
-    method.setParameters(
-        (existing.isEmpty() ? "" : existing + ", ")
-            + typeSource
-            + " "
-            + paramDto.getParameterName());
+    String parameter = String.join(" ", typeSource, paramDto.getParameterName());
+    method.setParameters(existing.isEmpty() ? parameter : String.join(", ", existing, parameter));
     return method.getParameters().get(method.getParameters().size() - 1);
   }
 

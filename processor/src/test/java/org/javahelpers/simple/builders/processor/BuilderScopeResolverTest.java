@@ -66,6 +66,41 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class BuilderScopeResolverTest {
 
+  @Test
+  void contextResolvesParameterizedMembersByRawName() {
+    var resolved =
+        org.javahelpers.codegen.testing.ProbeProcessor.probe(
+            (roundEnv, environment) -> {
+              var context =
+                  new BuilderProcessingContext(
+                      MessagerProcessingLogger.create(environment),
+                      BuilderConfiguration.DEFAULT,
+                      environment);
+              var outer =
+                  new org.javahelpers.codegen.model.type.TypeNameGeneric(
+                      new TypeName("lib", "Outer"), TypeName.of(String.class));
+              var member = new org.javahelpers.codegen.model.type.TypeNameNested(outer, "Inner");
+              var element = context.getTypeElement(member);
+              context.setCurrentTask(
+                  new CodegenTask<>(
+                      element,
+                      ResolverProbeProcessor.configuration("lib", "Builder"),
+                      element,
+                      ""));
+              context
+                  .getBuilderScopeResolver()
+                  .registerGeneratedBuilder(
+                      new TypeName("lib", "Outer.Inner"), new TypeName("lib", "InnerBuilder"));
+              return context.resolveBuilderType(member).isPresent();
+            },
+            org.javahelpers.codegen.testing.CodegenTestUtils.forSource(
+                """
+            package lib;
+            public class Outer<T> { public class Inner {} }
+            """));
+    assertEquals(true, resolved);
+  }
+
   @BeforeEach
   void resetProbe() {
     ResolverProbeProcessor.reset();
