@@ -24,7 +24,9 @@
 
 package org.javahelpers.simple.builders.processor.generators.field;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -154,7 +156,10 @@ public class VarArgsHelperGenerator implements MethodGenerator {
       baseExpression =
           listType.isConcreteImplementation() ? "java.util.List.of(%s)" : "List.of(%s)";
     } else if (fieldType instanceof TypeNameSet setType) {
-      baseExpression = setType.isConcreteImplementation() ? "java.util.Set.of(%s)" : "Set.of(%s)";
+      baseExpression =
+          setType.isConcreteImplementation()
+              ? "java.util.Set.of(%s)"
+              : "new LinkedHashSet<>(Arrays.asList(%s))";
     } else if (fieldType instanceof TypeNameMap mapType) {
       baseExpression =
           mapType.isConcreteImplementation() ? "java.util.Map.ofEntries(%s)" : "Map.ofEntries(%s)";
@@ -176,7 +181,12 @@ public class VarArgsHelperGenerator implements MethodGenerator {
           field.getOriginalFieldName(),
           context::resolveBuilderType);
     } else if (fieldType instanceof TypeNameSet setType) {
-      method.getMethodCodeDto().addCodeBlockImport(Set.class);
+      if (setType.isConcreteImplementation()) {
+        method.getMethodCodeDto().addCodeBlockImport(Set.class);
+      } else {
+        method.getMethodCodeDto().addCodeBlockImport(LinkedHashSet.class);
+        method.getMethodCodeDto().addCodeBlockImport(Arrays.class);
+      }
       MethodGeneratorUtil.addExampleChainFragmentVarArgs(
           method,
           setType.getElementType(),

@@ -1244,7 +1244,7 @@ class BuilderProcessorTest {
         "public WithCollectionsBuilder tags(Set<String> tags)",
         "public WithCollectionsBuilder tags(Supplier<Set<String>> tagsSupplier)",
         "public WithCollectionsBuilder tags(String... tags)",
-        "this.tags = changedValue(Set.of(tags));",
+        "this.tags = changedValue(new LinkedHashSet<>(Arrays.asList(tags)));",
         "private TrackedValue<Set<String>> tags = unsetValue();",
         "public WithCollectionsBuilder map(Map<String, Integer> map)",
         "public WithCollectionsBuilder map(Supplier<Map<String, Integer>> mapSupplier)",
@@ -2268,7 +2268,7 @@ class BuilderProcessorTest {
         "public HasSetStringBuilder tags(Consumer<HashSetBuilder<String>> tagsBuilderConsumer)",
         "this.tags = changedValue(builder.build());",
         "public HasSetStringBuilder tags(String... tags)",
-        "this.tags = changedValue(Set.of(tags));",
+        "this.tags = changedValue(new LinkedHashSet<>(Arrays.asList(tags)));",
         "public HasSetStringBuilder tags(Supplier<Set<String>> tagsSupplier)",
         "this.tags = changedValue(tagsSupplier.get());");
   }
@@ -2313,7 +2313,7 @@ class BuilderProcessorTest {
         "public HasSetCustomBuilder helpers(Consumer<HashSetBuilder<Helper>> helpersBuilderConsumer)",
         "this.helpers = changedValue(builder.build());",
         "public HasSetCustomBuilder helpers(Helper... helpers)",
-        "this.helpers = changedValue(Set.of(helpers));",
+        "this.helpers = changedValue(new LinkedHashSet<>(Arrays.asList(helpers)));",
         "public HasSetCustomBuilder helpers(Supplier<Set<Helper>> helpersSupplier)",
         "this.helpers = changedValue(helpersSupplier.get());");
   }
@@ -2573,7 +2573,7 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public HasCollectionsConvenienceBuilder names(String... names) { this.names = changedValue(List.of(names));",
-        "public HasCollectionsConvenienceBuilder tags(String... tags) { this.tags = changedValue(Set.of(tags));");
+        "public HasCollectionsConvenienceBuilder tags(String... tags) { this.tags = changedValue(new LinkedHashSet<>(Arrays.asList(tags)));");
   }
 
   @Test

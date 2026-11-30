@@ -353,6 +353,13 @@ Project project = ProjectBuilder.create()
     .build();
 ```
 
+#### Set Ordering and Null Behavior
+
+When a property is typed as plain `Set`, the generated varargs, `add2X`, and collection-builder
+helpers use insertion-ordered sets. Duplicate elements are merged and a single `null` element is
+accepted consistently on those paths. A concrete set type such as `HashSet`, `LinkedHashSet`, or
+`TreeSet` keeps the semantics of that concrete type.
+
 #### Collection Immutability
 
 Immutability of collections in the built object is the target type's responsibility. Simple
