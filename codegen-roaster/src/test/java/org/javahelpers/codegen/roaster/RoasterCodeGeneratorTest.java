@@ -338,6 +338,31 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
+  void typedAnnotationMembersUseImports() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "TypedAnnotationBuilder")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test", "Anno")
+                        .add2ClassMember("type", java.io.Serializable.class)
+                        .add2StringMember("text", "a\"b"))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.io.Serializable;
+        import test.Anno;
+        @Anno(type = Serializable.class, text = "a\\"b")
+        public class TypedAnnotationBuilder {
+        }""",
+        classDef);
+  }
+
+  @Test
   void generatesGenericClassAndMethods() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()

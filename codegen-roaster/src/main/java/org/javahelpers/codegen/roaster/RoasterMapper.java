@@ -154,7 +154,7 @@ public final class RoasterMapper {
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
-              .map(RoasterMapper::mapAnnotationMember)
+              .map(member -> mapAnnotationMember(annotationDto, member, collidingSimpleNames))
               .reduce((a, b) -> a + ", " + b)
               .orElse("");
       return "@" + annotationType + "(" + members + ")";
@@ -167,11 +167,39 @@ public final class RoasterMapper {
     }
   }
 
-  private static String mapAnnotationMember(Map.Entry<String, String> member) {
-    if ("value".equals(member.getKey())) {
-      return member.getValue();
+  /**
+   * Maps one annotation member value, qualifying a typed member reference when its simple name
+   * collides.
+   *
+   * @param annotationDto annotation containing the member
+   * @param member member entry
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the member value
+   */
+  public static String mapAnnotationMemberValue(
+      AnnotationDto annotationDto,
+      Map.Entry<String, String> member,
+      Set<String> collidingSimpleNames) {
+    String value = member.getValue();
+    TypeName memberType = annotationDto.getMemberTypes().get(member.getKey());
+    if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
+      String simplePrefix = memberType.getClassName() + ".";
+      if (value.startsWith(simplePrefix)) {
+        value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
+      }
     }
-    return member.getKey() + " = " + member.getValue();
+    return value;
+  }
+
+  private static String mapAnnotationMember(
+      AnnotationDto annotationDto,
+      Map.Entry<String, String> member,
+      Set<String> collidingSimpleNames) {
+    String value = mapAnnotationMemberValue(annotationDto, member, collidingSimpleNames);
+    if ("value".equals(member.getKey())) {
+      return value;
+    }
+    return member.getKey() + " = " + value;
   }
 
   /**

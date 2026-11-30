@@ -46,6 +46,9 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    */
   private final Map<String, String> members = new LinkedHashMap<>();
 
+  /** Types referenced by typed annotation members, keyed by member name. */
+  private final Map<String, TypeName> memberTypes = new LinkedHashMap<>();
+
   /**
    * Gets the annotation type.
    *
@@ -83,6 +86,15 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   }
 
   /**
+   * Gets types referenced by typed annotation members.
+   *
+   * @return map of member names to referenced types
+   */
+  public Map<String, TypeName> getMemberTypes() {
+    return memberTypes;
+  }
+
+  /**
    * Adds an annotation member (parameter).
    *
    * @param name the member name
@@ -107,11 +119,16 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
     return new EqualsBuilder()
         .append(annotationType, that.annotationType)
         .append(members, that.members)
+        .append(memberTypes, that.memberTypes)
         .isEquals();
   }
 
   @Override
   public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(annotationType).append(members).toHashCode();
+    return new HashCodeBuilder(17, 37)
+        .append(annotationType)
+        .append(members)
+        .append(memberTypes)
+        .toHashCode();
   }
 }

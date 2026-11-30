@@ -102,6 +102,7 @@ public class ImportCollector {
     if (annotation.getAnnotationType() != null) {
       addTypeImports(annotation.getAnnotationType());
     }
+    annotation.getMemberTypes().values().forEach(this::addTypeImports);
     return this;
   }
 

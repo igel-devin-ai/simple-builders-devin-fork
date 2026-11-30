@@ -231,6 +231,18 @@ class ImportCollectorTest {
   }
 
   @Test
+  void importsTypedAnnotationMemberTypes() {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classAnnotation(
+                a -> a.annotationType("com.example", "Anno").add2ClassMember("type", File.class))
+            .build();
+
+    assertEquals(List.of("java.io.File"), fqns(classDef));
+  }
+
+  @Test
   void importsSortedAlphabetically() {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()

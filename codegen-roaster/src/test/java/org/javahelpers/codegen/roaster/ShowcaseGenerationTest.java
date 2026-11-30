@@ -51,7 +51,7 @@ class ShowcaseGenerationTest {
                 annotation ->
                     annotation
                         .annotationType(SuppressWarnings.class)
-                        .members(mm -> mm.put("value", "\"unused\"")))
+                        .add2StringMember("value", "unused"))
             .classField(
                 field ->
                     field

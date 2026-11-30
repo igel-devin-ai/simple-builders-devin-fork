@@ -26,6 +26,7 @@ package org.javahelpers.codegen.model.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.annotation.RetentionPolicy;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
@@ -80,6 +81,23 @@ class CodegenDtoBuildersTest {
             .build();
     assertEquals(TypeName.of(Deprecated.class), dto.getAnnotationType());
     assertEquals(Map.of("since", "\"2\""), dto.getMembers());
+  }
+
+  @Test
+  void buildsTypedAnnotationMembers() {
+    AnnotationDto dto =
+        AnnotationDtoBuilder.create()
+            .annotationType(SuppressWarnings.class)
+            .add2StringMember("text", "a\"b\\c\n")
+            .add2ClassMember("type", String.class)
+            .add2EnumMember("mode", RetentionPolicy.RUNTIME)
+            .build();
+
+    assertEquals("\"a\\\"b\\\\c\\n\"", dto.getMembers().get("text"));
+    assertEquals("String.class", dto.getMembers().get("type"));
+    assertEquals("RetentionPolicy.RUNTIME", dto.getMembers().get("mode"));
+    assertEquals(TypeName.of(String.class), dto.getMemberTypes().get("type"));
+    assertEquals(TypeName.of(RetentionPolicy.class), dto.getMemberTypes().get("mode"));
   }
 
   @Test

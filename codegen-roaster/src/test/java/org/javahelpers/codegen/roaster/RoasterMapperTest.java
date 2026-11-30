@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Set;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -165,6 +166,21 @@ class RoasterMapperTest {
             .member("order", "3")
             .build();
     assertEquals("@Meta(\"x\", order = 3)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+  }
+
+  @Test
+  void mapAnnotation_qualifiesTypedMemberOnCollision() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .add2EnumMember("mode", RetentionPolicy.RUNTIME)
+            .build();
+
+    assertEquals(
+        "@Meta(mode = RetentionPolicy.RUNTIME)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+    assertEquals(
+        "@Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)",
+        RoasterMapper.mapAnnotation(annotation, Set.of("RetentionPolicy")));
   }
 
   @Test

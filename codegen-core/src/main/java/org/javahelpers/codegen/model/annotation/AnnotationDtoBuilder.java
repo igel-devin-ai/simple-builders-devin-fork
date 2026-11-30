@@ -67,6 +67,9 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /** Tracked value for <code>members</code>: the replacement collection (not null). */
   private TrackedValue<Map<String, String>> members = unsetValue();
 
+  /** Types referenced by typed annotation members, keyed by member name. */
+  private final Map<String, TypeName> memberTypes = new LinkedHashMap<>();
+
   /**
    * Empty constructor of builder for {@code
    * org.javahelpers.codegen.model.annotation.AnnotationDto}.
@@ -82,6 +85,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   public AnnotationDtoBuilder(AnnotationDto instance) {
     this.annotationType = initialValue(instance.getAnnotationType());
     this.members = initialValue(instance.getMembers());
+    this.memberTypes.putAll(instance.getMemberTypes());
   }
 
   /**
@@ -180,6 +184,88 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     newMap.put(key, value);
     this.members = changedValue(newMap);
     return this;
+  }
+
+  /**
+   * Adds a string member with Java string escaping applied.
+   *
+   * @param key member name
+   * @param value member value without source-code quoting
+   * @return this builder
+   */
+  public AnnotationDtoBuilder add2StringMember(String key, String value) {
+    return member(key, quote(value));
+  }
+
+  /**
+   * Adds a class literal member and records the referenced type for import handling.
+   *
+   * @param key member name
+   * @param type referenced class
+   * @return this builder
+   */
+  public AnnotationDtoBuilder add2ClassMember(String key, Class<?> type) {
+    return add2ClassMember(key, TypeName.of(type));
+  }
+
+  /**
+   * Adds a class literal member and records the referenced type for import handling.
+   *
+   * @param key member name
+   * @param type referenced type
+   * @return this builder
+   */
+  public AnnotationDtoBuilder add2ClassMember(String key, TypeName type) {
+    memberTypes.put(key, type);
+    return member(key, type.getClassName() + ".class");
+  }
+
+  /**
+   * Adds an enum constant member and records the enum type for import handling.
+   *
+   * @param key member name
+   * @param constant referenced enum constant
+   * @return this builder
+   */
+  public AnnotationDtoBuilder add2EnumMember(String key, Enum<?> constant) {
+    TypeName type = TypeName.of(constant.getDeclaringClass());
+    memberTypes.put(key, type);
+    return member(key, type.getClassName() + "." + constant.name());
+  }
+
+  /**
+   * Adds a raw Java source expression member.
+   *
+   * @param key member name
+   * @param value Java source expression
+   * @return this builder
+   */
+  public AnnotationDtoBuilder add2RawMember(String key, String value) {
+    return member(key, value);
+  }
+
+  private static String quote(String value) {
+    StringBuilder result = new StringBuilder("\"");
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      switch (c) {
+        case '\\' -> result.append("\\\\");
+        case '\"' -> result.append("\\\"");
+        case '\b' -> result.append("\\b");
+        case '\f' -> result.append("\\f");
+        case '\n' -> result.append("\\n");
+        case '\r' -> result.append("\\r");
+        case '\t' -> result.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            result.append("\\u%04x".formatted((int) c));
+          } else {
+            result.append(c);
+          }
+        }
+      }
+    }
+    return result.append('\"').toString();
   }
 
   /**
@@ -294,6 +380,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     AnnotationDto result = new AnnotationDto();
     this.annotationType.ifSet(result::setAnnotationType);
     this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
+    result.getMemberTypes().putAll(memberTypes);
     return result;
   }
 
