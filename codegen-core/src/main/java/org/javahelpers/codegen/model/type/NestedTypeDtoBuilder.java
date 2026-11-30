@@ -79,6 +79,17 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  */
 public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
 
+  private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
+
+  public NestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
+    this.genericParameters = changedValue(parameters);
+    return this;
+  }
+
+  public NestedTypeDtoBuilder genericParameters(Supplier<List<GenericParameterDto>> parameters) {
+    return genericParameters(parameters.get());
+  }
+
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
@@ -107,6 +118,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @param instance object instance for initialisiation
    */
   public NestedTypeDtoBuilder(NestedTypeDto instance) {
+    this.genericParameters = initialValue(instance.getGenericParameters());
     this.annotations = initialValue(instance.getAnnotations());
     this.javadoc = initialValue(instance.getJavadoc());
     this.kind = initialValue(instance.getKind());
@@ -577,6 +589,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   @Override
   public NestedTypeDto build() {
     NestedTypeDto result = new NestedTypeDto();
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
@@ -596,6 +610,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   public String toString() {
     return new ToStringBuilder(this)
         .append("annotations", this.annotations)
+        .append("genericParameters", this.genericParameters)
         .append("javadoc", this.javadoc)
         .append("kind", this.kind)
         .append("methods", this.methods)

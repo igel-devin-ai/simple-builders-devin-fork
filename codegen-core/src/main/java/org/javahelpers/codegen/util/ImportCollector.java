@@ -209,6 +209,11 @@ public class ImportCollector {
 
     // Add nested-type annotation imports
     classDef.getNestedTypes().stream()
+        .flatMap(nested -> nested.getGenericParameters().stream())
+        .flatMap(generic -> generic.getUpperBounds().stream())
+        .forEach(this::addTypeImports);
+
+    classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getAnnotations().stream())
         .forEach(this::addAnnotationImports);
 
@@ -259,7 +264,7 @@ public class ImportCollector {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
           .computeIfAbsent(usedType.getClassName(), k -> new LinkedHashSet<>())
-          .add(usedType.getFullQualifiedName());
+          .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
       return;

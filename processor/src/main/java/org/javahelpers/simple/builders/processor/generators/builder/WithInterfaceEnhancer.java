@@ -135,6 +135,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
   private BuilderNestedTypeDto createWithInterface(BuilderDefinitionDto builderDto) {
     return BuilderNestedTypeDtoBuilder.create()
         .typeName("With")
+        .genericParameters(builderDto.getGenerics())
         .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
         .visibility(AccessModifier.PUBLIC)
         .javadoc(
@@ -156,32 +157,44 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
    */
   private BuilderMethodDto createWithConsumerMethod(BuilderDefinitionDto builderDef) {
     // Return type is the DTO type
-    TypeName dtoType = builderDef.getBuildingTargetTypeName();
+    TypeName dtoType =
+        MethodGeneratorUtil.createGenericTypeName(
+            builderDef.getBuildingTargetTypeName(), builderDef.getGenerics());
     // For interface methods, we store the full type as a string
     TypeNameGeneric consumerType =
-        MethodGeneratorUtil.createConsumerType(builderDef.getBuilderTypeName());
-    return BuilderMethodDtoBuilder.create()
-        .methodName("with")
-        .returnType(dtoType)
-        // Parameter: Consumer<BuilderType> b
-        .parameter(el -> el.parameterName("b").parameterTypeName(consumerType))
-        .methodCodeDto(
-            code ->
-                code.codeFormat(WITH_CONSUMER_CODE_FORMAT)
-                    .codeArgument("builderType", builderDef.getBuilderTypeName())
-                    .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
-                    .codeArgument(
-                        "classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class))
-                    .codeArgument(
-                        "illegalargumentexception",
-                        JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
-        .javadoc(
-            j ->
-                j.description(
-                        "Initializes a builder from an instance of this class, using methods of this builder to change values and returns the new built object.")
-                    .param("b", "the consumer to apply modifications")
-                    .returns("the modified instance"))
-        .build();
+        MethodGeneratorUtil.createConsumerType(
+            MethodGeneratorUtil.createGenericTypeName(
+                builderDef.getBuilderTypeName(), builderDef.getGenerics()));
+    BuilderMethodDto method =
+        BuilderMethodDtoBuilder.create()
+            .methodName("with")
+            .returnType(dtoType)
+            // Parameter: Consumer<BuilderType> b
+            .parameter(el -> el.parameterName("b").parameterTypeName(consumerType))
+            .methodCodeDto(
+                code ->
+                    code.codeFormat(withCodeFormat(WITH_CONSUMER_CODE_FORMAT, builderDef))
+                        .codeArgument(
+                            "builderType",
+                            MethodGeneratorUtil.createGenericTypeName(
+                                builderDef.getBuilderTypeName(), builderDef.getGenerics()))
+                        .codeArgument("parameterizedDto", dtoType)
+                        .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
+                        .codeArgument(
+                            "classcastexception",
+                            JavaLangMapper.map2TypeName(ClassCastException.class))
+                        .codeArgument(
+                            "illegalargumentexception",
+                            JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
+            .javadoc(
+                j ->
+                    j.description(
+                            "Initializes a builder from an instance of this class, using methods of this builder to change values and returns the new built object.")
+                        .param("b", "the consumer to apply modifications")
+                        .returns("the modified instance"))
+            .build();
+    suppressGenericCast(method, builderDef);
+    return method;
   }
 
   /**
@@ -192,23 +205,53 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
    */
   private BuilderMethodDto createWithBuilderMethod(BuilderDefinitionDto builderDef) {
     // Return type is the Builder type
-    return BuilderMethodDtoBuilder.create()
-        .methodName("with")
-        .returnType(builderDef.getBuilderTypeName())
-        .methodCodeDto(
-            code ->
-                code.codeFormat(WITH_BUILDER_CODE_FORMAT)
-                    .codeArgument("builderType", builderDef.getBuilderTypeName())
-                    .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
-                    .codeArgument(
-                        "classcastexception", JavaLangMapper.map2TypeName(ClassCastException.class))
-                    .codeArgument(
-                        "illegalargumentexception",
-                        JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
-        .javadoc(
-            j ->
-                j.description("Creates a builder initialized from this instance.")
-                    .returns("a builder initialized with this instance's values"))
-        .build();
+    BuilderMethodDto method =
+        BuilderMethodDtoBuilder.create()
+            .methodName("with")
+            .returnType(
+                MethodGeneratorUtil.createGenericTypeName(
+                    builderDef.getBuilderTypeName(), builderDef.getGenerics()))
+            .methodCodeDto(
+                code ->
+                    code.codeFormat(withCodeFormat(WITH_BUILDER_CODE_FORMAT, builderDef))
+                        .codeArgument(
+                            "builderType",
+                            MethodGeneratorUtil.createGenericTypeName(
+                                builderDef.getBuilderTypeName(), builderDef.getGenerics()))
+                        .codeArgument(
+                            "parameterizedDto",
+                            MethodGeneratorUtil.createGenericTypeName(
+                                builderDef.getBuildingTargetTypeName(), builderDef.getGenerics()))
+                        .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
+                        .codeArgument(
+                            "classcastexception",
+                            JavaLangMapper.map2TypeName(ClassCastException.class))
+                        .codeArgument(
+                            "illegalargumentexception",
+                            JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
+            .javadoc(
+                j ->
+                    j.description("Creates a builder initialized from this instance.")
+                        .returns("a builder initialized with this instance's values"))
+            .build();
+    suppressGenericCast(method, builderDef);
+    return method;
+  }
+
+  private String withCodeFormat(String format, BuilderDefinitionDto builderDef) {
+    return builderDef.getGenerics().isEmpty()
+        ? format
+        : format.replace(
+            "$dtoType:T.class.cast(this)", "($parameterizedDto:T) $dtoType:T.class.cast(this)");
+  }
+
+  private void suppressGenericCast(BuilderMethodDto method, BuilderDefinitionDto builderDef) {
+    if (!builderDef.getGenerics().isEmpty()) {
+      method.addAnnotation(
+          org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+              .annotationType(TypeName.of(SuppressWarnings.class))
+              .member("value", "\"unchecked\"")
+              .build());
+    }
   }
 }

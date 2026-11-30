@@ -36,8 +36,11 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
+import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameNested;
@@ -64,20 +67,24 @@ class RoasterCodeGeneratorTest {
         new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(Integer.class));
     MethodDto method = new MethodDto("accept", null);
     method.setModifier(AccessModifier.PUBLIC);
-    MethodParameterDto first = new MethodParameterDto();
-    first.setParameterName("first");
-    first.setParameterTypeName(TypeName.of(String.class));
-    AnnotationDto deprecated = new AnnotationDto();
-    deprecated.setAnnotationType(TypeName.of(Deprecated.class));
-    first.addAnnotation(deprecated);
+    var first =
+        MethodParameterDtoBuilder.create()
+            .parameterName("first")
+            .parameterTypeName(TypeName.of(String.class))
+            .annotation(Deprecated.class)
+            .build();
     method.addParameter(first);
-    MethodParameterDto second = new MethodParameterDto();
-    second.setParameterName("second");
-    second.setParameterTypeName(member);
+    var second =
+        MethodParameterDtoBuilder.create()
+            .parameterName("second")
+            .parameterTypeName(member)
+            .build();
     method.addParameter(second);
-    MethodParameterDto rest = new MethodParameterDto();
-    rest.setParameterName("rest");
-    rest.setParameterTypeName(new TypeNameArray(member));
+    var rest =
+        MethodParameterDtoBuilder.create()
+            .parameterName("rest")
+            .parameterTypeName(new TypeNameArray(member))
+            .build();
     method.addParameter(rest);
     classDef.addMethod(method);
     assertGeneratedSource(

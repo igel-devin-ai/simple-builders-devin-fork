@@ -110,6 +110,32 @@ class TypeNameTest {
   }
 
   @Test
+  void nestedType_rawQualifiedNameErasesOwnerAndMemberArguments() {
+    TypeName owner =
+        new TypeNameGeneric(
+            new TypeName("other", "Outer"),
+            TypeNameWildcard.extendsBound(TypeName.of(Number.class)));
+    TypeName inner =
+        new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(String.class));
+    assertEquals(
+        """
+        other.Outer.Inner""",
+        inner.getRawQualifiedName());
+    assertEquals(
+        """
+        other.Outer.Inner.Deep""",
+        new TypeNameNested(inner, "Deep").getRawQualifiedName());
+    assertEquals(
+        """
+        other.Outer<? extends java.lang.Number>.Inner<java.lang.String>""",
+        inner.getFullQualifiedName());
+    assertEquals(
+        """
+        other.Outer.Inner[][]""",
+        new TypeNameArray(new TypeNameArray(inner)).getRawQualifiedName());
+  }
+
+  @Test
   void nestedType_supportsArbitraryDepth() {
     TypeNameNested middle = new TypeNameNested(new TypeName("test", "Outer"), "Middle");
     TypeNameNested deep = new TypeNameNested(middle, "Inner");

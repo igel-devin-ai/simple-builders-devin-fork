@@ -423,7 +423,10 @@ class JavaLangMapperTest {
   @ValueSource(strings = {"Inner", "Inner2<Integer>", "Static<Integer>"})
   void map2MethodParameter_preservesGenericOwnersAndChecksConstructibility(String member) {
     AtomicReference<TypeName> result = new AtomicReference<>();
-    String type = member.startsWith("Static") ? "Outer." + member : "Outer<String>." + member;
+    String type =
+        """
+        %s.%s"""
+            .formatted(member.startsWith("Static") ? "Outer" : "Outer<String>", member);
     probe(
         (roundEnv, processingEnv) ->
             result.set(
@@ -449,7 +452,9 @@ class JavaLangMapperTest {
       assertTrue(result.get().hasEmptyConstructor());
     } else {
       assertEquals(
-          "test.Outer<java.lang.String>." + member.replace("Integer", "java.lang.Integer"),
+          """
+          test.Outer<java.lang.String>.%s"""
+              .formatted(member.replace("Integer", "java.lang.Integer")),
           result.get().getFullQualifiedName());
       assertFalse(result.get().hasEmptyConstructor());
     }
