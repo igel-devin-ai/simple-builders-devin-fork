@@ -230,7 +230,10 @@ class CustomizingDocumentationTest {
                             .parameter(
                                 el -> el.parameterName("value")
                                         .parameterTypeName(String.class))
-                            .code("return this." + fieldName + "(value.toUpperCase());")
+                            .methodCodeDto(
+                                code ->
+                                    code.codeFormat("return this.$fieldName:N(value.toUpperCase());")
+                                        .codeArgument("fieldName", fieldName))
                             .build());
                 }
 
@@ -531,11 +534,10 @@ class CustomizingDocumentationTest {
                 }
 
                 private BuilderMethodDto createValidateMethod() {
-                    TypeName returnType = new TypeName("java.lang", "Void");
                     BuilderMethodDto method =
                         BuilderMethodDtoBuilder.create()
                             .methodName("validate")
-                            .returnType(returnType)
+                            .returnType("java.lang", "Void")
                             .code("// Validation logic here")
                             .build();
                     return method;
