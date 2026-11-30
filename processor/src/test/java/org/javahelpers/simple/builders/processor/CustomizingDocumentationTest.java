@@ -530,13 +530,11 @@ class CustomizingDocumentationTest {
                 }
 
                 private BuilderMethodDto createValidateMethod() {
-                    BuilderMethodDto method =
-                        BuilderMethodDtoBuilder.create()
-                            .methodName("validate")
-                            .returnType("java.lang", "Void")
-                            .code("// Validation logic here")
-                            .build();
-                    return method;
+                    return BuilderMethodDtoBuilder.create()
+                        .methodName("validate")
+                        .returnType("java.lang", "Void")
+                        .code("// Validation logic here")
+                        .build();
                 }
 
                 private boolean isValidationAvailable(BuilderProcessingContext context) {

@@ -56,16 +56,15 @@ class ImportCollectorTest {
 
   @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
-    TypeNameWildcard wildcard = INSTANT_EXTENDS_WILDCARD;
     GenerationTargetClassDto target = classDef("test", "Target");
     ClassFieldDto field = new ClassFieldDto();
     CodeTemplateDto code = new CodeTemplateDto();
     target.addImport(new TypeNameWildcard());
-    target.addImport(wildcard);
+    target.addImport(INSTANT_EXTENDS_WILDCARD);
     field.addImport(new TypeNameWildcard());
-    field.addImport(wildcard);
+    field.addImport(INSTANT_EXTENDS_WILDCARD);
     code.addCodeBlockImport(new TypeNameWildcard());
-    code.addCodeBlockImport(wildcard);
+    code.addCodeBlockImport(INSTANT_EXTENDS_WILDCARD);
     String expected =
         """
         java.time.Instant""";
@@ -80,34 +79,33 @@ class ImportCollectorTest {
 
   @Test
   void builderImportShortcutsTraverseWildcardBounds() {
-    TypeNameWildcard wildcard = INSTANT_EXTENDS_WILDCARD;
     GenerationTargetClassDto target =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
             .importStatement(new TypeNameWildcard())
-            .importStatement(wildcard)
+            .importStatement(INSTANT_EXTENDS_WILDCARD)
             .build();
     ClassFieldDto field =
         ClassFieldDtoBuilder.create()
             .fieldName("value")
             .fieldType(String.class)
             .fieldTypeImport(new TypeNameWildcard())
-            .fieldTypeImport(wildcard)
+            .fieldTypeImport(INSTANT_EXTENDS_WILDCARD)
             .build();
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
             .codeBlockImport(new TypeNameWildcard())
-            .codeBlockImport(wildcard)
+            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
             .build();
     var methodCode =
         MethodCodeDtoBuilder.create()
             .codeBlockImport(new TypeNameWildcard())
-            .codeBlockImport(wildcard)
+            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
             .build();
     var javadocCode =
         JavadocCodeBlockDtoBuilder.create()
             .codeBlockImport(new TypeNameWildcard())
-            .codeBlockImport(wildcard)
+            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
             .build();
     String expected =
         """
