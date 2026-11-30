@@ -24,26 +24,32 @@
 
 package org.javahelpers.codegen.model.core;
 
-import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;
-import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
-import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
+import static org.javahelpers.codegen.builders.TrackedValue.changedValue;
+import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
+import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
-import javax.annotation.processing.Generated;
 import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.javahelpers.codegen.builders.HashSetBuilder;
+import org.javahelpers.codegen.builders.IBuilderBase;
+import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -55,13 +61,11 @@ import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
-import org.javahelpers.simple.builders.core.builders.ArrayListBuilderWithElementBuilders;
-import org.javahelpers.simple.builders.core.builders.HashSetBuilder;
-import org.javahelpers.simple.builders.core.builders.HashSetBuilderWithElementBuilders;
-import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
-import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
-import org.javahelpers.simple.builders.core.util.TrackedValue;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameList;
+import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameSet;
 
 /**
  * Builder for {@code org.javahelpers.codegen.model.core.GenerationTargetClassDto}.
@@ -75,52 +79,42 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *
  * <pre>{@code
  * GenerationTargetClassDto result = GenerationTargetClassDtoBuilder.create()
- *     .classAnnotations(Set.of(AnnotationDtoBuilder.create().build()))
- *     .classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().build()))
- *     .classAnnotations(t -> t.add(annotationDtoBuilder -> annotationDtoBuilder))
- *     .classAnnotations(AnnotationDtoBuilder.create().build(), AnnotationDtoBuilder.create().build())
- *     .classAnnotationsUpdate(TreeSet::new)
- *     .add2ClassAnnotations(AnnotationDtoBuilder.create().build())
- *     .classFields(List.of(ClassFieldDtoBuilder.create().build()))
- *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().build()))
- *     .classFields(t -> t.add(classFieldDtoBuilder -> classFieldDtoBuilder))
- *     .classFields(ClassFieldDtoBuilder.create().build(), ClassFieldDtoBuilder.create().build())
- *     .classFieldsUpdate(list -> list.stream().sorted().toList())
- *     .add2ClassFields(ClassFieldDtoBuilder.create().build())
+ *     .classAnnotations(Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .classAnnotation(element -> element.annotationType(Deprecated.class))
+ *     .classAnnotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .classAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .classFields(List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()))
+ *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()))
+ *     .classField(element -> element.fieldName("value").fieldType(String.class))
+ *     .classField(first -> first.fieldName("value").fieldType(String.class), second -> second.fieldName("value").fieldType(String.class))
+ *     .classField(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build())
  *     .classJavadoc(new JavadocDto())
  *     .classJavadoc(JavadocDto::new)
  *     .classJavadoc(javadocDtoBuilder -> javadocDtoBuilder)
  *     .constructors(List.of(ConstructorDtoBuilder.create().build()))
  *     .constructors(() -> List.of(ConstructorDtoBuilder.create().build()))
- *     .constructors(t -> t.add(constructorDtoBuilder -> constructorDtoBuilder))
- *     .constructors(ConstructorDtoBuilder.create().build(), ConstructorDtoBuilder.create().build())
- *     .constructorsUpdate(list -> list.stream().sorted().toList())
- *     .add2Constructors(ConstructorDtoBuilder.create().build())
+ *     .constructor(element -> {})
+ *     .constructor(first -> {}, second -> {})
+ *     .constructor(ConstructorDtoBuilder.create().build())
  *     .generics(List.of(GenericParameterDtoBuilder.create().build()))
  *     .generics(() -> List.of(GenericParameterDtoBuilder.create().build()))
- *     .generics(t -> t.add(genericParameterDtoBuilder -> genericParameterDtoBuilder))
- *     .generics(GenericParameterDtoBuilder.create().build(), GenericParameterDtoBuilder.create().build())
- *     .genericsUpdate(list -> list.stream().sorted().toList())
- *     .add2Generics(GenericParameterDtoBuilder.create().build())
- *     .importsUpdate(TreeSet::new)
- *     .interfacesUpdate(TreeSet::new)
- *     .methods(List.of(MethodDtoBuilder.create().build()))
- *     .methods(() -> List.of(MethodDtoBuilder.create().build()))
- *     .methods(t -> t.add(methodDtoBuilder -> methodDtoBuilder))
- *     .methods(MethodDtoBuilder.create().build(), MethodDtoBuilder.create().build())
- *     .methodsUpdate(list -> list.stream().sorted().toList())
- *     .add2Methods(MethodDtoBuilder.create().build())
+ *     .generic(element -> {})
+ *     .generic(first -> {}, second -> {})
+ *     .generic(GenericParameterDtoBuilder.create().build())
+ *     .methods(List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .method(element -> element.methodName("run"))
+ *     .method(first -> first.methodName("run"), second -> second.methodName("run"))
+ *     .method(MethodDtoBuilder.create().methodName("run").build())
  *     .nestedTypes(List.of(NestedTypeDtoBuilder.create().build()))
  *     .nestedTypes(() -> List.of(NestedTypeDtoBuilder.create().build()))
- *     .nestedTypes(t -> t.add(nestedTypeDtoBuilder -> nestedTypeDtoBuilder))
- *     .nestedTypes(NestedTypeDtoBuilder.create().build(), NestedTypeDtoBuilder.create().build())
- *     .nestedTypesUpdate(list -> list.stream().sorted().toList())
- *     .add2NestedTypes(NestedTypeDtoBuilder.create().build())
+ *     .nestedType(element -> {})
+ *     .nestedType(first -> {}, second -> {})
+ *     .nestedType(NestedTypeDtoBuilder.create().build())
  *     .build();
  * }</pre>
  */
-@Generated("Generated by org.javahelpers.simple.builders.processor.BuilderProcessor")
-@BuilderImplementation(forClass = GenerationTargetClassDto.class)
 public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationTargetClassDto> {
 
   /** Tracked value for <code>classAccessModifier</code>: classAccessModifier. */
@@ -238,46 +232,20 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>classAccessModifier</code> in place by applying the given
-   * operator, instead of reading it out, changing it and setting it again. Useful for adjustments
-   * relative to the current value, e.g. trimming, upper-casing, clamping or incrementing, and in
-   * combination with the <code>With</code> copy-and-modify flow. The value must have been set
-   * before (directly or via an existing instance).
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAccessModifier(AccessModifier)
-   * setClassAccessModifier(AccessModifier classAccessModifier)}
-   *
-   * @param classAccessModifierUpdater operator applied to the current value; its result becomes the
-   *     new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>classAccessModifier</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder classAccessModifierUpdate(
-      UnaryOperator<AccessModifier> classAccessModifierUpdater) {
-    if (!this.classAccessModifier.isSet()) {
-      throw new IllegalStateException("Cannot update 'classAccessModifier' before it is set");
-    }
-    this.classAccessModifier =
-        changedValue(classAccessModifierUpdater.apply(this.classAccessModifier.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>classAnnotations</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ClassAnnotations(AnnotationDtoBuilder.create().build());
+   * builder.classAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassAnnotations(AnnotationDto element) {
+  public GenerationTargetClassDtoBuilder classAnnotation(AnnotationDto element) {
     Set<AnnotationDto> newCollection;
     if (this.classAnnotations.isSet()) {
       newCollection = new HashSet<>(this.classAnnotations.value());
@@ -290,66 +258,64 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Sets the value for <code>classAnnotations</code>.
+   * Adds one annotation of the given type to <code>classAnnotations</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.classAnnotations(AnnotationDtoBuilder.create().build(), AnnotationDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param classAnnotations the replacement collection (not null)
+   * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder classAnnotations(AnnotationDto... classAnnotations) {
-    this.classAnnotations = changedValue(Set.of(classAnnotations));
-    return this;
+  public GenerationTargetClassDtoBuilder classAnnotation(Class<?> annotationType) {
+    return classAnnotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**
-   * Sets the value for <code>classAnnotations</code> using a builder consumer that produces the
-   * value.
+   * Adds one annotation of the given type to <code>classAnnotations</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.classAnnotations(t -> t.add(annotationDtoBuilder -> annotationDtoBuilder));
-   * }</pre>
-   *
-   * @param classAnnotationsBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
+   * @param packageName package of the annotation type
+   * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder classAnnotations(
-      Consumer<HashSetBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder>>
-          classAnnotationsBuilderConsumer) {
-    HashSetBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder> builder =
-        this.classAnnotations.isSet()
-            ? new HashSetBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder>(
-                this.classAnnotations.value(), AnnotationDtoBuilder::create)
-            : new HashSetBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder>(
-                AnnotationDtoBuilder::create);
-    classAnnotationsBuilderConsumer.accept(builder);
-    this.classAnnotations = changedValue(builder.build());
+  public GenerationTargetClassDtoBuilder classAnnotation(String packageName, String className) {
+    return classAnnotation(
+        AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  }
+
+  /**
+   * Appends one element to <code>classAnnotations</code>, configured through its builder.
+   *
+   * @param classAnnotationBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder classAnnotation(
+      Consumer<AnnotationDtoBuilder> classAnnotationBuilderConsumer) {
+    AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
+    classAnnotationBuilderConsumer.accept(elementBuilder);
+    return classAnnotation(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>classAnnotations</code>, each configured through its builder.
+   *
+   * @param classAnnotationBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final GenerationTargetClassDtoBuilder classAnnotation(
+      Consumer<AnnotationDtoBuilder>... classAnnotationBuilderConsumers) {
+    for (Consumer<AnnotationDtoBuilder> consumer : classAnnotationBuilderConsumers) {
+      classAnnotation(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>classAnnotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().build()));
+   * builder.classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param classAnnotationsSupplier supplier for the replacement collection (not null)
@@ -364,13 +330,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>classAnnotations</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classAnnotations(Set.of(AnnotationDtoBuilder.create().build()));
+   * builder.classAnnotations(Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param classAnnotations the replacement collection (not null)
@@ -382,53 +347,20 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>classAnnotations</code> in place by applying the given
-   * operator, instead of reading it out, changing it and setting it again. Useful for adjustments
-   * relative to the current value, e.g. trimming, upper-casing, clamping or incrementing, and in
-   * combination with the <code>With</code> copy-and-modify flow. The value must have been set
-   * before (directly or via an existing instance). For changing multiple elements of a nested DTO,
-   * prefer the builder-consumer helper {@link #classAnnotations(Consumer)}.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassAnnotations(Set)
-   * setClassAnnotations(Set<AnnotationDto> classAnnotations)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.classAnnotations(Set.of(AnnotationDtoBuilder.create().build())).classAnnotationsUpdate(TreeSet::new);
-   * }</pre>
-   *
-   * @param classAnnotationsUpdater operator applied to the current value; its result becomes the
-   *     new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>classAnnotations</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder classAnnotationsUpdate(
-      UnaryOperator<Set<AnnotationDto>> classAnnotationsUpdater) {
-    if (!this.classAnnotations.isSet()) {
-      throw new IllegalStateException("Cannot update 'classAnnotations' before it is set");
-    }
-    this.classAnnotations =
-        changedValue(classAnnotationsUpdater.apply(this.classAnnotations.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>classFields</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassFields()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2ClassFields(ClassFieldDtoBuilder.create().build());
+   * builder.classField(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2ClassFields(ClassFieldDto element) {
+  public GenerationTargetClassDtoBuilder classField(ClassFieldDto element) {
     List<ClassFieldDto> newCollection;
     if (this.classFields.isSet()) {
       newCollection = new ArrayList<>(this.classFields.value());
@@ -441,65 +373,42 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Sets the value for <code>classFields</code>.
+   * Appends one element to <code>classFields</code>, configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.classFields(ClassFieldDtoBuilder.create().build(), ClassFieldDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param classFields the replacement collection (not null)
+   * @param classFieldBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder classFields(ClassFieldDto... classFields) {
-    this.classFields = changedValue(List.of(classFields));
-    return this;
+  public GenerationTargetClassDtoBuilder classField(
+      Consumer<ClassFieldDtoBuilder> classFieldBuilderConsumer) {
+    ClassFieldDtoBuilder elementBuilder = ClassFieldDtoBuilder.create();
+    classFieldBuilderConsumer.accept(elementBuilder);
+    return classField(elementBuilder.build());
   }
 
   /**
-   * Sets the value for <code>classFields</code> using a builder consumer that produces the value.
+   * Appends elements to <code>classFields</code>, each configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.classFields(t -> t.add(classFieldDtoBuilder -> classFieldDtoBuilder));
-   * }</pre>
-   *
-   * @param classFieldsBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
+   * @param classFieldBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder classFields(
-      Consumer<ArrayListBuilderWithElementBuilders<ClassFieldDto, ClassFieldDtoBuilder>>
-          classFieldsBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<ClassFieldDto, ClassFieldDtoBuilder> builder =
-        this.classFields.isSet()
-            ? new ArrayListBuilderWithElementBuilders<ClassFieldDto, ClassFieldDtoBuilder>(
-                this.classFields.value(), ClassFieldDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<ClassFieldDto, ClassFieldDtoBuilder>(
-                ClassFieldDtoBuilder::create);
-    classFieldsBuilderConsumer.accept(builder);
-    this.classFields = changedValue(builder.build());
+  @SafeVarargs
+  public final GenerationTargetClassDtoBuilder classField(
+      Consumer<ClassFieldDtoBuilder>... classFieldBuilderConsumers) {
+    for (Consumer<ClassFieldDtoBuilder> consumer : classFieldBuilderConsumers) {
+      classField(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>classFields</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassFields()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classFields(() -> List.of(ClassFieldDtoBuilder.create().build()));
+   * builder.classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()));
    * }</pre>
    *
    * @param classFieldsSupplier supplier for the replacement collection (not null)
@@ -514,13 +423,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>classFields</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
+   * <p>Configures {@link GenerationTargetClassDto#getClassFields()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.classFields(List.of(ClassFieldDtoBuilder.create().build()));
+   * builder.classFields(List.of(ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build()));
    * }</pre>
    *
    * @param classFields the replacement collection (not null)
@@ -528,38 +436,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public GenerationTargetClassDtoBuilder classFields(List<ClassFieldDto> classFields) {
     this.classFields = changedValue(classFields);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>classFields</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple elements of a nested DTO, prefer the
-   * builder-consumer helper {@link #classFields(Consumer)}.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassFields(List)
-   * setClassFields(List<ClassFieldDto> classFields)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.classFields(List.of(ClassFieldDtoBuilder.create().build()))
-   *     .classFieldsUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param classFieldsUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>classFields</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder classFieldsUpdate(
-      UnaryOperator<List<ClassFieldDto>> classFieldsUpdater) {
-    if (!this.classFields.isSet()) {
-      throw new IllegalStateException("Cannot update 'classFields' before it is set");
-    }
-    this.classFields = changedValue(classFieldsUpdater.apply(this.classFields.value()));
     return this;
   }
 
@@ -631,46 +507,41 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>classJavadoc</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple values of a nested DTO, prefer the
-   * builder-consumer helper {@link #classJavadoc(Consumer)}.
+   * Sets the class-level javadoc from a plain description text.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setClassJavadoc(JavadocDto)
-   * setClassJavadoc(JavadocDto classJavadoc)}
-   *
-   * @param classJavadocUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>classJavadoc</code> has not been set yet
+   * @param description javadoc description of the generated class
+   * @return this builder instance
    */
-  public GenerationTargetClassDtoBuilder classJavadocUpdate(
-      UnaryOperator<JavadocDto> classJavadocUpdater) {
-    if (!this.classJavadoc.isSet()) {
-      throw new IllegalStateException("Cannot update 'classJavadoc' before it is set");
-    }
-    this.classJavadoc = changedValue(classJavadocUpdater.apply(this.classJavadoc.value()));
-    return this;
+  public GenerationTargetClassDtoBuilder classJavadoc(String description) {
+    return classJavadoc(new JavadocDto(description));
+  }
+
+  /**
+   * Sets the class-level javadoc from a format string and arguments.
+   *
+   * @param descriptionFormat format string for the javadoc description
+   * @param args arguments referenced by the format specifiers
+   * @return this builder instance
+   */
+  public GenerationTargetClassDtoBuilder classJavadoc(String descriptionFormat, Object... args) {
+    return classJavadoc(new JavadocDto(String.format(descriptionFormat, args)));
   }
 
   /**
    * Adds a single element to <code>constructors</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
+   * <p>Configures {@link GenerationTargetClassDto#getConstructors()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Constructors(ConstructorDtoBuilder.create().build());
+   * builder.constructor(ConstructorDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Constructors(ConstructorDto element) {
+  public GenerationTargetClassDtoBuilder constructor(ConstructorDto element) {
     List<ConstructorDto> newCollection;
     if (this.constructors.isSet()) {
       newCollection = new ArrayList<>(this.constructors.value());
@@ -683,60 +554,37 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Sets the value for <code>constructors</code>.
+   * Appends one element to <code>constructors</code>, configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.constructors(ConstructorDtoBuilder.create().build(), ConstructorDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param constructors the replacement collection (not null)
+   * @param constructorBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder constructors(ConstructorDto... constructors) {
-    this.constructors = changedValue(List.of(constructors));
-    return this;
+  public GenerationTargetClassDtoBuilder constructor(
+      Consumer<ConstructorDtoBuilder> constructorBuilderConsumer) {
+    ConstructorDtoBuilder elementBuilder = ConstructorDtoBuilder.create();
+    constructorBuilderConsumer.accept(elementBuilder);
+    return constructor(elementBuilder.build());
   }
 
   /**
-   * Sets the value for <code>constructors</code> using a builder consumer that produces the value.
+   * Appends elements to <code>constructors</code>, each configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.constructors(t -> t.add(constructorDtoBuilder -> constructorDtoBuilder));
-   * }</pre>
-   *
-   * @param constructorsBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
+   * @param constructorBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder constructors(
-      Consumer<ArrayListBuilderWithElementBuilders<ConstructorDto, ConstructorDtoBuilder>>
-          constructorsBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<ConstructorDto, ConstructorDtoBuilder> builder =
-        this.constructors.isSet()
-            ? new ArrayListBuilderWithElementBuilders<ConstructorDto, ConstructorDtoBuilder>(
-                this.constructors.value(), ConstructorDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<ConstructorDto, ConstructorDtoBuilder>(
-                ConstructorDtoBuilder::create);
-    constructorsBuilderConsumer.accept(builder);
-    this.constructors = changedValue(builder.build());
+  @SafeVarargs
+  public final GenerationTargetClassDtoBuilder constructor(
+      Consumer<ConstructorDtoBuilder>... constructorBuilderConsumers) {
+    for (Consumer<ConstructorDtoBuilder> consumer : constructorBuilderConsumers) {
+      constructor(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>constructors</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
+   * <p>Configures {@link GenerationTargetClassDto#getConstructors()}.
    *
    * <h4>Example:</h4>
    *
@@ -756,8 +604,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>constructors</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
+   * <p>Configures {@link GenerationTargetClassDto#getConstructors()}.
    *
    * <h4>Example:</h4>
    *
@@ -770,38 +617,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public GenerationTargetClassDtoBuilder constructors(List<ConstructorDto> constructors) {
     this.constructors = changedValue(constructors);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>constructors</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple elements of a nested DTO, prefer the
-   * builder-consumer helper {@link #constructors(Consumer)}.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setConstructors(List)
-   * setConstructors(List<ConstructorDto> constructors)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.constructors(List.of(ConstructorDtoBuilder.create().build()))
-   *     .constructorsUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param constructorsUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>constructors</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder constructorsUpdate(
-      UnaryOperator<List<ConstructorDto>> constructorsUpdater) {
-    if (!this.constructors.isSet()) {
-      throw new IllegalStateException("Cannot update 'constructors' before it is set");
-    }
-    this.constructors = changedValue(constructorsUpdater.apply(this.constructors.value()));
     return this;
   }
 
@@ -836,45 +651,20 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>formattingMode</code> in place by applying the given
-   * operator, instead of reading it out, changing it and setting it again. Useful for adjustments
-   * relative to the current value, e.g. trimming, upper-casing, clamping or incrementing, and in
-   * combination with the <code>With</code> copy-and-modify flow. The value must have been set
-   * before (directly or via an existing instance).
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setFormattingMode(FormattingMode)
-   * setFormattingMode(FormattingMode formattingMode)}
-   *
-   * @param formattingModeUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>formattingMode</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder formattingModeUpdate(
-      UnaryOperator<FormattingMode> formattingModeUpdater) {
-    if (!this.formattingMode.isSet()) {
-      throw new IllegalStateException("Cannot update 'formattingMode' before it is set");
-    }
-    this.formattingMode = changedValue(formattingModeUpdater.apply(this.formattingMode.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>generics</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
+   * <p>Configures {@link GenerationTargetClassDto#getGenerics()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Generics(GenericParameterDtoBuilder.create().build());
+   * builder.generic(GenericParameterDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Generics(GenericParameterDto element) {
+  public GenerationTargetClassDtoBuilder generic(GenericParameterDto element) {
     List<GenericParameterDto> newCollection;
     if (this.generics.isSet()) {
       newCollection = new ArrayList<>(this.generics.value());
@@ -887,62 +677,37 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Sets the value for <code>generics</code>.
+   * Appends one element to <code>generics</code>, configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.generics(GenericParameterDtoBuilder.create().build(), GenericParameterDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param generics the replacement collection (not null)
+   * @param genericBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder generics(GenericParameterDto... generics) {
-    this.generics = changedValue(List.of(generics));
-    return this;
+  public GenerationTargetClassDtoBuilder generic(
+      Consumer<GenericParameterDtoBuilder> genericBuilderConsumer) {
+    GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
+    genericBuilderConsumer.accept(elementBuilder);
+    return generic(elementBuilder.build());
   }
 
   /**
-   * Sets the value for <code>generics</code> using a builder consumer that produces the value.
+   * Appends elements to <code>generics</code>, each configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.generics(t -> t.add(genericParameterDtoBuilder -> genericParameterDtoBuilder));
-   * }</pre>
-   *
-   * @param genericsBuilderConsumer consumer providing an instance of a builder for the replacement
-   *     collection (not null)
+   * @param genericBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder generics(
-      Consumer<ArrayListBuilderWithElementBuilders<GenericParameterDto, GenericParameterDtoBuilder>>
-          genericsBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<GenericParameterDto, GenericParameterDtoBuilder> builder =
-        this.generics.isSet()
-            ? new ArrayListBuilderWithElementBuilders<
-                GenericParameterDto, GenericParameterDtoBuilder>(
-                this.generics.value(), GenericParameterDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<
-                GenericParameterDto, GenericParameterDtoBuilder>(
-                GenericParameterDtoBuilder::create);
-    genericsBuilderConsumer.accept(builder);
-    this.generics = changedValue(builder.build());
+  @SafeVarargs
+  public final GenerationTargetClassDtoBuilder generic(
+      Consumer<GenericParameterDtoBuilder>... genericBuilderConsumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : genericBuilderConsumers) {
+      generic(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>generics</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
+   * <p>Configures {@link GenerationTargetClassDto#getGenerics()}.
    *
    * <h4>Example:</h4>
    *
@@ -962,8 +727,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>generics</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
+   * <p>Configures {@link GenerationTargetClassDto#getGenerics()}.
    *
    * <h4>Example:</h4>
    *
@@ -980,46 +744,14 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>generics</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple elements of a nested DTO, prefer the
-   * builder-consumer helper {@link #generics(Consumer)}.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setGenerics(List)
-   * setGenerics(List<GenericParameterDto> generics)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.generics(List.of(GenericParameterDtoBuilder.create().build()))
-   *     .genericsUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param genericsUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>generics</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder genericsUpdate(
-      UnaryOperator<List<GenericParameterDto>> genericsUpdater) {
-    if (!this.generics.isSet()) {
-      throw new IllegalStateException("Cannot update 'generics' before it is set");
-    }
-    this.generics = changedValue(genericsUpdater.apply(this.generics.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>imports</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Imports(ImportStatement element) {
+  public GenerationTargetClassDtoBuilder importStatement(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.imports.isSet()) {
       newCollection = new HashSet<>(this.imports.value());
@@ -1032,24 +764,43 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
+   * Adds an import for the given class.
+   *
+   * @param clazz class to import
+   * @return this builder
+   */
+  public GenerationTargetClassDtoBuilder importStatement(Class<?> clazz) {
+    return importStatement(new RegularImport(TypeName.of(clazz)));
+  }
+
+  /**
+   * Adds an import for the given type.
+   *
+   * @param typeName type to import
+   * @return this builder
+   */
+  public GenerationTargetClassDtoBuilder importStatement(TypeName typeName) {
+    ImportStatement.forType(typeName).forEach(this::importStatement);
+    return this;
+  }
+
+  /**
    * Sets the value for <code>imports</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param imports the replacement collection (not null)
    * @return current instance of builder
    */
   public GenerationTargetClassDtoBuilder imports(ImportStatement... imports) {
-    this.imports = changedValue(Set.of(imports));
+    this.imports = changedValue(new LinkedHashSet<>(Arrays.asList(imports)));
     return this;
   }
 
   /**
    * Sets the value for <code>imports</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param importsBuilderConsumer consumer providing an instance of a builder for the replacement
    *     collection (not null)
@@ -1069,8 +820,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>imports</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param importsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -1083,8 +833,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>imports</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
+   * <p>Configures {@link GenerationTargetClassDto#getImports()}.
    *
    * @param imports the replacement collection (not null)
    * @return current instance of builder
@@ -1095,44 +844,14 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>imports</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setImports(Set)
-   * setImports(Set<ImportStatement> imports)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.importsUpdate(TreeSet::new);
-   * }</pre>
-   *
-   * @param importsUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>imports</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder importsUpdate(
-      UnaryOperator<Set<ImportStatement>> importsUpdater) {
-    if (!this.imports.isSet()) {
-      throw new IllegalStateException("Cannot update 'imports' before it is set");
-    }
-    this.imports = changedValue(importsUpdater.apply(this.imports.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>interfaces</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Interfaces(InterfaceName element) {
+  public GenerationTargetClassDtoBuilder interfaceName(InterfaceName element) {
     Set<InterfaceName> newCollection;
     if (this.interfaces.isSet()) {
       newCollection = new HashSet<>(this.interfaces.value());
@@ -1147,22 +866,20 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>interfaces</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfaces the replacement collection (not null)
    * @return current instance of builder
    */
   public GenerationTargetClassDtoBuilder interfaces(InterfaceName... interfaces) {
-    this.interfaces = changedValue(Set.of(interfaces));
+    this.interfaces = changedValue(new LinkedHashSet<>(Arrays.asList(interfaces)));
     return this;
   }
 
   /**
    * Sets the value for <code>interfaces</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfacesBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -1182,8 +899,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>interfaces</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfacesSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
@@ -1197,8 +913,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>interfaces</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
+   * <p>Configures {@link GenerationTargetClassDto#getInterfaces()}.
    *
    * @param interfaces the replacement collection (not null)
    * @return current instance of builder
@@ -1209,51 +924,20 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>interfaces</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setInterfaces(Set)
-   * setInterfaces(Set<InterfaceName> interfaces)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.interfacesUpdate(TreeSet::new);
-   * }</pre>
-   *
-   * @param interfacesUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>interfaces</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder interfacesUpdate(
-      UnaryOperator<Set<InterfaceName>> interfacesUpdater) {
-    if (!this.interfaces.isSet()) {
-      throw new IllegalStateException("Cannot update 'interfaces' before it is set");
-    }
-    this.interfaces = changedValue(interfacesUpdater.apply(this.interfaces.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>methods</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
+   * <p>Configures {@link GenerationTargetClassDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Methods(MethodDtoBuilder.create().build());
+   * builder.method(MethodDtoBuilder.create().methodName("run").build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2Methods(MethodDto element) {
+  public GenerationTargetClassDtoBuilder method(MethodDto element) {
     List<MethodDto> newCollection;
     if (this.methods.isSet()) {
       newCollection = new ArrayList<>(this.methods.value());
@@ -1266,65 +950,41 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Sets the value for <code>methods</code>.
+   * Appends one element to <code>methods</code>, configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(MethodDtoBuilder.create().build(), MethodDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param methods the replacement collection (not null)
+   * @param methodBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder methods(MethodDto... methods) {
-    this.methods = changedValue(List.of(methods));
-    return this;
+  public GenerationTargetClassDtoBuilder method(Consumer<MethodDtoBuilder> methodBuilderConsumer) {
+    MethodDtoBuilder elementBuilder = MethodDtoBuilder.create();
+    methodBuilderConsumer.accept(elementBuilder);
+    return method(elementBuilder.build());
   }
 
   /**
-   * Sets the value for <code>methods</code> using a builder consumer that produces the value.
+   * Appends elements to <code>methods</code>, each configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(t -> t.add(methodDtoBuilder -> methodDtoBuilder));
-   * }</pre>
-   *
-   * @param methodsBuilderConsumer consumer providing an instance of a builder for the replacement
-   *     collection (not null)
+   * @param methodBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder methods(
-      Consumer<ArrayListBuilderWithElementBuilders<MethodDto, MethodDtoBuilder>>
-          methodsBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<MethodDto, MethodDtoBuilder> builder =
-        this.methods.isSet()
-            ? new ArrayListBuilderWithElementBuilders<MethodDto, MethodDtoBuilder>(
-                this.methods.value(), MethodDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<MethodDto, MethodDtoBuilder>(
-                MethodDtoBuilder::create);
-    methodsBuilderConsumer.accept(builder);
-    this.methods = changedValue(builder.build());
+  @SafeVarargs
+  public final GenerationTargetClassDtoBuilder method(
+      Consumer<MethodDtoBuilder>... methodBuilderConsumers) {
+    for (Consumer<MethodDtoBuilder> consumer : methodBuilderConsumers) {
+      method(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>methods</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
+   * <p>Configures {@link GenerationTargetClassDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(() -> List.of(MethodDtoBuilder.create().build()));
+   * builder.methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methodsSupplier supplier for the replacement collection (not null)
@@ -1338,13 +998,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>methods</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
+   * <p>Configures {@link GenerationTargetClassDto#getMethods()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(List.of(MethodDtoBuilder.create().build()));
+   * builder.methods(List.of(MethodDtoBuilder.create().methodName("run").build()));
    * }</pre>
    *
    * @param methods the replacement collection (not null)
@@ -1356,51 +1015,20 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>methods</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple elements of a nested DTO, prefer the
-   * builder-consumer helper {@link #methods(Consumer)}.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setMethods(List)
-   * setMethods(List<MethodDto> methods)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(List.of(MethodDtoBuilder.create().build())).methodsUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param methodsUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>methods</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder methodsUpdate(
-      UnaryOperator<List<MethodDto>> methodsUpdater) {
-    if (!this.methods.isSet()) {
-      throw new IllegalStateException("Cannot update 'methods' before it is set");
-    }
-    this.methods = changedValue(methodsUpdater.apply(this.methods.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>nestedTypes</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
+   * <p>Configures {@link GenerationTargetClassDto#getNestedTypes()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2NestedTypes(NestedTypeDtoBuilder.create().build());
+   * builder.nestedType(NestedTypeDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder add2NestedTypes(NestedTypeDto element) {
+  public GenerationTargetClassDtoBuilder nestedType(NestedTypeDto element) {
     List<NestedTypeDto> newCollection;
     if (this.nestedTypes.isSet()) {
       newCollection = new ArrayList<>(this.nestedTypes.value());
@@ -1413,60 +1041,37 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Sets the value for <code>nestedTypes</code>.
+   * Appends one element to <code>nestedTypes</code>, configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.nestedTypes(NestedTypeDtoBuilder.create().build(), NestedTypeDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param nestedTypes the replacement collection (not null)
+   * @param nestedTypeBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder nestedTypes(NestedTypeDto... nestedTypes) {
-    this.nestedTypes = changedValue(List.of(nestedTypes));
-    return this;
+  public GenerationTargetClassDtoBuilder nestedType(
+      Consumer<NestedTypeDtoBuilder> nestedTypeBuilderConsumer) {
+    NestedTypeDtoBuilder elementBuilder = NestedTypeDtoBuilder.create();
+    nestedTypeBuilderConsumer.accept(elementBuilder);
+    return nestedType(elementBuilder.build());
   }
 
   /**
-   * Sets the value for <code>nestedTypes</code> using a builder consumer that produces the value.
+   * Appends elements to <code>nestedTypes</code>, each configured through its builder.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.nestedTypes(t -> t.add(nestedTypeDtoBuilder -> nestedTypeDtoBuilder));
-   * }</pre>
-   *
-   * @param nestedTypesBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
+   * @param nestedTypeBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder nestedTypes(
-      Consumer<ArrayListBuilderWithElementBuilders<NestedTypeDto, NestedTypeDtoBuilder>>
-          nestedTypesBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<NestedTypeDto, NestedTypeDtoBuilder> builder =
-        this.nestedTypes.isSet()
-            ? new ArrayListBuilderWithElementBuilders<NestedTypeDto, NestedTypeDtoBuilder>(
-                this.nestedTypes.value(), NestedTypeDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<NestedTypeDto, NestedTypeDtoBuilder>(
-                NestedTypeDtoBuilder::create);
-    nestedTypesBuilderConsumer.accept(builder);
-    this.nestedTypes = changedValue(builder.build());
+  @SafeVarargs
+  public final GenerationTargetClassDtoBuilder nestedType(
+      Consumer<NestedTypeDtoBuilder>... nestedTypeBuilderConsumers) {
+    for (Consumer<NestedTypeDtoBuilder> consumer : nestedTypeBuilderConsumers) {
+      nestedType(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>nestedTypes</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
+   * <p>Configures {@link GenerationTargetClassDto#getNestedTypes()}.
    *
    * <h4>Example:</h4>
    *
@@ -1486,8 +1091,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /**
    * Sets the value for <code>nestedTypes</code>.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
+   * <p>Configures {@link GenerationTargetClassDto#getNestedTypes()}.
    *
    * <h4>Example:</h4>
    *
@@ -1500,38 +1104,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public GenerationTargetClassDtoBuilder nestedTypes(List<NestedTypeDto> nestedTypes) {
     this.nestedTypes = changedValue(nestedTypes);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>nestedTypes</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple elements of a nested DTO, prefer the
-   * builder-consumer helper {@link #nestedTypes(Consumer)}.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setNestedTypes(List)
-   * setNestedTypes(List<NestedTypeDto> nestedTypes)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.nestedTypes(List.of(NestedTypeDtoBuilder.create().build()))
-   *     .nestedTypesUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param nestedTypesUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>nestedTypes</code> has not been set yet
-   */
-  public GenerationTargetClassDtoBuilder nestedTypesUpdate(
-      UnaryOperator<List<NestedTypeDto>> nestedTypesUpdater) {
-    if (!this.nestedTypes.isSet()) {
-      throw new IllegalStateException("Cannot update 'nestedTypes' before it is set");
-    }
-    this.nestedTypes = changedValue(nestedTypesUpdater.apply(this.nestedTypes.value()));
     return this;
   }
 
@@ -1564,25 +1136,132 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>superType</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
+   * Sets <code>superType</code> to a TypeNameList built from the given list element type.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setSuperType(TypeName)
-   * setSuperType(TypeName superType)}
-   *
-   * @param superTypeUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>superType</code> has not been set yet
+   * @param elementClass the list element type
+   * @return fluent {@code builder} instance
    */
-  public GenerationTargetClassDtoBuilder superTypeUpdate(UnaryOperator<TypeName> superTypeUpdater) {
-    if (!this.superType.isSet()) {
-      throw new IllegalStateException("Cannot update 'superType' before it is set");
-    }
-    this.superType = changedValue(superTypeUpdater.apply(this.superType.value()));
-    return this;
+  public GenerationTargetClassDtoBuilder superTypeList(Class<?> elementClass) {
+    return superType(TypeNameList.of(elementClass));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeList(TypeName elementType) {
+    return superType(TypeNameList.of(elementType));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementClass the set element type
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeSet(Class<?> elementClass) {
+    return superType(TypeNameSet.of(elementClass));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeSet(TypeName elementType) {
+    return superType(TypeNameSet.of(elementType));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameArray built from the given array component type.
+   *
+   * @param innerClass the array component type
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeArray(Class<?> innerClass) {
+    return superType(TypeNameArray.of(innerClass));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameArray built from the given array component type.
+   *
+   * @param innerType the array component type
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeArray(TypeName innerType) {
+    return superType(TypeNameArray.of(innerType));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeGeneric(
+      Class<?> outerType, Class<?>... innerTypeArguments) {
+    return superType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeGeneric(
+      TypeName outerType, TypeName... innerTypeArguments) {
+    return superType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyClass the map key and value types
+   * @param valueClass the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeMap(Class<?> keyClass, Class<?> valueClass) {
+    return superType(TypeNameMap.of(keyClass, valueClass));
+  }
+
+  /**
+   * Sets <code>superType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyType the map key and value types
+   * @param valueType the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superTypeMap(TypeName keyType, TypeName valueType) {
+    return superType(TypeNameMap.of(keyType, valueType));
+  }
+
+  /**
+   * Sets <code>superType</code> by class.
+   *
+   * @param superType the class to set as <code>superType</code>
+   * @return fluent {@code builder} instance
+   */
+  public GenerationTargetClassDtoBuilder superType(Class<?> superType) {
+    return superType(TypeName.of(superType));
+  }
+
+  /**
+   * Sets the value for <code>superType</code> from package and class name.
+   *
+   * @param packageName the package of the type
+   * @param className the simple name of the type
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder superType(String packageName, String className) {
+    return superType(new TypeName(packageName, className));
   }
 
   /**
@@ -1614,25 +1293,14 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
-   * Updates the current value of <code>typeName</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
+   * Sets the value for <code>typeName</code> from package and class name.
    *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setTypeName(TypeName)
-   * setTypeName(TypeName typeName)}
-   *
-   * @param typeNameUpdater operator applied to the current value; its result becomes the new value
+   * @param packageName the package of the type
+   * @param className the simple name of the type
    * @return current instance of builder
-   * @throws IllegalStateException if <code>typeName</code> has not been set yet
    */
-  public GenerationTargetClassDtoBuilder typeNameUpdate(UnaryOperator<TypeName> typeNameUpdater) {
-    if (!this.typeName.isSet()) {
-      throw new IllegalStateException("Cannot update 'typeName' before it is set");
-    }
-    this.typeName = changedValue(typeNameUpdater.apply(this.typeName.value()));
-    return this;
+  public GenerationTargetClassDtoBuilder typeName(String packageName, String className) {
+    return typeName(new TypeName(packageName, className));
   }
 
   /**
@@ -1668,6 +1336,84 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
+   * Adds a static import for a method/field used in the generated class (shortcut mirroring {@link
+   * GenerationTargetClassDto#addStaticImport(Class, String)}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return importStatement(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Adds a static import for a method/field used in the generated class (shortcut mirroring {@link
+   * GenerationTargetClassDto#addStaticImport(TypeName, String)}).
+   *
+   * @param type the type containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder staticImport(TypeName type, String memberName) {
+    return importStatement(new StaticImport(type, memberName));
+  }
+
+  /**
+   * Adds an interface to be implemented by the generated class.
+   *
+   * @param clazz the interface class
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder interfaceName(Class<?> clazz) {
+    return interfaceName(new InterfaceName(clazz.getPackageName(), clazz.getSimpleName()));
+  }
+
+  /**
+   * Adds an interface to be implemented by the generated class.
+   *
+   * @param packageName the package of the interface
+   * @param simpleName the simple name of the interface
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder interfaceName(String packageName, String simpleName) {
+    return interfaceName(new InterfaceName(packageName, simpleName));
+  }
+
+  /**
+   * Adds an unbounded generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder generic(String name) {
+    return generic(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder generic(String name, TypeName... upperBounds) {
+    return generic(GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return this builder instance
+   */
+  public GenerationTargetClassDtoBuilder genericWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return generic(name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -1680,29 +1426,33 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDto build() {
     GenerationTargetClassDto result = new GenerationTargetClassDto();
     this.classAccessModifier.ifSet(result::setClassAccessModifier);
-    this.classAnnotations.ifSet(result::setClassAnnotations);
-    this.classFields.ifSet(result::setClassFields);
+    this.classAnnotations.ifSet(
+        values -> result.getClassAnnotations().addAll(Objects.requireNonNull(values)));
+    this.classFields.ifSet(
+        values -> result.getClassFields().addAll(Objects.requireNonNull(values)));
     this.classJavadoc.ifSet(result::setClassJavadoc);
-    this.constructors.ifSet(result::setConstructors);
+    this.constructors.ifSet(
+        values -> result.getConstructors().addAll(Objects.requireNonNull(values)));
     this.formattingMode.ifSet(result::setFormattingMode);
-    this.generics.ifSet(result::setGenerics);
-    this.imports.ifSet(result::setImports);
-    this.interfaces.ifSet(result::setInterfaces);
-    this.methods.ifSet(result::setMethods);
-    this.nestedTypes.ifSet(result::setNestedTypes);
+    this.generics.ifSet(values -> result.getGenerics().addAll(Objects.requireNonNull(values)));
+    this.imports.ifSet(values -> result.getImports().addAll(Objects.requireNonNull(values)));
+    this.interfaces.ifSet(values -> result.getInterfaces().addAll(Objects.requireNonNull(values)));
+    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
+    this.nestedTypes.ifSet(
+        values -> result.getNestedTypes().addAll(Objects.requireNonNull(values)));
     this.superType.ifSet(result::setSuperType);
     this.typeName.ifSet(result::setTypeName);
     return result;
   }
 
   /**
-   * Returns a string representation of this builder, including only fields that have been set.
+   * Returns a string representation of this builder, including the state of each tracked field.
    *
    * @return string representation of the builder
    */
   @Override
   public String toString() {
-    return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE)
+    return new ToStringBuilder(this)
         .append("classAccessModifier", this.classAccessModifier)
         .append("classAnnotations", this.classAnnotations)
         .append("classFields", this.classFields)

@@ -41,7 +41,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *
  * <p>For example, the "With" interface that allows DTOs to implement fluent modification methods.
  */
-public class NestedTypeDto {
+public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   /**
    * Replaces methods with a defensive copy; the DTO retains its own mutable collection.

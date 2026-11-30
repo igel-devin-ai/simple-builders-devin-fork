@@ -24,18 +24,21 @@
 
 package org.javahelpers.codegen.model.method;
 
-import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;
-import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
-import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
+import static org.javahelpers.codegen.builders.TrackedValue.changedValue;
+import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
+import static org.javahelpers.codegen.builders.TrackedValue.initialValueOf;
+import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
-import javax.annotation.processing.Generated;
 import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.javahelpers.codegen.builders.IBuilderBase;
+import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -44,11 +47,11 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
-import org.javahelpers.simple.builders.core.builders.ArrayListBuilderWithElementBuilders;
-import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
-import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
-import org.javahelpers.simple.builders.core.util.TrackedValue;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameList;
+import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameSet;
 
 /**
  * Builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
@@ -66,44 +69,36 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .methodName("Hello %s", "World")
  *     .methodName(() -> "example methodName")
  *     .methodName(sb -> sb.append("text"))
- *     .methodNameUpdate(String::trim)
- *     .annotations(List.of(AnnotationDtoBuilder.create().build()))
- *     .annotations(() -> List.of(AnnotationDtoBuilder.create().build()))
- *     .annotations(t -> t.add(annotationDtoBuilder -> annotationDtoBuilder))
- *     .annotations(AnnotationDtoBuilder.create().build(), AnnotationDtoBuilder.create().build())
- *     .annotationsUpdate(list -> list.stream().sorted().toList())
- *     .add2Annotations(AnnotationDtoBuilder.create().build())
+ *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotation(element -> element.annotationType(Deprecated.class))
+ *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .code("example code")
  *     .code("Hello %s", "World")
  *     .code(() -> "example code")
  *     .code(sb -> sb.append("text"))
- *     .codeUpdate(String::trim)
  *     .genericParameters(List.of(GenericParameterDtoBuilder.create().build()))
  *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create().build()))
- *     .genericParameters(t -> t.add(genericParameterDtoBuilder -> genericParameterDtoBuilder))
- *     .genericParameters(GenericParameterDtoBuilder.create().build(), GenericParameterDtoBuilder.create().build())
- *     .genericParametersUpdate(list -> list.stream().sorted().toList())
- *     .add2GenericParameters(GenericParameterDtoBuilder.create().build())
+ *     .genericParameter(element -> {})
+ *     .genericParameter(first -> {}, second -> {})
+ *     .genericParameter(GenericParameterDtoBuilder.create().build())
  *     .javadoc(new JavadocDto())
  *     .javadoc(JavadocDto::new)
  *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
  *     .methodCodeDto(new MethodCodeDto())
  *     .methodCodeDto(MethodCodeDto::new)
  *     .methodCodeDto(methodCodeDtoBuilder -> methodCodeDtoBuilder)
- *     .parameters(List.of(MethodParameterDtoBuilder.create().build()))
- *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().build()))
- *     .parameters(t -> t.add(methodParameterDtoBuilder -> methodParameterDtoBuilder))
- *     .parameters(MethodParameterDtoBuilder.create().build(), MethodParameterDtoBuilder.create().build())
- *     .parametersUpdate(list -> list.stream().sorted().toList())
- *     .add2Parameters(MethodParameterDtoBuilder.create().build())
+ *     .parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
+ *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
+ *     .parameter(element -> element.parameterName("value").parameterTypeName(String.class))
+ *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
+ *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
  *     .isStatic(true)
  *     .isStatic(() -> true)
- *     .isStaticUpdate(value -> !value)
  *     .build();
  * }</pre>
  */
-@Generated("Generated by org.javahelpers.simple.builders.processor.BuilderProcessor")
-@BuilderImplementation(forClass = MethodDto.class)
 public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /** Tracked value for <code>methodName</code>: methodName. */
@@ -154,6 +149,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.javadoc = initialValue(instance.getJavadoc());
     this.methodCodeDto = initialValue(instance.getMethodCodeDto());
+    this.modifier = initialValueOf(instance.getModifier());
     this.parameters = initialValue(instance.getParameters());
     this.isStatic = initialValue(instance.isStatic());
   }
@@ -176,19 +172,18 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Adds a single element to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Annotations(AnnotationDtoBuilder.create().build());
+   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Annotations(AnnotationDto element) {
+  public MethodDtoBuilder annotation(AnnotationDto element) {
     List<AnnotationDto> newCollection;
     if (this.annotations.isSet()) {
       newCollection = new ArrayList<>(this.annotations.value());
@@ -201,65 +196,62 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets the value for <code>annotations</code>.
+   * Adds one annotation of the given type to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotations(AnnotationDtoBuilder.create().build(), AnnotationDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param annotations the replacement collection (not null)
+   * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder annotations(AnnotationDto... annotations) {
-    this.annotations = changedValue(List.of(annotations));
-    return this;
+  public MethodDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**
-   * Sets the value for <code>annotations</code> using a builder consumer that produces the value.
+   * Adds one annotation of the given type to <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotations(t -> t.add(annotationDtoBuilder -> annotationDtoBuilder));
-   * }</pre>
-   *
-   * @param annotationsBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
+   * @param packageName package of the annotation type
+   * @param className simple name of the annotation type
    * @return current instance of builder
    */
-  public MethodDtoBuilder annotations(
-      Consumer<ArrayListBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder>>
-          annotationsBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder> builder =
-        this.annotations.isSet()
-            ? new ArrayListBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder>(
-                this.annotations.value(), AnnotationDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<AnnotationDto, AnnotationDtoBuilder>(
-                AnnotationDtoBuilder::create);
-    annotationsBuilderConsumer.accept(builder);
-    this.annotations = changedValue(builder.build());
+  public MethodDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  }
+
+  /**
+   * Appends one element to <code>annotations</code>, configured through its builder.
+   *
+   * @param annotationBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder annotation(Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
+    AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
+    annotationBuilderConsumer.accept(elementBuilder);
+    return annotation(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>annotations</code>, each configured through its builder.
+   *
+   * @param annotationBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final MethodDtoBuilder annotation(
+      Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
+    for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
+      annotation(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>annotations</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotationsSupplier supplier for the replacement collection (not null)
@@ -273,13 +265,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>annotations</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
+   * <p>Configures {@link MethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().build()));
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
    * @param annotations the replacement collection (not null)
@@ -287,37 +278,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder annotations(List<AnnotationDto> annotations) {
     this.annotations = changedValue(annotations);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>annotations</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple elements of a nested DTO, prefer the
-   * builder-consumer helper {@link #annotations(Consumer)}.
-   *
-   * <p>Generated from setter {@link MethodDto#setAnnotations(List)
-   * setAnnotations(List<AnnotationDto> annotations)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().build()))
-   *     .annotationsUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param annotationsUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>annotations</code> has not been set yet
-   */
-  public MethodDtoBuilder annotationsUpdate(UnaryOperator<List<AnnotationDto>> annotationsUpdater) {
-    if (!this.annotations.isSet()) {
-      throw new IllegalStateException("Cannot update 'annotations' before it is set");
-    }
-    this.annotations = changedValue(annotationsUpdater.apply(this.annotations.value()));
     return this;
   }
 
@@ -402,48 +362,20 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Updates the current value of <code>code</code> in place by applying the given operator, instead
-   * of reading it out, changing it and setting it again. Useful for adjustments relative to the
-   * current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination with
-   * the <code>With</code> copy-and-modify flow. The value must have been set before (directly or
-   * via an existing instance).
-   *
-   * <p>Generated from setter {@link MethodDto#setCode(String) setCode(String code)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.code("example code").codeUpdate(String::trim);
-   * }</pre>
-   *
-   * @param codeUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>code</code> has not been set yet
-   */
-  public MethodDtoBuilder codeUpdate(UnaryOperator<String> codeUpdater) {
-    if (!this.code.isSet()) {
-      throw new IllegalStateException("Cannot update 'code' before it is set");
-    }
-    this.code = changedValue(codeUpdater.apply(this.code.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>genericParameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link MethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2GenericParameters(GenericParameterDtoBuilder.create().build());
+   * builder.genericParameter(GenericParameterDtoBuilder.create().build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2GenericParameters(GenericParameterDto element) {
+  public MethodDtoBuilder genericParameter(GenericParameterDto element) {
     List<GenericParameterDto> newCollection;
     if (this.genericParameters.isSet()) {
       newCollection = new ArrayList<>(this.genericParameters.value());
@@ -456,63 +388,37 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets the value for <code>genericParameters</code>.
+   * Appends one element to <code>genericParameters</code>, configured through its builder.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.genericParameters(GenericParameterDtoBuilder.create().build(), GenericParameterDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param genericParameters the replacement collection (not null)
+   * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder genericParameters(GenericParameterDto... genericParameters) {
-    this.genericParameters = changedValue(List.of(genericParameters));
-    return this;
+  public MethodDtoBuilder genericParameter(
+      Consumer<GenericParameterDtoBuilder> genericParameterBuilderConsumer) {
+    GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
+    genericParameterBuilderConsumer.accept(elementBuilder);
+    return genericParameter(elementBuilder.build());
   }
 
   /**
-   * Sets the value for <code>genericParameters</code> using a builder consumer that produces the
-   * value.
+   * Appends elements to <code>genericParameters</code>, each configured through its builder.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.genericParameters(t -> t.add(genericParameterDtoBuilder -> genericParameterDtoBuilder));
-   * }</pre>
-   *
-   * @param genericParametersBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
+   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder genericParameters(
-      Consumer<ArrayListBuilderWithElementBuilders<GenericParameterDto, GenericParameterDtoBuilder>>
-          genericParametersBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<GenericParameterDto, GenericParameterDtoBuilder> builder =
-        this.genericParameters.isSet()
-            ? new ArrayListBuilderWithElementBuilders<
-                GenericParameterDto, GenericParameterDtoBuilder>(
-                this.genericParameters.value(), GenericParameterDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<
-                GenericParameterDto, GenericParameterDtoBuilder>(
-                GenericParameterDtoBuilder::create);
-    genericParametersBuilderConsumer.accept(builder);
-    this.genericParameters = changedValue(builder.build());
+  @SafeVarargs
+  public final MethodDtoBuilder genericParameter(
+      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
+      genericParameter(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link MethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -532,8 +438,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>genericParameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
+   * <p>Configures {@link MethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
@@ -550,39 +455,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Updates the current value of <code>genericParameters</code> in place by applying the given
-   * operator, instead of reading it out, changing it and setting it again. Useful for adjustments
-   * relative to the current value, e.g. trimming, upper-casing, clamping or incrementing, and in
-   * combination with the <code>With</code> copy-and-modify flow. The value must have been set
-   * before (directly or via an existing instance). For changing multiple elements of a nested DTO,
-   * prefer the builder-consumer helper {@link #genericParameters(Consumer)}.
-   *
-   * <p>Generated from setter {@link MethodDto#setGenericParameters(List)
-   * setGenericParameters(List<GenericParameterDto> genericParameters)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.genericParameters(List.of(GenericParameterDtoBuilder.create().build()))
-   *     .genericParametersUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param genericParametersUpdater operator applied to the current value; its result becomes the
-   *     new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>genericParameters</code> has not been set yet
-   */
-  public MethodDtoBuilder genericParametersUpdate(
-      UnaryOperator<List<GenericParameterDto>> genericParametersUpdater) {
-    if (!this.genericParameters.isSet()) {
-      throw new IllegalStateException("Cannot update 'genericParameters' before it is set");
-    }
-    this.genericParameters =
-        changedValue(genericParametersUpdater.apply(this.genericParameters.value()));
-    return this;
-  }
-
-  /**
    * Sets the value for <code>isStatic</code> by invoking the provided supplier.
    *
    * <p>Generated from setter {@link MethodDto#setStatic(boolean) setStatic(boolean isStatic)}
@@ -593,11 +465,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * builder.isStatic(() -> true);
    * }</pre>
    *
-   * @param isStaticSupplier supplier for true if the method should be static, false otherwise
+   * @param isStaticSupplier boolean supplier for true if the method should be static, false
+   *     otherwise
    * @return current instance of builder
    */
-  public MethodDtoBuilder isStatic(Supplier<Boolean> isStaticSupplier) {
-    this.isStatic = changedValue(isStaticSupplier.get());
+  public MethodDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
+    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
     return this;
   }
 
@@ -617,33 +490,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>isStatic</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
-   *
-   * <p>Generated from setter {@link MethodDto#setStatic(boolean) setStatic(boolean isStatic)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isStatic(true).isStaticUpdate(value -> !value);
-   * }</pre>
-   *
-   * @param isStaticUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>isStatic</code> has not been set yet
-   */
-  public MethodDtoBuilder isStaticUpdate(UnaryOperator<Boolean> isStaticUpdater) {
-    if (!this.isStatic.isSet()) {
-      throw new IllegalStateException("Cannot update 'isStatic' before it is set");
-    }
-    this.isStatic = changedValue(isStaticUpdater.apply(this.isStatic.value()));
     return this;
   }
 
@@ -714,33 +560,9 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Updates the current value of <code>javadoc</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple values of a nested DTO, prefer the
-   * builder-consumer helper {@link #javadoc(Consumer)}.
-   *
-   * <p>Generated from setter {@link MethodDto#setJavadoc(JavadocDto) setJavadoc(JavadocDto
-   * javadoc)}
-   *
-   * @param javadocUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>javadoc</code> has not been set yet
-   */
-  public MethodDtoBuilder javadocUpdate(UnaryOperator<JavadocDto> javadocUpdater) {
-    if (!this.javadoc.isSet()) {
-      throw new IllegalStateException("Cannot update 'javadoc' before it is set");
-    }
-    this.javadoc = changedValue(javadocUpdater.apply(this.javadoc.value()));
-    return this;
-  }
-
-  /**
    * Sets the value for <code>methodCodeDto</code> using a builder consumer that produces the value.
    *
-   * <p>Generated from setter {@link MethodDto#setMethodCodeDto(MethodCodeDto)
-   * setMethodCodeDto(MethodCodeDto methodCodeDto)}
+   * <p>Configures {@link MethodDto#getMethodCodeDto()}.
    *
    * <h4>Example:</h4>
    *
@@ -766,8 +588,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>methodCodeDto</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setMethodCodeDto(MethodCodeDto)
-   * setMethodCodeDto(MethodCodeDto methodCodeDto)}
+   * <p>Configures {@link MethodDto#getMethodCodeDto()}.
    *
    * <h4>Example:</h4>
    *
@@ -786,8 +607,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>methodCodeDto</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setMethodCodeDto(MethodCodeDto)
-   * setMethodCodeDto(MethodCodeDto methodCodeDto)}
+   * <p>Configures {@link MethodDto#getMethodCodeDto()}.
    *
    * <h4>Example:</h4>
    *
@@ -800,30 +620,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder methodCodeDto(MethodCodeDto methodCodeDto) {
     this.methodCodeDto = changedValue(methodCodeDto);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>methodCodeDto</code> in place by applying the given
-   * operator, instead of reading it out, changing it and setting it again. Useful for adjustments
-   * relative to the current value, e.g. trimming, upper-casing, clamping or incrementing, and in
-   * combination with the <code>With</code> copy-and-modify flow. The value must have been set
-   * before (directly or via an existing instance). For changing multiple values of a nested DTO,
-   * prefer the builder-consumer helper {@link #methodCodeDto(Consumer)}.
-   *
-   * <p>Generated from setter {@link MethodDto#setMethodCodeDto(MethodCodeDto)
-   * setMethodCodeDto(MethodCodeDto methodCodeDto)}
-   *
-   * @param methodCodeDtoUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>methodCodeDto</code> has not been set yet
-   */
-  public MethodDtoBuilder methodCodeDtoUpdate(UnaryOperator<MethodCodeDto> methodCodeDtoUpdater) {
-    if (!this.methodCodeDto.isSet()) {
-      throw new IllegalStateException("Cannot update 'methodCodeDto' before it is set");
-    }
-    this.methodCodeDto = changedValue(methodCodeDtoUpdater.apply(this.methodCodeDto.value()));
     return this;
   }
 
@@ -912,35 +708,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Updates the current value of <code>methodName</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
-   *
-   * <p>Generated from parameter in constructor {@link MethodDto#MethodDto(String, TypeName)
-   * MethodDto(String methodName, TypeName returnType)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methodName("example methodName").methodNameUpdate(String::trim);
-   * }</pre>
-   *
-   * @param methodNameUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>methodName</code> has not been set yet
-   */
-  public MethodDtoBuilder methodNameUpdate(UnaryOperator<String> methodNameUpdater) {
-    if (!this.methodName.isSet()) {
-      throw new IllegalStateException("Cannot update 'methodName' before it is set");
-    }
-    this.methodName = changedValue(methodNameUpdater.apply(this.methodName.value()));
-    return this;
-  }
-
-  /**
    * Sets the value for <code>modifier</code> by invoking the provided supplier.
    *
    * <p>Generated from setter {@link MethodDto#setModifier(AccessModifier)
@@ -969,43 +736,20 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Updates the current value of <code>modifier</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
-   *
-   * <p>Generated from setter {@link MethodDto#setModifier(AccessModifier)
-   * setModifier(AccessModifier modifier)}
-   *
-   * @param modifierUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>modifier</code> has not been set yet
-   */
-  public MethodDtoBuilder modifierUpdate(UnaryOperator<AccessModifier> modifierUpdater) {
-    if (!this.modifier.isSet()) {
-      throw new IllegalStateException("Cannot update 'modifier' before it is set");
-    }
-    this.modifier = changedValue(modifierUpdater.apply(this.modifier.value()));
-    return this;
-  }
-
-  /**
    * Adds a single element to <code>parameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link MethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.add2Parameters(MethodParameterDtoBuilder.create().build());
+   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
    * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
    */
-  public MethodDtoBuilder add2Parameters(MethodParameterDto element) {
+  public MethodDtoBuilder parameter(MethodParameterDto element) {
     List<MethodParameterDto> newCollection;
     if (this.parameters.isSet()) {
       newCollection = new ArrayList<>(this.parameters.value());
@@ -1018,66 +762,41 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets the value for <code>parameters</code>.
+   * Appends one element to <code>parameters</code>, configured through its builder.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(MethodParameterDtoBuilder.create().build(), MethodParameterDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param parameters the replacement collection (not null)
+   * @param parameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder parameters(MethodParameterDto... parameters) {
-    this.parameters = changedValue(List.of(parameters));
-    return this;
+  public MethodDtoBuilder parameter(Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
+    MethodParameterDtoBuilder elementBuilder = MethodParameterDtoBuilder.create();
+    parameterBuilderConsumer.accept(elementBuilder);
+    return parameter(elementBuilder.build());
   }
 
   /**
-   * Sets the value for <code>parameters</code> using a builder consumer that produces the value.
+   * Appends elements to <code>parameters</code>, each configured through its builder.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(t -> t.add(methodParameterDtoBuilder -> methodParameterDtoBuilder));
-   * }</pre>
-   *
-   * @param parametersBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
+   * @param parameterBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
    */
-  public MethodDtoBuilder parameters(
-      Consumer<ArrayListBuilderWithElementBuilders<MethodParameterDto, MethodParameterDtoBuilder>>
-          parametersBuilderConsumer) {
-    ArrayListBuilderWithElementBuilders<MethodParameterDto, MethodParameterDtoBuilder> builder =
-        this.parameters.isSet()
-            ? new ArrayListBuilderWithElementBuilders<
-                MethodParameterDto, MethodParameterDtoBuilder>(
-                this.parameters.value(), MethodParameterDtoBuilder::create)
-            : new ArrayListBuilderWithElementBuilders<
-                MethodParameterDto, MethodParameterDtoBuilder>(MethodParameterDtoBuilder::create);
-    parametersBuilderConsumer.accept(builder);
-    this.parameters = changedValue(builder.build());
+  @SafeVarargs
+  public final MethodDtoBuilder parameter(
+      Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
+    for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
+      parameter(consumer);
+    }
     return this;
   }
 
   /**
    * Sets the value for <code>parameters</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link MethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().build()));
+   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
    * }</pre>
    *
    * @param parametersSupplier supplier for the replacement collection (not null)
@@ -1091,13 +810,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets the value for <code>parameters</code>.
    *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
+   * <p>Configures {@link MethodDto#getParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().build()));
+   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
    * }</pre>
    *
    * @param parameters the replacement collection (not null)
@@ -1105,38 +823,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder parameters(List<MethodParameterDto> parameters) {
     this.parameters = changedValue(parameters);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>parameters</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance). For changing multiple elements of a nested DTO, prefer the
-   * builder-consumer helper {@link #parameters(Consumer)}.
-   *
-   * <p>Generated from setter {@link MethodDto#setParameters(List)
-   * setParameters(List<MethodParameterDto> parameters)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().build()))
-   *     .parametersUpdate(list -> list.stream().sorted().toList());
-   * }</pre>
-   *
-   * @param parametersUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>parameters</code> has not been set yet
-   */
-  public MethodDtoBuilder parametersUpdate(
-      UnaryOperator<List<MethodParameterDto>> parametersUpdater) {
-    if (!this.parameters.isSet()) {
-      throw new IllegalStateException("Cannot update 'parameters' before it is set");
-    }
-    this.parameters = changedValue(parametersUpdater.apply(this.parameters.value()));
     return this;
   }
 
@@ -1169,26 +855,130 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Updates the current value of <code>returnType</code> in place by applying the given operator,
-   * instead of reading it out, changing it and setting it again. Useful for adjustments relative to
-   * the current value, e.g. trimming, upper-casing, clamping or incrementing, and in combination
-   * with the <code>With</code> copy-and-modify flow. The value must have been set before (directly
-   * or via an existing instance).
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
    *
-   * <p>Generated from parameter in constructor {@link MethodDto#MethodDto(String, TypeName)
-   * MethodDto(String methodName, TypeName returnType)}
-   *
-   * @param returnTypeUpdater operator applied to the current value; its result becomes the new
-   *     value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>returnType</code> has not been set yet
+   * @param elementClass the list element type
+   * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnTypeUpdate(UnaryOperator<TypeName> returnTypeUpdater) {
-    if (!this.returnType.isSet()) {
-      throw new IllegalStateException("Cannot update 'returnType' before it is set");
-    }
-    this.returnType = changedValue(returnTypeUpdater.apply(this.returnType.value()));
-    return this;
+  public MethodDtoBuilder returnTypeList(Class<?> elementClass) {
+    return returnType(TypeNameList.of(elementClass));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeList(TypeName elementType) {
+    return returnType(TypeNameList.of(elementType));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementClass the set element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeSet(Class<?> elementClass) {
+    return returnType(TypeNameSet.of(elementClass));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeSet(TypeName elementType) {
+    return returnType(TypeNameSet.of(elementType));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameArray built from the given array component type.
+   *
+   * @param innerClass the array component type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeArray(Class<?> innerClass) {
+    return returnType(TypeNameArray.of(innerClass));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameArray built from the given array component type.
+   *
+   * @param innerType the array component type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeArray(TypeName innerType) {
+    return returnType(TypeNameArray.of(innerType));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeGeneric(Class<?> outerType, Class<?>... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeGeneric(TypeName outerType, TypeName... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyClass the map key and value types
+   * @param valueClass the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeMap(Class<?> keyClass, Class<?> valueClass) {
+    return returnType(TypeNameMap.of(keyClass, valueClass));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyType the map key and value types
+   * @param valueType the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeMap(TypeName keyType, TypeName valueType) {
+    return returnType(TypeNameMap.of(keyType, valueType));
+  }
+
+  /**
+   * Sets <code>returnType</code> by class.
+   *
+   * @param returnType the class to set as <code>returnType</code>
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnType(Class<?> returnType) {
+    return returnType(TypeName.of(returnType));
+  }
+
+  /**
+   * Sets the value for <code>returnType</code> from package and class name.
+   *
+   * @param packageName the package of the type
+   * @param className the simple name of the type
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder returnType(String packageName, String className) {
+    return returnType(new TypeName(packageName, className));
   }
 
   /**
@@ -1224,6 +1014,64 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(Class<?> type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(TypeName type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Adds an unbounded generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return this builder instance
+   */
+  public MethodDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -1234,30 +1082,46 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   @Override
   public MethodDto build() {
+    if (!this.methodName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'methodName' must be set before calling build()");
+    }
+    if (this.methodName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'methodName' is marked as non-null but null value was provided");
+    }
     if (this.isStatic.isSet() && this.isStatic.value() == null) {
       throw new IllegalStateException(
           "Field 'isStatic' is marked as non-null but null value was provided");
     }
     MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
-    this.annotations.ifSet(result::setAnnotations);
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.code.ifSet(result::setCode);
-    this.genericParameters.ifSet(result::setGenericParameters);
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
-    this.methodCodeDto.ifSet(result::setMethodCodeDto);
+    this.methodCodeDto.ifSet(
+        methodCode -> {
+          Objects.requireNonNull(methodCode, "methodCode");
+          result.getMethodCodeDto().setCodeFormat(methodCode.getCodeFormat());
+          methodCode.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
+          result.getMethodCodeDto().getCodeBlockImports().addAll(methodCode.getCodeBlockImports());
+        });
     this.modifier.ifSet(result::setModifier);
-    this.parameters.ifSet(result::setParameters);
+    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.isStatic.ifSet(result::setStatic);
     return result;
   }
 
   /**
-   * Returns a string representation of this builder, including only fields that have been set.
+   * Returns a string representation of this builder, including the state of each tracked field.
    *
    * @return string representation of the builder
    */
   @Override
   public String toString() {
-    return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE)
+    return new ToStringBuilder(this)
         .append("methodName", this.methodName)
         .append("returnType", this.returnType)
         .append("annotations", this.annotations)

@@ -45,7 +45,7 @@ import org.apache.commons.lang3.StringUtils;
  *     .addReturn("a new PersonDto instance");
  * }</pre>
  */
-public class JavadocDto {
+public class JavadocDto implements JavadocDtoBuilder.With {
 
   /**
    * Replaces tags with a defensive copy; the DTO retains its own mutable collection.
@@ -123,6 +123,15 @@ public class JavadocDto {
   }
 
   /**
+   * Sets the main description text without formatting.
+   *
+   * @param description the main description text
+   */
+  public void setDescription(String description) {
+    this.description = description;
+  }
+
+  /**
    * Gets the list of Javadoc tags.
    *
    * @return the list of tags
@@ -191,7 +200,7 @@ public class JavadocDto {
    */
   public JavadocDto addParam(String paramName, String descriptionFormat, Object... args) {
     String paramDescription = String.format(descriptionFormat, args);
-    addTag("param", paramName + " " + paramDescription);
+    addTag(JavadocTag.PARAM, paramName + " " + paramDescription);
     return this;
   }
 
@@ -213,7 +222,7 @@ public class JavadocDto {
    */
   public JavadocDto addReturn(String descriptionFormat, Object... args) {
     String returnDescription = String.format(descriptionFormat, args);
-    addTag("return", returnDescription);
+    addTag(JavadocTag.RETURN, returnDescription);
     return this;
   }
 
@@ -236,12 +245,12 @@ public class JavadocDto {
    */
   public JavadocDto addThrows(String exceptionName, String descriptionFormat, Object... args) {
     String throwsDescription = String.format(descriptionFormat, args);
-    addTag("throws", exceptionName + " " + throwsDescription);
+    addTag(JavadocTag.THROWS, exceptionName + " " + throwsDescription);
     return this;
   }
 
   /**
-   * Adds a @deprecated tag with optional formatted description.
+   * Adds a deprecation tag with optional formatted description.
    *
    * <p>Supports String.format-style formatting when args are provided.
    *
@@ -258,7 +267,7 @@ public class JavadocDto {
    */
   public JavadocDto addDeprecated(String descriptionFormat, Object... args) {
     String deprecatedDescription = String.format(descriptionFormat, args);
-    addTag("deprecated", deprecatedDescription);
+    addTag(JavadocTag.DEPRECATED, deprecatedDescription);
     return this;
   }
 

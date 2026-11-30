@@ -557,7 +557,7 @@ public final class JavaLangAnalyser {
         .filter(JavaLangAnalyser::isNotStatic)
         .filter(method -> isNoMethodOfObjectClass(method, context))
         .filter(context::isAccessibleFromGeneratedPackage)
-        .filter(method -> method.getParameters().size() == 1)
+        .filter(m -> m.getParameters().size() == 1)
         .toList();
   }
 
