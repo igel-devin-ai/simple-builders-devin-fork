@@ -1232,6 +1232,41 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
+   * Adds a generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameterWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
    * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
    *
    * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
