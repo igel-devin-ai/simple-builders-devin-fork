@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -34,9 +35,12 @@ import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
 import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
@@ -87,6 +91,32 @@ class RoasterCodeGeneratorResilienceTest {
     assertInstanceOf(RoasterMapperException.class, thrown.getCause());
   }
 
+  /** A method parameter without a name must fail instead of being omitted from the signature. */
+  @Test
+  void unnamedMethodParameterFails() {
+    MethodDto method = new MethodDto();
+    method.setMethodName("run");
+    method.addParameter(unnamedParameter());
+
+    GenerationTargetClassDto classDef = baseClass("UnnamedMethodParameter").method(method).build();
+
+    assertUnnamedParameterFails(classDef);
+  }
+
+  /**
+   * A constructor parameter without a name must fail instead of being omitted from the signature.
+   */
+  @Test
+  void unnamedConstructorParameterFails() {
+    ConstructorDto constructor = new ConstructorDto();
+    constructor.addParameter(unnamedParameter());
+
+    GenerationTargetClassDto classDef =
+        baseClass("UnnamedConstructorParameter").constructor(constructor).build();
+
+    assertUnnamedParameterFails(classDef);
+  }
+
   /**
    * Two methods with identical signature keys must not produce duplicate members in the emitted
    * source: the safety-net resolution keeps the first occurrence and reports the dropped one as a
@@ -115,6 +145,32 @@ class RoasterCodeGeneratorResilienceTest {
     capturing.assertMessage(
         "WARNING: Unexpected duplicate method signature: 'name(java.lang.String)'"
             + " — keeping first occurrence (safety net)");
+  }
+
+  private static GenerationTargetClassDtoBuilder baseClass(String className) {
+    return GenerationTargetClassDtoBuilder.create()
+        .typeName("com.example", className)
+        .classAccessModifier(AccessModifier.PUBLIC)
+        .formattingMode(FormattingMode.NONE);
+  }
+
+  private static MethodParameterDto unnamedParameter() {
+    MethodParameterDto parameter = new MethodParameterDto();
+    parameter.setParameterTypeName(TypeName.of(String.class));
+    return parameter;
+  }
+
+  private static void assertUnnamedParameterFails(GenerationTargetClassDto classDef) {
+    CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
+    RoasterCodeGenerator generator =
+        new RoasterCodeGenerator(TestingGenerationEnvironment.create(capturing.logger()));
+    SourceFormatter formatter = new RoasterSourceFormatter(capturing.logger(), FormattingMode.NONE);
+
+    CodeGenerationException thrown =
+        assertThrows(
+            CodeGenerationException.class, () -> generator.generateClass(classDef, formatter));
+
+    assertEquals("parameter name must not be null", thrown.getMessage());
   }
 
   private static MethodDto duplicateSignatureMethod(String marker) {

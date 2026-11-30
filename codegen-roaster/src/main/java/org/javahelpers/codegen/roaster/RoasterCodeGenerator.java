@@ -283,7 +283,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyVisibility(method, constructor.getVisibility());
     for (MethodParameterDto param : constructor.getParameters()) {
       method.addParameter(
-          mapType(param.getParameterType(), collidingSimpleNames), param.getParameterName());
+          mapType(param.getParameterType(), collidingSimpleNames),
+          Objects.requireNonNull(param.getParameterName(), "parameter name must not be null"));
     }
     applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
     applyAnnotations(method, constructor.getAnnotations());
@@ -614,7 +615,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             : paramDto.getParameterType();
     ParameterSource<?> parameter =
         method.addParameter(
-            mapType(parameterType, collidingSimpleNames), paramDto.getParameterName());
+            mapType(parameterType, collidingSimpleNames),
+            Objects.requireNonNull(paramDto.getParameterName(), "parameter name must not be null"));
     if (varArgs) {
       parameter.setVarArgs(true);
     }
