@@ -83,6 +83,15 @@ public class TypeName {
   }
 
   /**
+   * Returns the innermost simple type name.
+   *
+   * @return simple type name without package or enclosing-type qualifiers
+   */
+  public String getSimpleName() {
+    return className;
+  }
+
+  /**
    * Checks whether any immediate type argument is a wildcard.
    *
    * @return false for types without generic arguments

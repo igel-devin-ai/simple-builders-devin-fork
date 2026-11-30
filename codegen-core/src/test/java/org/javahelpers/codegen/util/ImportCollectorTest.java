@@ -45,6 +45,7 @@ import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.junit.jupiter.api.Test;
 
@@ -228,6 +229,27 @@ class ImportCollectorTest {
             .build();
 
     assertEquals(List.of("java.util.Optional"), fqns(classDef));
+  }
+
+  @Test
+  void importsNestedTypesForSimpleNameUse() {
+    TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(f -> f.fieldName("nested").fieldType(nested))
+            .build();
+
+    assertEquals(List.of("com.example.Outer.Inner"), fqns(classDef));
+  }
+
+  @Test
+  void detectsNestedSimpleNameCollisions() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
+
+    assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
   }
 
   @Test

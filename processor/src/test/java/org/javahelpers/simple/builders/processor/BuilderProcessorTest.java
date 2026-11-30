@@ -394,11 +394,21 @@ class BuilderProcessorTest {
     Compilation compilation = compile(source);
     String generatedCode = loadGeneratedSource(compilation, "OrderDtoBuilder");
 
-    // Then: the nested type keeps its enclosing qualifier
+    // Then: the nested type is imported and used by simple name
     assertThat(compilation).succeeded();
     assertGenerationSucceeded(compilation, "OrderDtoBuilder", generatedCode);
-    ProcessorAsserts.assertContaining(generatedCode, "OrderDto.Status");
-    ProcessorAsserts.assertNotContaining(generatedCode, "import test.Status;");
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "import test.OrderDto.Status;",
+        """
+        private TrackedValue<Status> status = unsetValue();
+        """,
+        """
+        public OrderDtoBuilder status(Status status) {
+          this.status = changedValue(status);
+          return this;
+        }
+        """);
   }
 
   @Test
@@ -433,11 +443,21 @@ class BuilderProcessorTest {
     Compilation compilation = compile(address, source);
     String generatedCode = loadGeneratedSource(compilation, "OrderDtoBuilder");
 
-    // Then: the nested type keeps its enclosing qualifier
+    // Then: the nested type is imported and used by simple name
     assertThat(compilation).succeeded();
     assertGenerationSucceeded(compilation, "OrderDtoBuilder", generatedCode);
-    ProcessorAsserts.assertContaining(generatedCode, "OtherClass.Address");
-    ProcessorAsserts.assertNotContaining(generatedCode, "import test.Address;");
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "import test.OtherClass.Address;",
+        """
+        private TrackedValue<Address> address = unsetValue();
+        """,
+        """
+        public OrderDtoBuilder address(Address address) {
+          this.address = changedValue(address);
+          return this;
+        }
+        """);
   }
 
   @Test

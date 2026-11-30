@@ -75,9 +75,10 @@ public final class RoasterMapper {
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, collidingSimpleNames);
     } else if (typeName instanceof TypeNameNested) {
-      // Roaster splits a bare "Outer.Inner" into package "Outer" + class "Inner"; passing the
-      // full qualified name makes it emit "import pkg.Outer.Inner" and use "Inner" in code.
-      mappedType = typeName.getFullQualifiedName();
+      mappedType =
+          collidingSimpleNames.contains(typeName.getSimpleName())
+              ? typeName.getFullQualifiedName()
+              : typeName.getSimpleName();
     } else {
       mappedType =
           collidingSimpleNames.contains(typeName.getClassName())
@@ -117,11 +118,14 @@ public final class RoasterMapper {
 
   private static String mapGenericType(
       TypeNameGeneric genericType, Set<String> collidingSimpleNames) {
-    // Nested generic types keep the fully qualified name: Roaster parses "pkg.Outer.Pair<T>" by
-    // importing "pkg.Outer.Pair" and using "Pair<T>" in code. The raw type's FQN is used because
-    // TypeNameGeneric.getFullQualifiedName() already includes the type arguments.
     String baseName;
-    if (genericType.isNestedType() || collidingSimpleNames.contains(genericType.getClassName())) {
+    if (genericType.isNestedType()) {
+      TypeName rawType = genericType.getRawType();
+      baseName =
+          collidingSimpleNames.contains(rawType.getSimpleName())
+              ? rawType.getFullQualifiedName()
+              : rawType.getSimpleName();
+    } else if (collidingSimpleNames.contains(genericType.getClassName())) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
       baseName = genericType.getClassName();

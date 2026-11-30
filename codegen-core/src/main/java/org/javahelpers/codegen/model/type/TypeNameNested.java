@@ -44,6 +44,9 @@ public class TypeNameNested extends TypeName {
   /** The enclosing type; may itself be a {@link TypeNameNested} for deeper nesting. */
   private final TypeName enclosingType;
 
+  /** The nested class's own simple name. */
+  private final String simpleName;
+
   /**
    * Constructor for TypeNameNested.
    *
@@ -55,6 +58,12 @@ public class TypeNameNested extends TypeName {
         requireNonNull(enclosingType).getPackageName(),
         enclosingType.getClassName() + "." + requireNonNull(simpleName));
     this.enclosingType = enclosingType;
+    this.simpleName = simpleName;
+  }
+
+  @Override
+  public String getSimpleName() {
+    return simpleName;
   }
 
   /**
