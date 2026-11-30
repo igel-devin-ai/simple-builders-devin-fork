@@ -25,6 +25,7 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -248,7 +249,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
   private void suppressGenericCast(BuilderMethodDto method, BuilderDefinitionDto builderDef) {
     if (!builderDef.getGenerics().isEmpty()) {
       method.addAnnotation(
-          org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+          AnnotationDtoBuilder.create()
               .annotationType(TypeName.of(SuppressWarnings.class))
               .member("value", "\"unchecked\"")
               .build());
