@@ -291,7 +291,7 @@ class CodegenDtoBuildersTest {
             .classField(f -> f.fieldName("value").fieldType(String.class))
             .method(m -> m.methodName("apply"))
             .constructor(c -> {})
-            .generic(g -> g.name("T").upperBounds(List.of(TypeName.of(Number.class))))
+            .generic(g -> g.name("T").upperBound(TypeName.of(Number.class)))
             .interfaceName(Runnable.class)
             .nestedType(n -> n.typeName("Factory"))
             .classAnnotation(ANNOTATION)

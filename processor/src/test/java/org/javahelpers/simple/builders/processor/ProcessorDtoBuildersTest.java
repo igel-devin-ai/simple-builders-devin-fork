@@ -190,7 +190,7 @@ class ProcessorDtoBuildersTest {
             .isStatic(true)
             .modifier(AccessModifier.PRIVATE)
             .sourceFieldName("persons")
-            .parameter(el -> el.parameterName("value").parameterTypeName("java.lang", "String"))
+            .parameter(p -> p.parameterName("value").parameterTypeName("java.lang", "String"))
             .build();
 
     assertEquals("persons", dto.getMethodName());
@@ -215,7 +215,7 @@ class ProcessorDtoBuildersTest {
             .typeName("Factory")
             .kind(NestedTypeDto.NestedTypeKind.CLASS)
             .visibility(AccessModifier.PROTECTED)
-            .method(el -> el.methodName("create"))
+            .method(m -> m.methodName("create"))
             .build();
 
     assertEquals("Factory", dto.getTypeName());
@@ -245,7 +245,7 @@ class ProcessorDtoBuildersTest {
             .methodName("m")
             .parameters(List.of(param))
             .parameters(() -> List.of(param))
-            .parameter(el -> el.parameterName("x").parameterTypeName(String.class))
+            .parameter(p -> p.parameterName("x").parameterTypeName(String.class))
             .parameter(param)
             .annotation(anno)
             .genericParameter(generic)
@@ -267,7 +267,7 @@ class ProcessorDtoBuildersTest {
         BuilderFieldDtoBuilder.create()
             .fieldType("java.lang", "String")
             .fieldTypeList(String.class)
-            .method(el -> el.methodName("setter"))
+            .method(m -> m.methodName("setter"))
             .method(BuilderMethodDtoBuilder.create().methodName("other").build())
             .build();
 

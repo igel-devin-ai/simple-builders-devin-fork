@@ -151,24 +151,18 @@ class GenerationTargetClassDtoBuilderTest {
             .superType(Number.class)
             .classField(f -> f.fieldName("value").fieldTypeList(String.class))
             .constructor(
-                constructor ->
-                    constructor
-                        .code("// init")
+                c ->
+                    c.code("// init")
                         .parameter(
-                            parameter ->
-                                parameter
-                                    .parameterName("arg")
-                                    .parameterTypeNameArray(String.class)))
+                            p -> p.parameterName("arg").parameterTypeNameArray(String.class)))
             .method(
-                method ->
-                    method
-                        .methodName("getName")
+                m ->
+                    m.methodName("getName")
                         .code("return Optional.empty();")
                         .returnTypeGeneric(Optional.class, String.class)
                         .parameter(
-                            parameter ->
-                                parameter
-                                    .parameterName("v")
+                            p ->
+                                p.parameterName("v")
                                     .parameterTypeNameMap(String.class, Integer.class))
                         .genericParameter(
                             generic ->
@@ -184,16 +178,12 @@ class GenerationTargetClassDtoBuilderTest {
                     nested
                         .typeName("Factory")
                         .method(
-                            method ->
-                                method
-                                    .methodName("create")
+                            m ->
+                                m.methodName("create")
                                     .returnType("test.Target", "Factory")
                                     .code("return new Factory();")))
             .classAnnotation(
-                annotation ->
-                    annotation
-                        .annotationType("java.lang", "Deprecated")
-                        .members(Map.of("since", "\"1\"")))
+                a -> a.annotationType("java.lang", "Deprecated").members(Map.of("since", "\"1\"")))
             .importStatement(List.class)
             .build();
 

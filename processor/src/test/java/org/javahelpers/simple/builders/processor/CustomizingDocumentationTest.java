@@ -227,9 +227,7 @@ class CustomizingDocumentationTest {
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
-                            .parameter(
-                                el -> el.parameterName("value")
-                                        .parameterTypeName(String.class))
+                            .parameter(p -> p.parameterName("value").parameterTypeName(String.class))
                             .methodCodeDto(
                                 code ->
                                     code.codeFormat("return this.$fieldName:N(value.toUpperCase());")
@@ -440,9 +438,7 @@ class CustomizingDocumentationTest {
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
-                            .parameter(
-                                el -> el.parameterName(parameterName)
-                                        .parameterTypeName(String.class))
+                            .parameter(p -> p.parameterName(parameterName).parameterTypeName(String.class))
                             .methodCodeDto(
                                 code -> code
                                     .codeFormat(
@@ -629,16 +625,16 @@ class CustomizingDocumentationTest {
                         BuilderMethodDtoBuilder.create()
                             .methodName(methodName)
                             .returnType(builderType)
-                            .parameter(
-                                el -> el.parameterName(parameterName)
-                                        .parameterTypeName(String.class))
+                            .parameter(p -> p.parameterName(parameterName).parameterTypeName(String.class))
                             .methodCodeDto(
                                 code -> code
                                     .codeFormat(
                                         \"""
-                                        try { return this.$fieldName:N(java.time.LocalDate.parse($paramName:N)); }
-                                        catch (java.time.format.DateTimeParseException e) {
-                                        throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }
+                                        try {
+                                          return this.$fieldName:N(java.time.LocalDate.parse($paramName:N));
+                                        } catch (java.time.format.DateTimeParseException e) {
+                                          throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e);
+                                        }
                                         \""")
                                     .codeArgument("paramName", parameterName)
                                     .codeArgument("fieldName", fieldName))
@@ -695,9 +691,7 @@ class CustomizingDocumentationTest {
                             .methodName("from")
                             .returnType(builderType)
                             .isStatic(true)
-                            .parameter(
-                                el -> el.parameterName("template")
-                                        .parameterTypeName(builderType))
+                            .parameter(p -> p.parameterName("template").parameterTypeName(builderType))
                             .methodCodeDto(
                                 code -> code
                                     .codeFormat("return new $builderType:N();")

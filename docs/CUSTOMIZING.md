@@ -88,7 +88,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
-            import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 import java.util.List;
@@ -115,9 +115,7 @@ public class CustomValidationGenerator implements MethodGenerator {
             BuilderMethodDtoBuilder.create()
                 .methodName(methodName)
                 .returnType(builderType)
-                .parameter(
-                    el -> el.parameterName(parameterName)
-                            .parameterTypeName(String.class))
+                .parameter(p -> p.parameterName(parameterName).parameterTypeName(String.class))
                 .methodCodeDto(
                     code -> code
                         .codeFormat(
@@ -140,7 +138,6 @@ public class CustomValidationGenerator implements MethodGenerator {
         return 1000; // Higher than default generators
     }
 
-
 }
 ```
 
@@ -156,7 +153,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
-            import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 public class CustomValidationEnhancer implements BuilderEnhancer {
@@ -437,16 +434,16 @@ public class DateParserGenerator implements MethodGenerator {
             BuilderMethodDtoBuilder.create()
                 .methodName(methodName)
                 .returnType(builderType)
-                .parameter(
-                    el -> el.parameterName(parameterName)
-                            .parameterTypeName(String.class))
+                .parameter(p -> p.parameterName(parameterName).parameterTypeName(String.class))
                 .methodCodeDto(
                     code -> code
                         .codeFormat(
                             """
-                            try { return this.$fieldName:N(java.time.LocalDate.parse($paramName:N)); }
-                            catch (java.time.format.DateTimeParseException e) {
-                            throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e); }
+                            try {
+                              return this.$fieldName:N(java.time.LocalDate.parse($paramName:N));
+                            } catch (java.time.format.DateTimeParseException e) {
+                              throw new IllegalArgumentException("Invalid date format: " + $paramName:N, e);
+                            }
                             """)
                         .codeArgument("paramName", parameterName)
                         .codeArgument("fieldName", fieldName))
@@ -484,9 +481,7 @@ public class BuilderFactoryEnhancer implements BuilderEnhancer {
                 .methodName("from")
                 .returnType(builderType)
                 .isStatic(true)
-                .parameter(
-                    el -> el.parameterName("template")
-                            .parameterTypeName(builderType))
+                .parameter(p -> p.parameterName("template").parameterTypeName(builderType))
                 .methodCodeDto(
                     code -> code
                         .codeFormat("return new $builderType:N();")

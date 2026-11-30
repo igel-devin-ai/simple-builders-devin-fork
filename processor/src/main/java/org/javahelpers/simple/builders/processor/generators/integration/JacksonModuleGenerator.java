@@ -197,8 +197,8 @@ public class JacksonModuleGenerator {
         .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
         .visibility(AccessModifier.PRIVATE)
         .annotation(
-            el ->
-                el.annotationType(JSON_DESERIALIZE_TYPE)
+            a ->
+                a.annotationType(JSON_DESERIALIZE_TYPE)
                     .member("builder", entry.generatedType().getClassName() + ".class"))
         .build();
   }

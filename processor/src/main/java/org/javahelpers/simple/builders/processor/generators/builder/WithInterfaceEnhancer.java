@@ -23,7 +23,6 @@
  */
 package org.javahelpers.simple.builders.processor.generators.builder;
 
-import java.util.List;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -144,8 +143,9 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
                 j.description(
                     "Interface that can be implemented by the DTO to provide fluent modification methods."))
         // First method: DtoType with(Consumer<BuilderType> b)
+        .method(createWithConsumerMethod(builderDto))
         // Second method: BuilderType with()
-        .methods(List.of(createWithConsumerMethod(builderDto), createWithBuilderMethod(builderDto)))
+        .method(createWithBuilderMethod(builderDto))
         .build();
   }
 

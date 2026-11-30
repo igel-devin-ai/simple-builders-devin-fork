@@ -50,6 +50,9 @@ import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link ImportCollector}: skip rules, generic args and sort order. */
 class ImportCollectorTest {
+  /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
+  private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
+      TypeNameWildcard.extendsBound(Instant.class);
 
   @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
@@ -118,11 +121,13 @@ class ImportCollectorTest {
 
   @Test
   void importShortcutsTraverseGenericArrayAndLowerBound() {
-    TypeName type =
-        new TypeNameArray(
-            new TypeNameGeneric(
-                TypeName.of(List.class),
-                List.of(TypeNameWildcard.superBound(new TypeNameArray(TypeName.of(File.class))))));
+    // File[][] as lower bound of a wildcard type argument of List, wrapped in an array:
+    // List<? super File[][]>[]
+    TypeNameArray fileArray = new TypeNameArray(TypeName.of(File.class));
+    TypeNameWildcard superFileArray = TypeNameWildcard.superBound(fileArray);
+    TypeNameGeneric listOfWildcard =
+        new TypeNameGeneric(TypeName.of(List.class), List.of(superFileArray));
+    TypeName type = new TypeNameArray(listOfWildcard);
     String expected = "java.util.List\njava.io.File";
     GenerationTargetClassDto target = classDef("test", "Target");
     ClassFieldDto field =
@@ -274,8 +279,4 @@ class ImportCollectorTest {
     assertTrue(fqns(classDef).contains("java.util.Collection"));
     assertTrue(fqns(classDef).contains("com.other.KeyDto"));
   }
-
-  /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
-  private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
-      TypeNameWildcard.extendsBound(Instant.class);
 }
