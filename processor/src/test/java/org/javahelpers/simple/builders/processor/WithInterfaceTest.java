@@ -24,6 +24,7 @@
 
 package org.javahelpers.simple.builders.processor;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.contains;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.compile;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
@@ -245,6 +246,74 @@ class WithInterfaceTest {
                 } catch (ClassCastException ex) {
                     throw new IllegalArgumentException(
                         "The interface 'ConfigBuilder.With' should only be implemented by classes, which could be casted to 'Config'",
+                        ex);
+                }
+            }
+        }
+        """;
+
+    ProcessorAsserts.assertingResult(generatedCode, contains(expectedWithInterface));
+  }
+
+  @Test
+  void withInterface_generatedWithTypeParametersForGenericDto() {
+    JavaFileObject dto =
+        ProcessorTestUtils.forSource(
+            """
+            package test.withinterface;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public class Box<T> implements BoxBuilder.With<T> {
+              private T content;
+              public T getContent() { return content; }
+              public void setContent(T content) { this.content = content; }
+            }
+            """);
+
+    Compilation compilation = compile(dto);
+    assertThat(compilation).succeeded();
+    String generatedCode = loadGeneratedSource(compilation, "BoxBuilder");
+
+    String expectedWithInterface =
+        """
+        /**
+         * Interface that can be implemented by the DTO to provide fluent modification methods.
+         */
+        public interface With<T> {
+            /**
+             * Initializes a builder from an instance of this class, using methods of this builder to change values and returns
+             * the new built object.
+             *
+             * @param b the consumer to apply modifications
+             * @return the modified instance
+             */
+            @SuppressWarnings("unchecked")
+            default Box<T> with(Consumer<BoxBuilder<T>> b) {
+                BoxBuilder<T> builder;
+                try {
+                    builder = new BoxBuilder<T>((Box<T>) Box.class.cast(this));
+                } catch (ClassCastException ex) {
+                    throw new IllegalArgumentException(
+                        "The interface 'BoxBuilder<T>.With' should only be implemented by classes, which could be casted to 'Box'",
+                        ex);
+                }
+                b.accept(builder);
+                return builder.build();
+            }
+
+            /**
+             * Creates a builder initialized from this instance.
+             *
+             * @return a builder initialized with this instance's values
+             */
+            @SuppressWarnings("unchecked")
+            default BoxBuilder<T> with() {
+                try {
+                    return new BoxBuilder<T>((Box<T>) Box.class.cast(this));
+                } catch (ClassCastException ex) {
+                    throw new IllegalArgumentException(
+                        "The interface 'BoxBuilder<T>.With' should only be implemented by classes, which could be casted to 'Box'",
                         ex);
                 }
             }
