@@ -56,7 +56,6 @@ import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
@@ -121,18 +120,17 @@ public class GeneratorConformanceTest {
       throws Exception {
     GenerationTargetClassDto classDef =
         baseClass("SimpleClass")
-            .classFields(
-                field("name", TypeName.of(String.class)),
-                field("age", TypeNamePrimitive.INT),
-                field("active", TypeNamePrimitive.BOOLEAN))
-            .constructors(
+            .classField(field("name", TypeName.of(String.class)))
+            .classField(field("age", TypeNamePrimitive.INT))
+            .classField(field("active", TypeNamePrimitive.BOOLEAN))
+            .constructor(
                 ConstructorDtoBuilder.create()
                     .visibility(AccessModifier.PUBLIC)
                     .methodCodeDto(
                         MethodCodeDtoBuilder.create().codeFormat("this.name = name;").build())
-                    .parameters(param("name", TypeName.of(String.class)))
+                    .parameter(param("name", TypeName.of(String.class)))
                     .build())
-            .methods(
+            .method(
                 MethodDtoBuilder.create()
                     .methodName("describe")
                     .returnType(TypeName.of(String.class))
@@ -177,17 +175,16 @@ public class GeneratorConformanceTest {
             .modifier(AccessModifier.PUBLIC)
             .isStatic(true)
             .code("return first;")
-            .genericParameters(
+            .genericParameter(
                 GenericParameterDtoBuilder.create()
                     .name("R")
                     .upperBounds(TypeName.of(Number.class))
                     .build())
-            .parameters(
-                param("first", new TypeNameVariable("R")),
-                param("second", new TypeNameVariable("R")))
+            .parameter(param("first", new TypeNameVariable("R")))
+            .parameter(param("second", new TypeNameVariable("R")))
             .build();
     GenerationTargetClassDto classDef =
-        baseClass("GenericBox").generics(generic).methods(method).build();
+        baseClass("GenericBox").generic(generic).method(method).build();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -207,15 +204,16 @@ public class GeneratorConformanceTest {
   void collectionArrayAndOptionalTypes_compile(TestBackendProvider backend) throws Exception {
     GenerationTargetClassDto classDef =
         baseClass("ContainerClass")
-            .classFields(
-                field("names", new TypeNameGeneric(List.class, String.class)),
+            .classField(field("names", new TypeNameGeneric(List.class, String.class)))
+            .classField(
                 field(
                     "scores",
                     new TypeNameGeneric(
                         TypeName.of(java.util.Map.class),
                         TypeName.of(String.class),
-                        TypeName.of(Integer.class))),
-                field("numbers", new TypeNameArray(TypeNamePrimitive.INT)),
+                        TypeName.of(Integer.class))))
+            .classField(field("numbers", new TypeNameArray(TypeNamePrimitive.INT)))
+            .classField(
                 field("nickname", new TypeNameGeneric(java.util.Optional.class, String.class)))
             .build();
 
@@ -244,14 +242,13 @@ public class GeneratorConformanceTest {
             .returnType(TypeNamePrimitive.VOID)
             .modifier(AccessModifier.PUBLIC)
             .code("if (when == null) { return; }")
-            .parameters(param("when", new TypeName("java.sql", "Date")))
+            .parameter(param("when", new TypeName("java.sql", "Date")))
             .build();
     GenerationTargetClassDto classDef =
         baseClass("CollidingDates")
-            .classFields(
-                field("utilDate", new TypeName("java.util", "Date")),
-                field("sqlDate", new TypeName("java.sql", "Date")))
-            .methods(method)
+            .classField(field("utilDate", new TypeName("java.util", "Date")))
+            .classField(field("sqlDate", new TypeName("java.sql", "Date")))
+            .method(method)
             .build();
 
     String source = generate(backend, classDef);
@@ -278,7 +275,7 @@ public class GeneratorConformanceTest {
             .typeName("Helper")
             .kind(NestedTypeDto.NestedTypeKind.CLASS)
             .visibility(AccessModifier.PUBLIC)
-            .methods(
+            .method(
                 MethodDtoBuilder.create()
                     .methodName("assist")
                     .returnType(TypeNamePrimitive.VOID)
@@ -286,7 +283,7 @@ public class GeneratorConformanceTest {
                     .code("int touched = 0;")
                     .build())
             .build();
-    GenerationTargetClassDto classDef = baseClass("OuterClass").nestedTypes(nested).build();
+    GenerationTargetClassDto classDef = baseClass("OuterClass").nestedType(nested).build();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -332,7 +329,7 @@ public class GeneratorConformanceTest {
     GenerationTargetClassDto classDef =
         baseClass("AnnotatedClass")
             .classAnnotations(new LinkedHashSet<>(List.of(deprecated, generated)))
-            .classFields(field("flagged", annotatedString))
+            .classField(field("flagged", annotatedString))
             .build();
 
     String source = generate(backend, classDef);
@@ -367,7 +364,7 @@ public class GeneratorConformanceTest {
                         new MethodCodeStringPlaceholder("s", "42"))
                     .build())
             .build();
-    GenerationTargetClassDto classDef = baseClass("TemplateClass").methods(method).build();
+    GenerationTargetClassDto classDef = baseClass("TemplateClass").method(method).build();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -423,13 +420,13 @@ public class GeneratorConformanceTest {
             .modifier(AccessModifier.PUBLIC)
             .isStatic(true)
             .code("return names.length;")
-            .parameters(param("names", new TypeNameArray(TypeName.of(String.class))))
+            .parameter(param("names", new TypeNameArray(TypeName.of(String.class))))
             .build();
     GenerationTargetClassDto classDef =
         baseClass("FactoryClass")
             .imports(new StaticImport(TypeName.of(java.util.Collections.class), "emptyList"))
-            .classFields(field)
-            .methods(factory)
+            .classField(field)
+            .method(factory)
             .build();
 
     String source = generate(backend, classDef);
@@ -454,11 +451,9 @@ public class GeneratorConformanceTest {
   void javadocIsEmittedForClassAndMembers(TestBackendProvider backend) throws Exception {
     var javadoc =
         JavadocDtoBuilder.create()
-            .format("Echoes the value.")
-            .args()
-            .tags(
-                new JavadocTagDto("param", "value the input"),
-                new JavadocTagDto("return", "the echoed value"))
+            .description("Echoes the value.")
+            .param("value", "the input")
+            .returns("the echoed value")
             .build();
     MethodDto method =
         MethodDtoBuilder.create()
@@ -467,13 +462,13 @@ public class GeneratorConformanceTest {
             .modifier(AccessModifier.PUBLIC)
             .javadoc(javadoc)
             .code("return value;")
-            .parameters(param("value", TypeName.of(String.class)))
+            .parameter(param("value", TypeName.of(String.class)))
             .build();
     GenerationTargetClassDto classDef =
         baseClass("DocumentedClass")
             .classJavadoc(
-                JavadocDtoBuilder.create().format("Documented conformance class.").args().build())
-            .methods(method)
+                JavadocDtoBuilder.create().description("Documented conformance class.").build())
+            .method(method)
             .build();
 
     String source = generate(backend, classDef);
