@@ -52,6 +52,10 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
+/**
+ * Verifies that copying processor DTOs into a new builder preserves all state, including nested
+ * DTOs, collections and tracked values.
+ */
 class ProcessorDtoBuilderCopyTest {
   @TestFactory
   Stream<DynamicTest> everyPropertySurvivesEveryCopyPath() {

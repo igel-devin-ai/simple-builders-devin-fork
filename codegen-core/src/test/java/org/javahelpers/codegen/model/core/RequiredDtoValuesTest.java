@@ -36,6 +36,10 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
+/**
+ * Verifies that builders throw when required DTO values are missing at build time and that all
+ * mandatory properties can be set through the streamed API.
+ */
 class RequiredDtoValuesTest {
 
   private record RequiredValue(

@@ -43,6 +43,10 @@ import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
+/**
+ * Verifies the collection contract of processor DTOs: defensive copies on setters and getters and
+ * null-rejection of collection-valued properties.
+ */
 class ProcessorDtoCollectionContractTest {
 
   @TestFactory
