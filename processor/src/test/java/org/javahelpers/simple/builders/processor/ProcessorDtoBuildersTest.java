@@ -280,7 +280,7 @@ class ProcessorDtoBuildersTest {
     BuilderNestedTypeDto dto =
         BuilderNestedTypeDtoBuilder.create()
             .typeName("Inner")
-            .annotation(el -> el.annotationType("java.lang", "Deprecated"))
+            .annotation(Deprecated.class)
             .annotation(
                 AnnotationDtoBuilder.create().annotationType("java.lang", "Deprecated").build())
             .build();

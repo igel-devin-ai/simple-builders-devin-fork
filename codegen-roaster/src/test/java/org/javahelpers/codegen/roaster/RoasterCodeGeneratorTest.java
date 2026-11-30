@@ -244,12 +244,12 @@ class RoasterCodeGeneratorTest {
                         .returnType(String.class)
                         .modifier(AccessModifier.PUBLIC)
                         .code("return null;")
-                        .annotation(a -> a.annotationType("org.b", "NonNull"))
+                        .annotation("org.b", "NonNull")
                         .parameter(
                             p ->
                                 p.parameterName("in")
                                     .parameterTypeName(String.class)
-                                    .annotation(a -> a.annotationType("org.a", "NonNull"))))
+                                    .annotation("org.a", "NonNull")))
             // Two distinct interfaces sharing a simple name.
             .interfaceName("org.a", "Cloneable")
             .interfaceName("org.b", "Cloneable")
@@ -288,7 +288,7 @@ class RoasterCodeGeneratorTest {
                         .returnType(String.class)
                         .modifier(AccessModifier.PUBLIC)
                         .code("return null;")
-                        .annotation(a -> a.annotationType("org.a", "Nullable")))
+                        .annotation("org.a", "Nullable"))
             .classField(f -> f.fieldName("value").fieldType(fieldType))
             .build();
 
@@ -480,7 +480,7 @@ class RoasterCodeGeneratorTest {
                             p ->
                                 p.parameterName("capacity")
                                     .parameterTypeName(TypeNamePrimitive.INT)
-                                    .annotation(a -> a.annotationType("test.anno", "NonNull"))))
+                                    .annotation("test.anno", "NonNull")))
             .build();
 
     assertGeneratedSource(
