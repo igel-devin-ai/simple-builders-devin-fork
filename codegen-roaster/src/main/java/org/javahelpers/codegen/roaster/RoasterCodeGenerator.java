@@ -371,6 +371,18 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             ? source.addNestedType(JavaInterfaceSource.class)
             : source.addNestedType(JavaClassSource.class);
     nestedSource.setName(nestedType.getTypeName());
+    for (var generic : nestedType.getGenericParameters()) {
+      TypeVariableSource<?> variable =
+          nestedSource instanceof JavaInterfaceSource iface
+              ? iface.addTypeVariable(generic.getName())
+              : ((JavaClassSource) nestedSource).addTypeVariable(generic.getName());
+      if (!generic.getUpperBounds().isEmpty()) {
+        variable.setBounds(
+            generic.getUpperBounds().stream()
+                .map(type -> mapType(type, collidingSimpleNames))
+                .toArray(String[]::new));
+      }
+    }
     applyVisibility(nestedSource, nestedType.getVisibility());
     applyAnnotations(nestedSource, nestedType.getAnnotations());
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
@@ -612,13 +624,27 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         varArgs
             ? ((TypeNameArray) paramDto.getParameterType()).getTypeOfArray()
             : paramDto.getParameterType();
-    ParameterSource<?> parameter =
-        method.addParameter(
-            mapType(parameterType, collidingSimpleNames), paramDto.getParameterName());
+    String typeSource = mapType(parameterType, collidingSimpleNames);
+    ParameterSource<?> parameter;
+    if (typeSource.contains(">.")) {
+      parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);
+    } else {
+      parameter = method.addParameter(typeSource, paramDto.getParameterName());
+    }
     if (varArgs) {
       parameter.setVarArgs(true);
     }
     applyAnnotations(parameter, paramDto.getAnnotations());
+  }
+
+  // Roaster's addParameter cannot split generics on both an owner and its member.
+  private ParameterSource<?> addParameterWithNestedGenerics(
+      MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
+    String existing =
+        method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
+    String parameter = String.join(" ", typeSource, paramDto.getParameterName());
+    method.setParameters(existing.isEmpty() ? parameter : String.join(", ", existing, parameter));
+    return method.getParameters().get(method.getParameters().size() - 1);
   }
 
   private String mapType(TypeName typeName, Set<String> collidingSimpleNames) {

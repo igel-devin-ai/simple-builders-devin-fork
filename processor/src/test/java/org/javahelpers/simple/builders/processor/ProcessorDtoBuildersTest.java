@@ -106,10 +106,10 @@ class ProcessorDtoBuildersTest {
     builder
         .parameter(first)
         .parameter(p -> p.parameterName("second").parameterTypeName(String.class))
-        .parameter(
+        .parameters(
             p -> p.parameterName("third").parameterTypeName(String.class),
             p -> p.parameterName("fourth").parameterTypeName(String.class))
-        .parameter();
+        .parameters();
     assertEquals(
         List.of("first", "second", "third", "fourth"),
         builder.build().getParameters().stream()

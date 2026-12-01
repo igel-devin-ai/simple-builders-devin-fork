@@ -193,7 +193,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final ConstructorDtoBuilder annotation(
+  public final ConstructorDtoBuilder annotations(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
       annotation(consumer);
@@ -417,7 +417,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final ConstructorDtoBuilder parameter(
+  public final ConstructorDtoBuilder parameters(
       Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
     for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
       parameter(consumer);

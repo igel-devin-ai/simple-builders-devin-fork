@@ -268,7 +268,7 @@ public class AnnotationProcessingContext implements TypeMappingContext {
     if (typeName == null) {
       return null;
     }
-    return getTypeElement(typeName.getFullQualifiedName());
+    return getTypeElement(typeName.getRawQualifiedName());
   }
 
   /**

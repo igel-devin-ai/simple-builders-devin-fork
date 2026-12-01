@@ -78,7 +78,7 @@ public class RegularImport implements ImportStatement {
 
   @Override
   public String getFullyQualifiedName() {
-    return type.getFullQualifiedName();
+    return type.getRawQualifiedName();
   }
 
   @Override

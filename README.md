@@ -230,8 +230,9 @@ ProductBuilder.create()
     .build(); // throws IllegalStateException: name must be set
 ```
 
-The `NotNull`/`NonNull` simple-name check is framework-agnostic; use the annotation type already
-used by your project.
+Simple Builders ships `org.javahelpers.simple.builders.core.annotations.NonNull` for projects that
+do not already use a nullness or validation annotation. The `NotNull`/`NonNull` simple-name check is
+framework-agnostic, so you can also keep using the annotation type already used by your project.
 
 #### Default Values
 

@@ -74,10 +74,13 @@ public final class RoasterMapper {
       mappedType = mapType(arrayType.getTypeOfArray(), collidingSimpleNames) + "[]";
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, collidingSimpleNames);
-    } else if (typeName instanceof TypeNameNested) {
+    } else if (typeName instanceof TypeNameNested nested) {
       // Roaster splits a bare "Outer.Inner" into package "Outer" + class "Inner"; passing the
       // full qualified name makes it emit "import pkg.Outer.Inner" and use "Inner" in code.
-      mappedType = typeName.getFullQualifiedName();
+      mappedType =
+          qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
+              + "."
+              + nested.getClassName().substring(nested.getClassName().lastIndexOf('.') + 1);
     } else {
       mappedType =
           collidingSimpleNames.contains(typeName.getClassName())
@@ -122,7 +125,7 @@ public final class RoasterMapper {
     // TypeNameGeneric.getFullQualifiedName() already includes the type arguments.
     String baseName;
     if (genericType.isNestedType() || collidingSimpleNames.contains(genericType.getClassName())) {
-      baseName = genericType.getRawType().getFullQualifiedName();
+      baseName = qualifiedOwner(genericType.getRawType(), collidingSimpleNames);
     } else {
       baseName = genericType.getClassName();
     }
@@ -135,6 +138,42 @@ public final class RoasterMapper {
             .reduce((a, b) -> a + ", " + b)
             .orElse("");
     return baseName + "<" + innerTypes + ">";
+  }
+
+  private static String qualifiedOwner(TypeName type, Set<String> collidingSimpleNames) {
+    if (type instanceof TypeNameNested) {
+      return mapType(type, collidingSimpleNames);
+    }
+    if (type instanceof TypeNameGeneric generic) {
+      String arguments =
+          generic.getInnerTypeArguments().stream()
+              .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
+              .collect(java.util.stream.Collectors.joining(", "));
+      return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
+          + (arguments.isEmpty() ? "" : "<" + arguments + ">");
+    }
+    if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
+      return prependTypeUseAnnotations(
+          type.getFullQualifiedName(), type.getAnnotations(), collidingSimpleNames);
+    }
+    return type.getPackageName()
+        + "."
+        + prependTypeUseAnnotations(
+            type.getClassName(), type.getAnnotations(), collidingSimpleNames);
+  }
+
+  private static String qualifiedArgument(TypeName type, Set<String> collidingSimpleNames) {
+    if (type instanceof TypeNameWildcard wildcard) {
+      return switch (wildcard.getBoundKind()) {
+        case UNBOUNDED -> "?";
+        case EXTENDS ->
+            "? extends "
+                + qualifiedArgument(wildcard.getBound().orElseThrow(), collidingSimpleNames);
+        case SUPER ->
+            "? super " + qualifiedArgument(wildcard.getBound().orElseThrow(), collidingSimpleNames);
+      };
+    }
+    return qualifiedOwner(type, collidingSimpleNames);
   }
 
   /**
