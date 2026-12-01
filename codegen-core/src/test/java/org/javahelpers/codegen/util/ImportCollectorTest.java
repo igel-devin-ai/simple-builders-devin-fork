@@ -272,7 +272,7 @@ class ImportCollectorTest {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .classField(
+            .classFields(
                 f -> f.fieldName("samePackage").fieldType("com.example", "Sibling"),
                 f -> f.fieldName("langType").fieldType("java.lang", "String"),
                 f -> f.fieldName("needed").fieldType("java.util", "Optional"))
@@ -286,7 +286,7 @@ class ImportCollectorTest {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .classField(
+            .classFields(
                 f -> f.fieldName("z").fieldType("java.util", "TreeSet"),
                 f -> f.fieldName("a").fieldType("java.util", "ArrayDeque"),
                 f -> f.fieldName("m").fieldType("java.time", "Instant"))

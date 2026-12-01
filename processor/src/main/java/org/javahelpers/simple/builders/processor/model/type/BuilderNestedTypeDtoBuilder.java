@@ -419,7 +419,7 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder method(
+  public final BuilderNestedTypeDtoBuilder methods(
       Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
     for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
       method(consumer);
@@ -532,7 +532,7 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder annotation(
+  public final BuilderNestedTypeDtoBuilder annotations(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
       annotation(consumer);
