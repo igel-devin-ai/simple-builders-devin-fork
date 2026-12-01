@@ -1272,7 +1272,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderFieldDtoBuilder method(
+  public final BuilderFieldDtoBuilder methods(
       Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
     for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
       method(consumer);

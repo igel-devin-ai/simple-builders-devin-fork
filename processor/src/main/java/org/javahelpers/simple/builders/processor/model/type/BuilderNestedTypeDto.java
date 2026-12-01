@@ -30,6 +30,7 @@ import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 
@@ -63,6 +64,16 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
   /** Type-level annotations for this nested type. */
   private final List<AnnotationDto> annotations = new ArrayList<>();
+
+  private final List<GenericParameterDto> genericParameters = new ArrayList<>();
+
+  public List<GenericParameterDto> getGenericParameters() {
+    return genericParameters;
+  }
+
+  public void addGenericParameter(GenericParameterDto parameter) {
+    genericParameters.add(parameter);
+  }
 
   public String getTypeName() {
     return typeName;
