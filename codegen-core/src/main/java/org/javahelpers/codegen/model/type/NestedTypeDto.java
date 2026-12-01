@@ -64,6 +64,7 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    */
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
+  /** Generic type parameters declared by this nested type (e.g. {@code <T>} on an interface). */
   private final List<GenericParameterDto> genericParameters = new ArrayList<>();
 
   public List<GenericParameterDto> getGenericParameters() {

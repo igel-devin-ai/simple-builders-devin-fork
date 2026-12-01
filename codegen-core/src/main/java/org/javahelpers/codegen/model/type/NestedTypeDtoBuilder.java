@@ -79,16 +79,8 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  */
 public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
 
+  /** Tracked value for <code>genericParameters</code>: the replacement collection (not null). */
   private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
-
-  public NestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
-    this.genericParameters = changedValue(parameters);
-    return this;
-  }
-
-  public NestedTypeDtoBuilder genericParameters(Supplier<List<GenericParameterDto>> parameters) {
-    return genericParameters(parameters.get());
-  }
 
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
@@ -587,6 +579,27 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * }</pre>
    */
   /**
+   * Sets the value for <code>genericParameters</code>.
+   *
+   * @param parameters the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
+    this.genericParameters = changedValue(parameters);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
+   *
+   * @param parameters supplier for the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder genericParameters(Supplier<List<GenericParameterDto>> parameters) {
+    return genericParameters(parameters.get());
+  }
+
+  /**
    * Adds a generic parameter element to <code>genericParameters</code>.
    *
    * @param element the element to add
@@ -624,7 +637,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final NestedTypeDtoBuilder genericParameter(
+  public final NestedTypeDtoBuilder genericParameters(
       Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
       genericParameter(consumer);

@@ -41,7 +41,9 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
+import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
@@ -73,17 +75,8 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  */
 public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTypeDto> {
 
+  /** Tracked value for <code>genericParameters</code>: the replacement collection (not null). */
   private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
-
-  public BuilderNestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
-    this.genericParameters = changedValue(parameters);
-    return this;
-  }
-
-  public BuilderNestedTypeDtoBuilder genericParameters(
-      Supplier<List<GenericParameterDto>> parameters) {
-    return genericParameters(parameters.get());
-  }
 
   /** Tracked value for <code>javadoc</code>: javadoc. */
   private TrackedValue<JavadocDto> javadoc = unsetValue();
@@ -584,6 +577,122 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   public BuilderNestedTypeDtoBuilder annotations(List<AnnotationDto> annotations) {
     this.annotations = changedValue(annotations);
     return this;
+  }
+
+  /**
+   * Sets the value for <code>genericParameters</code>.
+   *
+   * @param parameters the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
+    this.genericParameters = changedValue(parameters);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
+   *
+   * @param parameters supplier for the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameters(
+      Supplier<List<GenericParameterDto>> parameters) {
+    return genericParameters(parameters.get());
+  }
+
+  /**
+   * Adds a generic parameter element to <code>genericParameters</code>.
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(GenericParameterDto element) {
+    List<GenericParameterDto> newCollection;
+    if (this.genericParameters.isSet()) {
+      newCollection = new ArrayList<>(this.genericParameters.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.genericParameters = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Adds a generic parameter configured through its builder.
+   *
+   * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(
+      Consumer<GenericParameterDtoBuilder> genericParameterBuilderConsumer) {
+    GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
+    genericParameterBuilderConsumer.accept(elementBuilder);
+    return genericParameter(elementBuilder.build());
+  }
+
+  /**
+   * Adds generic parameters, each configured through its builder.
+   *
+   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderNestedTypeDtoBuilder genericParameters(
+      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
+      genericParameter(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Adds all elements to <code>genericParameters</code>.
+   *
+   * @param elements the elements to add
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(GenericParameterDto... elements) {
+    for (GenericParameterDto element : elements) {
+      genericParameter(element);
+    }
+    return this;
+  }
+
+  /**
+   * Adds a generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameterWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**

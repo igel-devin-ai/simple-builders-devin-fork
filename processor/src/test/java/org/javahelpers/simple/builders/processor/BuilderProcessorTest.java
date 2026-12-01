@@ -49,46 +49,27 @@ class BuilderProcessorTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        """
-      ?""",
-        """
-      ? extends java.lang.Number""",
-        """
-      ? extends java.time.Instant""",
-        """
-      ? super java.time.Instant"""
+        "?",
+        "? extends java.lang.Number",
+        "? extends java.time.Instant",
+        "? super java.time.Instant"
       })
   void shouldPreserveWildcardOwners(String argument) {
-    Compilation compilation =
-        compileOwnerProperty(
-            """
-        other.Outer<%s>.Inner"""
-                .formatted(argument));
+    Compilation compilation = compileOwnerProperty("other.Outer<%s>.Inner".formatted(argument));
     assertThat(compilation).succeeded();
     assertThat(compilation).hadWarningCount(0);
     String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
     ProcessorAsserts.assertContaining(
         generated,
-        """
-        private TrackedValue<other.Outer<%s>.Inner> value = unsetValue();"""
-            .formatted(argument));
+        "private TrackedValue<other.Outer<%s>.Inner> value = unsetValue();".formatted(argument));
     ProcessorAsserts.assertNotContaining(generated, "valueConsumer", "import other.Outer<");
     if (argument.contains("Instant")) {
-      ProcessorAsserts.assertContaining(
-          generated,
-          """
-          import java.time.Instant;""");
+      ProcessorAsserts.assertContaining(generated, "import java.time.Instant;");
     }
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        """
-      T""",
-        """
-      T extends Number & Comparable<T>"""
-      })
+  @ValueSource(strings = {"T", "T extends Number & Comparable<T>"})
   void shouldKeepGenericDtoTypesThroughoutBuilder(String declaration) {
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
@@ -97,82 +78,64 @@ class BuilderProcessorTest {
                 JavaFileObjects.forSourceString(
                     "other.Outer",
                     """
-                package other;
-                public class Outer<T> { public class Inner {} }
-                """),
+                    package other;
+                    public class Outer<T> { public class Inner {} }
+                    """),
                 JavaFileObjects.forSourceString(
                     "test.InnerDto",
                     """
-                package test;
-                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-                @SimpleBuilder
-                public class InnerDto<%s> implements InnerDtoBuilder.With<T> {
-                  private other.Outer<T>.Inner value;
-                  public other.Outer<T>.Inner getValue() { return value; }
-                  public void setValue(other.Outer<T>.Inner value) { this.value = value; }
-                }
-                """
+                    package test;
+                    import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                    @SimpleBuilder
+                    public class InnerDto<%s> implements InnerDtoBuilder.With<T> {
+                      private other.Outer<T>.Inner value;
+                      public other.Outer<T>.Inner getValue() { return value; }
+                      public void setValue(other.Outer<T>.Inner value) { this.value = value; }
+                    }
+                    """
                         .formatted(declaration)));
     assertThat(compilation).succeeded();
     assertThat(compilation).hadWarningCount(0);
     String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
     ProcessorAsserts.assertContaining(
         generated,
-        """
-        private TrackedValue<other.Outer<T>.Inner> value = unsetValue();""",
-        """
-        public InnerDtoBuilder(InnerDto<T> instance)""",
-        """
-        Consumer<InnerDtoBuilder<T>>""",
-        """
-        default InnerDto<T> with(""",
-        """
-        default InnerDtoBuilder<T> with()""");
+        "private TrackedValue<other.Outer<T>.Inner> value = unsetValue();",
+        "public InnerDtoBuilder(InnerDto<T> instance)",
+        "Consumer<InnerDtoBuilder<T>>",
+        "default InnerDto<T> with(",
+        "default InnerDtoBuilder<T> with()");
   }
 
   @ParameterizedTest
   @ValueSource(
       strings = {
-        """
-      other.Outer<@org.jspecify.annotations.Nullable String>.Inner""",
-        """
-      java.util.List<@org.jspecify.annotations.Nullable String>"""
+        "other.Outer<@org.jspecify.annotations.Nullable String>.Inner",
+        "java.util.List<@org.jspecify.annotations.Nullable String>"
       })
   void shouldPreserveAnnotationsOnGenericArguments(String property) {
     Compilation compilation = compileOwnerProperty(property);
     assertThat(compilation).succeeded();
     assertThat(compilation).hadWarningCount(0);
     String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
-    ProcessorAsserts.assertContaining(
-        generated,
-        """
-        @Nullable String>""");
+    ProcessorAsserts.assertContaining(generated, "@Nullable String>");
   }
 
   @ParameterizedTest
   @ValueSource(
       strings = {
-        """
-      java.util.List<other.Outer<String>.Inner>""",
-        """
-      java.util.List<java.util.Set<String>>""",
-        """
-      java.util.List<java.util.List<String>>"""
+        "java.util.List<other.Outer<String>.Inner>",
+        "java.util.List<java.util.Set<String>>",
+        "java.util.List<java.util.List<String>>"
       })
   void shouldReportExistingParameterizedCollectionWarnings(String property) {
     Compilation compilation = compileOwnerProperty(property);
     assertThat(compilation).succeeded();
     assertThat(compilation).hadWarningCount(1);
     if (property.contains("java.util.List<java.util.List")) {
-      assertThat(compilation)
-          .hadWarningContaining(
-              """
-          Method conflict resolved for signature""");
+      assertThat(compilation).hadWarningContaining("Method conflict resolved for signature");
     } else {
       assertThat(compilation)
-          .hadWarningContaining(
-              """
-          Possible heap pollution from parameterized vararg type""");
+          .hadWarningContaining("Possible heap pollution from parameterized vararg type");
     }
   }
 
@@ -200,21 +163,20 @@ class BuilderProcessorTest {
   @ParameterizedTest
   @ValueSource(strings = {"Inner", "Inner2<Integer>"})
   void shouldPreserveGenericOwnerWithoutInstantiatingInnerClass(String member) {
-    String propertyType =
-        """
-        other.Outer<String>.%s"""
-            .formatted(member);
+    String propertyType = "other.Outer<String>.%s".formatted(member);
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
             .withOptions("-Xlint:rawtypes", "-Xlint:unchecked", "-Asimplebuilder.strict=true")
             .compile(
                 JavaFileObjects.forSourceString(
                     "other.Outer",
-                    "package other;"
-                        + "public class Outer<T> {"
-                        + "  public class Inner {}"
-                        + "  public class Inner2<U> {}"
-                        + "}"),
+                    """
+                    package other;
+                    public class Outer<T> {
+                      public class Inner {}
+                      public class Inner2<U> {}
+                    }
+                    """),
                 ProcessorTestUtils.simpleBuilderClass(
                     "test",
                     "InnerDto",
@@ -228,23 +190,13 @@ class BuilderProcessorTest {
     assertThat(compilation).hadErrorCount(0);
     assertThat(compilation).hadWarningCount(0);
     String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
-    String renderedType =
-        """
-        other.Outer<java.lang.String>.%s"""
-            .formatted(member);
+    String renderedType = "other.Outer<java.lang.String>.%s".formatted(member);
     ProcessorAsserts.assertContaining(
         generated,
-        """
-        private TrackedValue<%s> value = unsetValue();"""
-            .formatted(renderedType),
-        """
-        public InnerDtoBuilder value(%s value)"""
-            .formatted(renderedType),
-        """
-        public InnerDtoBuilder value(Supplier<%s> valueSupplier)"""
-            .formatted(renderedType),
-        """
-        public InnerDtoBuilder valueUpdate(UnaryOperator<%s> valueUpdater)"""
+        "private TrackedValue<%s> value = unsetValue();".formatted(renderedType),
+        "public InnerDtoBuilder value(%s value)".formatted(renderedType),
+        "public InnerDtoBuilder value(Supplier<%s> valueSupplier)".formatted(renderedType),
+        "public InnerDtoBuilder valueUpdate(UnaryOperator<%s> valueUpdater)"
             .formatted(renderedType));
     ProcessorAsserts.assertNotContaining(
         generated, "valueConsumer", "new Outer", "new other.Outer", "::new");
@@ -261,9 +213,11 @@ class BuilderProcessorTest {
         ProcessorTestUtils.simpleBuilderClass(
             "test",
             className,
-            "private Integer value;"
-                + "public Integer getValue() { return value; }"
-                + "public void setValue(Integer value) { this.value = value; }");
+            """
+            private Integer value;
+            public Integer getValue() { return value; }
+            public void setValue(Integer value) { this.value = value; }
+            """);
 
     Compilation compilation = compile(sourceFile);
 
@@ -281,9 +235,11 @@ class BuilderProcessorTest {
         ProcessorTestUtils.simpleBuilderClass(
             "test",
             "VerboseTest",
-            "private String name;"
-                + "public String getName() { return name; }"
-                + "public void setName(String name) { this.name = name; }");
+            """
+            private String name;
+            public String getName() { return name; }
+            public void setName(String name) { this.name = name; }
+            """);
 
     // When: Compile with verbose=true to enable debug logging
     Compilation compilation =
@@ -312,8 +268,7 @@ class BuilderProcessorTest {
         "[DEBUG] simple-builders: ├─ Resolving configuration for element: VerboseTest",
         "[DEBUG] simple-builders: │  ├─ Built-in template @SimpleBuilder found in DIRECT scope",
         "[DEBUG] simple-builders: │  └─ Resulting configuration resolved: BuilderConfiguration[",
-        "[DEBUG] simple-builders: 1 of 1 annotated element(s) are inside the"
-            + " builderGenerationPackages scope.",
+        "[DEBUG] simple-builders: 1 of 1 annotated element(s) are inside the builderGenerationPackages scope.",
         // Round 1 — builder definition extraction
         "[DEBUG] simple-builders: Processing element: VerboseTest",
         "[DEBUG] simple-builders: ├─ Extracting builder definition from: test.VerboseTest",
@@ -362,18 +317,15 @@ class BuilderProcessorTest {
         "[DEBUG] simple-builders: │  │  ├─ Generated nested type: With",
         "[DEBUG] simple-builders: │  │  └─ Nested types added",
         "[DEBUG] simple-builders: │  ├─ Class-level annotations added",
-        "[DEBUG] simple-builders: │  ├─ Using JDT source formatting with Eclipse formatter"
-            + " profile 'eclipse-java-format.xml'.",
+        "[DEBUG] simple-builders: │  ├─ Using JDT source formatting with Eclipse formatter profile 'eclipse-java-format.xml'.",
         "[DEBUG] simple-builders: │  ├─ Creating JavaFileObject: test.VerboseTestBuilder",
         "[DEBUG] simple-builders: │  ├─ Writing class to file: /SOURCE_OUTPUT/test/VerboseTestBuilder.java",
         "[DEBUG] simple-builders: │  ├─ Successfully generated class: VerboseTestBuilder",
-        "[DEBUG] simple-builders: │  └─ Generated builder with 1 fields and 10 methods for"
-            + " VerboseTestBuilder",
+        "[DEBUG] simple-builders: │  └─ Generated builder with 1 fields and 10 methods for VerboseTestBuilder",
         "simple-builders: Successfully generated 1 target(s) in this processing round",
         // Round 2 — no new elements: planning is skipped before the domain hook runs
         "[DEBUG] simple-builders: PROCESSING ROUND START",
-        "[DEBUG] simple-builders: No matching elements collected — skipping planning for this"
-            + " round.");
+        "[DEBUG] simple-builders: No matching elements collected — skipping planning for this round.");
   }
 
   @Test
@@ -383,9 +335,11 @@ class BuilderProcessorTest {
         ProcessorTestUtils.simpleBuilderClass(
             "test",
             "MinimalLogTest",
-            "private String name;"
-                + "public String getName() { return name; }"
-                + "public void setName(String name) { this.name = name; }");
+            """
+            private String name;
+            public String getName() { return name; }
+            public void setName(String name) { this.name = name; }
+            """);
 
     // When: Compile without verbose flag — default logging
     Compilation compilation = compile(sourceFile);
@@ -809,8 +763,7 @@ class BuilderProcessorTest {
             .withOptions("-Asimplebuilder.strict=" + strict)
             .compile(source);
     String message =
-        "Failed to generate target - Constructor on 'test.ConflictingCtorDto' "
-            + "must not be annotated with both @SimpleBuilderConstructor and @IgnoreInBuilder.";
+        "Failed to generate target - Constructor on 'test.ConflictingCtorDto' must not be annotated with both @SimpleBuilderConstructor and @IgnoreInBuilder.";
     assertThat(compilation).hadErrorCount(strict ? 1 : 0);
     assertThat(compilation).hadWarningCount(strict ? 0 : 1);
     if (strict) {
@@ -849,10 +802,7 @@ class BuilderProcessorTest {
     assertThat(compilation).hadWarningCount(0);
     assertThat(compilation)
         .hadErrorContaining(
-            "Failed to generate target - No accessible constructor found on 'test.AllIgnoredCtorDto'. "
-                + "A builder can only be generated for types that can be constructed through accessible "
-                + "Java APIs (e.g. a public or package-visible constructor reachable from the generated "
-                + "builder). Constructors annotated with @IgnoreInBuilder are not considered.")
+            "Failed to generate target - No accessible constructor found on 'test.AllIgnoredCtorDto'. A builder can only be generated for types that can be constructed through accessible Java APIs (e.g. a public or package-visible constructor reachable from the generated builder). Constructors annotated with @IgnoreInBuilder are not considered.")
         .inFile(source)
         .onLine(5);
   }
@@ -880,10 +830,7 @@ class BuilderProcessorTest {
     assertThat(compilation).hadWarningCount(1);
     assertThat(compilation)
         .hadWarningContaining(
-            "Failed to generate target - No accessible constructor found on 'test.AllIgnoredCtorDto'. "
-                + "A builder can only be generated for types that can be constructed through accessible "
-                + "Java APIs (e.g. a public or package-visible constructor reachable from the generated "
-                + "builder). Constructors annotated with @IgnoreInBuilder are not considered.")
+            "Failed to generate target - No accessible constructor found on 'test.AllIgnoredCtorDto'. A builder can only be generated for types that can be constructed through accessible Java APIs (e.g. a public or package-visible constructor reachable from the generated builder). Constructors annotated with @IgnoreInBuilder are not considered.")
         .inFile(source)
         .onLine(5);
     assertTrue(compilation.generatedSourceFiles().isEmpty());
@@ -910,10 +857,7 @@ class BuilderProcessorTest {
     assertThat(compilation).hadWarningCount(1);
     assertThat(compilation)
         .hadWarningContaining(
-            "Failed to generate target - No accessible constructor found on 'test.OnlyIgnoredCtorDto'. "
-                + "A builder can only be generated for types that can be constructed through accessible "
-                + "Java APIs (e.g. a public or package-visible constructor reachable from the generated "
-                + "builder). Constructors annotated with @IgnoreInBuilder are not considered.")
+            "Failed to generate target - No accessible constructor found on 'test.OnlyIgnoredCtorDto'. A builder can only be generated for types that can be constructed through accessible Java APIs (e.g. a public or package-visible constructor reachable from the generated builder). Constructors annotated with @IgnoreInBuilder are not considered.")
         .inFile(source)
         .onLine(5);
     assertTrue(compilation.generatedSourceFiles().isEmpty());
@@ -2942,11 +2886,7 @@ class BuilderProcessorTest {
 
     JavaFileObject sourceFile =
         ProcessorTestUtils.simpleBuilderClass(
-            packageName,
-            className,
-            """
-                // No fields or methods
-            """);
+            packageName, className, "    // No fields or methods");
 
     // When
     Compilation compilation = compile(sourceFile);
