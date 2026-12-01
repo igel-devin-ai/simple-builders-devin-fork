@@ -149,21 +149,9 @@ public class VarArgsHelperGenerator implements MethodGenerator {
       TypeName parameterType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    String baseExpression;
     TypeName fieldType = field.getFieldType();
-
-    if (fieldType instanceof TypeNameList listType) {
-      baseExpression =
-          listType.isConcreteImplementation() ? "java.util.List.of(%s)" : "List.of(%s)";
-    } else if (fieldType instanceof TypeNameSet setType) {
-      baseExpression =
-          setType.isConcreteImplementation()
-              ? "java.util.Set.of(%s)"
-              : "new LinkedHashSet<>(Arrays.asList(%s))";
-    } else if (fieldType instanceof TypeNameMap mapType) {
-      baseExpression =
-          mapType.isConcreteImplementation() ? "java.util.Map.ofEntries(%s)" : "Map.ofEntries(%s)";
-    } else {
+    String baseExpression = baseExpression(fieldType);
+    if (baseExpression == null) {
       return null;
     }
     String transform = MethodGeneratorUtil.wrapConcreteCollectionType(fieldType, baseExpression);
@@ -171,8 +159,32 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     BuilderMethodDto method =
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
+    configureCollectionSpecifics(method, field, fieldType, context);
+    return method;
+  }
 
-    // Add code block imports and example fragments for collection factory methods
+  private static String baseExpression(TypeName fieldType) {
+    if (fieldType instanceof TypeNameList listType) {
+      return listType.isConcreteImplementation() ? "java.util.List.of(%s)" : "List.of(%s)";
+    }
+    if (fieldType instanceof TypeNameSet setType) {
+      return setType.isConcreteImplementation()
+          ? "java.util.Set.of(%s)"
+          : "new LinkedHashSet<>(Arrays.asList(%s))";
+    }
+    if (fieldType instanceof TypeNameMap mapType) {
+      return mapType.isConcreteImplementation()
+          ? "java.util.Map.ofEntries(%s)"
+          : "Map.ofEntries(%s)";
+    }
+    return null;
+  }
+
+  private static void configureCollectionSpecifics(
+      BuilderMethodDto method,
+      BuilderFieldDto field,
+      TypeName fieldType,
+      BuilderProcessingContext context) {
     if (fieldType instanceof TypeNameList listType) {
       method.getMethodCodeDto().addCodeBlockImport(List.class);
       MethodGeneratorUtil.addExampleChainFragmentVarArgs(
@@ -204,7 +216,5 @@ public class VarArgsHelperGenerator implements MethodGenerator {
             context::resolveBuilderType);
       }
     }
-
-    return method;
   }
 }
