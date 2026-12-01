@@ -44,6 +44,7 @@ import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
@@ -699,5 +700,77 @@ class RoasterCodeGeneratorTest {
                     """));
     assertEquals(
         Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+  }
+
+  @Test
+  void rendersWildcardTypesInFieldTypes() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classField(
+                f ->
+                    f.fieldName("unbounded")
+                        .fieldType(TypeNameList.of(new TypeNameWildcard()))
+                        .visibility(AccessModifier.PRIVATE))
+            .classField(
+                f ->
+                    f.fieldName("extending")
+                        .fieldType(TypeNameList.of(TypeNameWildcard.extendsBound(Number.class)))
+                        .visibility(AccessModifier.PRIVATE))
+            .classField(
+                f ->
+                    f.fieldName("supering")
+                        .fieldType(
+                            TypeNameList.of(TypeNameWildcard.superBound(TypeName.of(Number.class))))
+                        .visibility(AccessModifier.PRIVATE))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.util.List;
+        public class Target {
+          private List<?> unbounded;
+          private List<? extends Number> extending;
+          private List<? super Number> supering;
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersGenericParametersWithBoundsOnNestedTypes() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .visibility(AccessModifier.PUBLIC)
+                        .genericParameter("T", TypeName.of(Number.class)))
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .genericParameter("U"))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public interface With<T extends Number> {
+          }
+          public class Holder<U> {
+          }
+        }
+        """,
+        classDef);
   }
 }
