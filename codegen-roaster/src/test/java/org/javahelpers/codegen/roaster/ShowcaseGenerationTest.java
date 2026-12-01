@@ -52,7 +52,7 @@ class ShowcaseGenerationTest {
                     annotation
                         .annotationType(SuppressWarnings.class)
                         .members(mm -> mm.put("value", "\"unused\"")))
-            .classField(
+            .classFields(
                 field ->
                     field
                         .fieldName("name")
@@ -67,7 +67,7 @@ class ShowcaseGenerationTest {
                 constructor ->
                     constructor
                         .visibility(AccessModifier.PUBLIC)
-                        .parameter(
+                        .parameters(
                             parameter ->
                                 parameter.parameterName("name").parameterTypeName(String.class),
                             parameter ->

@@ -229,7 +229,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "DateBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .classField(
+            .classFields(
                 f -> f.fieldName("utilDate").fieldType("java.util", "Date"),
                 f -> f.fieldName("sqlDate").fieldType("java.sql", "Date"))
             .build();
@@ -252,7 +252,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "ListBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .classField(
+            .classFields(
                 f -> f.fieldName("utilList").fieldTypeGeneric(java.util.List.class, String.class),
                 f -> f.fieldName("awtList").fieldType("java.awt", "List"))
             .build();
@@ -647,7 +647,7 @@ class RoasterCodeGeneratorTest {
                     .fieldType(personType)
                     .visibility(AccessModifier.PRIVATE)
                     .literalInitializer("new Person()"))
-        .method(
+        .methods(
             m ->
                 m.methodName("name")
                     .returnType(builderType)
