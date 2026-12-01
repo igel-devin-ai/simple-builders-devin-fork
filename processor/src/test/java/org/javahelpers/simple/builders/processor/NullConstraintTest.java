@@ -190,6 +190,45 @@ class NullConstraintTest {
         generatedCode, "if (this.description.isSet() && this.description.value() == null)");
   }
 
+  /**
+   * The project's {@code @NonNull} annotation is recognized on constructor and setter parameters.
+   */
+  @Test
+  void ownNonNullAnnotationIsRecognized() {
+    JavaFileObject source =
+        JavaFileObjects.forSourceString(
+            "test.ownnonnull.RequiredDto",
+            """
+            package test.ownnonnull;
+            import org.javahelpers.simple.builders.core.annotations.NonNull;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public class RequiredDto {
+              private final String id;
+              private String name;
+
+              public RequiredDto(@NonNull String id) {
+                this.id = id;
+              }
+
+              public String getId() { return id; }
+              public String getName() { return name; }
+              public void setName(@NonNull String name) { this.name = name; }
+            }
+            """);
+
+    Compilation compilation = compile(source);
+    String generatedCode = loadGeneratedSource(compilation, "RequiredDtoBuilder");
+    BuilderAsserts.assertGenerationSucceeded(compilation, "RequiredDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains("if (!this.id.isSet()"),
+        contains("if (this.id.value() == null)"),
+        contains("if (this.name.isSet() && this.name.value() == null)"));
+  }
+
   @Test
   void combinedConstraints_mandatoryAndNonNull_bothValidationsGenerated() {
     String packageName = "test.combined";

@@ -100,6 +100,11 @@ public class TypeNameArray extends TypeName {
   }
 
   @Override
+  public String getRawQualifiedName() {
+    return typeOfArray.getRawQualifiedName() + "[]";
+  }
+
+  @Override
   public boolean equals(Object o) {
     if (this == o) {
       return true;

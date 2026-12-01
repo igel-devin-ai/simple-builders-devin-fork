@@ -46,6 +46,7 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
@@ -206,12 +207,17 @@ public class ImportCollector {
         .flatMap(constructor -> constructor.getMethodCodeDto().getCodeBlockImports().stream())
         .forEach(this::addImport);
 
-    // Add nested-type annotation imports
+    // Add imports required by type-level annotations of nested types
+    classDef.getNestedTypes().stream()
+        .flatMap(nested -> nested.getGenericParameters().stream())
+        .flatMap(generic -> generic.getUpperBounds().stream())
+        .forEach(this::addTypeImports);
+
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getAnnotations().stream())
         .forEach(this::addAnnotationImports);
 
-    // Add nested-type method imports
+    // Add imports required by methods of nested types (signatures, bodies, annotations)
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getMethods().stream())
         .forEach(this::addMethodImports);
@@ -258,7 +264,7 @@ public class ImportCollector {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
           .computeIfAbsent(usedType.getClassName(), k -> new LinkedHashSet<>())
-          .add(usedType.getFullQualifiedName());
+          .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
       return;
@@ -327,8 +333,23 @@ public class ImportCollector {
       return;
     }
 
+    if (type instanceof TypeNameNested nestedType) {
+      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
+      addImport(new RegularImport(new TypeName(type.getPackageName(), type.getClassName())));
+      return;
+    }
+
     // Add the concrete type
     addImport(new RegularImport(type));
+  }
+
+  private void addEnclosingTypeArgumentImports(TypeName type) {
+    if (type instanceof TypeNameGeneric genericType) {
+      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
+      addEnclosingTypeArgumentImports(genericType.getRawType());
+    } else if (type instanceof TypeNameNested nestedType) {
+      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
+    }
   }
 
   /**
