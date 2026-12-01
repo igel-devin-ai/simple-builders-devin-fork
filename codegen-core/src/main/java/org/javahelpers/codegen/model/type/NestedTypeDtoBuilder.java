@@ -570,15 +570,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * NestedTypeDto result = builder.build();
-   * }</pre>
-   */
-  /**
    * Sets the value for <code>genericParameters</code>.
    *
    * @param parameters the replacement collection (not null)
@@ -692,6 +683,15 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
         name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * NestedTypeDto result = builder.build();
+   * }</pre>
+   */
   @Override
   public NestedTypeDto build() {
     NestedTypeDto result = new NestedTypeDto();
