@@ -123,14 +123,14 @@ public class ConditionalEnhancer implements BuilderEnhancer {
     BuilderMethodDto method =
         BuilderMethodDtoBuilder.create()
             .methodName("conditional")
-            .returnType(builderDto.getBuilderTypeName())
+            .returnType(parameterizedBuilderType(builderDto))
             .ordering(ORDERING_CONDITIONAL)
             .priority(BuilderMethodDto.PRIORITY_HIGHEST)
             .modifier(AccessModifier.PUBLIC)
             .build();
 
     // Add parameters
-    addConditionalPositiveNegativeParameters(method, builderDto.getBuilderTypeName());
+    addConditionalPositiveNegativeParameters(method, parameterizedBuilderType(builderDto));
 
     // Create method implementation
     method.setCode(
@@ -161,14 +161,14 @@ public class ConditionalEnhancer implements BuilderEnhancer {
     BuilderMethodDto method =
         BuilderMethodDtoBuilder.create()
             .methodName("conditional")
-            .returnType(builderDto.getBuilderTypeName())
+            .returnType(parameterizedBuilderType(builderDto))
             .ordering(ORDERING_CONDITIONAL_POSITIVE_ONLY)
             .priority(BuilderMethodDto.PRIORITY_HIGHEST)
             .modifier(AccessModifier.PUBLIC)
             .build();
 
     // Add parameters
-    addConditionalPositiveOnlyParameters(method, builderDto.getBuilderTypeName());
+    addConditionalPositiveOnlyParameters(method, parameterizedBuilderType(builderDto));
 
     // Create method implementation
     method.setCode("return conditional(condition, yesCondition, null);");
@@ -201,6 +201,11 @@ public class ConditionalEnhancer implements BuilderEnhancer {
     addParameter(method, CONDITION_PARAMETER, JavaLangMapper.map2TypeName(BooleanSupplier.class));
     // Consumer<BuilderType> yesCondition parameter
     addParameter(method, "yesCondition", MethodGeneratorUtil.createConsumerType(builderType));
+  }
+
+  private TypeName parameterizedBuilderType(BuilderDefinitionDto builderDto) {
+    return MethodGeneratorUtil.createGenericTypeName(
+        builderDto.getBuilderTypeName(), builderDto.getGenerics());
   }
 
   /** Adds a parameter to the method. */

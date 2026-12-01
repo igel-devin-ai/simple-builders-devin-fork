@@ -110,6 +110,32 @@ class TypeNameTest {
   }
 
   @Test
+  void nestedType_rawQualifiedNameErasesOwnerAndMemberArguments() {
+    TypeName owner =
+        new TypeNameGeneric(
+            new TypeName("other", "Outer"),
+            TypeNameWildcard.extendsBound(TypeName.of(Number.class)));
+    TypeName inner =
+        new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(String.class));
+    assertEquals(
+        """
+        other.Outer.Inner""",
+        inner.getRawQualifiedName());
+    assertEquals(
+        """
+        other.Outer.Inner.Deep""",
+        new TypeNameNested(inner, "Deep").getRawQualifiedName());
+    assertEquals(
+        """
+        other.Outer<? extends java.lang.Number>.Inner<java.lang.String>""",
+        inner.getFullQualifiedName());
+    assertEquals(
+        """
+        other.Outer.Inner[][]""",
+        new TypeNameArray(new TypeNameArray(inner)).getRawQualifiedName());
+  }
+
+  @Test
   void nestedType_supportsArbitraryDepth() {
     TypeNameNested middle = new TypeNameNested(new TypeName("test", "Outer"), "Middle");
     TypeNameNested deep = new TypeNameNested(middle, "Inner");
@@ -117,6 +143,24 @@ class TypeNameTest {
     assertEquals("Outer.Middle.Inner", deep.getClassName());
     assertEquals("test.Outer.Middle.Inner", deep.getFullQualifiedName());
     assertEquals("Outer.Middle", deep.getEnclosingType().getClassName());
+  }
+
+  @Test
+  void nestedType_preservesParameterizedOwnersInRendering() {
+    TypeName outer = new TypeNameGeneric(new TypeName("test", "Outer"), TypeName.of(String.class));
+    TypeNameNested inner = new TypeNameNested(outer, "Inner");
+    TypeName genericInner = new TypeNameGeneric(inner, TypeName.of(Integer.class));
+    assertEquals("Outer.Inner", inner.getClassName());
+    assertEquals("test.Outer<java.lang.String>.Inner", inner.getFullQualifiedName());
+    assertEquals("Outer<String>.Inner", inner.getSimpleNameWithGenerics());
+    assertEquals("Outer.Inner", genericInner.getClassName());
+    assertEquals(
+        "test.Outer<java.lang.String>.Inner<java.lang.Integer>",
+        genericInner.getFullQualifiedName());
+    assertEquals("Outer<String>.Inner<Integer>", genericInner.getSimpleNameWithGenerics());
+    assertEquals(
+        "test.Outer<java.lang.String>.Inner<java.lang.Integer>.Deep",
+        new TypeNameNested(genericInner, "Deep").getFullQualifiedName());
   }
 
   @Test

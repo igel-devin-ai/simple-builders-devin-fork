@@ -58,10 +58,10 @@ class GenerationTargetClassDtoBuilderTest {
     builder
         .classField(first)
         .classField(f -> f.fieldName("second").fieldType(String.class))
-        .classField(
+        .classFields(
             f -> f.fieldName("third").fieldType(String.class),
             f -> f.fieldName("fourth").fieldType(String.class))
-        .classField();
+        .classFields();
     assertEquals(
         List.of("first", "second", "third", "fourth"),
         builder.build().getClassFields().stream().map(ClassFieldDto::getFieldName).toList());

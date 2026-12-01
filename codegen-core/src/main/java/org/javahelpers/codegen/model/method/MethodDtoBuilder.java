@@ -235,7 +235,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodDtoBuilder annotation(
+  public final MethodDtoBuilder annotations(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
       annotation(consumer);
@@ -407,7 +407,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodDtoBuilder genericParameter(
+  public final MethodDtoBuilder genericParameters(
       Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
       genericParameter(consumer);
@@ -780,7 +780,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodDtoBuilder parameter(
+  public final MethodDtoBuilder parameters(
       Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
     for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
       parameter(consumer);

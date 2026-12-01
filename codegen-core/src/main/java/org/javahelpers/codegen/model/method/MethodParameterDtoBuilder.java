@@ -181,7 +181,7 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * @return current instance of builder
    */
   @SafeVarargs
-  public final MethodParameterDtoBuilder annotation(
+  public final MethodParameterDtoBuilder annotations(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
       annotation(consumer);
