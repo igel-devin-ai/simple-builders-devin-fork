@@ -82,6 +82,22 @@ class GenerationTargetClassDtoBuilderTest {
     assertTrue(builder.build().getClassFields().isEmpty());
   }
 
+  /** Single-element set helpers keep insertion order when appending to existing values. */
+  @Test
+  void setHelpersPreserveInsertionOrder() {
+    GenerationTargetClassDto dto =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .interfaceName(Runnable.class)
+            .interfaceName(Comparable.class)
+            .interfaceName(Runnable.class)
+            .build();
+
+    assertEquals(
+        List.of("Runnable", "Comparable"),
+        dto.getInterfaces().stream().map(InterfaceName::getSimpleName).toList());
+  }
+
   @Test
   void buildsEquivalentDtoAsSetterSequence() {
     // Same DTO as assembled field-by-field in RoasterCodeGeneratorTest

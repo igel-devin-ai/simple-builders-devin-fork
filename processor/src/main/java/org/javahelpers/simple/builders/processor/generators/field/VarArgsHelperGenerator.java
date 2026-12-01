@@ -29,7 +29,6 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -169,7 +168,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     }
     if (fieldType instanceof TypeNameSet setType) {
       return setType.isConcreteImplementation()
-          ? "java.util.Set.of(%s)"
+          ? "Arrays.asList(%s)"
           : "new LinkedHashSet<>(Arrays.asList(%s))";
     }
     if (fieldType instanceof TypeNameMap mapType) {
@@ -194,7 +193,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
           context::resolveBuilderType);
     } else if (fieldType instanceof TypeNameSet setType) {
       if (setType.isConcreteImplementation()) {
-        method.getMethodCodeDto().addCodeBlockImport(Set.class);
+        method.getMethodCodeDto().addCodeBlockImport(Arrays.class);
       } else {
         method.getMethodCodeDto().addCodeBlockImport(LinkedHashSet.class);
         method.getMethodCodeDto().addCodeBlockImport(Arrays.class);

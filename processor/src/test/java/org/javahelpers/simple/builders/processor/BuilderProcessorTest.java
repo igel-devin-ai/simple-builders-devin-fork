@@ -3850,7 +3850,7 @@ class BuilderProcessorTest {
         contains(
             "public SpecificCollectionsDtoBuilder hashSet(Supplier<HashSet<Double>> hashSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder hashSet(Double... hashSet)"),
-        contains("new HashSet<>(java.util.Set.of(hashSet))"),
+        contains("new HashSet<>(Arrays.asList(hashSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder hashSet(Consumer<HashSetBuilder<Double>> hashSetBuilderConsumer)"),
         contains("new HashSet<>(builder.build())"));
@@ -3862,7 +3862,7 @@ class BuilderProcessorTest {
         contains(
             "public SpecificCollectionsDtoBuilder treeSet(Supplier<TreeSet<Long>> treeSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder treeSet(Long... treeSet)"),
-        contains("new TreeSet<>(java.util.Set.of(treeSet))"),
+        contains("new TreeSet<>(Arrays.asList(treeSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder treeSet(Consumer<HashSetBuilder<Long>> treeSetBuilderConsumer)"),
         contains("new TreeSet<>(builder.build())"));

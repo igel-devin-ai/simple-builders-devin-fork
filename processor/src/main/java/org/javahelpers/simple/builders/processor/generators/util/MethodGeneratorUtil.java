@@ -356,8 +356,8 @@ public final class MethodGeneratorUtil {
    * <ul>
    *   <li>For {@code ArrayList<String>}: wraps {@code List.of(args)} → {@code new
    *       ArrayList<>(List.of(args))}
-   *   <li>For {@code HashSet<Integer>}: wraps {@code Set.of(args)} → {@code new
-   *       HashSet<>(Set.of(args))}
+   *   <li>For {@code HashSet<Integer>}: wraps {@code Arrays.asList(args)} → {@code new
+   *       HashSet<>(Arrays.asList(args))}
    *   <li>For {@code List<String>} (interface): returns {@code List.of(args)} unchanged
    * </ul>
    *
