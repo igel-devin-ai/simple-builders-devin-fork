@@ -601,9 +601,7 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "import test.OtherClass.Address;",
-        """
-        private TrackedValue<Address> address = unsetValue();
-        """,
+        "private TrackedValue<Address> address = unsetValue();",
         """
         public OrderDtoBuilder address(Address address) {
           this.address = changedValue(address);

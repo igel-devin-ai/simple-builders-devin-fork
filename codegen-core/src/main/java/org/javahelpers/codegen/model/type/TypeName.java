@@ -88,7 +88,8 @@ public class TypeName {
    * @return simple type name without package or enclosing-type qualifiers
    */
   public String getSimpleName() {
-    return className;
+    // Most types are top-level types, so their simple name is the class name.
+    return getClassName();
   }
 
   /**

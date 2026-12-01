@@ -339,12 +339,26 @@ public class ImportCollector {
 
     if (type instanceof TypeNameNested nestedType) {
       addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
-      addImport(new RegularImport(new TypeName(type.getPackageName(), type.getClassName())));
+      addImport(new RegularImport(rawNestedType(nestedType)));
       return;
     }
 
     // Add the concrete type
     addImport(new RegularImport(type));
+  }
+
+  private static TypeNameNested rawNestedType(TypeNameNested type) {
+    return new TypeNameNested(rawOwnerType(type.getEnclosingType()), type.getSimpleName());
+  }
+
+  private static TypeName rawOwnerType(TypeName type) {
+    if (type instanceof TypeNameGeneric genericType) {
+      return rawOwnerType(genericType.getRawType());
+    }
+    if (type instanceof TypeNameNested nestedType) {
+      return rawNestedType(nestedType);
+    }
+    return type;
   }
 
   private void addEnclosingTypeArgumentImports(TypeName type) {

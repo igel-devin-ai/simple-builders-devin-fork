@@ -75,13 +75,18 @@ public final class RoasterMapper {
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, collidingSimpleNames);
     } else if (typeName instanceof TypeNameNested nested) {
-      mappedType =
-          collidingSimpleNames.contains(nested.getSimpleName())
-              ? nested.getFullQualifiedName()
-              : qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
-                  + "."
-                  + nested.getSimpleName();
-
+      // Keep owner qualification without the package name so owner generics remain intact;
+      // only a collision of the innermost simple name requires the full qualified name.
+      if (collidingSimpleNames.contains(nested.getSimpleName())) {
+        mappedType = nested.getFullQualifiedName();
+      } else if (hasGenericOwner(nested.getEnclosingType())) {
+        mappedType =
+            qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
+                + "."
+                + nested.getSimpleName();
+      } else {
+        mappedType = nested.getSimpleName();
+      }
     } else {
       mappedType =
           collidingSimpleNames.contains(typeName.getClassName())
@@ -121,16 +126,13 @@ public final class RoasterMapper {
 
   private static String mapGenericType(
       TypeNameGeneric genericType, Set<String> collidingSimpleNames) {
+    // Nested generic types keep owner qualification so generic owner arguments remain visible;
+    // only a collision of the innermost simple name requires the full qualified name.
     String baseName;
     if (genericType.isNestedType()) {
-      TypeName rawType = genericType.getRawType();
-      baseName =
-          collidingSimpleNames.contains(rawType.getSimpleName())
-              ? rawType.getFullQualifiedName()
-              : qualifiedOwner(rawType, collidingSimpleNames);
+      baseName = mapType(genericType.getRawType(), collidingSimpleNames);
     } else if (collidingSimpleNames.contains(genericType.getClassName())) {
       baseName = genericType.getRawType().getFullQualifiedName();
-
     } else {
       baseName = genericType.getClassName();
     }
@@ -143,6 +145,13 @@ public final class RoasterMapper {
             .reduce((a, b) -> a + ", " + b)
             .orElse("");
     return baseName + "<" + innerTypes + ">";
+  }
+
+  private static boolean hasGenericOwner(TypeName type) {
+    if (type instanceof TypeNameGeneric) {
+      return true;
+    }
+    return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
   }
 
   private static String qualifiedOwner(TypeName type, Set<String> collidingSimpleNames) {
