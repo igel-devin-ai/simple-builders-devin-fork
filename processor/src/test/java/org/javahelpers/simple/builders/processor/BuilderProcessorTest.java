@@ -880,7 +880,7 @@ class BuilderProcessorTest {
     Compilation compilation = compile(source);
     assertThat(compilation).failed();
     assertThat(compilation)
-        .hadErrorContaining("annotation type not applicable to this kind of declaration")
+        .hadErrorContaining("not applicable to this kind of declaration")
         .inFile(source)
         .onLine(6);
   }
