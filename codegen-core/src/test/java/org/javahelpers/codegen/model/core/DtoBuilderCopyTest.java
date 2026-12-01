@@ -209,6 +209,7 @@ class DtoBuilderCopyTest {
 
   private static NestedTypeDto nested() {
     return NestedTypeDtoBuilder.create()
+        .genericParameters(List.of(generic()))
         .typeName("Nested")
         .kind(NestedTypeDto.NestedTypeKind.CLASS)
         .visibility(AccessModifier.PRIVATE)

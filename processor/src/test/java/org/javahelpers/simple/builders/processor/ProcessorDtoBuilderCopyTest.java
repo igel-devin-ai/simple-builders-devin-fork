@@ -79,6 +79,12 @@ class ProcessorDtoBuilderCopyTest {
             GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build(),
             method(),
             BuilderNestedTypeDtoBuilder.create()
+                .genericParameters(
+                    List.of(
+                        GenericParameterDtoBuilder.create()
+                            .name("T")
+                            .upperBounds(Number.class)
+                            .build()))
                 .typeName("Nested")
                 .kind(NestedTypeDto.NestedTypeKind.CLASS)
                 .visibility(AccessModifier.PRIVATE)

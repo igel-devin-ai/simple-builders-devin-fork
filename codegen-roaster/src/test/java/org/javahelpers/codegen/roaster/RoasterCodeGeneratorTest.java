@@ -38,10 +38,13 @@ import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
@@ -52,6 +55,44 @@ import org.junit.jupiter.api.Test;
  * ({@link TestingGenerationEnvironment}) and the emitted source is asserted as a whole text block.
  */
 class RoasterCodeGeneratorTest {
+
+  @Test
+  void preservesGenericOwnersAndEarlierAnnotationsWhenParsingParameters() throws Exception {
+    TypeName owner = new TypeNameGeneric(new TypeName("other", "Outer"), TypeName.of(String.class));
+    TypeName member =
+        new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(Integer.class));
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .method(
+                m ->
+                    m.methodName("accept")
+                        .modifier(AccessModifier.PUBLIC)
+                        .parameter(
+                            p ->
+                                p.parameterName("first")
+                                    .parameterTypeName(String.class)
+                                    .annotation(Deprecated.class))
+                        .parameter(p -> p.parameterName("second").parameterTypeName(member))
+                        .parameter(
+                            p ->
+                                p.parameterName("rest")
+                                    .parameterTypeName(new TypeNameArray(member))))
+            .build();
+    assertGeneratedSource(
+        """
+        package test;
+        import other.Outer.Inner;
+        public class Target {
+          public void accept(@Deprecated String first,
+              other.Outer<java.lang.String>.Inner<Integer> second,
+              other.Outer<java.lang.String>.Inner<Integer>... rest) {
+          }
+        }
+        """,
+        classDef);
+  }
 
   @Test
   void preservesLeadingFieldTypeAnnotation() throws Exception {
@@ -189,7 +230,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "DateBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .classField(
+            .classFields(
                 f -> f.fieldName("utilDate").fieldType("java.util", "Date"),
                 f -> f.fieldName("sqlDate").fieldType("java.sql", "Date"))
             .build();
@@ -212,7 +253,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "ListBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .classField(
+            .classFields(
                 f -> f.fieldName("utilList").fieldTypeGeneric(java.util.List.class, String.class),
                 f -> f.fieldName("awtList").fieldType("java.awt", "List"))
             .build();
@@ -632,7 +673,7 @@ class RoasterCodeGeneratorTest {
                     .fieldType(personType)
                     .visibility(AccessModifier.PRIVATE)
                     .literalInitializer("new Person()"))
-        .method(
+        .methods(
             m ->
                 m.methodName("name")
                     .returnType(builderType)
@@ -684,5 +725,77 @@ class RoasterCodeGeneratorTest {
                     """));
     assertEquals(
         Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+  }
+
+  @Test
+  void rendersWildcardTypesInFieldTypes() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classField(
+                f ->
+                    f.fieldName("unbounded")
+                        .fieldType(TypeNameList.of(new TypeNameWildcard()))
+                        .visibility(AccessModifier.PRIVATE))
+            .classField(
+                f ->
+                    f.fieldName("extending")
+                        .fieldType(TypeNameList.of(TypeNameWildcard.extendsBound(Number.class)))
+                        .visibility(AccessModifier.PRIVATE))
+            .classField(
+                f ->
+                    f.fieldName("supering")
+                        .fieldType(
+                            TypeNameList.of(TypeNameWildcard.superBound(TypeName.of(Number.class))))
+                        .visibility(AccessModifier.PRIVATE))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.util.List;
+        public class Target {
+          private List<?> unbounded;
+          private List<? extends Number> extending;
+          private List<? super Number> supering;
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersGenericParametersWithBoundsOnNestedTypes() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .visibility(AccessModifier.PUBLIC)
+                        .genericParameter("T", TypeName.of(Number.class)))
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .genericParameter("U"))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public interface With<T extends Number> {
+          }
+          public class Holder<U> {
+          }
+        }
+        """,
+        classDef);
   }
 }

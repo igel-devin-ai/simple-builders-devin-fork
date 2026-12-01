@@ -334,6 +334,7 @@ public class BuilderToGenerationTypeMapper {
   public NestedTypeDto toNestedTypeDto(BuilderNestedTypeDto builderNestedType) {
     return NestedTypeDtoBuilder.create()
         .typeName(builderNestedType.getTypeName())
+        .genericParameters(builderNestedType.getGenericParameters())
         .kind(builderNestedType.getKind())
         .visibility(builderNestedType.getVisibility())
         .javadoc(configuration.shouldGenerateJavaDoc() ? builderNestedType.getJavadoc() : null)

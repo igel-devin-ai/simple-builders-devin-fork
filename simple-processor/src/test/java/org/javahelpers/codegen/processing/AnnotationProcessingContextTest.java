@@ -249,6 +249,30 @@ class AnnotationProcessingContextTest {
     assertNull(result.get());
   }
 
+  @Test
+  void getTypeElement_parameterizedMemberUsesRawDeclarationName() {
+    AtomicReference<String> result = new AtomicReference<>();
+    probe(
+        (roundEnv, env) -> {
+          TypeName owner =
+              new org.javahelpers.codegen.model.type.TypeNameGeneric(
+                  new TypeName("test", "Outer"), TypeName.of(String.class));
+          TypeName member = new org.javahelpers.codegen.model.type.TypeNameNested(owner, "Inner");
+          assertNull(
+              context(env)
+                  .getTypeElement(new org.javahelpers.codegen.model.type.TypeNameArray(member)));
+          result.set(context(env).getTypeElement(member).getQualifiedName().toString());
+        },
+        """
+        package test;
+        public class Outer<T> { public class Inner {} }
+        """);
+    assertEquals(
+        """
+        test.Outer.Inner""",
+        result.get());
+  }
+
   /**
    * With no current task, a member that is neither public nor private is not reachable from the
    * generated package — the task's output package is the only grant.
