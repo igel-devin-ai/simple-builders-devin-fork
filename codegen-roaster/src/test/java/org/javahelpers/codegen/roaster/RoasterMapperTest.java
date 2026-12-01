@@ -49,6 +49,20 @@ import org.junit.jupiter.api.Test;
 class RoasterMapperTest {
 
   @Test
+  void mapType_preservesAnnotationsOnOwnerArguments() {
+    TypeName argument = TypeName.of(String.class);
+    argument.addAnnotation(
+        AnnotationDtoBuilder.create()
+            .annotationType(new TypeName("org.jspecify.annotations", "Nullable"))
+            .build());
+    TypeName owner = new TypeNameGeneric(new TypeName("other", "Outer"), argument);
+    assertEquals(
+        """
+        other.Outer<java.lang.@Nullable String>.Inner""",
+        RoasterMapper.mapType(new TypeNameNested(owner, "Inner"), Set.of()));
+  }
+
+  @Test
   void rendersWildcardBoundsRecursively() {
     assertEquals("?", RoasterMapper.mapType(new TypeNameWildcard(), Set.of()));
     assertEquals(
@@ -122,6 +136,15 @@ class RoasterMapperTest {
             TypeName.of(String.class));
     assertEquals("Pair<String>", RoasterMapper.mapType(generic, Set.of()));
     assertEquals("com.example.Outer.Pair<String>", RoasterMapper.mapType(generic, Set.of("Pair")));
+  }
+
+  @Test
+  void mapType_rendersParameterizedOwnerAndMemberArguments() {
+    TypeName owner = new TypeNameGeneric(new TypeName("test", "Outer"), TypeName.of(String.class));
+    TypeName inner =
+        new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(Integer.class));
+    assertEquals(
+        "test.Outer<java.lang.String>.Inner<Integer>", RoasterMapper.mapType(inner, Set.of()));
   }
 
   @Test
