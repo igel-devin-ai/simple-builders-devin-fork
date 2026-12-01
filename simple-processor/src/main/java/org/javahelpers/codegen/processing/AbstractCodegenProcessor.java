@@ -329,6 +329,7 @@ public abstract class AbstractCodegenProcessor<
   protected final void generateTarget(GenerationTargetClassDto target)
       throws CodeGenerationException {
     assertTargetDoesNotExist(target);
+    GenerationTargetValidator.validate(target);
     backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
   }
 

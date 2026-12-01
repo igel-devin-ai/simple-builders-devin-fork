@@ -633,7 +633,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       parameter =
           method.addParameter(
               typeSource,
-              Objects.requireNonNull(paramDto.getParameterName(), "parameter name must not be null"));
+              Objects.requireNonNull(
+                  paramDto.getParameterName(), "parameter name must not be null"));
     }
 
     if (varArgs) {
@@ -647,7 +648,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
     String existing =
         method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
-    String parameter = String.join(" ", typeSource, Objects.requireNonNull(paramDto.getParameterName(), "parameter name must not be null"));
+    String parameter =
+        String.join(
+            " ",
+            typeSource,
+            Objects.requireNonNull(paramDto.getParameterName(), "parameter name must not be null"));
     method.setParameters(existing.isEmpty() ? parameter : String.join(", ", existing, parameter));
     return method.getParameters().get(method.getParameters().size() - 1);
   }
