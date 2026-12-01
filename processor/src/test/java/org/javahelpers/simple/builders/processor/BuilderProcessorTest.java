@@ -2441,16 +2441,22 @@ class BuilderProcessorTest {
   @Test
   void ignoredGetterIsNotCopied() {
     JavaFileObject sourceFile =
-        ProcessorTestUtils.simpleBuilderClass(
-            "test",
-            "IgnoredGetterDto",
+        ProcessorTestUtils.forSource(
             """
-                private String name;
+            package test;
 
-                @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
-                public String getName() { return name; }
+            import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
 
-                public void setName(String name) { this.name = name; }
+            @SimpleBuilder
+            public class IgnoredGetterDto {
+              private String name;
+
+              @IgnoreInBuilder
+              public String getName() { return name; }
+
+              public void setName(String name) { this.name = name; }
+            }
             """);
 
     Compilation compilation = compile(sourceFile);
