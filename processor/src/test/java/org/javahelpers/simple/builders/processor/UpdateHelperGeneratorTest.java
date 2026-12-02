@@ -49,15 +49,15 @@ class UpdateHelperGeneratorTest {
     ProcessorAsserts.assertContaining(
         generated, "public PersonDtoBuilder nameUpdate(UnaryOperator<String> nameUpdater)");
     ProcessorAsserts.assertContaining(
-        generated,
-        "public PersonDtoBuilder quantityUpdate(UnaryOperator<Integer> quantityUpdater)");
+        generated, "public PersonDtoBuilder quantityUpdate(IntUnaryOperator quantityUpdater)");
 
     // Unset-field guard and update code
     ProcessorAsserts.assertContaining(generated, "if (!this.name.isSet())");
     ProcessorAsserts.assertContaining(
         generated, "throw new IllegalStateException(\"Cannot update 'name' before it is set\")");
     ProcessorAsserts.assertContaining(
-        generated, "this.quantity = changedValue(quantityUpdater.apply(this.quantity.value()));");
+        generated,
+        "this.quantity = changedValue(quantityUpdater.applyAsInt(this.quantity.value()));");
 
     // Method-level Javadoc examples initialize the field, then update it
     ProcessorAsserts.assertContaining(

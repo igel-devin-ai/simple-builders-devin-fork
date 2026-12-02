@@ -315,7 +315,9 @@ All options use `OptionState` enum with values: `ENABLED`, `DISABLED`, or `UNSET
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateFieldSupplier=ENABLED|DISABLED`
 
-Generates setter methods that accept `Supplier<T>` for lazy field value initialization.
+Generates setter methods that accept `Supplier<T>` for lazy field value initialization. Primitive
+`boolean`, `int`, `long`, and `double` fields use `BooleanSupplier`, `IntSupplier`, `LongSupplier`,
+or `DoubleSupplier` instead; other primitive and wrapper types keep `Supplier<T>`.
 
 **When ENABLED**:
 ```java
@@ -556,8 +558,9 @@ BookDto book = BookDtoBuilder.create()
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateUpdateHelpers=ENABLED|DISABLED`
 
-Generates `xyzUpdate(UnaryOperator<T>)` methods for every builder field. The update helper transforms the
-current value and returns the builder for continued fluent chaining.
+Generates `xyzUpdate(UnaryOperator<T>)` methods for every builder field. Primitive `int`, `long`,
+and `double` fields use `IntUnaryOperator`, `LongUnaryOperator`, or `DoubleUnaryOperator` instead.
+The update helper transforms the current value and returns the builder for continued fluent chaining.
 
 ```java
 PersonDto person = PersonDtoBuilder.create()

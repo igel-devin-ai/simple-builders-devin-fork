@@ -992,6 +992,50 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertNotContaining(generatedCode, "result.setName", "result.setAge");
   }
 
+  /** Primitive fields use primitive functional interfaces where Java provides them. */
+  @Test
+  void primitiveFunctionalInterfaces() {
+    JavaFileObject source =
+        JavaFileObjects.forSourceString(
+            "test.PrimitiveDto",
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public record PrimitiveDto(
+                boolean active,
+                byte small,
+                short medium,
+                char initial,
+                int count,
+                long timestamp,
+                float ratio,
+                double score) {}
+            """);
+
+    Compilation compilation = compile(source);
+    String generatedCode = loadGeneratedSource(compilation, "PrimitiveDtoBuilder");
+    assertGenerationSucceeded(compilation, "PrimitiveDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains("public PrimitiveDtoBuilder active(BooleanSupplier activeSupplier)"),
+        contains("public PrimitiveDtoBuilder small(Supplier<Byte> smallSupplier)"),
+        contains("public PrimitiveDtoBuilder medium(Supplier<Short> mediumSupplier)"),
+        contains("public PrimitiveDtoBuilder initial(Supplier<Character> initialSupplier)"),
+        contains("public PrimitiveDtoBuilder count(IntSupplier countSupplier)"),
+        contains("public PrimitiveDtoBuilder timestamp(LongSupplier timestampSupplier)"),
+        contains("public PrimitiveDtoBuilder ratio(Supplier<Float> ratioSupplier)"),
+        contains("public PrimitiveDtoBuilder score(DoubleSupplier scoreSupplier)"),
+        contains("countSupplier.getAsInt()"),
+        contains("public PrimitiveDtoBuilder activeUpdate(UnaryOperator<Boolean> activeUpdater)"),
+        contains("public PrimitiveDtoBuilder countUpdate(IntUnaryOperator countUpdater)"),
+        contains("public PrimitiveDtoBuilder timestampUpdate(LongUnaryOperator timestampUpdater)"),
+        contains("public PrimitiveDtoBuilder scoreUpdate(DoubleUnaryOperator scoreUpdater)"),
+        contains("countUpdater.applyAsInt(this.count.value())"));
+  }
+
   @Test
   void shouldHandleFieldsOfConstructorAndSetters() {
     // Given
@@ -1027,7 +1071,7 @@ class BuilderProcessorTest {
         "public CtorAndSetterBuilder name(String name)", // helpermethod for setter
         "public CtorAndSetterBuilder name(Supplier<String> nameSupplier)", // supplier for setter
         "public CtorAndSetterBuilder a(int a)", // helpermethod for constructor param
-        "public CtorAndSetterBuilder a(Supplier<Integer> aSupplier)", // supplier for constructor
+        "public CtorAndSetterBuilder a(IntSupplier aSupplier)", // supplier for constructor
         "CtorAndSetter result = new CtorAndSetter(this.a.value());",
         "this.name.ifSet(result::setName);");
   }
@@ -1223,7 +1267,7 @@ class BuilderProcessorTest {
         "public RequiredFieldViaConstructorBuilder age(int age)",
         // Supplier methods for constructor fields (the bug we fixed!)
         "public RequiredFieldViaConstructorBuilder name(Supplier<String> nameSupplier)",
-        "public RequiredFieldViaConstructorBuilder age(Supplier<Integer> ageSupplier)",
+        "public RequiredFieldViaConstructorBuilder age(IntSupplier ageSupplier)",
         // Setter field should also have supplier
         "public RequiredFieldViaConstructorBuilder description(String description)",
         "public RequiredFieldViaConstructorBuilder description(String format, Object... args)",
@@ -2664,7 +2708,7 @@ class BuilderProcessorTest {
     // Primitives should not get consumer methods, but arrays now get ArrayListBuilder consumers
     ProcessorAsserts.assertingResult(
         generatedCode,
-        contains("public PrimAndArrayBuilder count(Supplier"),
+        contains("public PrimAndArrayBuilder count(IntSupplier countSupplier)"),
         contains("public PrimAndArrayBuilder names(Supplier"),
         notContains("public PrimAndArrayBuilder count(Consumer"),
         contains("public PrimAndArrayBuilder names(Consumer<ArrayListBuilder<String>>"));
@@ -2846,9 +2890,9 @@ class BuilderProcessorTest {
     // Expect signatures for all supported setter patterns per field kind
     ProcessorAsserts.assertingResult(
         generatedCode,
-        // primitive int: direct and supplier (boxed)
+        // primitive int: direct and specialized supplier
         contains("public HasMixedBuilder a(int a)"),
-        contains("public HasMixedBuilder a(Supplier<Integer> aSupplier)"),
+        contains("public HasMixedBuilder a(IntSupplier aSupplier)"),
         // array String[]: varargs, supplier, List parameter, and ArrayListBuilder consumer
         contains("public HasMixedBuilder names(String... names)"),
         contains("public HasMixedBuilder names(Supplier<String[]> namesSupplier)"),
@@ -3058,10 +3102,10 @@ class BuilderProcessorTest {
         notContains("<long>"),
         notContains("<double>"),
         notContains("<boolean>"),
-        contains("public HasConsumerBuilder intValue(Supplier<Integer> intValueSupplier)"),
-        contains("public HasConsumerBuilder longValue(Supplier<Long> longValueSupplier)"),
-        contains("public HasConsumerBuilder doubleValue(Supplier<Double> doubleValueSupplier)"),
-        contains("public HasConsumerBuilder booleanValue(Supplier<Boolean> booleanValueSupplier)"));
+        contains("public HasConsumerBuilder intValue(IntSupplier intValueSupplier)"),
+        contains("public HasConsumerBuilder longValue(LongSupplier longValueSupplier)"),
+        contains("public HasConsumerBuilder doubleValue(DoubleSupplier doubleValueSupplier)"),
+        contains("public HasConsumerBuilder booleanValue(BooleanSupplier booleanValueSupplier)"));
   }
 
   @Test

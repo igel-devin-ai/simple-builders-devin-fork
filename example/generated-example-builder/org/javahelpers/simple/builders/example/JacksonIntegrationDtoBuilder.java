@@ -6,6 +6,8 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import javax.annotation.processing.Generated;
@@ -98,8 +100,8 @@ public class JacksonIntegrationDtoBuilder implements IBuilderBase<JacksonIntegra
    * @param ageSupplier supplier for age
    * @return current instance of builder
    */
-  public JacksonIntegrationDtoBuilder age(Supplier<Integer> ageSupplier) {
-    this.age = changedValue(ageSupplier.get());
+  public JacksonIntegrationDtoBuilder age(IntSupplier ageSupplier) {
+    this.age = changedValue(ageSupplier.getAsInt());
     return this;
   }
 
@@ -142,11 +144,11 @@ public class JacksonIntegrationDtoBuilder implements IBuilderBase<JacksonIntegra
    * @return current instance of builder
    * @throws IllegalStateException if <code>age</code> has not been set yet
    */
-  public JacksonIntegrationDtoBuilder ageUpdate(UnaryOperator<Integer> ageUpdater) {
+  public JacksonIntegrationDtoBuilder ageUpdate(IntUnaryOperator ageUpdater) {
     if (!this.age.isSet()) {
       throw new IllegalStateException("Cannot update 'age' before it is set");
     }
-    this.age = changedValue(ageUpdater.apply(this.age.value()));
+    this.age = changedValue(ageUpdater.applyAsInt(this.age.value()));
     return this;
   }
 

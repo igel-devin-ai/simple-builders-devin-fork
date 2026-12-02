@@ -5,6 +5,8 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValu
 import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.DoubleSupplier;
+import java.util.function.DoubleUnaryOperator;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import javax.annotation.processing.Generated;
@@ -327,8 +329,8 @@ public class ProductRecordBuilder implements IBuilderBase<ProductRecord> {
    * @param priceSupplier supplier for price
    * @return current instance of builder
    */
-  public ProductRecordBuilder price(Supplier<Double> priceSupplier) {
-    this.price = changedValue(priceSupplier.get());
+  public ProductRecordBuilder price(DoubleSupplier priceSupplier) {
+    this.price = changedValue(priceSupplier.getAsDouble());
     return this;
   }
 
@@ -371,11 +373,11 @@ public class ProductRecordBuilder implements IBuilderBase<ProductRecord> {
    * @return current instance of builder
    * @throws IllegalStateException if <code>price</code> has not been set yet
    */
-  public ProductRecordBuilder priceUpdate(UnaryOperator<Double> priceUpdater) {
+  public ProductRecordBuilder priceUpdate(DoubleUnaryOperator priceUpdater) {
     if (!this.price.isSet()) {
       throw new IllegalStateException("Cannot update 'price' before it is set");
     }
-    this.price = changedValue(priceUpdater.apply(this.price.value()));
+    this.price = changedValue(priceUpdater.applyAsDouble(this.price.value()));
     return this;
   }
 

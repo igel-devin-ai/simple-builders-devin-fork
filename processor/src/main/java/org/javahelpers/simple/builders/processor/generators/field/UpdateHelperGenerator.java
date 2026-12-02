@@ -44,6 +44,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.DoubleUnaryOperator;
+import java.util.function.IntUnaryOperator;
+import java.util.function.LongUnaryOperator;
 import java.util.function.UnaryOperator;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -64,8 +67,9 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  *
  * <p>This generator is enabled by default and can be deactivated by setting the configuration flag
  * {@code generateUpdateHelpers} to {@code DISABLED}. Each generated method accepts a {@code
- * UnaryOperator<T>} and applies it to the field's current value. Throws {@link
- * IllegalStateException} if the value has not been set yet.
+ * UnaryOperator<T>} — or the primitive unary operator for {@code int}, {@code long}, and {@code
+ * double} — and applies it to the field's current value. Throws {@link IllegalStateException} if
+ * the value has not been set yet.
  *
  * <p>If a DTO already has a field whose setter has the same signature, the setter wins and the
  * update helper is skipped with a warning.
@@ -154,8 +158,8 @@ public class UpdateHelperGenerator implements MethodGenerator {
       BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
     String originalFieldName = field.getOriginalFieldName();
     String parameterName = originalFieldName + "Updater";
-    TypeNameGeneric updaterType =
-        new TypeNameGeneric(map2TypeName(UnaryOperator.class), field.getFieldType());
+    TypeName updaterType = updaterType(field.getFieldType());
+    String applyMethod = applyMethod(field.getFieldType());
 
     BuilderMethodDto methodDto =
         BuilderMethodDtoBuilder.create()
@@ -169,7 +173,7 @@ public class UpdateHelperGenerator implements MethodGenerator {
         if (!this.$fieldName:N.isSet()) {
           throw new $illegalStateException:T("Cannot update '$originalFieldName:N' before it is set");
         }
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue($param:N.apply(this.$fieldName:N.value()));
+        this.$fieldName:N = $builderFieldWrapper:T.changedValue($param:N.$applyMethod:N(this.$fieldName:N.value()));
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
@@ -177,6 +181,7 @@ public class UpdateHelperGenerator implements MethodGenerator {
     methodDto.addArgument("param", parameterName);
     methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
     methodDto.addArgument("illegalStateException", map2TypeName(IllegalStateException.class));
+    methodDto.addArgument("applyMethod", applyMethod);
     methodDto.getMethodCodeDto().addCodeBlockImport(IllegalStateException.class);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_LOW);
     String description =
@@ -202,6 +207,34 @@ public class UpdateHelperGenerator implements MethodGenerator {
 
     addUpdateExample(methodDto, field, context);
     return Collections.singletonList(methodDto);
+  }
+
+  private static TypeName updaterType(TypeName fieldType) {
+    if (fieldType instanceof TypeNamePrimitive primitive) {
+      TypeName specialized =
+          switch (primitive.getType()) {
+            case INT -> TypeName.of(IntUnaryOperator.class);
+            case LONG -> TypeName.of(LongUnaryOperator.class);
+            case DOUBLE -> TypeName.of(DoubleUnaryOperator.class);
+            default -> null;
+          };
+      if (specialized != null) {
+        return specialized;
+      }
+    }
+    return new TypeNameGeneric(map2TypeName(UnaryOperator.class), fieldType);
+  }
+
+  private static String applyMethod(TypeName fieldType) {
+    if (fieldType instanceof TypeNamePrimitive primitive) {
+      return switch (primitive.getType()) {
+        case INT -> "applyAsInt";
+        case LONG -> "applyAsLong";
+        case DOUBLE -> "applyAsDouble";
+        default -> "apply";
+      };
+    }
+    return "apply";
   }
 
   /**
