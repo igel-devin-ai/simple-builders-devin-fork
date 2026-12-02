@@ -24,17 +24,17 @@
 
 package org.javahelpers.simple.builders.core.builders;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
  * Generic Builder for Sets. Helperclass for being able to provide stream-notation interfaces in
- * extending setws. Using HashSet inside.
+ * extending setws. Using LinkedHashSet inside to preserve insertion order.
  *
  * @param <T> the type of elements in the targeting Set
  */
 public class HashSetBuilder<T> {
-  private final Set<T> mSet = new HashSet<>();
+  private final Set<T> mSet = new LinkedHashSet<>();
 
   /** Creates an empty HashSetBuilder. */
   public HashSetBuilder() {}
@@ -77,9 +77,9 @@ public class HashSetBuilder<T> {
    * Builds a new Set containing all elements that have been added to this builder. The returned Set
    * is a new instance, so subsequent modifications to the builder will not affect the returned Set.
    *
-   * @return a new HashSet containing all elements added to this builder
+   * @return a new insertion-ordered set containing all elements added to this builder
    */
   public Set<T> build() {
-    return new HashSet<>(mSet);
+    return new LinkedHashSet<>(mSet);
   }
 }

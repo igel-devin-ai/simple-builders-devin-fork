@@ -27,13 +27,13 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameSet;
+import org.javahelpers.simple.builders.core.util.OrderedSets;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -147,18 +147,9 @@ public class VarArgsHelperGenerator implements MethodGenerator {
       TypeName parameterType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    String baseExpression;
     TypeName fieldType = field.getFieldType();
-
-    if (fieldType instanceof TypeNameList listType) {
-      baseExpression =
-          listType.isConcreteImplementation() ? "java.util.List.of(%s)" : "List.of(%s)";
-    } else if (fieldType instanceof TypeNameSet setType) {
-      baseExpression = setType.isConcreteImplementation() ? "java.util.Set.of(%s)" : "Set.of(%s)";
-    } else if (fieldType instanceof TypeNameMap mapType) {
-      baseExpression =
-          mapType.isConcreteImplementation() ? "java.util.Map.ofEntries(%s)" : "Map.ofEntries(%s)";
-    } else {
+    String baseExpression = baseExpression(fieldType);
+    if (baseExpression == null) {
       return null;
     }
     String transform = MethodGeneratorUtil.wrapConcreteCollectionType(fieldType, baseExpression);
@@ -166,8 +157,30 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     BuilderMethodDto method =
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
+    configureCollectionSpecifics(method, field, fieldType, context);
+    return method;
+  }
 
-    // Add code block imports and example fragments for collection factory methods
+  private static String baseExpression(TypeName fieldType) {
+    if (fieldType instanceof TypeNameList listType) {
+      return listType.isConcreteImplementation() ? "java.util.List.of(%s)" : "List.of(%s)";
+    }
+    if (fieldType instanceof TypeNameSet) {
+      return "OrderedSets.of(%s)";
+    }
+    if (fieldType instanceof TypeNameMap mapType) {
+      return mapType.isConcreteImplementation()
+          ? "java.util.Map.ofEntries(%s)"
+          : "Map.ofEntries(%s)";
+    }
+    return null;
+  }
+
+  private static void configureCollectionSpecifics(
+      BuilderMethodDto method,
+      BuilderFieldDto field,
+      TypeName fieldType,
+      BuilderProcessingContext context) {
     if (fieldType instanceof TypeNameList listType) {
       method.getMethodCodeDto().addCodeBlockImport(List.class);
       MethodGeneratorUtil.addExampleChainFragmentVarArgs(
@@ -176,7 +189,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
           field.getOriginalFieldName(),
           context::resolveBuilderType);
     } else if (fieldType instanceof TypeNameSet setType) {
-      method.getMethodCodeDto().addCodeBlockImport(Set.class);
+      method.getMethodCodeDto().addCodeBlockImport(OrderedSets.class);
       MethodGeneratorUtil.addExampleChainFragmentVarArgs(
           method,
           setType.getElementType(),
@@ -194,7 +207,5 @@ public class VarArgsHelperGenerator implements MethodGenerator {
             context::resolveBuilderType);
       }
     }
-
-    return method;
   }
 }

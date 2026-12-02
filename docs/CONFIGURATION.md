@@ -719,7 +719,7 @@ public TeamDtoBuilder members(Consumer<ArrayListBuilderWithElementBuilders<Perso
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.usingHashSetBuilder=ENABLED|DISABLED`
 
-Generates methods using `HashSetBuilder` for fluent Set construction.
+Generates methods using `HashSetBuilder` for fluent Set construction. `HashSetBuilder` preserves insertion order, merges duplicates, and accepts a single `null` element.
 
 **When ENABLED**:
 ```java

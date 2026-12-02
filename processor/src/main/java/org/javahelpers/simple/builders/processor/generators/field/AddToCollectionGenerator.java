@@ -162,7 +162,8 @@ public class AddToCollectionGenerator implements MethodGenerator {
       collectionImpl = listType.isConcreteImplementation() ? listType.getClassName() : "ArrayList";
       collectionVarType = fieldType;
     } else if (fieldType instanceof TypeNameSet setType) {
-      collectionImpl = setType.isConcreteImplementation() ? setType.getClassName() : "HashSet";
+      collectionImpl =
+          setType.isConcreteImplementation() ? setType.getClassName() : "LinkedHashSet";
       collectionVarType = fieldType;
     } else {
       throw new IllegalArgumentException("Unsupported field type: " + fieldType);

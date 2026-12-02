@@ -3,7 +3,7 @@ package org.javahelpers.simple.builders.example;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -15,6 +15,7 @@ import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
 import org.javahelpers.simple.builders.core.builders.HashSetBuilderWithElementBuilders;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
+import org.javahelpers.simple.builders.core.util.OrderedSets;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 
 /**
@@ -209,9 +210,9 @@ public class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
   public MannschaftDtoBuilder add2Sponsoren(SponsorDto element) {
     Set<SponsorDto> newCollection;
     if (this.sponsoren.isSet()) {
-      newCollection = new HashSet<>(this.sponsoren.value());
+      newCollection = new LinkedHashSet<>(this.sponsoren.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.sponsoren = changedValue(newCollection);
@@ -233,7 +234,7 @@ public class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    * @return current instance of builder
    */
   public MannschaftDtoBuilder sponsoren(SponsorDto... sponsoren) {
-    this.sponsoren = changedValue(Set.of(sponsoren));
+    this.sponsoren = changedValue(OrderedSets.of(sponsoren));
     return this;
   }
 

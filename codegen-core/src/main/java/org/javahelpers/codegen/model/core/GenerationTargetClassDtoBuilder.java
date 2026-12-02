@@ -30,7 +30,6 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -248,9 +247,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDtoBuilder classAnnotation(AnnotationDto element) {
     Set<AnnotationDto> newCollection;
     if (this.classAnnotations.isSet()) {
-      newCollection = new HashSet<>(this.classAnnotations.value());
+      newCollection = new LinkedHashSet<>(this.classAnnotations.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.classAnnotations = changedValue(newCollection);
@@ -754,9 +753,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDtoBuilder importStatement(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.imports.isSet()) {
-      newCollection = new HashSet<>(this.imports.value());
+      newCollection = new LinkedHashSet<>(this.imports.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.imports = changedValue(newCollection);
@@ -854,9 +853,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDtoBuilder interfaceName(InterfaceName element) {
     Set<InterfaceName> newCollection;
     if (this.interfaces.isSet()) {
-      newCollection = new HashSet<>(this.interfaces.value());
+      newCollection = new LinkedHashSet<>(this.interfaces.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.interfaces = changedValue(newCollection);

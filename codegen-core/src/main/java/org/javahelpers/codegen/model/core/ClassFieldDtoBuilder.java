@@ -29,7 +29,6 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -382,9 +381,9 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder fieldTypeImport(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.fieldTypeImports.isSet()) {
-      newCollection = new HashSet<>(this.fieldTypeImports.value());
+      newCollection = new LinkedHashSet<>(this.fieldTypeImports.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.fieldTypeImports = changedValue(newCollection);
