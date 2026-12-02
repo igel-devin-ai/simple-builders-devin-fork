@@ -2577,6 +2577,44 @@ class BuilderProcessorTest {
         "public IgnoredByAnnotationBuilder name(Supplier<String> nameSupplier)");
   }
 
+  /**
+   * A getter annotated with {@code @IgnoreInBuilder} must not be called by the copy constructor.
+   */
+  @Test
+  void ignoredGetterIsNotCopied() {
+    JavaFileObject sourceFile =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public class IgnoredGetterDto {
+              private String name;
+
+              @IgnoreInBuilder
+              public String getName() { return name; }
+
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+
+    Compilation compilation = compile(sourceFile);
+
+    String generatedCode = loadGeneratedSource(compilation, "IgnoredGetterDtoBuilder");
+    assertGenerationSucceeded(compilation, "IgnoredGetterDtoBuilder", generatedCode);
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains(
+            """
+            public IgnoredGetterDtoBuilder(IgnoredGetterDto instance) {
+            }
+            """),
+        notContains("initialValue(instance.getName())"));
+  }
+
   @Test
   void shouldNotGenerateConsumersForPrimitiveFields() {
     // Given

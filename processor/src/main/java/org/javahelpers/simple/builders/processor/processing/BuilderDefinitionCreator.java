@@ -979,7 +979,8 @@ public class BuilderDefinitionCreator {
 
     Optional<ExecutableElement> getter =
         JavaLangAnalyser.findGetterForField(
-            dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context);
+                dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context)
+            .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder);
     getter.ifPresent(
         g ->
             field.setGetterInfo(
