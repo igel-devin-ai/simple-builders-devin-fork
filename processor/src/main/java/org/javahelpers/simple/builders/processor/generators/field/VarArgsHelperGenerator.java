@@ -24,9 +24,7 @@
 
 package org.javahelpers.simple.builders.processor.generators.field;
 
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -35,6 +33,7 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameSet;
+import org.javahelpers.simple.builders.core.util.OrderedSets;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -166,10 +165,8 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     if (fieldType instanceof TypeNameList listType) {
       return listType.isConcreteImplementation() ? "java.util.List.of(%s)" : "List.of(%s)";
     }
-    if (fieldType instanceof TypeNameSet setType) {
-      return setType.isConcreteImplementation()
-          ? "Arrays.asList(%s)"
-          : "new LinkedHashSet<>(Arrays.asList(%s))";
+    if (fieldType instanceof TypeNameSet) {
+      return "OrderedSets.of(%s)";
     }
     if (fieldType instanceof TypeNameMap mapType) {
       return mapType.isConcreteImplementation()
@@ -192,12 +189,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
           field.getOriginalFieldName(),
           context::resolveBuilderType);
     } else if (fieldType instanceof TypeNameSet setType) {
-      if (setType.isConcreteImplementation()) {
-        method.getMethodCodeDto().addCodeBlockImport(Arrays.class);
-      } else {
-        method.getMethodCodeDto().addCodeBlockImport(LinkedHashSet.class);
-        method.getMethodCodeDto().addCodeBlockImport(Arrays.class);
-      }
+      method.getMethodCodeDto().addCodeBlockImport(OrderedSets.class);
       MethodGeneratorUtil.addExampleChainFragmentVarArgs(
           method,
           setType.getElementType(),

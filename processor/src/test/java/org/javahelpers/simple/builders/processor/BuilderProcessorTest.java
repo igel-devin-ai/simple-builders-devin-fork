@@ -1386,7 +1386,7 @@ class BuilderProcessorTest {
         "public WithCollectionsBuilder tags(Set<String> tags)",
         "public WithCollectionsBuilder tags(Supplier<Set<String>> tagsSupplier)",
         "public WithCollectionsBuilder tags(String... tags)",
-        "this.tags = changedValue(new LinkedHashSet<>(Arrays.asList(tags)));",
+        "this.tags = changedValue(OrderedSets.of(tags));",
         "private TrackedValue<Set<String>> tags = unsetValue();",
         "public WithCollectionsBuilder map(Map<String, Integer> map)",
         "public WithCollectionsBuilder map(Supplier<Map<String, Integer>> mapSupplier)",
@@ -2410,7 +2410,7 @@ class BuilderProcessorTest {
         "public HasSetStringBuilder tags(Consumer<HashSetBuilder<String>> tagsBuilderConsumer)",
         "this.tags = changedValue(builder.build());",
         "public HasSetStringBuilder tags(String... tags)",
-        "this.tags = changedValue(new LinkedHashSet<>(Arrays.asList(tags)));",
+        "this.tags = changedValue(OrderedSets.of(tags));",
         "public HasSetStringBuilder tags(Supplier<Set<String>> tagsSupplier)",
         "this.tags = changedValue(tagsSupplier.get());");
   }
@@ -2455,7 +2455,7 @@ class BuilderProcessorTest {
         "public HasSetCustomBuilder helpers(Consumer<HashSetBuilder<Helper>> helpersBuilderConsumer)",
         "this.helpers = changedValue(builder.build());",
         "public HasSetCustomBuilder helpers(Helper... helpers)",
-        "this.helpers = changedValue(new LinkedHashSet<>(Arrays.asList(helpers)));",
+        "this.helpers = changedValue(OrderedSets.of(helpers));",
         "public HasSetCustomBuilder helpers(Supplier<Set<Helper>> helpersSupplier)",
         "this.helpers = changedValue(helpersSupplier.get());");
   }
@@ -2715,7 +2715,7 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public HasCollectionsConvenienceBuilder names(String... names) { this.names = changedValue(List.of(names));",
-        "public HasCollectionsConvenienceBuilder tags(String... tags) { this.tags = changedValue(new LinkedHashSet<>(Arrays.asList(tags)));");
+        "public HasCollectionsConvenienceBuilder tags(String... tags) { this.tags = changedValue(OrderedSets.of(tags));");
   }
 
   @Test
@@ -3850,7 +3850,7 @@ class BuilderProcessorTest {
         contains(
             "public SpecificCollectionsDtoBuilder hashSet(Supplier<HashSet<Double>> hashSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder hashSet(Double... hashSet)"),
-        contains("new HashSet<>(Arrays.asList(hashSet))"),
+        contains("new HashSet<>(OrderedSets.of(hashSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder hashSet(Consumer<HashSetBuilder<Double>> hashSetBuilderConsumer)"),
         contains("new HashSet<>(builder.build())"));
@@ -3862,7 +3862,7 @@ class BuilderProcessorTest {
         contains(
             "public SpecificCollectionsDtoBuilder treeSet(Supplier<TreeSet<Long>> treeSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder treeSet(Long... treeSet)"),
-        contains("new TreeSet<>(Arrays.asList(treeSet))"),
+        contains("new TreeSet<>(OrderedSets.of(treeSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder treeSet(Consumer<HashSetBuilder<Long>> treeSetBuilderConsumer)"),
         contains("new TreeSet<>(builder.build())"));

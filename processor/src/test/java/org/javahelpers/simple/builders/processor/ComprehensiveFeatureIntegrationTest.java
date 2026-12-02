@@ -81,7 +81,6 @@ class ComprehensiveFeatureIntegrationTest {
         import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
         import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
         import java.util.ArrayList;
-        import java.util.Arrays;
         import java.util.LinkedHashSet;
         import java.util.LinkedList;
         import java.util.List;
@@ -102,6 +101,7 @@ class ComprehensiveFeatureIntegrationTest {
         import org.javahelpers.simple.builders.core.builders.HashSetBuilder;
         import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
         import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
+        import org.javahelpers.simple.builders.core.util.OrderedSets;
         import org.javahelpers.simple.builders.core.util.TrackedValue;
 
         /**
@@ -1283,7 +1283,7 @@ class ComprehensiveFeatureIntegrationTest {
            * @return current instance of builder
            */
           public PersonDtoBuilder tags(String... tags) {
-            this.tags = changedValue(new LinkedHashSet<>(Arrays.asList(tags)));
+            this.tags = changedValue(OrderedSets.of(tags));
             return this;
           }
 
