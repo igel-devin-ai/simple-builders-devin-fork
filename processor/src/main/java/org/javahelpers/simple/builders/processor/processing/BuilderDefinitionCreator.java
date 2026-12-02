@@ -44,6 +44,7 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
@@ -118,13 +119,18 @@ public class BuilderDefinitionCreator {
 
     ExecutableElement constructor = findConstructorForBuilder(annotatedType, context);
 
+    List<String> uncopyableProperties = new ArrayList<>();
     List<BuilderFieldDto> constructorFields =
-        extractConstructorFields(annotatedType, constructor, result, context, fieldNameRegistry);
+        extractConstructorFields(
+            annotatedType, constructor, result, context, fieldNameRegistry, uncopyableProperties);
     result.addAllFieldsInConstructor(constructorFields);
 
     List<BuilderFieldDto> setterFields =
-        extractSetterFields(annotatedType, result, context, fieldNameRegistry);
+        extractSetterFields(
+            annotatedType, result, context, fieldNameRegistry, uncopyableProperties);
     result.addAllFields(setterFields);
+    addGetterOnlyUncopyableProperties(annotatedType, result, context, uncopyableProperties);
+    warnAboutUncopyableProperties(annotatedType, context, uncopyableProperties);
 
     // Apply builder enhancers (including With interface generation)
     context.initGeneratorRegistry().enhanceBuilder(result, result.getBuildingTargetTypeName());
@@ -522,7 +528,8 @@ public class BuilderDefinitionCreator {
       ExecutableElement constructor,
       BuilderDefinitionDto builderDef,
       BuilderProcessingContext context,
-      Map<String, BuilderFieldDto> fieldNameRegistry) {
+      Map<String, BuilderFieldDto> fieldNameRegistry,
+      List<String> uncopyableProperties) {
     List<BuilderFieldDto> constructorFields = new LinkedList<>();
     List<? extends VariableElement> constructorParameters = constructor.getParameters();
     if (!constructorParameters.isEmpty()) {
@@ -537,7 +544,12 @@ public class BuilderDefinitionCreator {
         context.debugStartOperation("Analyzing parameter: %s", param.getSimpleName());
         Optional<BuilderFieldDto> fieldFromCtor =
             createFieldFromConstructor(
-                annotatedType, param, builderType, context, fieldNameRegistry);
+                annotatedType,
+                param,
+                builderType,
+                context,
+                fieldNameRegistry,
+                uncopyableProperties);
         if (fieldFromCtor.isPresent()) {
           BuilderFieldDto field = fieldFromCtor.get();
           logFieldAddition(field, context);
@@ -560,7 +572,8 @@ public class BuilderDefinitionCreator {
       TypeElement annotatedType,
       BuilderDefinitionDto result,
       BuilderProcessingContext context,
-      Map<String, BuilderFieldDto> fieldNameRegistry) {
+      Map<String, BuilderFieldDto> fieldNameRegistry,
+      List<String> uncopyableProperties) {
     context.debugStartOperation("Analysing setters for finding fields");
     List<BuilderFieldDto> setterFields = new LinkedList<>();
 
@@ -595,7 +608,8 @@ public class BuilderDefinitionCreator {
         }
 
         Optional<BuilderFieldDto> maybeField =
-            createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+            createFieldFromSetter(
+                mth, builderType, context, fieldNameRegistry, ctorFieldNames, uncopyableProperties);
         if (maybeField.isPresent()) {
           processedCount++;
           BuilderFieldDto field = maybeField.get();
@@ -722,7 +736,8 @@ public class BuilderDefinitionCreator {
       TypeName builderType,
       BuilderProcessingContext context,
       Map<String, BuilderFieldDto> fieldNameRegistry,
-      Set<String> ctorFieldNames) {
+      Set<String> ctorFieldNames,
+      List<String> uncopyableProperties) {
     String methodName = mth.getSimpleName().toString();
     String fieldName = propertyNameFromAccessor(mth);
 
@@ -793,7 +808,8 @@ public class BuilderDefinitionCreator {
             fieldParameter,
             dtoType,
             builderType,
-            context);
+            context,
+            uncopyableProperties);
 
     if (result.isEmpty()) {
       return result;
@@ -823,7 +839,8 @@ public class BuilderDefinitionCreator {
       VariableElement param,
       TypeName builderType,
       BuilderProcessingContext context,
-      Map<String, BuilderFieldDto> fieldNameRegistry) {
+      Map<String, BuilderFieldDto> fieldNameRegistry,
+      List<String> uncopyableProperties) {
     String fieldName = param.getSimpleName().toString();
     // Extract javadoc from constructor parameter (if present)
     String javaDocDescription =
@@ -838,7 +855,14 @@ public class BuilderDefinitionCreator {
     // Pass both original field name (for methods) and final field name (for builder field)
     Optional<BuilderFieldDto> result =
         createFieldDto(
-            fieldName, finalFieldName, javaDocDescription, param, dtoType, builderType, context);
+            fieldName,
+            finalFieldName,
+            javaDocDescription,
+            param,
+            dtoType,
+            builderType,
+            context,
+            uncopyableProperties);
 
     if (result.isPresent()) {
       BuilderFieldDto field = result.get();
@@ -906,6 +930,113 @@ public class BuilderDefinitionCreator {
     return renamedFieldName;
   }
 
+  private static List<ExecutableElement> findGetterCandidates(
+      TypeElement dtoType, String fieldName, BuilderProcessingContext context) {
+    if (dtoType == null) {
+      return List.of();
+    }
+    return ElementFilter.methodsIn(context.getAllMembers(dtoType)).stream()
+        .filter(
+            candidate -> {
+              String name = candidate.getSimpleName().toString();
+              return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
+                  && candidate.getParameters().isEmpty();
+            })
+        .toList();
+  }
+
+  private static String uncopyablePropertyReason(
+      String fieldName,
+      TypeMirror fieldTypeMirror,
+      List<ExecutableElement> typeMatchingGetters,
+      List<ExecutableElement> getterCandidates) {
+    if (!typeMatchingGetters.isEmpty()) {
+      return fieldName + " (getter excluded via @IgnoreInBuilder)";
+    }
+    if (getterCandidates.isEmpty()) {
+      return fieldName + " (no getter found)";
+    }
+    return fieldName
+        + " (getter returns "
+        + getterCandidates.get(0).getReturnType()
+        + ", expected "
+        + fieldTypeMirror
+        + ")";
+  }
+
+  private static void addGetterOnlyUncopyableProperties(
+      TypeElement annotatedType,
+      BuilderDefinitionDto builderDto,
+      BuilderProcessingContext context,
+      List<String> uncopyableProperties) {
+    Set<String> builderProperties = new HashSet<>();
+    for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
+      builderProperties.add(field.getOriginalFieldName());
+      builderProperties.add(field.getFieldNameInBuilder());
+    }
+    for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
+      Optional<String> propertyName = getterOnlyPropertyName(method, context);
+      if (propertyName.isPresent()
+          && !builderProperties.contains(propertyName.get())
+          && !hasIgnoredSetter(annotatedType, propertyName.get(), context)
+          && uncopyableProperties.stream()
+              .noneMatch(reason -> reason.startsWith(propertyName.get() + " ("))) {
+        uncopyableProperties.add(propertyName.get() + " (getter-only state cannot be set)");
+      }
+    }
+  }
+
+  private static boolean hasIgnoredSetter(
+      TypeElement annotatedType, String propertyName, BuilderProcessingContext context) {
+    String setterName = "set" + StringUtils.capitalize(propertyName);
+    return ElementFilter.methodsIn(context.getAllMembers(annotatedType)).stream()
+        .anyMatch(
+            method ->
+                Strings.CI.equals(method.getSimpleName().toString(), setterName)
+                    && method.getParameters().size() == 1
+                    && !hasNotAnnotation(IgnoreInBuilder.class, method));
+  }
+
+  private static Optional<String> getterOnlyPropertyName(
+      ExecutableElement method, BuilderProcessingContext context) {
+    if (!method.getParameters().isEmpty()
+        || method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID
+        || method.getModifiers().contains(Modifier.STATIC)
+        || method.getModifiers().contains(Modifier.PRIVATE)
+        || !shouldMethodBeIncludedInBuilder(method)
+        || !context.isMemberAccessibleFromBuilderPackage(method)
+        || method.getEnclosingElement() instanceof TypeElement owner
+            && "java.lang.Object".equals(owner.getQualifiedName().toString())) {
+      return Optional.empty();
+    }
+    String name = method.getSimpleName().toString();
+    String propertyName = null;
+    if (name.startsWith("get") && name.length() > 3 && Character.isUpperCase(name.charAt(3))) {
+      propertyName = StringUtils.uncapitalize(name.substring(3));
+    } else if (name.startsWith("is")
+        && name.length() > 2
+        && Character.isUpperCase(name.charAt(2))
+        && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.BOOLEAN) {
+      propertyName = StringUtils.uncapitalize(name.substring(2));
+    }
+    return Optional.ofNullable(propertyName).filter(SourceVersion::isName);
+  }
+
+  private static void warnAboutUncopyableProperties(
+      TypeElement annotatedType,
+      BuilderProcessingContext context,
+      List<String> uncopyableProperties) {
+    if (!uncopyableProperties.isEmpty()) {
+      context.warning(
+          annotatedType,
+          "%s: with()/copy constructor cannot copy %d propert%s: %s",
+          annotatedType.getSimpleName(),
+          uncopyableProperties.size(),
+          uncopyableProperties.size() == 1 ? "y" : "ies",
+          String.join(", ", uncopyableProperties));
+    }
+  }
+
   /**
    * Common method to create a BuilderFieldDto with all builder methods (setter, supplier, consumer,
    * helpers).
@@ -935,7 +1066,8 @@ public class BuilderDefinitionCreator {
       VariableElement param,
       TypeName dtoType,
       TypeName builderType,
-      BuilderProcessingContext context) {
+      BuilderProcessingContext context,
+      List<String> uncopyableProperties) {
     MethodParameterDto paramDto = map2MethodParameter(param, context);
     if (paramDto == null || dtoType == null) {
       return Optional.empty();
@@ -977,10 +1109,13 @@ public class BuilderDefinitionCreator {
     // Find matching getter on the DTO type using the builder field name
     TypeElement dtoTypeElement = context.getTypeElement(dtoType);
 
+    List<ExecutableElement> typeMatchingGetters =
+        JavaLangAnalyser.findGettersForField(
+            dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context);
     Optional<ExecutableElement> getter =
-        JavaLangAnalyser.findGetterForField(
-                dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context)
-            .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder);
+        typeMatchingGetters.stream()
+            .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder)
+            .findFirst();
     getter.ifPresent(
         g ->
             field.setGetterInfo(
@@ -988,6 +1123,14 @@ public class BuilderDefinitionCreator {
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
                     .build()));
+    if (getter.isEmpty()) {
+      uncopyableProperties.add(
+          uncopyablePropertyReason(
+              fieldNameInBuilder,
+              fieldTypeMirror,
+              typeMatchingGetters,
+              findGetterCandidates(dtoTypeElement, fieldNameInBuilder, context)));
+    }
 
     // Check if field has non-null constraint (annotation or primitive type)
     if (FieldAnnotationExtractor.hasNonNullConstraint(param)
