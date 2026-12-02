@@ -122,18 +122,20 @@ class RoasterMapperTest {
   }
 
   @Test
-  void mapType_rendersNestedTypeQualified() {
+  void mapType_rendersNestedTypeSimpleUnlessColliding() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
-    assertEquals("com.example.Outer.Inner", RoasterMapper.mapType(nested, Set.of()));
+    assertEquals("Inner", RoasterMapper.mapType(nested, Set.of()));
+    assertEquals("com.example.Outer.Inner", RoasterMapper.mapType(nested, Set.of("Inner")));
   }
 
   @Test
-  void mapType_rendersNestedGenericQualified() {
+  void mapType_rendersNestedGenericSimpleUnlessColliding() {
     TypeNameGeneric generic =
         new TypeNameGeneric(
             new TypeNameNested(new TypeName("com.example", "Outer"), "Pair"),
             TypeName.of(String.class));
-    assertEquals("com.example.Outer.Pair<String>", RoasterMapper.mapType(generic, Set.of()));
+    assertEquals("Pair<String>", RoasterMapper.mapType(generic, Set.of()));
+    assertEquals("com.example.Outer.Pair<String>", RoasterMapper.mapType(generic, Set.of("Pair")));
   }
 
   @Test

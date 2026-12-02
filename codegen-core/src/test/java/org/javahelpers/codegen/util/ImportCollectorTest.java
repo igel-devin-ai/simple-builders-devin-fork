@@ -282,6 +282,27 @@ class ImportCollectorTest {
   }
 
   @Test
+  void importsNestedTypesForSimpleNameUse() {
+    TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(f -> f.fieldName("nested").fieldType(nested))
+            .build();
+
+    assertEquals(List.of("com.example.Outer.Inner"), fqns(classDef));
+  }
+
+  @Test
+  void detectsNestedSimpleNameCollisions() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
+
+    assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
+  }
+
+  @Test
   void importsSortedAlphabetically() {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()

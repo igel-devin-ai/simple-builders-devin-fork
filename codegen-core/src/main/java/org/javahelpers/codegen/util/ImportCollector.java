@@ -263,7 +263,7 @@ public class ImportCollector {
     if (importStatement instanceof RegularImport regularImport) {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
-          .computeIfAbsent(usedType.getClassName(), k -> new LinkedHashSet<>())
+          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
           .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
@@ -285,8 +285,12 @@ public class ImportCollector {
       return true;
     }
 
-    // For regular imports, skip if in exact same package or java.lang (per Java rules)
-    if (!importStatement.isStatic()) {
+    // For regular imports, skip if in exact same package or java.lang (per Java rules).
+    // Nested types still need an import when their innermost simple name is used.
+    boolean nestedTypeImport =
+        importStatement instanceof RegularImport regularImport
+            && regularImport.getType().isNestedType();
+    if (!importStatement.isStatic() && !nestedTypeImport) {
       // Skip if it's in the exact same package (but not sub-packages) - Java doesn't require
       // imports for same-package classes
       if (Strings.CI.equals(importStatement.getPackageName(), currentType.getPackageName())) {
@@ -335,12 +339,26 @@ public class ImportCollector {
 
     if (type instanceof TypeNameNested nestedType) {
       addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
-      addImport(new RegularImport(new TypeName(type.getPackageName(), type.getClassName())));
+      addImport(new RegularImport(rawNestedType(nestedType)));
       return;
     }
 
     // Add the concrete type
     addImport(new RegularImport(type));
+  }
+
+  private static TypeNameNested rawNestedType(TypeNameNested type) {
+    return new TypeNameNested(rawOwnerType(type.getEnclosingType()), type.getSimpleName());
+  }
+
+  private static TypeName rawOwnerType(TypeName type) {
+    if (type instanceof TypeNameGeneric genericType) {
+      return rawOwnerType(genericType.getRawType());
+    }
+    if (type instanceof TypeNameNested nestedType) {
+      return rawNestedType(nestedType);
+    }
+    return type;
   }
 
   private void addEnclosingTypeArgumentImports(TypeName type) {
