@@ -26,6 +26,7 @@ package org.javahelpers.simple.builders.core.util;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.Set;
 
 /** Factory methods for insertion-ordered sets used by generated builders. */
 public final class OrderedSets {
@@ -41,7 +42,7 @@ public final class OrderedSets {
    * @param <T> element type
    */
   @SafeVarargs
-  public static <T> LinkedHashSet<T> of(T... elements) {
+  public static <T> Set<T> of(T... elements) {
     return new LinkedHashSet<>(Arrays.asList(elements));
   }
 }
