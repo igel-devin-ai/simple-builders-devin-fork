@@ -692,6 +692,53 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertNotContaining(generatedCode, "import test.Pair;");
   }
 
+  /** Automatic constructor selection warns when the largest arity is tied. */
+  @Test
+  void constructorTieWarns() {
+    JavaFileObject source =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            @SimpleBuilder
+            public class TieDto {
+              public TieDto(String value, int number) {}
+              public TieDto(int number, String value) {}
+            }
+            """);
+
+    Compilation compilation = compile(source);
+
+    assertThat(compilation).succeeded();
+    assertThat(compilation)
+        .hadWarningContaining("Multiple accessible constructors with 2 parameter(s)");
+    assertThat(compilation).hadWarningContaining("TieDto(java.lang.String,int)");
+    assertThat(compilation).hadWarningContaining("TieDto(int,java.lang.String)");
+    assertThat(compilation).hadWarningContaining("Using 'TieDto(java.lang.String,int)'");
+  }
+
+  /** An explicitly selected constructor does not cause a tie warning. */
+  @Test
+  void explicitConstructorNoTieWarning() {
+    JavaFileObject source =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilderConstructor;
+            @SimpleBuilder
+            public class ExplicitTieDto {
+              public ExplicitTieDto(String value, int number) {}
+              @SimpleBuilderConstructor
+              public ExplicitTieDto(int number, String value) {}
+            }
+            """);
+
+    Compilation compilation = compile(source);
+
+    assertThat(compilation).succeededWithoutWarnings();
+  }
+
   @Test
   void shouldWarnWhenAnnotatedConstructorIsNotAccessible() {
     // Given: a private constructor explicitly selected via @SimpleBuilderConstructor
