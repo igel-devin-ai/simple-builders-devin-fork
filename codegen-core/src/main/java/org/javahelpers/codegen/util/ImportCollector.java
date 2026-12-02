@@ -25,10 +25,12 @@
 package org.javahelpers.codegen.util;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
@@ -263,7 +265,7 @@ public class ImportCollector {
     if (importStatement instanceof RegularImport regularImport) {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
-          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
+          .computeIfAbsent(innermostSimpleName(usedType), k -> new LinkedHashSet<>())
           .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
@@ -378,10 +380,38 @@ public class ImportCollector {
    * @return set of colliding simple names, empty if every simple name is unambiguous
    */
   public Set<String> getCollidingSimpleNames() {
-    return typeUsageBySimpleName.entrySet().stream()
-        .filter(entry -> entry.getValue().size() > 1)
-        .map(Map.Entry::getKey)
-        .collect(Collectors.toSet());
+    CollidingSimpleNames result = new CollidingSimpleNames();
+    typeUsageBySimpleName.forEach(
+        (simpleName, qualifiedNames) -> {
+          if (qualifiedNames.size() > 1) {
+            result.add(simpleName);
+            result.addWinner(
+                simpleName, qualifiedNames.stream().sorted().findFirst().orElseThrow());
+          }
+        });
+    return result;
+  }
+
+  /** Simple-name collisions with the lexicographically first type as simple-name winner. */
+  public static final class CollidingSimpleNames extends LinkedHashSet<String> {
+    private static final long serialVersionUID = 1L;
+
+    private final Map<String, String> winningTypes = new HashMap<>();
+
+    private void addWinner(String simpleName, String qualifiedName) {
+      winningTypes.put(simpleName, qualifiedName);
+    }
+
+    /**
+     * Returns whether the type may use its simple name despite the collision.
+     *
+     * @param type type to check
+     * @return true for the collision winner
+     */
+    public boolean isSimpleNameWinner(TypeName type) {
+      String winner = winningTypes.get(innermostSimpleName(type));
+      return Objects.equals(winner, type.getRawQualifiedName());
+    }
   }
 
   /**
@@ -404,6 +434,12 @@ public class ImportCollector {
     return getImports().stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
+  }
+
+  private static String innermostSimpleName(TypeName type) {
+    String simpleName = type.getSimpleName();
+    int nestedSeparator = simpleName.lastIndexOf('.');
+    return nestedSeparator >= 0 ? simpleName.substring(nestedSeparator + 1) : simpleName;
   }
 
   /**

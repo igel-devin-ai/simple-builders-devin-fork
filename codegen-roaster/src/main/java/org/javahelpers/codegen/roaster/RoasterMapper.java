@@ -41,6 +41,7 @@ import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
+import org.javahelpers.codegen.util.ImportCollector;
 
 /** Helper functions to create Roaster-compatible source code strings from DTOs. */
 public final class RoasterMapper {
@@ -78,7 +79,11 @@ public final class RoasterMapper {
       // Keep owner qualification without the package name so owner generics remain intact;
       // only a collision of the innermost simple name requires the full qualified name.
       if (collidingSimpleNames.contains(nested.getSimpleName())) {
-        mappedType = nested.getFullQualifiedName();
+        mappedType =
+            collidingSimpleNames instanceof ImportCollector.CollidingSimpleNames collisions
+                    && collisions.isSimpleNameWinner(nested)
+                ? nested.getSimpleName()
+                : nested.getFullQualifiedName();
       } else if (hasGenericOwner(nested.getEnclosingType())) {
         mappedType =
             qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
