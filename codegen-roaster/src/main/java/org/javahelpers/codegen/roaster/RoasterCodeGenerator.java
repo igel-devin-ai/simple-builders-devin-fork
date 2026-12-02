@@ -283,8 +283,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyVisibility(method, constructor.getVisibility());
     for (MethodParameterDto param : constructor.getParameters()) {
       method.addParameter(
-          mapType(param.getParameterType(), collidingSimpleNames),
-          Objects.requireNonNull(param.getParameterName(), "parameter name must not be null"));
+          mapType(param.getParameterType(), collidingSimpleNames), param.getParameterName());
     }
     applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
     applyAnnotations(method, constructor.getAnnotations());
@@ -630,13 +629,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     if (typeSource.contains(">.")) {
       parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);
     } else {
-      parameter =
-          method.addParameter(
-              typeSource,
-              Objects.requireNonNull(
-                  paramDto.getParameterName(), "parameter name must not be null"));
+      parameter = method.addParameter(typeSource, paramDto.getParameterName());
     }
-
     if (varArgs) {
       parameter.setVarArgs(true);
     }
@@ -648,11 +642,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
     String existing =
         method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
-    String parameter =
-        String.join(
-            " ",
-            typeSource,
-            Objects.requireNonNull(paramDto.getParameterName(), "parameter name must not be null"));
+    String parameter = String.join(" ", typeSource, paramDto.getParameterName());
     method.setParameters(existing.isEmpty() ? parameter : String.join(", ", existing, parameter));
     return method.getParameters().get(method.getParameters().size() - 1);
   }
