@@ -15,7 +15,7 @@ Thank you for your interest in contributing to Simple Builders! This document pr
 
 ### Prerequisites
 
-- **Java 17+**: Required for development
+- **JDK 25**: Recommended for development; JDK 17 is the minimum because artifacts target Java 17
 - **Maven 3.8+**: Build tool
 - **Git**: Version control
 
