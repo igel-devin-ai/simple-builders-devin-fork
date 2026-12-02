@@ -422,6 +422,34 @@ class MethodConflictResolutionTest {
   }
 
   /**
+   * Array dimensions are part of the erased parameter type, so nested lists keep varargs helpers.
+   */
+  @Test
+  void shouldKeepVarargsForNestedList() {
+    JavaFileObject sourceFile =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "NestedListDto",
+            """
+                private java.util.List<java.util.List<String>> value;
+                public java.util.List<java.util.List<String>> getValue() { return value; }
+                public void setValue(java.util.List<java.util.List<String>> value) { this.value = value; }
+            """);
+
+    Compilation compilation = compile(sourceFile);
+
+    assertThat(compilation).succeeded();
+    String generatedCode = loadGeneratedSource(compilation, "NestedListDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "public NestedListDtoBuilder value(List<List<String>> value)",
+        "public NestedListDtoBuilder value(List<String>... value)");
+    Assertions.assertFalse(
+        compilation.diagnostics().stream()
+            .anyMatch(d -> d.getMessage(null).contains("Method conflict resolved")));
+  }
+
+  /**
    * In verbose mode warnings must be emitted without element attachment — javac would otherwise
    * prepend {@code File.java:[line,col]} mid-line and break the hierarchical layout. Instead the
    * processor reports one {@code Location of the warning(s) reported above} marker per warned class
