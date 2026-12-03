@@ -601,14 +601,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     } else {
       applyVisibility(method, methodDto.getModifier().orElse(null));
       method.setStatic(methodDto.isStatic());
-      // @SafeVarargs instance methods must be final to be legal Java.
-      method.setFinal(
-          !methodDto.isStatic()
-              && methodDto.getAnnotations().stream()
-                  .anyMatch(
-                      annotation ->
-                          "java.lang.SafeVarargs"
-                              .equals(annotation.getAnnotationType().getFullQualifiedName())));
+      method.setFinal(methodDto.isFinal());
     }
 
     addGenericDeclarations(method, methodDto.getGenericParameters(), collidingSimpleNames);

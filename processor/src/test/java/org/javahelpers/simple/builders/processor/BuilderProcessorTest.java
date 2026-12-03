@@ -124,9 +124,9 @@ class BuilderProcessorTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "java.util.List<other.Outer<String>.Inner>",
-        "java.util.List<java.util.Set<String>>",
-        "java.util.List<java.util.List<String>>"
+        "List<other.Outer<String>.Inner>",
+        "List<java.util.Set<String>>",
+        "List<java.util.List<String>>"
       })
   void shouldSuppressParameterizedCollectionWarnings(String property) {
     Compilation compilation = compileOwnerProperty(property);
@@ -135,11 +135,22 @@ class BuilderProcessorTest {
         compilation.diagnostics().stream()
             .anyMatch(
                 d -> d.getMessage(null).contains("Possible heap pollution from parameterized")));
-    if (!property.contains("java.util.List<java.util.List")) {
+    if (!property.contains("List<java.util.List")) {
       assertThat(compilation).hadWarningCount(0);
       String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
-      ProcessorAsserts.assertContaining(
-          generated, "@SafeVarargs", "public final InnerDtoBuilder value(");
+      if (property.contains("other.Outer")) {
+        ProcessorAsserts.assertContaining(
+            generated,
+            """
+            @SafeVarargs
+            public final InnerDtoBuilder value(other.Outer<java.lang.String>.Inner... value) {
+              this.value = changedValue(List.of(value));
+              return this;
+            }
+            """);
+      } else {
+        ProcessorAsserts.assertContaining(generated, "@SafeVarargs");
+      }
     }
   }
 
@@ -166,7 +177,14 @@ class BuilderProcessorTest {
     assertThat(compilation).hadWarningCount(0);
     String generated = loadGeneratedSource(compilation, "GenericVarargsDtoBuilder");
     ProcessorAsserts.assertContaining(
-        generated, "@SafeVarargs", "public final GenericVarargsDtoBuilder<T> value(T... value)");
+        generated,
+        """
+        @SafeVarargs
+        public final GenericVarargsDtoBuilder<T> value(T... value) {
+          this.value = changedValue(List.of(value));
+          return this;
+        }
+        """);
   }
 
   private Compilation compileOwnerProperty(String property) {
@@ -179,13 +197,17 @@ class BuilderProcessorTest {
             package other;
             public class Outer<T> { public class Inner {} }
             """),
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "InnerDto",
+            ProcessorTestUtils.forSource(
                 """
-                private %1$s value;
-                public %1$s getValue() { return value; }
-                public void setValue(%1$s value) { this.value = value; }
+                package test;
+                import java.util.List;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class InnerDto {
+                  private %1$s value;
+                  public %1$s getValue() { return value; }
+                  public void setValue(%1$s value) { this.value = value; }
+                }
                 """
                     .formatted(property)));
   }
