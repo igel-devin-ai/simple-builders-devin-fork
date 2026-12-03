@@ -24,8 +24,10 @@
 
 package org.javahelpers.codegen.util;
 
+import java.util.AbstractSet;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -379,7 +381,7 @@ public class ImportCollector {
    *
    * @return set of colliding simple names, empty if every simple name is unambiguous
    */
-  public Set<String> getCollidingSimpleNames() {
+  public CollidingSimpleNames getCollidingSimpleNames() {
     CollidingSimpleNames result = new CollidingSimpleNames();
     typeUsageBySimpleName.forEach(
         (simpleName, qualifiedNames) -> {
@@ -392,14 +394,35 @@ public class ImportCollector {
     return result;
   }
 
-  /** Simple-name collisions with the lexicographically first type as simple-name winner. */
-  public static final class CollidingSimpleNames extends LinkedHashSet<String> {
-    private static final long serialVersionUID = 1L;
-
+  /**
+   * Simple-name collisions with metadata about the one type that may keep using the simple name.
+   * Exactly one type can win the imported simple name; all other colliding types must be rendered
+   * fully qualified. The lexicographically first qualified name is used as a deterministic winner.
+   */
+  public static final class CollidingSimpleNames extends AbstractSet<String> {
+    private final Set<String> simpleNames = new LinkedHashSet<>();
     private final Map<String, String> winningTypes = new HashMap<>();
+
+    /** Creates an empty collision result. */
+    public CollidingSimpleNames() {}
 
     private void addWinner(String simpleName, String qualifiedName) {
       winningTypes.put(simpleName, qualifiedName);
+    }
+
+    @Override
+    public boolean add(String simpleName) {
+      return simpleNames.add(simpleName);
+    }
+
+    @Override
+    public Iterator<String> iterator() {
+      return simpleNames.iterator();
+    }
+
+    @Override
+    public int size() {
+      return simpleNames.size();
     }
 
     /**
@@ -408,7 +431,7 @@ public class ImportCollector {
      * @param type type to check
      * @return true for the collision winner
      */
-    public boolean isSimpleNameWinner(TypeName type) {
+    public boolean canUseSimpleName(TypeName type) {
       String winner = winningTypes.get(innermostSimpleName(type));
       return Objects.equals(winner, type.getRawQualifiedName());
     }
@@ -438,8 +461,7 @@ public class ImportCollector {
 
   private static String innermostSimpleName(TypeName type) {
     String simpleName = type.getSimpleName();
-    int nestedSeparator = simpleName.lastIndexOf('.');
-    return nestedSeparator >= 0 ? simpleName.substring(nestedSeparator + 1) : simpleName;
+    return StringUtils.defaultIfEmpty(StringUtils.substringAfterLast(simpleName, "."), simpleName);
   }
 
   /**

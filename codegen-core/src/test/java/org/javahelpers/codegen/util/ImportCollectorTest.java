@@ -300,9 +300,9 @@ class ImportCollectorTest {
     collector.addTypeImports(nested);
     collector.addTypeImports(new TypeName("other2", "Inner"));
 
-    Set<String> collisions = collector.getCollidingSimpleNames();
+    ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
 
-    assertTrue(((ImportCollector.CollidingSimpleNames) collisions).isSimpleNameWinner(nested));
+    assertTrue(collisions.canUseSimpleName(nested));
   }
 
   @Test
