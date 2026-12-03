@@ -444,9 +444,7 @@ class MethodConflictResolutionTest {
         generatedCode,
         "public NestedListDtoBuilder value(List<List<String>> value)",
         "public NestedListDtoBuilder value(List<String>... value)");
-    Assertions.assertFalse(
-        compilation.diagnostics().stream()
-            .anyMatch(d -> d.getMessage(null).contains("Method conflict resolved")));
+    ProcessorAsserts.assertNoDiagnosticsContaining(compilation, "Method conflict resolved");
   }
 
   /**
