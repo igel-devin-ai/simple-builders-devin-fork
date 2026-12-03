@@ -29,7 +29,6 @@ import static org.javahelpers.codegen.testing.ProcessorAsserts.notContains;
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertNoBuilderGenerated;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
@@ -131,26 +130,22 @@ class BuilderProcessorTest {
   void shouldSuppressParameterizedCollectionWarnings(String property) {
     Compilation compilation = compileOwnerProperty(property);
     assertThat(compilation).succeeded();
-    assertFalse(
-        compilation.diagnostics().stream()
-            .anyMatch(
-                d -> d.getMessage(null).contains("Possible heap pollution from parameterized")));
-    if (!property.contains("List<java.util.List")) {
-      assertThat(compilation).hadWarningCount(0);
-      String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
-      if (property.contains("other.Outer")) {
-        ProcessorAsserts.assertContaining(
-            generated,
-            """
-            @SafeVarargs
-            public final InnerDtoBuilder value(other.Outer<java.lang.String>.Inner... value) {
-              this.value = changedValue(List.of(value));
-              return this;
-            }
-            """);
-      } else {
-        ProcessorAsserts.assertContaining(generated, "@SafeVarargs");
-      }
+    ProcessorAsserts.assertNoDiagnosticsContaining(
+        compilation, "Possible heap pollution from parameterized");
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+    if (property.contains("other.Outer")) {
+      ProcessorAsserts.assertContaining(
+          generated,
+          """
+          @SafeVarargs
+          public final InnerDtoBuilder value(other.Outer<java.lang.String>.Inner... value) {
+            this.value = changedValue(List.of(value));
+            return this;
+          }
+          """);
+    } else {
+      ProcessorAsserts.assertContaining(generated, "@SafeVarargs");
     }
   }
 
