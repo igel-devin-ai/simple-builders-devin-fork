@@ -29,7 +29,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
@@ -383,11 +382,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     for (int i = 0; i < parameters.size(); i++) {
       if (i > 0) sb.append(',');
       TypeName tn = parameters.get(i).getParameterType();
-      // Handle null package names
-      if (StringUtils.isNoneBlank(tn.getPackageName())) {
-        sb.append(tn.getPackageName()).append('.');
-      }
-      sb.append(tn.getClassName());
+      sb.append(tn.getRawQualifiedName());
     }
     sb.append(')');
     return sb.toString();
