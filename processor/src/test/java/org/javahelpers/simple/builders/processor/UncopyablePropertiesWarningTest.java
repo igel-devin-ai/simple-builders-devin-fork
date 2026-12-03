@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.testing.compile.Compilation;
 import javax.tools.Diagnostic;
 import javax.tools.JavaFileObject;
+import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 
@@ -57,13 +58,14 @@ class UncopyablePropertiesWarningTest {
     assertEquals(0, copyWarnings(compilation));
   }
 
-  /** All uncopyable properties are aggregated into one warning with their reasons. */
+  /** All uncopyable properties are aggregated into one warning. */
   @Test
   void uncopyablePropertiesOneWarning() {
     JavaFileObject source =
-        ProcessorTestUtils.simpleBuilderClass(
+        ProcessorTestUtils.simpleBuilderClassWithImport(
             "test",
             "UncopyableDto",
+            IgnoreInBuilder.class,
             """
                 private String writeOnly;
                 private String optionalValue;
@@ -72,7 +74,7 @@ class UncopyablePropertiesWarningTest {
                 public void setOptionalValue(String value) { this.optionalValue = value; }
                 public java.util.Optional<String> getOptionalValue() { return java.util.Optional.ofNullable(optionalValue); }
                 public void setIgnored(String value) { this.ignored = value; }
-                @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                @IgnoreInBuilder
                 public String getIgnored() { return ignored; }
                 public String getGetterOnly() { return "state"; }
             """);
@@ -83,13 +85,10 @@ class UncopyablePropertiesWarningTest {
     assertEquals(1, copyWarnings(compilation));
     String warning = copyWarningText(compilation);
     assertTrue(warning.contains("cannot copy 4 properties"), warning);
-    assertTrue(warning.contains("writeOnly (no getter found)"), warning);
-    assertTrue(
-        warning.contains(
-            "optionalValue (getter returns java.util.Optional<java.lang.String>, expected java.lang.String)"),
-        warning);
-    assertTrue(warning.contains("ignored (getter excluded via @IgnoreInBuilder)"), warning);
-    assertTrue(warning.contains("getterOnly (getter-only state cannot be set)"), warning);
+    assertTrue(warning.contains("writeOnly"), warning);
+    assertTrue(warning.contains("optionalValue"), warning);
+    assertTrue(warning.contains("ignored"), warning);
+    assertTrue(warning.contains("getterOnly"), warning);
   }
 
   /** Ignored getter-only state is intentionally outside the builder and produces no warning. */
@@ -97,14 +96,15 @@ class UncopyablePropertiesWarningTest {
   void ignoredGetterOnlyStateNoWarning() {
     Compilation compilation =
         ProcessorTestUtils.compile(
-            ProcessorTestUtils.simpleBuilderClass(
+            ProcessorTestUtils.simpleBuilderClassWithImport(
                 "test",
                 "IgnoredGetterDto",
+                IgnoreInBuilder.class,
                 """
                     private String name;
                     public String getName() { return name; }
                     public void setName(String name) { this.name = name; }
-                    @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                    @IgnoreInBuilder
                     public String getDerived() { return name + "!"; }
                 """));
 

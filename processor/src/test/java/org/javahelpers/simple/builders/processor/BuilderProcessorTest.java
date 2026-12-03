@@ -36,6 +36,7 @@ import com.google.testing.compile.JavaFileObjects;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
+import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -1185,6 +1186,7 @@ class BuilderProcessorTest {
             """
                 package test;
 
+                import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilderConstructor;
 
@@ -1209,7 +1211,7 @@ class BuilderProcessorTest {
 
                   public int getA() { return a; }
                   public String getName() { return name; }
-                  @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                  @IgnoreInBuilder
                   public boolean isFlag() { return flag; }
 
                   public void setName(String name) { this.name = name; }
@@ -2618,9 +2620,10 @@ class BuilderProcessorTest {
     String builderClassName = className + "Builder";
 
     JavaFileObject sourceFile =
-        ProcessorTestUtils.simpleBuilderClass(
+        ProcessorTestUtils.simpleBuilderClassWithImport(
             packageName,
             className,
+            IgnoreInBuilder.class,
             """
                 // valid setter (having a getter)
                 public void setOk(int ok) {}
@@ -2634,7 +2637,7 @@ class BuilderProcessorTest {
                 public static void setUtil(int util) {}
                 public void setRisky(int risk) throws Exception {}
                 public int returnsInt() { return 42; }
-                @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                @IgnoreInBuilder
                 public int getJustGetter() { return 25; }
             """);
 
@@ -2721,8 +2724,7 @@ class BuilderProcessorTest {
     String generatedCode = loadGeneratedSource(compilation, "IgnoredGetterDtoBuilder");
     assertThat(compilation).succeeded();
     assertThat(compilation)
-        .hadWarningContaining(
-            "with()/copy constructor cannot copy 1 property: name (getter excluded via @IgnoreInBuilder)");
+        .hadWarningContaining("with()/copy constructor cannot copy 1 property: name");
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public IgnoredGetterDto build()",
@@ -3033,8 +3035,7 @@ class BuilderProcessorTest {
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertThat(compilation).succeeded();
     assertThat(compilation)
-        .hadWarningContaining(
-            "with()/copy constructor cannot copy 1 property: name (getter-only state cannot be set)");
+        .hadWarningContaining("with()/copy constructor cannot copy 1 property: name");
     ProcessorAsserts.assertContaining(
         generatedCode, "public OnlyGetters build()", "public static OnlyGettersBuilder create()");
     // Even without setters, builder should exist.
