@@ -298,6 +298,85 @@ class GenerationTargetValidatorTest {
     assertTrue(thrown.getMessage().contains("Unnamed parameter in method 'with'"));
   }
 
+  /** Nested interfaces cannot declare constructors in Java. */
+  @Test
+  void constructorOnNestedInterfaceFails() {
+    CodeGenerationException thrown =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .nestedType(
+                            n ->
+                                n.typeName("With")
+                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .constructor(c -> {}))
+                        .build()));
+    assertTrue(thrown.getMessage().contains("cannot have constructors"));
+  }
+
+  /** Fields on nested interfaces are implicit constants and cannot be generated as declared. */
+  @Test
+  void fieldOnNestedInterfaceFails() {
+    CodeGenerationException thrown =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .nestedType(
+                            n ->
+                                n.typeName("With")
+                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .classField(f -> f.fieldName("value").fieldType(String.class)))
+                        .build()));
+    assertTrue(thrown.getMessage().contains("implicit constants"));
+  }
+
+  /** Nested classes may declare fields and constructors; their content is validated recursively. */
+  @Test
+  void nestedClassMemberViolationsAreReported() {
+    CodeGenerationException thrown =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .nestedType(
+                            n ->
+                                n.typeName("Holder")
+                                    .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                                    .classField(f -> f.fieldName("class").fieldType(String.class)))
+                        .build()));
+    assertTrue(thrown.getMessage().contains("class"));
+  }
+
+  /** Valid fields and constructors on nested classes pass validation. */
+  @Test
+  void validNestedClassMembersPass() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.create()
+                    .typeName("com.example", "Target")
+                    .nestedType(
+                        n ->
+                            n.typeName("Holder")
+                                .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                                .classField(f -> f.fieldName("value").fieldType(String.class))
+                                .constructor(
+                                    c ->
+                                        c.parameter(
+                                            p ->
+                                                p.parameterName("value")
+                                                    .parameterTypeName(String.class))))
+                    .build()));
+  }
+
   /** Return type and access modifier are not part of a Java method signature. */
   @Test
   void duplicateSignatureIgnoresReturnTypeAndAccess() {

@@ -188,11 +188,35 @@ public final class GenerationTargetValidator {
       Map<String, TypeName> nestedTypeVariableUpperBounds = new HashMap<>(typeVariableUpperBounds);
       JavaSignatures.addTypeVariableUpperBounds(
           nestedType.getGenericParameters(), nestedTypeVariableUpperBounds);
-      validateMethods(
-          nestedType.getMethods(),
-          targetName + "." + nestedName,
+      String nestedQualifiedName = targetName + "." + nestedName;
+      if (nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE) {
+        if (!nestedType.getConstructors().isEmpty()) {
+          addViolation(
+              violations,
+              """
+              Nested interface '%s' in %s declares constructors, but interfaces cannot have constructors\
+              """,
+              nestedName,
+              targetName);
+        }
+        if (!nestedType.getClassFields().isEmpty()) {
+          addViolation(
+              violations,
+              """
+              Nested interface '%s' in %s declares fields, but fields on interfaces are implicit constants and cannot be generated as declared\
+              """,
+              nestedName,
+              targetName);
+        }
+      }
+      validateFields(nestedType.getClassFields(), nestedQualifiedName, violations);
+      validateConstructors(
+          nestedType.getConstructors(),
+          nestedQualifiedName,
           violations,
           nestedTypeVariableUpperBounds);
+      validateMethods(
+          nestedType.getMethods(), nestedQualifiedName, violations, nestedTypeVariableUpperBounds);
     }
   }
 
