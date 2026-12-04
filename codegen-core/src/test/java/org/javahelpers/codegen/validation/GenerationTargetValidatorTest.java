@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
@@ -437,6 +438,35 @@ class GenerationTargetValidatorTest {
                         .importStatement(new TypeName("java.sql", "Date"))
                         .build()));
     assertTrue(thrown.getMessage().contains("Simple name collision"));
+  }
+
+  /** Two static imports of the same member name from different owners cannot both be used. */
+  @Test
+  void staticImportCollisionFails() {
+    CodeGenerationException thrown =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
+                        .importStatement(new StaticImport(TypeName.of(Integer.class), "valueOf"))
+                        .build()));
+    assertTrue(thrown.getMessage().contains("Static import collision"));
+  }
+
+  /** Repeated static imports of the very same member are not a collision. */
+  @Test
+  void identicalStaticImportsPass() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.create()
+                    .typeName("com.example", "Target")
+                    .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
+                    .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
+                    .build()));
   }
 
   /** Method type variables are name-bearing and therefore validated as well. */

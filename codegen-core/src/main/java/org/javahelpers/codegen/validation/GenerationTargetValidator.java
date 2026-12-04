@@ -37,6 +37,7 @@ import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
@@ -70,7 +71,7 @@ public final class GenerationTargetValidator {
     Map<String, TypeName> targetTypeVariableUpperBounds =
         JavaSignatures.typeVariableUpperBounds(target.getGenerics());
     validateClassSignature(target, targetName, violations);
-    validateFields(target, targetName, violations);
+    validateFields(target.getClassFields(), targetName, violations);
     validateConstructors(
         target.getConstructors(), targetName, violations, targetTypeVariableUpperBounds);
     validateMethods(target.getMethods(), targetName, violations, targetTypeVariableUpperBounds);
@@ -91,9 +92,9 @@ public final class GenerationTargetValidator {
   }
 
   private static void validateFields(
-      GenerationTargetClassDto target, String targetName, List<String> violations) {
+      List<ClassFieldDto> fields, String targetName, List<String> violations) {
     Set<String> seen = new HashSet<>();
-    for (ClassFieldDto field : target.getClassFields()) {
+    for (ClassFieldDto field : fields) {
       validateName(field.getFieldName(), "field name", targetName, violations);
       if (!seen.add(field.getFieldName())) {
         addViolation(
@@ -210,6 +211,35 @@ public final class GenerationTargetValidator {
       if (importStatement instanceof RegularImport regularImport) {
         registerSimpleName(
             regularImport.getType(), simpleNameToFqn, reported, violations, targetName);
+      }
+    }
+    validateStaticImportCollisions(target, targetName, violations);
+  }
+
+  private static void validateStaticImportCollisions(
+      GenerationTargetClassDto target, String targetName, List<String> violations) {
+    Map<String, String> memberNameToOwner = new HashMap<>();
+    Set<String> reported = new HashSet<>();
+    for (ImportStatement importStatement : target.getImports()) {
+      if (!(importStatement instanceof StaticImport staticImport)) {
+        continue;
+      }
+      String memberName = staticImport.getMemberName();
+      String owner = staticImport.getType().getRawQualifiedName();
+      if (StringUtils.isBlank(memberName) || StringUtils.isBlank(owner)) {
+        continue;
+      }
+      String previous = memberNameToOwner.putIfAbsent(memberName, owner);
+      if (previous != null && !previous.equals(owner) && reported.add(memberName)) {
+        addViolation(
+            violations,
+            """
+            Static import collision in %s: member '%s' is imported from both '%s' and '%s'\
+            """,
+            targetName,
+            memberName,
+            previous,
+            owner);
       }
     }
   }
