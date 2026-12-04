@@ -1,0 +1,151 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025-2026 Andreas Igel
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+package org.javahelpers.codegen.util;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.type.GenericParameterDto;
+import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameVariable;
+
+/** Calculates Java source-level constructor and method signatures from generation DTOs. */
+public final class JavaSignatures {
+
+  private JavaSignatures() {}
+
+  /**
+   * Returns the signature of a method using type erasure for its declared type variables.
+   *
+   * @param method method model
+   * @return method signature
+   */
+  public static String methodSignature(MethodDto method) {
+    return methodSignature(method, Map.of());
+  }
+
+  /**
+   * Returns the signature of a method using type erasure for owner and method type variables.
+   *
+   * @param method method model
+   * @param ownerTypeVariableUpperBounds upper bounds of type variables declared by the owner
+   * @return method signature
+   */
+  public static String methodSignature(
+      MethodDto method, Map<String, TypeName> ownerTypeVariableUpperBounds) {
+    return methodSignature(
+        method.getMethodName(),
+        method.getParameters(),
+        method.getGenericParameters(),
+        ownerTypeVariableUpperBounds);
+  }
+
+  /**
+   * Returns the signature of a method using type erasure for owner and method type variables.
+   *
+   * @param methodName method name
+   * @param parameters method parameters
+   * @param genericParameters type variables declared by the method
+   * @param ownerTypeVariableUpperBounds upper bounds of type variables declared by the owner
+   * @return method signature
+   */
+  public static String methodSignature(
+      String methodName,
+      List<MethodParameterDto> parameters,
+      List<GenericParameterDto> genericParameters,
+      Map<String, TypeName> ownerTypeVariableUpperBounds) {
+    Map<String, TypeName> signatureTypeVariableUpperBounds =
+        new HashMap<>(ownerTypeVariableUpperBounds);
+    addTypeVariableUpperBounds(genericParameters, signatureTypeVariableUpperBounds);
+    return methodName + parametersSignature(parameters, signatureTypeVariableUpperBounds);
+  }
+
+  /**
+   * Returns the signature of constructor parameters using type erasure for owner type variables.
+   *
+   * @param parameters constructor parameters
+   * @param ownerTypeVariableUpperBounds upper bounds of type variables declared by the owner
+   * @return constructor parameter signature
+   */
+  public static String constructorSignature(
+      List<MethodParameterDto> parameters, Map<String, TypeName> ownerTypeVariableUpperBounds) {
+    return parametersSignature(parameters, ownerTypeVariableUpperBounds);
+  }
+
+  /**
+   * Creates a lookup of type-variable names to their first upper bound.
+   *
+   * @param generics type variables
+   * @return upper bounds by type-variable name
+   */
+  public static Map<String, TypeName> typeVariableUpperBounds(List<GenericParameterDto> generics) {
+    Map<String, TypeName> result = new HashMap<>();
+    addTypeVariableUpperBounds(generics, result);
+    return result;
+  }
+
+  /**
+   * Adds type-variable names and their first upper bounds to a lookup.
+   *
+   * @param generics type variables
+   * @param typeVariableUpperBounds target lookup
+   */
+  public static void addTypeVariableUpperBounds(
+      List<GenericParameterDto> generics, Map<String, TypeName> typeVariableUpperBounds) {
+    for (GenericParameterDto generic : generics) {
+      typeVariableUpperBounds.put(
+          generic.getName(),
+          generic.getUpperBounds().stream().findFirst().orElse(TypeName.of(Object.class)));
+    }
+  }
+
+  private static String parametersSignature(
+      List<MethodParameterDto> parameters, Map<String, TypeName> typeVariableUpperBounds) {
+    StringBuilder signature = new StringBuilder("(");
+    for (int i = 0; i < parameters.size(); i++) {
+      if (i > 0) {
+        signature.append(',');
+      }
+      signature.append(typeErasure(parameters.get(i).getParameterType(), typeVariableUpperBounds));
+    }
+    return signature.append(')').toString();
+  }
+
+  private static String typeErasure(TypeName type, Map<String, TypeName> typeVariableUpperBounds) {
+    if (type instanceof TypeNameVariable) {
+      TypeName bound = typeVariableUpperBounds.get(type.getClassName());
+      return bound == null
+          ? type.getRawQualifiedName()
+          : typeErasure(bound, typeVariableUpperBounds);
+    }
+    if (type instanceof TypeNameArray arrayType) {
+      return typeErasure(arrayType.getTypeOfArray(), typeVariableUpperBounds) + "[]";
+    }
+    return type.getRawQualifiedName();
+  }
+}

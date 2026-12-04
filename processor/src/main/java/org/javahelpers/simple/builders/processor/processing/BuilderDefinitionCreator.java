@@ -61,6 +61,7 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.util.JavaSignatures;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.core.annotations.SimpleBuilderConstructor;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
@@ -384,28 +385,40 @@ public class BuilderDefinitionCreator {
   private static Map<String, List<BuilderMethodDto>> collectMethodsBySignature(
       BuilderDefinitionDto builderDto) {
     Map<String, List<BuilderMethodDto>> methodsBySignature = new HashMap<>();
+    Map<String, TypeName> typeVariableUpperBounds =
+        JavaSignatures.typeVariableUpperBounds(builderDto.getGenerics());
 
     for (BuilderFieldDto field : builderDto.getConstructorFieldsForBuilder()) {
       for (BuilderMethodDto method : field.getMethods()) {
         methodsBySignature
-            .computeIfAbsent(method.getSignatureKey(), k -> new ArrayList<>())
+            .computeIfAbsent(signatureKey(method, typeVariableUpperBounds), k -> new ArrayList<>())
             .add(method);
       }
     }
     for (BuilderFieldDto field : builderDto.getSetterFieldsForBuilder()) {
       for (BuilderMethodDto method : field.getMethods()) {
         methodsBySignature
-            .computeIfAbsent(method.getSignatureKey(), k -> new ArrayList<>())
+            .computeIfAbsent(signatureKey(method, typeVariableUpperBounds), k -> new ArrayList<>())
             .add(method);
       }
     }
     for (BuilderMethodDto classMethod : builderDto.getMethods()) {
       methodsBySignature
-          .computeIfAbsent(classMethod.getSignatureKey(), k -> new ArrayList<>())
+          .computeIfAbsent(
+              signatureKey(classMethod, typeVariableUpperBounds), k -> new ArrayList<>())
           .add(classMethod);
     }
 
     return methodsBySignature;
+  }
+
+  private static String signatureKey(
+      BuilderMethodDto method, Map<String, TypeName> typeVariableUpperBounds) {
+    return JavaSignatures.methodSignature(
+        method.getMethodName(),
+        method.getParameters(),
+        method.getGenericParameters(),
+        typeVariableUpperBounds);
   }
 
   /**

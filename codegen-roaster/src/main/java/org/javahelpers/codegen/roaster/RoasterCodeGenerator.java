@@ -64,6 +64,7 @@ import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.util.ImportCollector;
+import org.javahelpers.codegen.util.JavaSignatures;
 import org.jboss.forge.roaster.Roaster;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
@@ -300,7 +301,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     logger.debugStartOperation("Generating %d method candidates", classDef.getMethods().size());
 
     // Resolve method conflicts by signature and priority
-    List<MethodDto> resolvedMethods = resolveMethodConflicts(classDef.getMethods());
+    List<MethodDto> resolvedMethods =
+        resolveMethodConflicts(
+            classDef.getMethods(), JavaSignatures.typeVariableUpperBounds(classDef.getGenerics()));
     logger.debug("Resolved to %d methods after conflict resolution", resolvedMethods.size());
 
     for (MethodDto methodDto : resolvedMethods) {
@@ -324,16 +327,18 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    * simply keeps the first occurrence for any remaining duplicate signatures and reports it as a
    * warning (an error in strict mode).
    */
-  private List<MethodDto> resolveMethodConflicts(List<MethodDto> methods) {
+  private List<MethodDto> resolveMethodConflicts(
+      List<MethodDto> methods, Map<String, TypeName> typeVariableUpperBounds) {
     Set<String> seenSignatures = new HashSet<>();
     List<MethodDto> deduplicated = new ArrayList<>(methods.size());
     for (MethodDto method : methods) {
-      if (seenSignatures.add(method.getSignatureKey())) {
+      String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
+      if (seenSignatures.add(signature)) {
         deduplicated.add(method);
       } else {
         issueReporter.report(
             "Unexpected duplicate method signature: '%s' — keeping first occurrence (safety net)",
-            method.getSignatureKey());
+            signature);
       }
     }
     return deduplicated;

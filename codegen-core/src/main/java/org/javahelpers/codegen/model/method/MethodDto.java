@@ -34,6 +34,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.util.JavaSignatures;
 
 /**
  * Rendering-side DTO containing all information to generate a method in a generated class.
@@ -244,22 +245,15 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Returns a unique signature key for the method based on name and parameter types. Used for
-   * conflict resolution. The signature matches Java's method signature rules (name + parameter
-   * types, ignoring generics due to type erasure).
+   * Returns a signature key for the method based on name and erased parameter types. Used for
+   * conflict resolution. Type variables declared by this method are erased; type variables declared
+   * by the owning type require owner context and are resolved by validation/conflict-resolution
+   * callers through {@link JavaSignatures}.
    *
    * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
    */
   public String getSignatureKey() {
-    StringBuilder sb = new StringBuilder();
-    sb.append(methodName).append('(');
-    for (int i = 0; i < parameters.size(); i++) {
-      if (i > 0) sb.append(',');
-      TypeName tn = parameters.get(i).getParameterType();
-      sb.append(tn.getRawQualifiedName());
-    }
-    sb.append(')');
-    return sb.toString();
+    return JavaSignatures.methodSignature(this);
   }
 
   public JavadocDto getJavadoc() {
