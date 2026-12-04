@@ -35,7 +35,16 @@ import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 
-/** Calculates Java source-level constructor and method signatures from generation DTOs. */
+/**
+ * Calculates Java source-level constructor and method signatures from generation DTOs.
+ *
+ * <p>Signatures follow Java's type erasure rules (JLS §4.6): during compilation the compiler
+ * replaces every type variable with its first upper bound — {@code T extends Number} becomes {@code
+ * Number}, an unbounded {@code T} becomes {@code Object}. As a consequence two methods like {@code
+ * m(T)} and {@code m(Number)} in a {@code <T extends Number>} class are the same method to the
+ * compiler. Because the generated source is compiled with exactly these rules, signatures here are
+ * calculated with the same substitution, so collisions are detected the way javac would see them.
+ */
 public final class JavaSignatures {
 
   private JavaSignatures() {}
@@ -147,6 +156,10 @@ public final class JavaSignatures {
     return signature.append(')').toString();
   }
 
+  /**
+   * Resolves a type to its erasure (JLS §4.6): type variables are replaced by their first upper
+   * bound, applied recursively through array types; all other types are already their own erasure.
+   */
   private static String typeErasure(TypeName type, Map<String, TypeName> typeVariableUpperBounds) {
     if (type instanceof TypeNameVariable) {
       TypeName bound = typeVariableUpperBounds.get(type.getClassName());
