@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -39,7 +38,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.util.JavaSignatures;
+import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /**
  * BuilderMethodDto containing all information for generating a method in the builder class,
@@ -380,7 +379,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
    */
   public String getSignatureKey() {
-    return JavaSignatures.methodSignature(methodName, parameters, genericParameters, Map.of());
+    return BuilderSignatures.methodSignature(this);
   }
 
   public JavadocDto getJavadoc() {

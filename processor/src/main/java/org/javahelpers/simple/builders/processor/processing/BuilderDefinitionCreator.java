@@ -72,6 +72,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /** Class for creating a specific BuilderDefinitionDto for an annotated DTO class. */
 public class BuilderDefinitionCreator {
@@ -391,34 +392,30 @@ public class BuilderDefinitionCreator {
     for (BuilderFieldDto field : builderDto.getConstructorFieldsForBuilder()) {
       for (BuilderMethodDto method : field.getMethods()) {
         methodsBySignature
-            .computeIfAbsent(signatureKey(method, typeVariableUpperBounds), k -> new ArrayList<>())
+            .computeIfAbsent(
+                BuilderSignatures.methodSignature(method, typeVariableUpperBounds),
+                k -> new ArrayList<>())
             .add(method);
       }
     }
     for (BuilderFieldDto field : builderDto.getSetterFieldsForBuilder()) {
       for (BuilderMethodDto method : field.getMethods()) {
         methodsBySignature
-            .computeIfAbsent(signatureKey(method, typeVariableUpperBounds), k -> new ArrayList<>())
+            .computeIfAbsent(
+                BuilderSignatures.methodSignature(method, typeVariableUpperBounds),
+                k -> new ArrayList<>())
             .add(method);
       }
     }
     for (BuilderMethodDto classMethod : builderDto.getMethods()) {
       methodsBySignature
           .computeIfAbsent(
-              signatureKey(classMethod, typeVariableUpperBounds), k -> new ArrayList<>())
+              BuilderSignatures.methodSignature(classMethod, typeVariableUpperBounds),
+              k -> new ArrayList<>())
           .add(classMethod);
     }
 
     return methodsBySignature;
-  }
-
-  private static String signatureKey(
-      BuilderMethodDto method, Map<String, TypeName> typeVariableUpperBounds) {
-    return JavaSignatures.methodSignature(
-        method.getMethodName(),
-        method.getParameters(),
-        method.getGenericParameters(),
-        typeVariableUpperBounds);
   }
 
   /**

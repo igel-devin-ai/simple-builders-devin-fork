@@ -27,6 +27,7 @@ package org.javahelpers.codegen.util;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -95,6 +96,16 @@ public final class JavaSignatures {
   public static String constructorSignature(
       List<MethodParameterDto> parameters, Map<String, TypeName> ownerTypeVariableUpperBounds) {
     return parametersSignature(parameters, ownerTypeVariableUpperBounds);
+  }
+
+  /**
+   * Creates a lookup of type-variable names to their first upper bound for a generation target.
+   *
+   * @param target generation target class
+   * @return upper bounds by type-variable name
+   */
+  public static Map<String, TypeName> typeVariableUpperBounds(GenerationTargetClassDto target) {
+    return typeVariableUpperBounds(target.getGenerics());
   }
 
   /**

@@ -301,9 +301,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     logger.debugStartOperation("Generating %d method candidates", classDef.getMethods().size());
 
     // Resolve method conflicts by signature and priority
-    List<MethodDto> resolvedMethods =
-        resolveMethodConflicts(
-            classDef.getMethods(), JavaSignatures.typeVariableUpperBounds(classDef.getGenerics()));
+    Map<String, TypeName> classGenerics = JavaSignatures.typeVariableUpperBounds(classDef);
+    List<MethodDto> resolvedMethods = resolveMethodConflicts(classDef.getMethods(), classGenerics);
     logger.debug("Resolved to %d methods after conflict resolution", resolvedMethods.size());
 
     for (MethodDto methodDto : resolvedMethods) {
