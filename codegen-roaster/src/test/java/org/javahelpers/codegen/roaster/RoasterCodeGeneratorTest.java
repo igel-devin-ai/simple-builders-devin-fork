@@ -379,6 +379,31 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
+  void typedAnnotationMembersUseImports() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "TypedAnnotationBuilder")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test", "Anno")
+                        .addMemberClass("type", java.io.Serializable.class)
+                        .addMemberString("text", "a\"b"))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.io.Serializable;
+        import test.Anno;
+        @Anno(type = Serializable.class, text = "a\\"b")
+        public class TypedAnnotationBuilder {
+        }""",
+        classDef);
+  }
+
+  @Test
   void generatesGenericClassAndMethods() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
@@ -768,6 +793,77 @@ class RoasterCodeGeneratorTest {
           public interface With<T extends Number> {
           }
           public class Holder<U> {
+          }
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersFieldsAndConstructorsInNestedClasses() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .classField(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .visibility(AccessModifier.PRIVATE))
+                        .constructor(
+                            c ->
+                                c.visibility(AccessModifier.PUBLIC)
+                                    .parameter(
+                                        p ->
+                                            p.parameterName("value")
+                                                .parameterTypeName(String.class))))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public class Holder {
+            private String value;
+            public Holder(String value) {
+            }
+          }
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void doesNotRenderFieldsOrConstructorsInNestedInterfaces() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .visibility(AccessModifier.PUBLIC)
+                        .classField(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .visibility(AccessModifier.PRIVATE))
+                        .constructor(c -> c.visibility(AccessModifier.PUBLIC)))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public interface With {
           }
         }
         """,
