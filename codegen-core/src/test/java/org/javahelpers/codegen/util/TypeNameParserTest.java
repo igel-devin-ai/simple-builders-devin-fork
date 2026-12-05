@@ -49,7 +49,7 @@ class TypeNameParserTest {
   void parsesParameterizedType() {
     TypeName result = TypeNameParser.parse("java.util.List<java.lang.String>");
     assertEquals(
-        new TypeNameGeneric(new TypeName("java.util", "List"), new TypeName("java.lang", "String")),
+        org.javahelpers.codegen.model.type.TypeNameList.of(new TypeName("java.lang", "String")),
         result);
   }
 
@@ -137,9 +137,43 @@ class TypeNameParserTest {
   }
 
   @Test
+  void recognizesCollectionInterfaces() {
+    assertInstanceOf(
+        org.javahelpers.codegen.model.type.TypeNameList.class,
+        TypeNameParser.parse("java.util.List<String>"));
+    assertInstanceOf(
+        org.javahelpers.codegen.model.type.TypeNameSet.class,
+        TypeNameParser.parse("java.util.Set<String>"));
+    assertInstanceOf(
+        org.javahelpers.codegen.model.type.TypeNameMap.class,
+        TypeNameParser.parse("java.util.Map<String, Integer>"));
+  }
+
+  @Test
+  void recognizesCollectionImplementations() {
+    TypeName result = TypeNameParser.parse("java.util.LinkedList<String>");
+    assertInstanceOf(org.javahelpers.codegen.model.type.TypeNameList.class, result);
+    assertEquals(new TypeName("java.util", "LinkedList"), ((TypeNameGeneric) result).getRawType());
+    assertInstanceOf(
+        org.javahelpers.codegen.model.type.TypeNameSet.class,
+        TypeNameParser.parse("java.util.HashSet<String>"));
+    assertInstanceOf(
+        org.javahelpers.codegen.model.type.TypeNameMap.class,
+        TypeNameParser.parse("java.util.HashMap<String, Integer>"));
+  }
+
+  @Test
+  void keepsUnrelatedTypesAsPlainGeneric() {
+    TypeName result = TypeNameParser.parse("java.util.Optional<String>");
+    assertInstanceOf(TypeNameGeneric.class, result);
+    assertEquals(
+        TypeNameGeneric.class, result.getClass(), "Optional must stay a plain TypeNameGeneric");
+  }
+
+  @Test
   void toleratesWhitespace() {
     assertEquals(
-        new TypeNameGeneric(new TypeName("java.util", "List"), new TypeName("", "String")),
+        org.javahelpers.codegen.model.type.TypeNameList.of(new TypeName("", "String")),
         TypeNameParser.parse("java.util.List< String >"));
   }
 

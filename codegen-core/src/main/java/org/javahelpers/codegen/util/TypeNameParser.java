@@ -30,8 +30,11 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameList;
+import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 
@@ -49,9 +52,10 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
  *   <li>A single uppercase letter without package (e.g. {@code T}) is parsed as a type variable;
  *       longer single-segment names are parsed as classes without package.
  *   <li>Type-use annotations are supported without member values only ({@code @Nullable String}).
- *   <li>Parsing never produces the collection-specific subclasses ({@code TypeNameList}, {@code
- *       TypeNameSet}, {@code TypeNameMap}) — {@code java.util.List<String>} becomes a plain {@link
- *       TypeNameGeneric}, since the source form carries no collection-specific semantics.
+ *   <li>Types assignable to {@code java.util.List}, {@code java.util.Set} or {@code java.util.Map}
+ *       — interfaces and implementations like {@code LinkedList} — are recognized via reflection
+ *       and produce the collection-specific subclasses ({@code TypeNameList}, {@code TypeNameSet},
+ *       {@code TypeNameMap}); types not loadable at parse time stay plain {@link TypeNameGeneric}.
  * </ul>
  */
 public final class TypeNameParser {
@@ -187,7 +191,43 @@ public final class TypeNameParser {
     if (args.isEmpty()) {
       throw new IllegalArgumentException("diamond operator <> is not a concrete type");
     }
+    TypeName collectionType = asCollectionType(raw, args);
+    if (collectionType != null) {
+      return collectionType;
+    }
     return new TypeNameGeneric(raw, args);
+  }
+
+  /**
+   * Recognizes types assignable to {@link java.util.List}, {@link java.util.Set} or {@link
+   * java.util.Map} — the interfaces themselves as well as implementations like {@code LinkedList} —
+   * and produces the collection-specific model subclasses. Recognition uses reflection against the
+   * runtime classpath; types that cannot be loaded or are no collections stay plain {@link
+   * TypeNameGeneric}.
+   */
+  private static TypeName asCollectionType(TypeName raw, List<TypeName> args) {
+    Class<?> clazz = tryLoad(raw.getFullQualifiedName());
+    if (clazz == null) {
+      return null;
+    }
+    if (java.util.Map.class.isAssignableFrom(clazz) && args.size() == 2) {
+      return new TypeNameMap(raw, args, args.get(0), args.get(1));
+    }
+    if (java.util.List.class.isAssignableFrom(clazz) && args.size() == 1) {
+      return new TypeNameList(raw, args, args.get(0));
+    }
+    if (java.util.Set.class.isAssignableFrom(clazz) && args.size() == 1) {
+      return new TypeNameSet(raw, args, args.get(0));
+    }
+    return null;
+  }
+
+  private static Class<?> tryLoad(String fullQualifiedName) {
+    try {
+      return Class.forName(fullQualifiedName, false, TypeNameParser.class.getClassLoader());
+    } catch (ClassNotFoundException | NoClassDefFoundError | ExceptionInInitializerError e) {
+      return null;
+    }
   }
 
   private List<TypeName> parseOptionalTypeArguments() {
