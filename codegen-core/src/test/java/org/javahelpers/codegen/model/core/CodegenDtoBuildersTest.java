@@ -93,7 +93,7 @@ class CodegenDtoBuildersTest {
             .addMemberEnum("mode", RetentionPolicy.RUNTIME)
             .build();
 
-    assertMembersRendered(
+    assertMembers(
         """
         text = "a\\"b\\\\c\\n"
         type = String.class
@@ -127,7 +127,7 @@ class CodegenDtoBuildersTest {
             .build();
 
     // every member value type ends up in the expected print-out form
-    assertMembersRendered(
+    assertMembers(
         """
         text = "plain"
         count = 42
@@ -141,7 +141,7 @@ class CodegenDtoBuildersTest {
         org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.RAW,
         dto.getMembers().get("raw").getKind());
     assertEquals(
-        org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.RAW,
+        org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.NUMBER,
         dto.getMembers().get("count").getKind());
   }
 
@@ -149,7 +149,7 @@ class CodegenDtoBuildersTest {
    * Asserts that the members of {@code dto} render exactly as the expected {@code key = value}
    * lines, one per line in declaration order.
    */
-  private static void assertMembersRendered(String expected, AnnotationDto dto) {
+  private static void assertMembers(String expected, AnnotationDto dto) {
     assertEquals(expected, renderMembers(dto));
   }
 

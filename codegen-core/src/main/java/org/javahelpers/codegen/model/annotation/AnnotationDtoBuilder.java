@@ -67,8 +67,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /** Tracked value for <code>members</code>: the replacement collection (not null). */
   private TrackedValue<Map<String, AnnotationMember>> members = unsetValue();
 
-  /** Types referenced by typed annotation members, keyed by member name. */
-
   /**
    * Empty constructor of builder for {@code
    * org.javahelpers.codegen.model.annotation.AnnotationDto}.
@@ -212,7 +210,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberInt(String key, int value) {
-    return member(key, Integer.toString(value));
+    return typedMember(key, Integer.toString(value), null, AnnotationMember.Kind.NUMBER);
   }
 
   /**
@@ -223,7 +221,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberBoolean(String key, boolean value) {
-    return member(key, Boolean.toString(value));
+    return typedMember(key, Boolean.toString(value), null, AnnotationMember.Kind.BOOLEAN);
   }
 
   /**

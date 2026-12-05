@@ -221,11 +221,15 @@ class RoasterMapperTest {
             .member("raw", "{1, 2, 3}")
             .build();
 
-    assertEquals(
-        """
-        @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})"""
-            .strip(),
-        RoasterMapper.mapAnnotation(annotation, Set.of()));
+    String expected =
+        "@Meta("
+            + "text = \"a\\\"b\\\\c\\n\", "
+            + "count = 42, "
+            + "active = true, "
+            + "type = String.class, "
+            + "mode = RetentionPolicy.RUNTIME, "
+            + "raw = {1, 2, 3})";
+    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
   @Test

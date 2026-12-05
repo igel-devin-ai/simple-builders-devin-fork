@@ -50,7 +50,11 @@ public class AnnotationMember {
     /** Class literal of the referenced type (e.g. {@code String.class}). */
     CLASS,
     /** Enum constant of the referenced enum type (e.g. {@code RetentionPolicy.RUNTIME}). */
-    ENUM_CONSTANT
+    ENUM_CONSTANT,
+    /** Numeric literal (e.g. {@code 42}), passed through verbatim. */
+    NUMBER,
+    /** Boolean literal ({@code true} or {@code false}), passed through verbatim. */
+    BOOLEAN
   }
 
   /** The member value as Java source expression (e.g. {@code "\"abc\""}, {@code String.class}). */
@@ -99,15 +103,9 @@ public class AnnotationMember {
    * @param kind kind defining how the value has to be interpreted
    */
   public AnnotationMember(String value, TypeName referencedType, Kind kind) {
-    if (value == null) {
-      throw new IllegalArgumentException("value cannot be null");
-    }
-    if (kind == null) {
-      throw new IllegalArgumentException("kind cannot be null");
-    }
-    this.value = value;
+    this.value = java.util.Objects.requireNonNull(value, "value cannot be null");
     this.referencedType = referencedType;
-    this.kind = kind;
+    this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
   }
 
   public String getValue() {
