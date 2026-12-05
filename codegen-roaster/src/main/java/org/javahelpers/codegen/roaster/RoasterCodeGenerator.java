@@ -67,10 +67,14 @@ import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.jboss.forge.roaster.Roaster;
+import org.jboss.forge.roaster.model.source.AnnotationElementSource;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
+import org.jboss.forge.roaster.model.source.AnnotationTargetSource;
+import org.jboss.forge.roaster.model.source.EnumConstantSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
 import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
+import org.jboss.forge.roaster.model.source.JavaDocCapableSource;
 import org.jboss.forge.roaster.model.source.JavaEnumSource;
 import org.jboss.forge.roaster.model.source.JavaInterfaceSource;
 import org.jboss.forge.roaster.model.source.JavaRecordSource;
@@ -79,6 +83,7 @@ import org.jboss.forge.roaster.model.source.MethodHolderSource;
 import org.jboss.forge.roaster.model.source.MethodSource;
 import org.jboss.forge.roaster.model.source.ParameterSource;
 import org.jboss.forge.roaster.model.source.TypeVariableSource;
+import org.jboss.forge.roaster.model.source.VisibilityScopedSource;
 
 /** Roaster-based code generator for generated source files. */
 public class RoasterCodeGenerator implements ClassCodeGenerator {
@@ -283,14 +288,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendConstructor(
-      org.jboss.forge.roaster.model.source.MethodHolderSource<?> source,
-      ConstructorDto constructor,
-      Set<String> collidingSimpleNames) {
+      MethodHolderSource<?> source, ConstructorDto constructor, Set<String> collidingSimpleNames) {
     appendConstructor(source, constructor, constructor.getParameters(), collidingSimpleNames);
   }
 
   private void appendConstructor(
-      org.jboss.forge.roaster.model.source.MethodHolderSource<?> source,
+      MethodHolderSource<?> source,
       ConstructorDto constructor,
       List<MethodParameterDto> parameters,
       Set<String> collidingSimpleNames) {
@@ -453,8 +456,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       JavaEnumSource enumSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (org.javahelpers.codegen.model.type.EnumConstantDto constant :
         nestedType.getEnumConstants()) {
-      org.jboss.forge.roaster.model.source.EnumConstantSource constantSource =
-          enumSource.addEnumConstant(constant.getName());
+      EnumConstantSource constantSource = enumSource.addEnumConstant(constant.getName());
       if (!constant.getArguments().isEmpty()) {
         constantSource.setConstructorArguments(
             constant.getArguments().stream()
@@ -525,8 +527,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       NestedTypeDto nestedType,
       Set<String> collidingSimpleNames) {
     for (MethodDto methodDto : nestedType.getMethods()) {
-      org.jboss.forge.roaster.model.source.AnnotationElementSource element =
-          annotationSource.addAnnotationElement();
+      AnnotationElementSource element = annotationSource.addAnnotationElement();
       element.setName(methodDto.getMethodName());
       element.setType(
           methodDto.getReturnType() == null
@@ -556,8 +557,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodDto methodDto,
       boolean isInterface,
       Set<String> collidingSimpleNames) {
-    org.jboss.forge.roaster.model.source.MethodHolderSource<?> methodHolder =
-        (org.jboss.forge.roaster.model.source.MethodHolderSource<?>) source;
+    MethodHolderSource<?> methodHolder = (MethodHolderSource<?>) source;
     MethodSource<?> method = createMethod(methodHolder, methodDto, collidingSimpleNames);
     configureMethod(method, methodDto, true, isInterface, collidingSimpleNames);
     if (methodDto.getMethodCodeDto() != null
@@ -569,9 +569,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
   }
 
-  private void applyVisibility(
-      org.jboss.forge.roaster.model.source.VisibilityScopedSource<?> source,
-      AccessModifier modifier) {
+  private void applyVisibility(VisibilityScopedSource<?> source, AccessModifier modifier) {
     if (modifier == null) {
       source.setPackagePrivate();
       return;
@@ -646,9 +644,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyJavadoc(
-      org.jboss.forge.roaster.model.source.JavaDocCapableSource<?> source,
-      JavadocDto javadoc,
-      Set<String> collidingSimpleNames) {
+      JavaDocCapableSource<?> source, JavadocDto javadoc, Set<String> collidingSimpleNames) {
     if (javadoc == null || !javadoc.hasContent()) {
       return;
     }
@@ -695,7 +691,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyAnnotations(
-      org.jboss.forge.roaster.model.source.AnnotationTargetSource<?, ?> source,
+      AnnotationTargetSource<?, ?> source,
       java.util.Collection<AnnotationDto> annotations,
       Set<String> collidingSimpleNames) {
     if (CollectionUtils.isEmpty(annotations)) {

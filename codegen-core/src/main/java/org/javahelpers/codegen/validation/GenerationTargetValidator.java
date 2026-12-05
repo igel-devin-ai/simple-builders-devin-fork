@@ -278,13 +278,11 @@ public final class GenerationTargetValidator {
                 + " constants and cannot be generated as declared",
             nestedName);
       }
-      case ENUM -> {
-        if (!nestedType.getGenericParameters().isEmpty()) {
-          addViolation(
+      case ENUM ->
+          rejectNestedIfNotEmpty(
+              nestedType.getGenericParameters(),
               "Nested enum '%s' in %s declares generic parameters, but enums cannot be generic",
-              nestedName, context);
-        }
-      }
+              nestedName);
       case RECORD -> {
         validateRecordComponents(nestedType.getClassFields(), nestedName);
       }
@@ -299,12 +297,11 @@ public final class GenerationTargetValidator {
             "Nested annotation type '%s' in %s declares fields, but fields are not supported on"
                 + " annotation types",
             nestedName);
-        if (!nestedType.getGenericParameters().isEmpty()) {
-          addViolation(
-              "Nested annotation type '%s' in %s declares generic parameters, but annotation types"
-                  + " cannot be generic",
-              nestedName, context);
-        }
+        rejectNestedIfNotEmpty(
+            nestedType.getGenericParameters(),
+            "Nested annotation type '%s' in %s declares generic parameters, but annotation types"
+                + " cannot be generic",
+            nestedName);
       }
       case CLASS -> {
         // no restrictions beyond the common rules
