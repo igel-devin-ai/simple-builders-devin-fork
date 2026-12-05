@@ -59,6 +59,7 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -202,6 +203,42 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public static GenerationTargetClassDtoBuilder create() {
     return new GenerationTargetClassDtoBuilder();
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#INTERFACE}.
+   *
+   * @return builder with kind preset to interface
+   */
+  public static GenerationTargetClassDtoBuilder createInterface() {
+    return create().kind(TypeKind.INTERFACE);
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#ENUM}.
+   *
+   * @return builder with kind preset to enum
+   */
+  public static GenerationTargetClassDtoBuilder createEnum() {
+    return create().kind(TypeKind.ENUM);
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#RECORD}.
+   *
+   * @return builder with kind preset to record
+   */
+  public static GenerationTargetClassDtoBuilder createRecord() {
+    return create().kind(TypeKind.RECORD);
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#ANNOTATION_TYPE}.
+   *
+   * @return builder with kind preset to annotation type
+   */
+  public static GenerationTargetClassDtoBuilder createAnnotationType() {
+    return create().kind(TypeKind.ANNOTATION_TYPE);
   }
 
   /**
@@ -1426,7 +1463,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param kind type kind
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder kind(org.javahelpers.codegen.model.type.TypeKind kind) {
+  public GenerationTargetClassDtoBuilder kind(TypeKind kind) {
     this.kind = kind;
     return this;
   }

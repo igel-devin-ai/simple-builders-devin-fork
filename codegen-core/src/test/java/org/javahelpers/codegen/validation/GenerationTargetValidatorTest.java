@@ -665,4 +665,141 @@ class GenerationTargetValidatorTest {
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate constructor signature"));
   }
+
+  @Test
+  void interfaceWithConstructorsIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createInterface()
+                        .typeName("com.example", "Target")
+                        .constructor(c -> {})
+                        .build()));
+    assertTrue(exception.getMessage().contains("interfaces cannot have constructors"));
+  }
+
+  @Test
+  void interfaceWithFieldsIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createInterface()
+                        .typeName("com.example", "Target")
+                        .classField(f -> f.fieldName("x").fieldType(String.class))
+                        .build()));
+    assertTrue(exception.getMessage().contains("implicit constants"));
+  }
+
+  @Test
+  void enumWithGenericsIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createEnum()
+                        .typeName("com.example", "Target")
+                        .generic(g -> g.name("T"))
+                        .build()));
+    assertTrue(exception.getMessage().contains("enums cannot be generic"));
+  }
+
+  @Test
+  void recordWithFieldsIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createRecord()
+                        .typeName("com.example", "Target")
+                        .classField(f -> f.fieldName("x").fieldType(String.class))
+                        .build()));
+    assertTrue(exception.getMessage().contains("not allowed in records"));
+  }
+
+  @Test
+  void enumConstantsOnNonEnumAreRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .enumConstant("A")
+                        .build()));
+    assertTrue(exception.getMessage().contains("only valid for enums"));
+  }
+
+  @Test
+  void recordComponentsOnNonRecordAreRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .recordComponent(p -> p.parameterName("x").parameterTypeName(String.class))
+                        .build()));
+    assertTrue(exception.getMessage().contains("only valid for records"));
+  }
+
+  @Test
+  void annotationTypeWithConstructorsIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createAnnotationType()
+                        .typeName("com.example", "Target")
+                        .constructor(c -> {})
+                        .build()));
+    assertTrue(exception.getMessage().contains("annotation types cannot have constructors"));
+  }
+
+  @Test
+  void validEnumAndRecordPass() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.createEnum()
+                    .typeName("com.example", "SomeEnum")
+                    .enumConstant("A")
+                    .enumConstant("B")
+                    .build()));
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.createRecord()
+                    .typeName("com.example", "SomeRecord")
+                    .recordComponent(p -> p.parameterName("x").parameterTypeName(String.class))
+                    .build()));
+  }
+
+  @Test
+  void factoryMethodsPresetKind() {
+    var enumTarget =
+        GenerationTargetClassDtoBuilder.createEnum().typeName("com.example", "E").build();
+    org.junit.jupiter.api.Assertions.assertEquals(
+        org.javahelpers.codegen.model.type.TypeKind.ENUM, enumTarget.getKind());
+    var interfaceTarget =
+        GenerationTargetClassDtoBuilder.createInterface().typeName("com.example", "I").build();
+    org.junit.jupiter.api.Assertions.assertEquals(
+        org.javahelpers.codegen.model.type.TypeKind.INTERFACE, interfaceTarget.getKind());
+    var recordTarget =
+        GenerationTargetClassDtoBuilder.createRecord().typeName("com.example", "R").build();
+    org.junit.jupiter.api.Assertions.assertEquals(
+        org.javahelpers.codegen.model.type.TypeKind.RECORD, recordTarget.getKind());
+    var annotationTarget =
+        GenerationTargetClassDtoBuilder.createAnnotationType().typeName("com.example", "A").build();
+    org.junit.jupiter.api.Assertions.assertEquals(
+        org.javahelpers.codegen.model.type.TypeKind.ANNOTATION_TYPE, annotationTarget.getKind());
+  }
 }
