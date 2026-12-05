@@ -142,6 +142,19 @@ class ProcessorAssertsTest {
   }
 
   @Test
+  void assertNoDiagnosticsContaining_checksAllDiagnostics() {
+    Compilation compilation =
+        compileWithDiagnostics(
+            (env, dto) ->
+                env.getMessager().printMessage(Diagnostic.Kind.WARNING, "floating warning"));
+
+    ProcessorAsserts.assertNoDiagnosticsContaining(compilation, "not emitted");
+    assertThrows(
+        AssertionError.class,
+        () -> ProcessorAsserts.assertNoDiagnosticsContaining(compilation, "floating warning"));
+  }
+
+  @Test
   void assertNoSourceGenerated_failsWhenFileExists() {
     Compilation compilation =
         compileWithDiagnostics(

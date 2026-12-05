@@ -605,12 +605,12 @@ wins and the update helper is omitted with a conflict warning.
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED`
 
-Generates `add2FieldName()` helper methods for List and Set fields to add single elements.
+Generates `addToFieldName()` helper methods for List and Set fields to add single elements.
 
 **When ENABLED**:
 ```java
 // Generated methods
-public PersonDtoBuilder add2Nicknames(String element) {
+public PersonDtoBuilder addToNicknames(String element) {
     List<String> newCollection;
     if (this.nicknames.isSet()) {
         newCollection = new ArrayList<>(this.nicknames.value());
@@ -625,13 +625,13 @@ public PersonDtoBuilder add2Nicknames(String element) {
 // Usage
 PersonDto person = PersonDtoBuilder.create()
     .name("John")
-    .add2Nicknames("Johnny")
-    .add2Nicknames("JD")
-    .add2Tags("developer")
+    .addToNicknames("Johnny")
+    .addToNicknames("JD")
+    .addToTags("developer")
     .build();
 ```
 
-**When DISABLED**: No add2 helper methods are generated; must use collection setters or consumer methods.
+**When DISABLED**: No addTo helper methods are generated; must use collection setters or consumer methods.
 
 ---
 

@@ -107,7 +107,7 @@ class BuilderJavadocExampleTest {
         *     .tags(t -> t.add("example tags"))
         *     .tags("example tags", "example tags")
         *     .tagsUpdate(list -> list.stream().sorted().toList())
-        *     .add2Tags("example tags")
+        *     .addToTags("example tags")
         *     .title("example title")
         *     .title("Hello %s", "World")
         *     .title(() -> "example title")
@@ -207,13 +207,13 @@ class BuilderJavadocExampleTest {
             * <h4>Example:</h4>
             *
             * <pre>{@code
-            * builder.add2Tags("example tags");
+            * builder.addToTags("example tags");
             * }</pre>
             *
             * @param element the element to add
             * @return current instance of builder
             */
-            public TagsDtoBuilder add2Tags(String element)
+            public TagsDtoBuilder addToTags(String element)
             """),
         Arguments.of(
             Named.of("list consumer", "ListDto"),
