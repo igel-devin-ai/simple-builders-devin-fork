@@ -214,10 +214,11 @@ class RoasterMapperTest {
             .build();
 
     assertEquals(
-        "@Meta(mode = RetentionPolicy.RUNTIME)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+        "@Meta(mode = RetentionPolicy.RUNTIME)",
+        RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
     assertEquals(
         "@Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)",
-        RoasterMapper.mapAnnotation(annotation, Set.of("RetentionPolicy")));
+        RoasterMapper.mapAnnotation(annotation, colliding("RetentionPolicy")));
   }
 
   @Test
@@ -241,7 +242,7 @@ class RoasterMapperTest {
             + "type = String.class, "
             + "mode = RetentionPolicy.RUNTIME, "
             + "raw = {1, 2, 3})";
-    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, Set.of()));
+    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
   }
 
   @Test
@@ -343,5 +344,13 @@ class RoasterMapperTest {
   void packageNameOf_stripsClassName() {
     assertEquals("java.util", RoasterMapper.packageNameOf("java.util.List"));
     assertEquals("", RoasterMapper.packageNameOf("List"));
+  }
+
+  private static CollidingSimpleNames colliding(String... names) {
+    CollidingSimpleNames result = new CollidingSimpleNames();
+    for (String name : names) {
+      result.add(name);
+    }
+    return result;
   }
 }
