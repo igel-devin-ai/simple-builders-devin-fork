@@ -141,9 +141,7 @@ class RoasterMapperTest {
 
   @Test
   void mapType_rendersParameterizedOwnerAndMemberArguments() {
-    TypeName owner = new TypeNameGeneric(new TypeName("test", "Outer"), TypeName.of(String.class));
-    TypeName inner =
-        new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(Integer.class));
+    TypeName inner = TypeName.parse("test.Outer<String>.Inner<Integer>");
     assertEquals(
         "test.Outer<java.lang.String>.Inner<Integer>", RoasterMapper.mapType(inner, Set.of()));
   }
