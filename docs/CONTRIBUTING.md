@@ -317,10 +317,10 @@ This is **critical** for debugging because annotation processing happens inside 
 
 The project uses [google-java-format](https://github.com/google/google-java-format) for consistent code formatting.
 
-**Automatic formatting** is applied during build via the `fmt-maven-plugin`:
+**Formatting is enforced during build**: the `fmt-maven-plugin` runs in `check` mode, so the build fails when sources are not formatted. Format your code before committing:
 
 ```bash
-# Format code automatically
+# Format code automatically (run before committing)
 mvn fmt:format
 
 # Check formatting without modifying files
