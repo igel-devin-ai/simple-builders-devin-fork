@@ -230,8 +230,8 @@ public final class RoasterMapper {
    * <ul>
    *   <li>A plain string member {@code text = "\"abc\""} is rendered unchanged, it references no
    *       type.
-   *   <li>A class member {@code type = String.class} is rendered unchanged as long as no other
-   *       type named {@code String} is used in the generated class.
+   *   <li>A class member {@code type = String.class} is rendered unchanged as long as no other type
+   *       named {@code String} is used in the generated class.
    *   <li>If {@code java.util.String} were also imported (hypothetically), the member would be
    *       rendered fully qualified as {@code java.lang.String.class} to stay unambiguous.
    *   <li>An enum member {@code mode = RetentionPolicy.RUNTIME} follows the same rule: the enum
