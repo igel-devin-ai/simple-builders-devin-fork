@@ -84,15 +84,11 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /** Tracked value for <code>fieldName</code>: fieldName. */
   private TrackedValue<String> fieldName = unsetValue();
 
-  /**
-   * Tracked value for <code>isFinal</code>: true if the field should be final, false
-   * otherwise.
-   */
+  /** Tracked value for <code>isFinal</code>: true if the field should be final, false otherwise. */
   private TrackedValue<Boolean> isFinal = unsetValue();
 
   /**
-   * Tracked value for <code>isStatic</code>: true if the field should be static, false
-   * otherwise.
+   * Tracked value for <code>isStatic</code>: true if the field should be static, false otherwise.
    */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
@@ -802,8 +798,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * builder.isFinal(() -> true);
    * }</pre>
    *
-   * @param isFinalSupplier boolean supplier for true if the field should be final, false
-   *     otherwise
+   * @param isFinalSupplier boolean supplier for true if the field should be final, false otherwise
    * @return current instance of builder
    */
   public ClassFieldDtoBuilder isFinal(BooleanSupplier isFinalSupplier) {

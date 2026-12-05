@@ -886,8 +886,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * builder.isStatic(true);
    * }</pre>
    *
-   * @param isStatic true if the nested type should be static — inside interfaces, annotation
-   *     types and records this has no effect because member types are implicitly static
+   * @param isStatic true if the nested type should be static — inside interfaces, annotation types
+   *     and records this has no effect because member types are implicitly static
    * @return current instance of builder
    */
   public NestedTypeDtoBuilder isStatic(boolean isStatic) {

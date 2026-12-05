@@ -26,8 +26,6 @@ package org.javahelpers.codegen.roaster;
 
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
@@ -886,11 +884,15 @@ class RoasterCodeGeneratorTest {
                         .literalInitializer("\"example\""))
             .build();
 
-    String result = generate(classDef).generatedSource();
-
-    assertTrue(
-        result.contains("public static final String DEFAULT_NAME = \"example\""),
-        "constant should be rendered with static and final:\n" + result);
+    assertGeneratedSource(
+        """
+        package test;
+        import java.lang.String;
+        public class Target {
+          public static final String DEFAULT_NAME = "example";
+        }
+        """,
+        classDef);
   }
 
   @Test
@@ -908,11 +910,15 @@ class RoasterCodeGeneratorTest {
                         .isStatic(true))
             .build();
 
-    String result = generate(classDef).generatedSource();
-
-    assertTrue(
-        result.contains("static class Holder") || result.contains("static  class Holder"),
-        "nested type should be rendered static:\n" + result);
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public static class Holder {
+          }
+        }
+        """,
+        classDef);
   }
 
   @Test
@@ -929,10 +935,14 @@ class RoasterCodeGeneratorTest {
                         .visibility(AccessModifier.PUBLIC))
             .build();
 
-    String result = generate(classDef).generatedSource();
-
-    assertFalse(
-        result.contains("static class Holder"),
-        "nested type should not be static by default:\n" + result);
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public class Holder {
+          }
+        }
+        """,
+        classDef);
   }
 }
