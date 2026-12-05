@@ -89,7 +89,10 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
     genericParameters.add(parameter);
   }
 
-  /** Enum constant names, only rendered when kind is {@link NestedTypeKind#ENUM}. */
+  /**
+   * Enum constant names — only meaningful when kind is {@link NestedTypeKind#ENUM}; rejected by
+   * validation for all other kinds.
+   */
   private final List<String> enumConstants = new LinkedList<>();
 
   public enum NestedTypeKind {

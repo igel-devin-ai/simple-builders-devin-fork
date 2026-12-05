@@ -53,7 +53,10 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   /** Kind of the generated type, defaults to {@link TypeKind#CLASS}. */
   private TypeKind kind = TypeKind.CLASS;
 
-  /** Enum constant names, only rendered when kind is {@link TypeKind#ENUM}. */
+  /**
+   * Enum constant names — only meaningful when kind is {@link TypeKind#ENUM}; rejected by
+   * validation for all other kinds.
+   */
   private final List<String> enumConstants = new LinkedList<>();
 
   /** Generated class FQN. */
