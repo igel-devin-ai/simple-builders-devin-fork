@@ -13,7 +13,7 @@
  * The above copyright notice and this permission notice shall be included in all
  * copies or substantial portions of the Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY ENUM, EXPRESS OR
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
  * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
  * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
  * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
@@ -21,7 +21,6 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-
 package org.javahelpers.codegen.model.core;
 
 import org.javahelpers.codegen.model.type.TypeKind;
@@ -52,7 +51,29 @@ public class GenerationTargetEnumDtoBuilder extends GenerationTargetClassDtoBuil
    * @return current instance of builder
    */
   public GenerationTargetEnumDtoBuilder enumConstant(String name) {
-    this.enumConstants.add(name);
+    org.javahelpers.codegen.model.type.EnumConstantDto constant =
+        new org.javahelpers.codegen.model.type.EnumConstantDto();
+    constant.setName(name);
+    this.enumConstants.add(constant);
+    return this;
+  }
+
+  /**
+   * Adds an enum constant with constructor arguments, e.g. {@code FAST(100)} — required when the
+   * enum declares a constructor with parameters.
+   *
+   * @param name constant name
+   * @param arguments constructor argument expressions in source syntax
+   * @return current instance of builder
+   */
+  public GenerationTargetEnumDtoBuilder enumConstant(String name, String... arguments) {
+    org.javahelpers.codegen.model.type.EnumConstantDto constant =
+        new org.javahelpers.codegen.model.type.EnumConstantDto();
+    constant.setName(name);
+    for (String argument : arguments) {
+      constant.addArgument(argument);
+    }
+    this.enumConstants.add(constant);
     return this;
   }
 }

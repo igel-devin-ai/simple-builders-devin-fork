@@ -104,7 +104,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
 
   /** Enum constant names for nested enums. */
-  private final List<String> enumConstants = new LinkedList<>();
+  private final List<EnumConstantDto> enumConstants = new LinkedList<>();
 
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
@@ -134,7 +134,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods = initialValue(instance.getMethods());
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
-    this.enumConstants.addAll(instance.getEnumConstants());
+    for (EnumConstantDto constant : instance.getEnumConstants()) {
+      EnumConstantDto copy = new EnumConstantDto();
+      copy.setName(constant.getName());
+      constant.getArguments().forEach(copy::addArgument);
+      this.enumConstants.add(copy);
+    }
   }
 
   /**
@@ -855,7 +860,26 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @return current instance of builder
    */
   public NestedTypeDtoBuilder enumConstant(String name) {
-    this.enumConstants.add(name);
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName(name);
+    this.enumConstants.add(constant);
+    return this;
+  }
+
+  /**
+   * Adds an enum constant with constructor arguments, e.g. {@code FAST(100)}.
+   *
+   * @param name constant name
+   * @param arguments constructor argument expressions in source syntax
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder enumConstant(String name, String... arguments) {
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName(name);
+    for (String argument : arguments) {
+      constant.addArgument(argument);
+    }
+    this.enumConstants.add(constant);
     return this;
   }
 

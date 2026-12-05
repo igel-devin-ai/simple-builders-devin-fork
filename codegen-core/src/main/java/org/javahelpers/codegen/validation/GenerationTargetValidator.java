@@ -43,7 +43,6 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.util.JavaSignatures;
 
@@ -165,9 +164,10 @@ public final class GenerationTargetValidator {
   }
 
   private void validateMisplacedKindMembers() {
-    if (target.getKind() != TypeKind.ENUM && !target.getEnumConstants().isEmpty()) {
+    if (!target.getEnumConstants().isEmpty()) {
       addViolation(
-          "%s '%s' declares enum constants, but enum constants are only valid for enums",
+          "%s '%s' declares enum constants, but generation of top-level enums is not supported yet"
+              + " — enum constants are only rendered for nested enums",
           target.getKind(), target.getTypeName().getClassName());
     }
   }

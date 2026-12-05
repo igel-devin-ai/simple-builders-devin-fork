@@ -447,8 +447,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    * @param nestedType nested type model
    */
   private void appendEnumConstants(JavaEnumSource enumSource, NestedTypeDto nestedType) {
-    for (String constant : nestedType.getEnumConstants()) {
-      enumSource.addEnumConstant(constant);
+    for (org.javahelpers.codegen.model.type.EnumConstantDto constant :
+        nestedType.getEnumConstants()) {
+      org.jboss.forge.roaster.model.source.EnumConstantSource constantSource =
+          enumSource.addEnumConstant(constant.getName());
+      if (!constant.getArguments().isEmpty()) {
+        constantSource.setConstructorArguments(constant.getArguments().toArray(String[]::new));
+      }
     }
   }
 

@@ -56,6 +56,7 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
@@ -152,7 +153,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   private TypeKind kind;
 
   /** Enum constant names — only meaningful for enum targets, exposed on the enum builder. */
-  protected final List<String> enumConstants = new LinkedList<>();
+  protected final List<EnumConstantDto> enumConstants = new LinkedList<>();
 
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
@@ -193,7 +194,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     this.superType = initialValue(instance.getSuperType());
     this.typeName = initialValue(instance.getTypeName());
     this.kind = instance.getKind();
-    this.enumConstants.addAll(instance.getEnumConstants());
+    for (EnumConstantDto constant : instance.getEnumConstants()) {
+      EnumConstantDto copy = new EnumConstantDto();
+      copy.setName(constant.getName());
+      constant.getArguments().forEach(copy::addArgument);
+      this.enumConstants.add(copy);
+    }
   }
 
   /**

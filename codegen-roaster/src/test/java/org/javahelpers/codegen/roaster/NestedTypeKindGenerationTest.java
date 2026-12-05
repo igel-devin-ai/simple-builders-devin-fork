@@ -158,4 +158,32 @@ class NestedTypeKindGenerationTest {
     assertTrue(result.contains("Point(int x, int y)"), () -> result);
     assertTrue(result.contains("int sum = x + y;"), () -> result);
   }
+
+  @Test
+  void rendersNestedEnumConstantsWithConstructorArguments() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .nestedType(
+                n ->
+                    n.typeName("Speed")
+                        .kind(ENUM)
+                        .enumConstant("FAST", "100")
+                        .enumConstant("SLOW", "10")
+                        .constructor(
+                            c ->
+                                c.parameter(
+                                        p ->
+                                            p.parameterName("velocity")
+                                                .parameterTypeName(
+                                                    org.javahelpers.codegen.model.type
+                                                        .TypeNamePrimitive.INT))
+                                    .methodCodeDto(
+                                        code -> code.codeFormat("this.velocity = velocity;"))))
+            .build();
+
+    String result = generate(classDef);
+    assertTrue(result.contains("FAST(100)"), () -> result);
+    assertTrue(result.contains("SLOW(10)"), () -> result);
+  }
 }
