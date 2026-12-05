@@ -568,8 +568,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               : type.getFullQualifiedName();
       AnnotationSource<?> annotation = source.addAnnotation(annotationName);
       for (Map.Entry<String, AnnotationMember> member : annotationDto.getMembers().entrySet()) {
-        String value =
-            RoasterMapper.mapAnnotationMemberValue(annotationDto, member, collidingSimpleNames);
+        String value = RoasterMapper.mapAnnotationMemberValue(member, collidingSimpleNames);
         if ("value".equals(member.getKey())) {
           annotation.setLiteralValue(value);
         } else {

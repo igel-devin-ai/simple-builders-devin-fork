@@ -208,7 +208,7 @@ public final class RoasterMapper {
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
-              .map(member -> mapAnnotationMember(annotationDto, member, collidingSimpleNames))
+              .map(member -> mapAnnotationMember(member, collidingSimpleNames))
               .reduce((a, b) -> a + ", " + b)
               .orElse("");
       return "@" + annotationType + "(" + members + ")";
@@ -238,15 +238,12 @@ public final class RoasterMapper {
    *       type prefix is qualified on collision, the constant name stays as is.
    * </ul>
    *
-   * @param annotationDto annotation containing the member
    * @param member member entry
    * @param collidingSimpleNames colliding simple type names
    * @return Java source representation of the member value
    */
   public static String mapAnnotationMemberValue(
-      AnnotationDto annotationDto,
-      Map.Entry<String, AnnotationMember> member,
-      Set<String> collidingSimpleNames) {
+      Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
     String value = member.getValue().getValue();
     TypeName memberType = member.getValue().getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
@@ -262,16 +259,13 @@ public final class RoasterMapper {
    * Maps one annotation member to its {@code key = value} source representation (or just the value
    * for the special member named {@code value}).
    *
-   * @param annotationDto annotation containing the member
    * @param member member entry
    * @param collidingSimpleNames colliding simple type names
    * @return Java source representation of the member assignment
    */
   public static String mapAnnotationMember(
-      AnnotationDto annotationDto,
-      Map.Entry<String, AnnotationMember> member,
-      Set<String> collidingSimpleNames) {
-    String value = mapAnnotationMemberValue(annotationDto, member, collidingSimpleNames);
+      Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
+    String value = mapAnnotationMemberValue(member, collidingSimpleNames);
     if ("value".equals(member.getKey())) {
       return value;
     }
