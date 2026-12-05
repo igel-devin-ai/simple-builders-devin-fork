@@ -391,6 +391,16 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyAnnotations(nestedSource, nestedType.getAnnotations());
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
     boolean isInterface = nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE;
+    if (nestedSource instanceof JavaClassSource nestedClass) {
+      // fields and constructors are only rendered for nested classes: Java interfaces cannot
+      // declare constructors and their fields are implicitly constants
+      for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
+        appendField(nestedClass, fieldDto, collidingSimpleNames);
+      }
+      for (ConstructorDto constructor : nestedType.getConstructors()) {
+        appendConstructor(nestedClass, constructor, collidingSimpleNames);
+      }
+    }
     for (MethodDto methodDto : nestedType.getMethods()) {
       appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
     }

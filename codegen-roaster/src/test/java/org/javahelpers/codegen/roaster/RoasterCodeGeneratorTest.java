@@ -773,4 +773,75 @@ class RoasterCodeGeneratorTest {
         """,
         classDef);
   }
+
+  @Test
+  void rendersFieldsAndConstructorsInNestedClasses() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .classField(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .visibility(AccessModifier.PRIVATE))
+                        .constructor(
+                            c ->
+                                c.visibility(AccessModifier.PUBLIC)
+                                    .parameter(
+                                        p ->
+                                            p.parameterName("value")
+                                                .parameterTypeName(String.class))))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public class Holder {
+            private String value;
+            public Holder(String value) {
+            }
+          }
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void doesNotRenderFieldsOrConstructorsInNestedInterfaces() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .visibility(AccessModifier.PUBLIC)
+                        .classField(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .visibility(AccessModifier.PRIVATE))
+                        .constructor(c -> c.visibility(AccessModifier.PUBLIC)))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public interface With {
+          }
+        }
+        """,
+        classDef);
+  }
 }
