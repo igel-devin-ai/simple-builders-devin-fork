@@ -245,26 +245,34 @@ public final class GenerationTargetValidator {
     Map<String, String> memberNameToOwner = new HashMap<>();
     Set<String> reported = new HashSet<>();
     for (ImportStatement importStatement : target.getImports()) {
-      if (!(importStatement instanceof StaticImport staticImport)) {
-        continue;
+      if (importStatement instanceof StaticImport staticImport) {
+        registerStaticImport(staticImport, memberNameToOwner, reported, violations, targetName);
       }
-      String memberName = staticImport.getMemberName();
-      String owner = staticImport.getType().getRawQualifiedName();
-      if (StringUtils.isBlank(memberName) || StringUtils.isBlank(owner)) {
-        continue;
-      }
-      String previous = memberNameToOwner.putIfAbsent(memberName, owner);
-      if (previous != null && !previous.equals(owner) && reported.add(memberName)) {
-        addViolation(
-            violations,
-            """
-            Static import collision in %s: member '%s' is imported from both '%s' and '%s'\
-            """,
-            targetName,
-            memberName,
-            previous,
-            owner);
-      }
+    }
+  }
+
+  private static void registerStaticImport(
+      StaticImport staticImport,
+      Map<String, String> memberNameToOwner,
+      Set<String> reported,
+      List<String> violations,
+      String targetName) {
+    String memberName = staticImport.getMemberName();
+    String owner = staticImport.getType().getRawQualifiedName();
+    if (StringUtils.isBlank(memberName) || StringUtils.isBlank(owner)) {
+      return;
+    }
+    String previous = memberNameToOwner.putIfAbsent(memberName, owner);
+    if (previous != null && !previous.equals(owner) && reported.add(memberName)) {
+      addViolation(
+          violations,
+          """
+          Static import collision in %s: member '%s' is imported from both '%s' and '%s'\
+          """,
+          targetName,
+          memberName,
+          previous,
+          owner);
     }
   }
 
