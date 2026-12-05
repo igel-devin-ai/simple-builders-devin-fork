@@ -173,7 +173,7 @@ public final class TypeNameParser {
 
   /** Builds the type model from a parsed segment chain. Used for types and annotations alike. */
   private TypeName toTypeName(List<Segment> segments) {
-    if (segments.size() == 1 && segments.get(0).typeArguments() == null) {
+    if (segments.size() == 1 && segments.get(0).typeArguments().isEmpty()) {
       TypeName simple = resolveSimpleName(segments.get(0).name());
       if (simple != null) {
         return simple;
