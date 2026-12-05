@@ -59,9 +59,10 @@ import org.javahelpers.codegen.model.type.TypeName;
  *
  * <pre>{@code
  * CodeTemplateDto result = CodeTemplateDtoBuilder.create()
- *     .codeFormat("return new $type($arg);")
- *     .codeArgument("type", new TypeName("org.example", "PersonDto"))
- *     .codeArgument("arg", "name")
+ *     .codeFormat("example codeFormat")
+ *     .codeFormat("Hello %s", "World")
+ *     .codeFormat(() -> "example codeFormat")
+ *     .codeFormat(sb -> sb.append("text"))
  *     .build();
  * }</pre>
  */

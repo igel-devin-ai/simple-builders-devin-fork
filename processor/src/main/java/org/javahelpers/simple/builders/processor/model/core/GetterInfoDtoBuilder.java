@@ -49,7 +49,12 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *
  * <pre>{@code
  * GetterInfoDto result = GetterInfoDtoBuilder.create()
- *     .getterName("getName")
+ *     .getterName("example getterName")
+ *     .getterName("Hello %s", "World")
+ *     .getterName(() -> "example getterName")
+ *     .getterName(sb -> sb.append("text"))
+ *     .deprecated(true)
+ *     .deprecated(() -> true)
  *     .build();
  * }</pre>
  */

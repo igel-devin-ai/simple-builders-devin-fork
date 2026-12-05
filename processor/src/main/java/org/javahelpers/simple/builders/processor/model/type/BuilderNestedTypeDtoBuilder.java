@@ -63,8 +63,13 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *
  * <pre>{@code
  * BuilderNestedTypeDto result = BuilderNestedTypeDtoBuilder.create()
- *     .typeName("Builder")
- *     .visibility(AccessModifier.PUBLIC)
+ *     .javadoc(new JavadocDto())
+ *     .javadoc(JavadocDto::new)
+ *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
+ *     .typeName("example typeName")
+ *     .typeName("Hello %s", "World")
+ *     .typeName(() -> "example typeName")
+ *     .typeName(sb -> sb.append("text"))
  *     .build();
  * }</pre>
  */
