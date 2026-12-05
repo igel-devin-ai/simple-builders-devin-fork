@@ -409,11 +409,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         // (https://github.com/forge/roaster/issues/275);
         // they are rendered as regular canonical constructors instead — the workaround is source-
         // compatible since a compact constructor is just syntactic sugar for the canonical one
-        logger.debug(
-            "Nested record '%s' declares constructors: rendered as regular canonical constructors"
-                + " because Roaster does not support compact constructors"
-                + " (https://github.com/forge/roaster/issues/275)",
-            nestedType.getTypeName());
+        warnCompactConstructorWorkaround(nestedType.getTypeName());
       }
     }
     nestedSource.setName(nestedType.getTypeName());
@@ -485,6 +481,22 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
       }
     }
+  }
+
+  /**
+   * Warns that constructors of a record are rendered as regular canonical constructors instead of
+   * the compact form, because Roaster cannot render compact constructors yet — see <a
+   * href="https://github.com/forge/roaster/issues/275">forge/roaster#275</a>. The workaround is
+   * source-compatible: a compact constructor is just syntactic sugar for the canonical one.
+   *
+   * @param recordName name of the record declaring constructors
+   */
+  private void warnCompactConstructorWorkaround(String recordName) {
+    logger.warning(
+        "Nested record '%s' declares constructors: rendered as regular canonical constructors"
+            + " because Roaster does not support compact constructors"
+            + " (https://github.com/forge/roaster/issues/275)",
+        recordName);
   }
 
   private void appendNestedMethod(
