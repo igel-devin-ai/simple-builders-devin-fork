@@ -28,6 +28,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -197,7 +199,7 @@ public final class TypeNameParser {
     if (primitive != null) {
       return primitive;
     }
-    if (name.length() == 1 && Character.isUpperCase(name.charAt(0))) {
+    if (name.length() == 1 && StringUtils.isAllUpperCase(name)) {
       return new TypeNameVariable(name);
     }
     String wellKnown = WELL_KNOWN_TYPES.get(name);
@@ -229,7 +231,7 @@ public final class TypeNameParser {
   }
 
   private TypeName wrapGenerics(TypeName raw, List<TypeName> args) {
-    if (args == null || args.isEmpty()) {
+    if (CollectionUtils.isEmpty(args)) {
       return raw;
     }
     TypeName collectionType = asCollectionType(raw, args);
