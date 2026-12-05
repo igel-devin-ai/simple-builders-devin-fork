@@ -59,7 +59,7 @@ class TypeNameParserTest {
     assertInstanceOf(TypeNameGeneric.class, result);
     TypeNameGeneric generic = (TypeNameGeneric) result;
     assertEquals(2, generic.getInnerTypeArguments().size());
-    assertEquals(new TypeName("", "String"), generic.getInnerTypeArguments().get(0));
+    assertEquals(new TypeName("java.lang", "String"), generic.getInnerTypeArguments().get(0));
     assertInstanceOf(TypeNameGeneric.class, generic.getInnerTypeArguments().get(1));
   }
 
@@ -109,7 +109,7 @@ class TypeNameParserTest {
     TypeName result = TypeNameParser.parse("java.util.List<? extends Number>");
     TypeNameGeneric generic = assertInstanceOf(TypeNameGeneric.class, result);
     assertEquals(
-        TypeNameWildcard.extendsBound(new TypeName("", "Number")),
+        TypeNameWildcard.extendsBound(new TypeName("java.lang", "Number")),
         generic.getInnerTypeArguments().get(0));
   }
 
@@ -171,9 +171,24 @@ class TypeNameParserTest {
   }
 
   @Test
+  void resolvesWellKnownBareTypes() {
+    assertEquals(new TypeName("java.lang", "String"), TypeNameParser.parse("String"));
+    assertEquals(new TypeName("java.util", "Optional"), TypeNameParser.parse("Optional"));
+    assertEquals(new TypeName("java.util", "LinkedList"), TypeNameParser.parse("LinkedList"));
+    // unknown bare names stay package-less classes
+    assertEquals(new TypeName("", "MyCustomType"), TypeNameParser.parse("MyCustomType"));
+  }
+
+  @Test
+  void typeNameParseDelegatesToParser() {
+    assertEquals(
+        TypeNameParser.parse("java.util.List<String>"), TypeName.parse("java.util.List<String>"));
+  }
+
+  @Test
   void toleratesWhitespace() {
     assertEquals(
-        org.javahelpers.codegen.model.type.TypeNameList.of(new TypeName("", "String")),
+        org.javahelpers.codegen.model.type.TypeNameList.of(new TypeName("java.lang", "String")),
         TypeNameParser.parse("java.util.List< String >"));
   }
 

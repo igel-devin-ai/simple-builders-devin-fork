@@ -26,6 +26,7 @@ package org.javahelpers.codegen.util;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -49,8 +50,10 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
  * <ul>
  *   <li>Package segments are lowercase-leading, class segments uppercase-leading (standard Java
  *       naming convention) — this is how nested classes are distinguished from packages.
- *   <li>A single uppercase letter without package (e.g. {@code T}) is parsed as a type variable;
- *       longer single-segment names are parsed as classes without package.
+ *   <li>A single uppercase letter without package (e.g. {@code T}) is parsed as a type variable.
+ *   <li>Bare names of usual types (e.g. {@code String}, {@code List}, {@code Optional}) are
+ *       resolved against {@code java.lang} and {@code java.util} — other single-segment names
+ *       become classes without package.
  *   <li>Type-use annotations are supported without member values only ({@code @Nullable String}).
  *   <li>Types assignable to {@code java.util.List}, {@code java.util.Set} or {@code java.util.Map}
  *       — interfaces and implementations like {@code LinkedList} — are recognized via reflection
@@ -59,6 +62,9 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
  * </ul>
  */
 public final class TypeNameParser {
+
+  /** Usual types resolvable without package: bare name to fully qualified name. */
+  private static final Map<String, String> WELL_KNOWN_TYPES = buildWellKnownTypes();
 
   private TypeNameParser() {}
 
@@ -75,53 +81,23 @@ public final class TypeNameParser {
   public static TypeName parse(String sourceRepresentation) {
     TypeNameParser parser = new TypeNameParser();
     parser.source = sourceRepresentation;
-    parser.pos = 0;
     TypeName result = parser.parseType();
     parser.skipWhitespace();
     if (parser.pos != parser.source.length()) {
-      throw error(parser.source, parser.pos, "unexpected trailing characters");
+      throw parser.error("unexpected trailing characters");
     }
     return result;
   }
+
+  // ---- type structure ----
 
   private TypeName parseType() {
     skipWhitespace();
     List<AnnotationDto> annotations = parseAnnotations();
-    TypeName result;
-    if (peek('?')) {
-      result = parseWildcard();
-    } else {
-      result = parseNamedType();
-    }
-    skipWhitespace();
-    while (peek('[')) {
-      expect('[');
-      skipWhitespace();
-      expect(']');
-      result = new TypeNameArray(result);
-      skipWhitespace();
-    }
-    for (AnnotationDto annotation : annotations) {
-      result.getAnnotations().add(annotation);
-    }
+    TypeName result = peek('?') ? parseWildcard() : parseNamedType();
+    result = parseArraySuffixes(result);
+    annotations.forEach(result.getAnnotations()::add);
     return result;
-  }
-
-  private List<AnnotationDto> parseAnnotations() {
-    List<AnnotationDto> annotations = new ArrayList<>();
-    while (true) {
-      skipWhitespace();
-      if (!peek('@')) {
-        return annotations;
-      }
-      pos++;
-      List<String> segments = parseQualifiedSegments();
-      TypeName type = toTypeName(segments);
-      AnnotationDto annotation = new AnnotationDto();
-      annotation.setAnnotationType(type);
-      annotations.add(annotation);
-      skipWhitespace();
-    }
   }
 
   private TypeName parseWildcard() {
@@ -136,66 +112,127 @@ public final class TypeNameParser {
     return new TypeNameWildcard();
   }
 
-  private TypeName parseNamedType() {
-    List<String> segments = new ArrayList<>();
-    List<List<TypeName>> genericArgsPerSegment = new ArrayList<>();
-    segments.add(parseIdentifier());
-    genericArgsPerSegment.add(parseOptionalTypeArguments());
-    while (true) {
+  private TypeName parseArraySuffixes(TypeName base) {
+    skipWhitespace();
+    while (peek('[')) {
+      pos++;
       skipWhitespace();
-      if (!peek('.') || isGenericCloseAhead()) {
-        break;
+      expect(']');
+      base = new TypeNameArray(base);
+      skipWhitespace();
+    }
+    return base;
+  }
+
+  // ---- named types: a chain of segments with optional type arguments ----
+
+  /** One segment of a dotted type name, with optional type arguments. */
+  private record Segment(String name, List<TypeName> typeArguments) {}
+
+  private TypeName parseNamedType() {
+    return toTypeName(parseSegmentChain());
+  }
+
+  private List<Segment> parseSegmentChain() {
+    List<Segment> segments = new ArrayList<>();
+    while (true) {
+      segments.add(new Segment(parseIdentifier(), parseOptionalTypeArguments()));
+      skipWhitespace();
+      if (!peek('.')) {
+        return segments;
       }
       pos++;
-      segments.add(parseIdentifier());
-      genericArgsPerSegment.add(parseOptionalTypeArguments());
     }
+  }
 
-    // single primitive or type variable
-    if (segments.size() == 1 && genericArgsPerSegment.get(0) == null) {
-      TypeNamePrimitive primitive = primitiveFor(segments.get(0));
-      if (primitive != null) {
-        return primitive;
-      }
-      String name = segments.get(0);
-      if (name.length() == 1 && Character.isUpperCase(name.charAt(0))) {
-        return new TypeNameVariable(name);
-      }
+  private List<TypeName> parseOptionalTypeArguments() {
+    skipWhitespace();
+    if (!peek('<')) {
+      return null;
     }
+    pos++;
+    List<TypeName> args = new ArrayList<>();
+    skipWhitespace();
+    if (peek('>')) {
+      pos++;
+      throw error("diamond operator <> is not a concrete type");
+    }
+    while (true) {
+      args.add(parseType());
+      skipWhitespace();
+      if (!peek(',')) {
+        expect('>');
+        return args;
+      }
+      pos++;
+    }
+  }
 
-    // partition segments: lowercase-leading = package, then classes
-    int firstClassIndex = 0;
-    while (firstClassIndex < segments.size()
-        && !Character.isUpperCase(segments.get(firstClassIndex).charAt(0))) {
-      firstClassIndex++;
+  /** Builds the type model from a parsed segment chain. Used for types and annotations alike. */
+  private TypeName toTypeName(List<Segment> segments) {
+    if (segments.size() == 1 && segments.get(0).typeArguments() == null) {
+      TypeName simple = resolveSimpleName(segments.get(0).name());
+      if (simple != null) {
+        return simple;
+      }
     }
-    if (firstClassIndex >= segments.size()) {
-      throw error(source, pos, "no class name found (segments must be uppercase-leading)");
-    }
-    String packageName = String.join(".", segments.subList(0, firstClassIndex));
-    TypeName current =
-        wrapGenerics(
-            new TypeName(packageName, segments.get(firstClassIndex)),
-            genericArgsPerSegment.get(firstClassIndex));
-    for (int i = firstClassIndex + 1; i < segments.size(); i++) {
-      current =
-          wrapGenerics(new TypeNameNested(current, segments.get(i)), genericArgsPerSegment.get(i));
+    int firstClass = firstClassSegmentIndex(segments);
+    String packageName = joinNames(segments.subList(0, firstClass));
+    TypeName current = null;
+    for (int i = firstClass; i < segments.size(); i++) {
+      Segment segment = segments.get(i);
+      TypeName raw =
+          current == null
+              ? new TypeName(packageName, segment.name())
+              : new TypeNameNested(current, segment.name());
+      current = wrapGenerics(raw, segment.typeArguments());
     }
     return current;
   }
 
-  private static TypeName wrapGenerics(TypeName raw, List<TypeName> args) {
+  /** Resolves primitives, type variables and well-known bare types; null if none matches. */
+  private TypeName resolveSimpleName(String name) {
+    TypeNamePrimitive primitive = primitiveFor(name);
+    if (primitive != null) {
+      return primitive;
+    }
+    if (name.length() == 1 && Character.isUpperCase(name.charAt(0))) {
+      return new TypeNameVariable(name);
+    }
+    String wellKnown = WELL_KNOWN_TYPES.get(name);
+    if (wellKnown != null) {
+      int lastDot = wellKnown.lastIndexOf('.');
+      return new TypeName(wellKnown.substring(0, lastDot), wellKnown.substring(lastDot + 1));
+    }
+    return null;
+  }
+
+  private int firstClassSegmentIndex(List<Segment> segments) {
+    for (int i = 0; i < segments.size(); i++) {
+      if (Character.isUpperCase(segments.get(i).name().charAt(0))) {
+        return i;
+      }
+    }
+    throw error("no class name found (segments must be uppercase-leading)");
+  }
+
+  private static String joinNames(List<Segment> segments) {
+    StringBuilder result = new StringBuilder();
+    for (Segment segment : segments) {
+      if (result.length() > 0) {
+        result.append('.');
+      }
+      result.append(segment.name());
+    }
+    return result.toString();
+  }
+
+  private TypeName wrapGenerics(TypeName raw, List<TypeName> args) {
     if (args == null) {
       return raw;
     }
-    if (args.isEmpty()) {
-      throw new IllegalArgumentException("diamond operator <> is not a concrete type");
-    }
     TypeName collectionType = asCollectionType(raw, args);
-    if (collectionType != null) {
-      return collectionType;
-    }
-    return new TypeNameGeneric(raw, args);
+    return collectionType != null ? collectionType : new TypeNameGeneric(raw, args);
   }
 
   /**
@@ -230,65 +267,29 @@ public final class TypeNameParser {
     }
   }
 
-  private List<TypeName> parseOptionalTypeArguments() {
-    skipWhitespace();
-    if (!peek('<')) {
-      return null;
-    }
-    pos++;
-    List<TypeName> args = new ArrayList<>();
-    skipWhitespace();
-    if (peek('>')) {
-      pos++;
-      return args;
-    }
+  // ---- annotations ----
+
+  private List<AnnotationDto> parseAnnotations() {
+    List<AnnotationDto> annotations = new ArrayList<>();
     while (true) {
-      args.add(parseType());
       skipWhitespace();
-      if (peek(',')) {
-        pos++;
-        continue;
+      if (!peek('@')) {
+        return annotations;
       }
-      expect('>');
-      return args;
+      pos++;
+      AnnotationDto annotation = new AnnotationDto();
+      annotation.setAnnotationType(toTypeName(parseSegmentChain()));
+      annotations.add(annotation);
     }
   }
 
-  private List<String> parseQualifiedSegments() {
-    List<String> segments = new ArrayList<>();
-    segments.add(parseIdentifier());
-    while (true) {
-      skipWhitespace();
-      if (!peek('.')) {
-        return segments;
-      }
-      pos++;
-      segments.add(parseIdentifier());
-    }
-  }
-
-  private static TypeName toTypeName(List<String> segments) {
-    if (segments.size() == 1) {
-      return new TypeName("", segments.get(0));
-    }
-    int firstClassIndex = 0;
-    while (firstClassIndex < segments.size()
-        && !Character.isUpperCase(segments.get(firstClassIndex).charAt(0))) {
-      firstClassIndex++;
-    }
-    String packageName = String.join(".", segments.subList(0, firstClassIndex));
-    TypeName current = new TypeName(packageName, segments.get(firstClassIndex));
-    for (int i = firstClassIndex + 1; i < segments.size(); i++) {
-      current = new TypeNameNested(current, segments.get(i));
-    }
-    return current;
-  }
+  // ---- lexical helpers ----
 
   private String parseIdentifier() {
     skipWhitespace();
     int start = pos;
     if (pos >= source.length() || !Character.isJavaIdentifierStart(source.charAt(pos))) {
-      throw error(source, pos, "identifier expected");
+      throw error("identifier expected");
     }
     pos++;
     while (pos < source.length() && Character.isJavaIdentifierPart(source.charAt(pos))) {
@@ -298,19 +299,16 @@ public final class TypeNameParser {
   }
 
   private boolean matchKeyword(String keyword) {
-    if (source.startsWith(keyword, pos)) {
-      int end = pos + keyword.length();
-      if (end >= source.length() || !Character.isJavaIdentifierPart(source.charAt(end))) {
-        pos = end;
-        skipWhitespace();
-        return true;
-      }
+    if (!source.startsWith(keyword, pos)) {
+      return false;
     }
-    return false;
-  }
-
-  private boolean isGenericCloseAhead() {
-    return false;
+    int end = pos + keyword.length();
+    if (end < source.length() && Character.isJavaIdentifierPart(source.charAt(end))) {
+      return false;
+    }
+    pos = end;
+    skipWhitespace();
+    return true;
   }
 
   private void skipWhitespace() {
@@ -325,9 +323,14 @@ public final class TypeNameParser {
 
   private void expect(char c) {
     if (!peek(c)) {
-      throw error(source, pos, "'" + c + "' expected");
+      throw error("'" + c + "' expected");
     }
     pos++;
+  }
+
+  private IllegalArgumentException error(String message) {
+    return new IllegalArgumentException(
+        "Cannot parse type '%s': %s at position %d".formatted(source, message, pos));
   }
 
   private static TypeNamePrimitive primitiveFor(String name) {
@@ -345,8 +348,71 @@ public final class TypeNameParser {
     };
   }
 
-  private static IllegalArgumentException error(String source, int pos, String message) {
-    return new IllegalArgumentException(
-        "Cannot parse type '%s': %s at position %d".formatted(source, message, pos));
+  private static Map<String, String> buildWellKnownTypes() {
+    Map<String, String> types = new java.util.HashMap<>();
+    for (String name :
+        new String[] {
+          "String",
+          "Object",
+          "Integer",
+          "Long",
+          "Boolean",
+          "Double",
+          "Float",
+          "Short",
+          "Byte",
+          "Character",
+          "Number",
+          "Void",
+          "Class",
+          "Enum",
+          "Iterable",
+          "Exception",
+          "RuntimeException"
+        }) {
+      types.put(name, "java.lang." + name);
+    }
+    for (String name :
+        new String[] {
+          "List",
+          "Set",
+          "Map",
+          "Optional",
+          "Collection",
+          "Queue",
+          "Deque",
+          "ArrayList",
+          "LinkedList",
+          "HashSet",
+          "LinkedHashSet",
+          "TreeSet",
+          "HashMap",
+          "LinkedHashMap",
+          "TreeMap",
+          "OptionalInt",
+          "OptionalLong",
+          "OptionalDouble"
+        }) {
+      types.put(name, "java.util." + name);
+    }
+    types.put("File", "java.io.File");
+    types.put("Path", "java.nio.file.Path");
+    types.put("BigDecimal", "java.math.BigDecimal");
+    types.put("BigInteger", "java.math.BigInteger");
+    types.put("UUID", "java.util.UUID");
+    for (String name :
+        new String[] {
+          "Instant",
+          "LocalDate",
+          "LocalDateTime",
+          "LocalTime",
+          "ZonedDateTime",
+          "OffsetDateTime",
+          "Duration",
+          "Period"
+        }) {
+      types.put(name, "java.time." + name);
+    }
+    return Map.copyOf(types);
   }
 }
