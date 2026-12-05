@@ -805,21 +805,20 @@ class GenerationTargetValidatorTest {
   }
 
   @Test
-  void recordConstructorWithMismatchingParametersIsRejected() {
-    CodeGenerationException exception =
-        assertThrows(
-            CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createRecord()
-                        .typeName("com.example", "Target")
-                        .classField(f -> f.fieldName("x").fieldType(String.class))
-                        .constructor(
-                            c ->
-                                c.parameter(
-                                    p -> p.parameterName("other").parameterTypeName(String.class)))
-                        .build()));
-    assertTrue(exception.getMessage().contains("do not match the record components"));
+  void recordConstructorWithArbitraryParametersPasses() {
+    // records allow overloaded constructors with any parameters as long as they delegate to the
+    // canonical constructor — delegation is the user's responsibility, not validated here
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.createRecord()
+                    .typeName("com.example", "Target")
+                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .constructor(
+                        c ->
+                            c.parameter(
+                                p -> p.parameterName("other").parameterTypeName(String.class)))
+                    .build()));
   }
 
   @Test

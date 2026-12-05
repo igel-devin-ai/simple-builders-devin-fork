@@ -130,8 +130,6 @@ public final class GenerationTargetValidator {
       }
       case RECORD -> {
         validateRecordComponents(target.getClassFields(), target.getTypeName().getClassName());
-        validateRecordConstructors(
-            target.getClassFields(), target.getConstructors(), target.getTypeName().getClassName());
         if (target.getSuperType() != null) {
           addViolation(
               "Record '%s' declares a super type, but records implicitly extend java.lang.Record",
@@ -192,38 +190,6 @@ public final class GenerationTargetValidator {
             "Record component field '%s' of '%s' declares a literal initializer, but record"
                 + " component values are assigned through the canonical constructor",
             field.getFieldName(), ownerName);
-      }
-    }
-  }
-
-  /**
-   * Validates the constructors of a record: a declared constructor is the canonical constructor, so
-   * when it declares parameters they must match the record components exactly in order and type —
-   * otherwise they are auto-completed from the components (compact constructor semantics).
-   */
-  private void validateRecordConstructors(
-      List<ClassFieldDto> fields, List<ConstructorDto> constructors, String ownerName) {
-    for (ConstructorDto constructor : constructors) {
-      List<MethodParameterDto> parameters = constructor.getParameters();
-      if (parameters.isEmpty()) {
-        continue;
-      }
-      boolean matches =
-          parameters.size() == fields.size()
-              && java.util.stream.IntStream.range(0, parameters.size())
-                  .allMatch(
-                      i ->
-                          parameters.get(i).getParameterName().equals(fields.get(i).getFieldName())
-                              && parameters
-                                  .get(i)
-                                  .getParameterType()
-                                  .equals(fields.get(i).getFieldType()));
-      if (!matches) {
-        addViolation(
-            "Constructor of record '%s' declares parameters that do not match the record"
-                + " components in order and type — either declare no parameters (auto-completed"
-                + " as compact constructor) or match the components exactly",
-            ownerName);
       }
     }
   }
@@ -327,8 +293,6 @@ public final class GenerationTargetValidator {
       }
       case RECORD -> {
         validateRecordComponents(nestedType.getClassFields(), nestedName);
-        validateRecordConstructors(
-            nestedType.getClassFields(), nestedType.getConstructors(), nestedName);
       }
       case ANNOTATION_TYPE -> {
         rejectNestedIfNotEmpty(
