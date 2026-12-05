@@ -54,6 +54,12 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
 
+  /**
+   * Whether the nested type is static — only meaningful inside plain classes, since member types of
+   * interfaces, annotation types and records are implicitly static.
+   */
+  private boolean staticModifier;
+
   /** Methods to be generated in this nested type. */
   private final List<MethodDto> methods = new LinkedList<>();
 
@@ -116,6 +122,26 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   public void setVisibility(AccessModifier visibility) {
     this.visibility = visibility;
+  }
+
+  /**
+   * Returns whether the nested type is static.
+   *
+   * @return true when static
+   */
+  public boolean isStaticModifier() {
+    return staticModifier;
+  }
+
+  /**
+   * Sets whether the nested type is static. Static nested types do not capture the outer instance —
+   * inside interfaces, annotation types and records this has no effect because member types are
+   * implicitly static there.
+   *
+   * @param staticModifier true when static
+   */
+  public void setStaticModifier(boolean staticModifier) {
+    this.staticModifier = staticModifier;
   }
 
   public List<MethodDto> getMethods() {

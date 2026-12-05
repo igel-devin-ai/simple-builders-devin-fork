@@ -98,6 +98,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /** Tracked value for <code>javadoc</code>: javadoc. */
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
+  /**
+   * Tracked value for <code>staticModifier</code>: true if the nested type should be static, false
+   * otherwise.
+   */
+  private TrackedValue<Boolean> staticModifier = unsetValue();
+
   /** Tracked value for <code>kind</code>: kind. */
   private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
 
@@ -121,6 +127,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    */
   public NestedTypeDtoBuilder(NestedTypeDto instance) {
     this.genericParameters = initialValue(instance.getGenericParameters());
+    this.staticModifier = initialValue(instance.isStaticModifier());
     this.annotations = initialValue(instance.getAnnotations());
     this.classFields = initialValue(instance.getClassFields());
     this.constructors = initialValue(instance.getConstructors());
@@ -843,6 +850,45 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
+   * Sets the value for <code>staticModifier</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setStaticModifier(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.staticModifier(() -> true);
+   * }</pre>
+   *
+   * @param staticModifierSupplier boolean supplier for true if the nested type should be static
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder staticModifier(BooleanSupplier staticModifierSupplier) {
+    this.staticModifier = changedValue(staticModifierSupplier.getAsBoolean());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>staticModifier</code>.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setStaticModifier(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.staticModifier(true);
+   * }</pre>
+   *
+   * @param staticModifier true if the nested type should be static — inside interfaces, annotation
+   *     types and records this has no effect because member types are implicitly static
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder staticModifier(boolean staticModifier) {
+    this.staticModifier = changedValue(staticModifier);
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -867,6 +913,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
+    this.staticModifier.ifSet(result::setStaticModifier);
     return result;
   }
 

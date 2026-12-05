@@ -260,6 +260,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       field.setType(typeSource);
     }
     applyVisibility(field, fieldDto.getVisibility());
+    field.setStatic(fieldDto.isStaticModifier());
+    field.setFinal(fieldDto.isFinalModifier());
     applyLiteralInitializer(field, fieldDto.getLiteralInitializer());
     applyJavadoc(field, fieldDto.getJavadoc(), collidingSimpleNames);
   }
@@ -390,6 +392,10 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
     applyVisibility(nestedSource, nestedType.getVisibility());
+    if (nestedSource
+        instanceof org.jboss.forge.roaster.model.source.StaticCapableSource<?> staticCapable) {
+      staticCapable.setStatic(nestedType.isStaticModifier());
+    }
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
     boolean isInterface = nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE;

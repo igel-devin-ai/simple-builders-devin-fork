@@ -83,6 +83,18 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /** Tracked value for <code>fieldName</code>: fieldName. */
   private TrackedValue<String> fieldName = unsetValue();
 
+  /**
+   * Tracked value for <code>finalModifier</code>: true if the field should be final, false
+   * otherwise.
+   */
+  private TrackedValue<Boolean> finalModifier = unsetValue();
+
+  /**
+   * Tracked value for <code>staticModifier</code>: true if the field should be static, false
+   * otherwise.
+   */
+  private TrackedValue<Boolean> staticModifier = unsetValue();
+
   /** Tracked value for <code>fieldType</code>: fieldType. */
   private TrackedValue<TypeName> fieldType = unsetValue();
 
@@ -114,6 +126,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.javadoc = initialValue(instance.getJavadoc());
     this.literalInitializer = initialValue(instance.getLiteralInitializer());
     this.visibility = initialValue(instance.getVisibility());
+    this.staticModifier = initialValue(instance.isStaticModifier());
+    this.finalModifier = initialValue(instance.isFinalModifier());
   }
 
   /**
@@ -720,6 +734,84 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
+   * Sets the value for <code>staticModifier</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setStaticModifier(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.staticModifier(() -> true);
+   * }</pre>
+   *
+   * @param staticModifierSupplier boolean supplier for true if the field should be static, false
+   *     otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticModifier(BooleanSupplier staticModifierSupplier) {
+    this.staticModifier = changedValue(staticModifierSupplier.getAsBoolean());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>staticModifier</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setStaticModifier(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.staticModifier(true);
+   * }</pre>
+   *
+   * @param staticModifier true if the field should be static, false otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticModifier(boolean staticModifier) {
+    this.staticModifier = changedValue(staticModifier);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>finalModifier</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinalModifier(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.finalModifier(() -> true);
+   * }</pre>
+   *
+   * @param finalModifierSupplier boolean supplier for true if the field should be final, false
+   *     otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder finalModifier(BooleanSupplier finalModifierSupplier) {
+    this.finalModifier = changedValue(finalModifierSupplier.getAsBoolean());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>finalModifier</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinalModifier(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.finalModifier(true);
+   * }</pre>
+   *
+   * @param finalModifier true if the field should be final, false otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder finalModifier(boolean finalModifier) {
+    this.finalModifier = changedValue(finalModifier);
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -748,6 +840,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     }
     ClassFieldDto result = new ClassFieldDto();
     this.fieldName.ifSet(result::setFieldName);
+    this.finalModifier.ifSet(result::setFinalModifier);
+    this.staticModifier.ifSet(result::setStaticModifier);
     this.fieldType.ifSet(result::setFieldType);
     this.fieldTypeImports.ifSet(
         values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));

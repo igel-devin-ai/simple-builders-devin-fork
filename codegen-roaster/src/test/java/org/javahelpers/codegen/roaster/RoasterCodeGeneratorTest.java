@@ -26,6 +26,8 @@ package org.javahelpers.codegen.roaster;
 
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
@@ -868,5 +870,72 @@ class RoasterCodeGeneratorTest {
         }
         """,
         classDef);
+  }
+
+  @Test
+  void rendersStaticFinalFieldAsConstant() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classField(
+                f ->
+                    f.fieldName("DEFAULT_NAME")
+                        .fieldType(String.class)
+                        .visibility(AccessModifier.PUBLIC)
+                        .staticModifier(true)
+                        .finalModifier(true)
+                        .literalInitializer("\"example\""))
+            .build();
+
+    String result = generate(classDef).generatedSource();
+
+    assertTrue(
+        result.contains("public static final String DEFAULT_NAME = \"example\""),
+        "constant should be rendered with static and final:\n" + result);
+  }
+
+  @Test
+  void rendersStaticNestedType() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .staticModifier(true))
+            .build();
+
+    String result = generate(classDef).generatedSource();
+
+    assertTrue(
+        result.contains("static class Holder") || result.contains("static  class Holder"),
+        "nested type should be rendered static:\n" + result);
+  }
+
+  @Test
+  void rendersNonStaticNestedTypeWithoutStaticModifier() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC))
+            .build();
+
+    String result = generate(classDef).generatedSource();
+
+    assertFalse(
+        result.contains("static class Holder"),
+        "nested type should not be static by default:\n" + result);
   }
 }
