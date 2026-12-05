@@ -39,6 +39,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.HashMapBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
@@ -65,7 +66,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   private TrackedValue<TypeName> annotationType = unsetValue();
 
   /** Tracked value for <code>members</code>: the replacement collection (not null). */
-  private TrackedValue<Map<String, AnnotationMember>> members = unsetValue();
+  private TrackedValue<Map<String, ValueExpression>> members = unsetValue();
 
   /**
    * Empty constructor of builder for {@code
@@ -162,7 +163,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @param members the replacement collection (not null)
    * @return current instance of builder
    */
-  public AnnotationDtoBuilder members(Entry<String, AnnotationMember>... members) {
+  public AnnotationDtoBuilder members(Entry<String, ValueExpression>... members) {
     this.members = changedValue(Map.ofEntries(members));
     return this;
   }
@@ -175,18 +176,18 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder member(String key, String value) {
-    Map<String, AnnotationMember> newMap =
+    Map<String, ValueExpression> newMap =
         this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
-    newMap.put(key, new AnnotationMember(value));
+    newMap.put(key, new ValueExpression(value));
     this.members = changedValue(newMap);
     return this;
   }
 
   private AnnotationDtoBuilder typedMember(
-      String key, String value, TypeName referencedType, AnnotationMember.Kind kind) {
-    Map<String, AnnotationMember> newMap =
+      String key, String value, TypeName referencedType, ValueExpression.Kind kind) {
+    Map<String, ValueExpression> newMap =
         this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
-    newMap.put(key, new AnnotationMember(value, referencedType, kind));
+    newMap.put(key, new ValueExpression(value, referencedType, kind));
     this.members = changedValue(newMap);
     return this;
   }
@@ -199,7 +200,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberString(String key, String value) {
-    return typedMember(key, quote(value), null, AnnotationMember.Kind.STRING);
+    return typedMember(key, quote(value), null, ValueExpression.Kind.STRING);
   }
 
   /**
@@ -210,7 +211,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberInt(String key, int value) {
-    return typedMember(key, Integer.toString(value), null, AnnotationMember.Kind.NUMBER);
+    return typedMember(key, Integer.toString(value), null, ValueExpression.Kind.NUMBER);
   }
 
   /**
@@ -221,7 +222,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberBoolean(String key, boolean value) {
-    return typedMember(key, Boolean.toString(value), null, AnnotationMember.Kind.BOOLEAN);
+    return typedMember(key, Boolean.toString(value), null, ValueExpression.Kind.BOOLEAN);
   }
 
   /**
@@ -243,7 +244,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
-    return typedMember(key, type.getClassName() + ".class", type, AnnotationMember.Kind.CLASS);
+    return typedMember(key, type.getClassName() + ".class", type, ValueExpression.Kind.CLASS);
   }
 
   /**
@@ -256,10 +257,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
     TypeName type = TypeName.of(constant.getDeclaringClass());
     return typedMember(
-        key,
-        type.getClassName() + "." + constant.name(),
-        type,
-        AnnotationMember.Kind.ENUM_CONSTANT);
+        key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
   }
 
   private static String quote(String value) {
@@ -304,11 +302,11 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return current instance of builder
    */
   public AnnotationDtoBuilder members(
-      Consumer<HashMapBuilder<String, AnnotationMember>> membersBuilderConsumer) {
-    HashMapBuilder<String, AnnotationMember> builder =
+      Consumer<HashMapBuilder<String, ValueExpression>> membersBuilderConsumer) {
+    HashMapBuilder<String, ValueExpression> builder =
         this.members.isSet()
-            ? new HashMapBuilder<String, AnnotationMember>(this.members.value())
-            : new HashMapBuilder<String, AnnotationMember>();
+            ? new HashMapBuilder<String, ValueExpression>(this.members.value())
+            : new HashMapBuilder<String, ValueExpression>();
     membersBuilderConsumer.accept(builder);
     this.members = changedValue(builder.build());
     return this;
@@ -328,7 +326,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @param membersSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
    */
-  public AnnotationDtoBuilder members(Supplier<Map<String, AnnotationMember>> membersSupplier) {
+  public AnnotationDtoBuilder members(Supplier<Map<String, ValueExpression>> membersSupplier) {
     this.members = changedValue(membersSupplier.get());
     return this;
   }
@@ -347,7 +345,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @param members the replacement collection (not null)
    * @return current instance of builder
    */
-  public AnnotationDtoBuilder members(Map<String, AnnotationMember> members) {
+  public AnnotationDtoBuilder members(Map<String, ValueExpression> members) {
     this.members = changedValue(members);
     return this;
   }

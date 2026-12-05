@@ -198,11 +198,11 @@ class NestedTypeKindGenerationTest {
                         .kind(ENUM)
                         .enumConstant(
                             "FAST",
-                            new org.javahelpers.codegen.model.annotation.AnnotationMember(
+                            new org.javahelpers.codegen.model.expression.ValueExpression(
                                 "RetentionPolicy.RUNTIME",
                                 org.javahelpers.codegen.model.type.TypeName.of(
                                     java.lang.annotation.RetentionPolicy.class),
-                                org.javahelpers.codegen.model.annotation.AnnotationMember.Kind
+                                org.javahelpers.codegen.model.expression.ValueExpression.Kind
                                     .ENUM_CONSTANT)))
             .build();
 

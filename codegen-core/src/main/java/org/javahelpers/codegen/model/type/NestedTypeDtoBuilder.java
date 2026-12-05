@@ -42,7 +42,7 @@ import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.annotation.AnnotationMember;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -892,10 +892,10 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @param arguments constructor arguments
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder enumConstant(String name, AnnotationMember... arguments) {
+  public NestedTypeDtoBuilder enumConstant(String name, ValueExpression... arguments) {
     EnumConstantDto constant = new EnumConstantDto();
     constant.setName(name);
-    for (AnnotationMember argument : arguments) {
+    for (ValueExpression argument : arguments) {
       constant.addArgument(argument);
     }
     this.enumConstants.add(constant);

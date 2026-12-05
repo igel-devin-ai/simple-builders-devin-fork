@@ -27,18 +27,18 @@ package org.javahelpers.codegen.model.type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import org.javahelpers.codegen.model.annotation.AnnotationMember;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 
 /**
  * A single enum constant: its name plus optional constructor argument expressions, e.g. {@code
- * FAST(100)} in {@code enum Speed { FAST(100) }}. Arguments are {@link AnnotationMember} value
+ * FAST(100)} in {@code enum Speed { FAST(100) }}. Arguments are {@link ValueExpression} value
  * expressions — the same model as annotation members, including typed references whose imports are
  * collected during generation.
  */
 public class EnumConstantDto {
 
   private String name;
-  private final List<AnnotationMember> arguments = new ArrayList<>();
+  private final List<ValueExpression> arguments = new ArrayList<>();
 
   /**
    * Gets the constant name.
@@ -63,7 +63,7 @@ public class EnumConstantDto {
    *
    * @return mutable list of argument expressions in source syntax
    */
-  public List<AnnotationMember> getArguments() {
+  public List<ValueExpression> getArguments() {
     return arguments;
   }
 
@@ -72,7 +72,7 @@ public class EnumConstantDto {
    *
    * @param argument argument in source syntax, e.g. {@code "100"} or {@code "Mode.FAST"}
    */
-  public void addArgument(AnnotationMember argument) {
+  public void addArgument(ValueExpression argument) {
     this.arguments.add(Objects.requireNonNull(argument, "argument cannot be null"));
   }
 
@@ -82,7 +82,7 @@ public class EnumConstantDto {
    * @param expression argument in source syntax, rendered verbatim
    */
   public void addArgument(String expression) {
-    addArgument(new AnnotationMember(expression, AnnotationMember.Kind.RAW));
+    addArgument(new ValueExpression(expression, ValueExpression.Kind.RAW));
   }
 
   @Override

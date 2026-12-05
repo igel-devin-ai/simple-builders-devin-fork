@@ -29,8 +29,8 @@ import java.util.Map;
 import java.util.Set;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
@@ -243,23 +243,23 @@ public final class RoasterMapper {
    * @return Java source representation of the member value
    */
   public static String mapAnnotationMemberValue(
-      Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
-    return mapAnnotationMemberValue(member.getValue(), collidingSimpleNames);
+      Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
+    return mapValueExpression(member.getValue(), collidingSimpleNames);
   }
 
   /**
    * Maps a value expression to its source representation, qualifying the referenced type on
-   * simple-name collisions — used for annotation members and enum constant constructor arguments
-   * alike.
+   * simple-name collisions — used for annotation members, field initializers and enum constant
+   * constructor arguments alike.
    *
-   * @param member value expression
+   * @param expression value expression
    * @param collidingSimpleNames colliding simple type names
    * @return Java source representation of the value
    */
-  public static String mapAnnotationMemberValue(
-      AnnotationMember member, Set<String> collidingSimpleNames) {
-    String value = member.getValue();
-    TypeName memberType = member.getReferencedType();
+  public static String mapValueExpression(
+      ValueExpression expression, Set<String> collidingSimpleNames) {
+    String value = expression.getValue();
+    TypeName memberType = expression.getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
       String simplePrefix = memberType.getClassName() + ".";
       if (value.startsWith(simplePrefix)) {
@@ -278,7 +278,7 @@ public final class RoasterMapper {
    * @return Java source representation of the member assignment
    */
   public static String mapAnnotationMember(
-      Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
+      Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
     String value = mapAnnotationMemberValue(member, collidingSimpleNames);
     if ("value".equals(member.getKey())) {
       return value;

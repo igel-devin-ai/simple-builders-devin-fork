@@ -33,7 +33,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.annotation.AnnotationMember;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -635,10 +635,10 @@ public class GenerationTargetEnumDtoBuilder {
    * @param arguments constructor argument expressions
    * @return this builder
    */
-  public GenerationTargetEnumDtoBuilder enumConstant(String name, AnnotationMember... arguments) {
+  public GenerationTargetEnumDtoBuilder enumConstant(String name, ValueExpression... arguments) {
     EnumConstantDto constant = new EnumConstantDto();
     constant.setName(name);
-    for (AnnotationMember argument : arguments) {
+    for (ValueExpression argument : arguments) {
       constant.addArgument(argument);
     }
     this.enumConstants.add(constant);
