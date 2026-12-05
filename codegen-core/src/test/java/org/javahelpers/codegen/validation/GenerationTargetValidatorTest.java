@@ -803,4 +803,47 @@ class GenerationTargetValidatorTest {
     org.junit.jupiter.api.Assertions.assertEquals(
         org.javahelpers.codegen.model.type.TypeKind.ANNOTATION_TYPE, annotationTarget.getKind());
   }
+
+  @Test
+  void recordConstructorWithMismatchingParametersIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createRecord()
+                        .typeName("com.example", "Target")
+                        .classField(f -> f.fieldName("x").fieldType(String.class))
+                        .constructor(
+                            c ->
+                                c.parameter(
+                                    p -> p.parameterName("other").parameterTypeName(String.class)))
+                        .build()));
+    assertTrue(exception.getMessage().contains("do not match the record components"));
+  }
+
+  @Test
+  void recordConstructorWithoutParametersPasses() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.createRecord()
+                    .typeName("com.example", "Target")
+                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .constructor(c -> {})
+                    .build()));
+  }
+
+  @Test
+  void recordConstructorMatchingComponentsPasses() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.createRecord()
+                    .typeName("com.example", "Target")
+                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .constructor(
+                        c -> c.parameter(p -> p.parameterName("x").parameterTypeName(String.class)))
+                    .build()));
+  }
 }

@@ -284,10 +284,18 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       org.jboss.forge.roaster.model.source.MethodHolderSource<?> source,
       ConstructorDto constructor,
       Set<String> collidingSimpleNames) {
+    appendConstructor(source, constructor, constructor.getParameters(), collidingSimpleNames);
+  }
+
+  private void appendConstructor(
+      org.jboss.forge.roaster.model.source.MethodHolderSource<?> source,
+      ConstructorDto constructor,
+      List<MethodParameterDto> parameters,
+      Set<String> collidingSimpleNames) {
     MethodSource<?> method = source.addMethod();
     method.setConstructor(true);
     applyVisibility(method, constructor.getVisibility());
-    for (MethodParameterDto param : constructor.getParameters()) {
+    for (MethodParameterDto param : parameters) {
       method.addParameter(
           mapType(param.getParameterType(), collidingSimpleNames), param.getParameterName());
     }
@@ -437,12 +445,27 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         appendConstructor(nestedClass, constructor, collidingSimpleNames);
       }
     } else if (nestedSource instanceof JavaRecordSource) {
-      // canonical constructors on records: rendered as regular constructors (compact constructor
-      // workaround, see above)
+      // constructors on records have compact-constructor semantics: their parameter list is
+      // predetermined by the record components — when the constructor declares no parameters,
+      // they are auto-completed from the fields; the result is rendered as a regular canonical
+      // constructor (Roaster cannot render the compact form, see forge/roaster#275)
       for (ConstructorDto constructor : nestedType.getConstructors()) {
+        List<MethodParameterDto> parameters =
+            constructor.getParameters().isEmpty()
+                ? nestedType.getClassFields().stream()
+                    .map(
+                        field -> {
+                          MethodParameterDto param = new MethodParameterDto();
+                          param.setParameterName(field.getFieldName());
+                          param.setParameterTypeName(field.getFieldType());
+                          return param;
+                        })
+                    .toList()
+                : constructor.getParameters();
         appendConstructor(
             (org.jboss.forge.roaster.model.source.MethodHolderSource<?>) nestedSource,
             constructor,
+            parameters,
             collidingSimpleNames);
       }
     }

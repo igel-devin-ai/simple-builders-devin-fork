@@ -103,12 +103,18 @@ class NestedTypeKindGenerationTest {
                                     .fieldType(
                                         org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
                         .constructor(
-                            c -> c.methodCodeDto(code -> code.codeFormat("// validation"))))
+                            c ->
+                                c.methodCodeDto(
+                                    code ->
+                                        code.codeFormat(
+                                            "if (x < 0) {\nthrow new IllegalArgumentException();\n}"))))
             .build();
 
     String result = generate(classDef);
-    // compact constructors are unsupported upstream: rendered as regular canonical constructor
-    assertTrue(result.contains("Point()"), () -> result);
+    // compact constructors are unsupported upstream: rendered as regular canonical constructor,
+    // parameters auto-completed from the record components
+    assertTrue(result.contains("Point(int x)"), () -> result);
+    assertTrue(result.contains("throw new IllegalArgumentException()"), () -> result);
   }
 
   @Test
@@ -125,5 +131,33 @@ class NestedTypeKindGenerationTest {
 
     String result = generate(classDef);
     assertTrue(result.contains("@interface Marker"), () -> result);
+  }
+
+  @Test
+  void autoCompletesRecordConstructorParametersFromComponents() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .nestedType(
+                n ->
+                    n.typeName("Point")
+                        .kind(NestedTypeDto.NestedTypeKind.RECORD)
+                        .classField(
+                            f ->
+                                f.fieldName("x")
+                                    .fieldType(
+                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
+                        .classField(
+                            f ->
+                                f.fieldName("y")
+                                    .fieldType(
+                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
+                        .constructor(
+                            c -> c.methodCodeDto(code -> code.codeFormat("int sum = x + y;"))))
+            .build();
+
+    String result = generate(classDef);
+    assertTrue(result.contains("Point(int x, int y)"), () -> result);
+    assertTrue(result.contains("int sum = x + y;"), () -> result);
   }
 }
