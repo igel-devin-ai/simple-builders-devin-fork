@@ -386,6 +386,22 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     performanceTracker.endPhase(PHASE_NESTED_TYPES);
   }
 
+  private void appendNestedGenerics(
+      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    for (var generic : nestedType.getGenericParameters()) {
+      TypeVariableSource<?> variable =
+          nestedSource instanceof JavaInterfaceSource iface
+              ? iface.addTypeVariable(generic.getName())
+              : ((JavaClassSource) nestedSource).addTypeVariable(generic.getName());
+      if (!generic.getUpperBounds().isEmpty()) {
+        variable.setBounds(
+            generic.getUpperBounds().stream()
+                .map(type -> mapType(type, collidingSimpleNames))
+                .toArray(String[]::new));
+      }
+    }
+  }
+
   private void appendNestedType(
       JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     JavaSource<?> nestedSource =
@@ -406,18 +422,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
     nestedSource.setName(nestedType.getTypeName());
-    for (var generic : nestedType.getGenericParameters()) {
-      TypeVariableSource<?> variable =
-          nestedSource instanceof JavaInterfaceSource iface
-              ? iface.addTypeVariable(generic.getName())
-              : ((JavaClassSource) nestedSource).addTypeVariable(generic.getName());
-      if (!generic.getUpperBounds().isEmpty()) {
-        variable.setBounds(
-            generic.getUpperBounds().stream()
-                .map(type -> mapType(type, collidingSimpleNames))
-                .toArray(String[]::new));
-      }
-    }
+    appendNestedGenerics(nestedSource, nestedType, collidingSimpleNames);
     applyVisibility(nestedSource, nestedType.getVisibility());
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
@@ -460,9 +465,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       if (!constant.getArguments().isEmpty()) {
         constantSource.setConstructorArguments(
             constant.getArguments().stream()
-                .map(
-                    argument ->
-                        RoasterMapper.mapValueExpression(argument, collidingSimpleNames))
+                .map(argument -> RoasterMapper.mapValueExpression(argument, collidingSimpleNames))
                 .toArray(String[]::new));
       }
     }

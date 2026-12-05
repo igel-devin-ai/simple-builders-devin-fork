@@ -283,9 +283,7 @@ public final class GenerationTargetValidator {
               nestedType.getGenericParameters(),
               "Nested enum '%s' in %s declares generic parameters, but enums cannot be generic",
               nestedName);
-      case RECORD -> {
-        validateRecordComponents(nestedType.getClassFields(), nestedName);
-      }
+      case RECORD -> validateRecordComponents(nestedType.getClassFields(), nestedName);
       case ANNOTATION_TYPE -> {
         rejectNestedIfNotEmpty(
             nestedType.getConstructors(),

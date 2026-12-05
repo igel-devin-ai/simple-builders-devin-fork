@@ -323,11 +323,6 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   }
 
   /**
-   * Adds an enum constant.
-   *
-   * @param name constant name
-   */
-  /**
    * Adds an enum constant by name without constructor arguments.
    *
    * @param name constant name
