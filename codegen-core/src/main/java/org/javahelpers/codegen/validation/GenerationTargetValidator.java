@@ -219,21 +219,14 @@ public final class GenerationTargetValidator {
 
   private void validateImportCollisions() {
     Map<String, String> simpleNameToFqn = new HashMap<>();
-    Set<String> reported = new HashSet<>();
+    Set<String> reportedSimpleNames = new HashSet<>();
+    Map<String, String> memberNameToOwner = new HashMap<>();
+    Set<String> reportedMembers = new HashSet<>();
     for (ImportStatement importStatement : target.getImports()) {
       if (importStatement instanceof RegularImport regularImport) {
-        registerSimpleName(regularImport.getType(), simpleNameToFqn, reported);
-      }
-    }
-    validateStaticImportCollisions();
-  }
-
-  private void validateStaticImportCollisions() {
-    Map<String, String> memberNameToOwner = new HashMap<>();
-    Set<String> reported = new HashSet<>();
-    for (ImportStatement importStatement : target.getImports()) {
-      if (importStatement instanceof StaticImport staticImport) {
-        registerStaticImport(staticImport, memberNameToOwner, reported);
+        registerSimpleName(regularImport.getType(), simpleNameToFqn, reportedSimpleNames);
+      } else if (importStatement instanceof StaticImport staticImport) {
+        registerStaticImport(staticImport, memberNameToOwner, reportedMembers);
       }
     }
   }
