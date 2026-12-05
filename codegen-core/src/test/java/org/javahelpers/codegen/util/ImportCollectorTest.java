@@ -278,6 +278,18 @@ class ImportCollectorTest {
   }
 
   @Test
+  void importsTypedAnnotationMemberTypes() {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classAnnotation(
+                a -> a.annotationType("com.example", "Anno").addMemberClass("type", File.class))
+            .build();
+
+    assertEquals(List.of("java.io.File"), fqns(classDef));
+  }
+
+  @Test
   void importsNestedTypesForSimpleNameUse() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
     GenerationTargetClassDto classDef =

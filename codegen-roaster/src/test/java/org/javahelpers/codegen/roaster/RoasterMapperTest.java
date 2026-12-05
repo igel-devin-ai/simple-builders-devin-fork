@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Set;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -188,6 +189,45 @@ class RoasterMapperTest {
             .member("order", "3")
             .build();
     assertEquals("@Meta(\"x\", order = 3)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+  }
+
+  @Test
+  void mapAnnotation_qualifiesTypedMemberOnCollision() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .build();
+
+    assertEquals(
+        "@Meta(mode = RetentionPolicy.RUNTIME)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+    assertEquals(
+        "@Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)",
+        RoasterMapper.mapAnnotation(annotation, Set.of("RetentionPolicy")));
+  }
+
+  @Test
+  void mapAnnotation_rendersAllMemberValueTypes() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberString("text", "a\"b\\c\n")
+            .addMemberInt("count", 42)
+            .addMemberBoolean("active", true)
+            .addMemberClass("type", String.class)
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .member("raw", "{1, 2, 3}")
+            .build();
+
+    String expected =
+        "@Meta("
+            + "text = \"a\\\"b\\\\c\\n\", "
+            + "count = 42, "
+            + "active = true, "
+            + "type = String.class, "
+            + "mode = RetentionPolicy.RUNTIME, "
+            + "raw = {1, 2, 3})";
+    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
   @Test
