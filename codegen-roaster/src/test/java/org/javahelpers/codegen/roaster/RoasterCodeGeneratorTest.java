@@ -41,7 +41,6 @@ import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
-import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
@@ -58,9 +57,7 @@ class RoasterCodeGeneratorTest {
 
   @Test
   void preservesGenericOwnersAndEarlierAnnotationsWhenParsingParameters() throws Exception {
-    TypeName owner = new TypeNameGeneric(new TypeName("other", "Outer"), TypeName.of(String.class));
-    TypeName member =
-        new TypeNameGeneric(new TypeNameNested(owner, "Inner"), TypeName.of(Integer.class));
+    TypeName member = TypeName.parse("other.Outer<String>.Inner<Integer>");
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
