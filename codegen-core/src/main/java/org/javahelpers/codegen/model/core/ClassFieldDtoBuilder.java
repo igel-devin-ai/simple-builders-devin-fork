@@ -40,6 +40,7 @@ import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
@@ -93,8 +94,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
   /** Tracked value for <code>literalInitializer</code>: literalInitializer. */
-  private TrackedValue<org.javahelpers.codegen.model.expression.ValueExpression>
-      literalInitializer = unsetValue();
+  private TrackedValue<ValueExpression> literalInitializer = unsetValue();
 
   /** Tracked value for <code>visibility</code>: visibility. */
   private TrackedValue<AccessModifier> visibility = unsetValue();
@@ -571,10 +571,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     StringBuilder builder = new StringBuilder();
     literalInitializerStringBuilderConsumer.accept(builder);
     this.literalInitializer =
-        changedValue(
-            new org.javahelpers.codegen.model.expression.ValueExpression(
-                builder.toString(),
-                org.javahelpers.codegen.model.expression.ValueExpression.Kind.RAW));
+        changedValue(new ValueExpression(builder.toString(), ValueExpression.Kind.RAW));
     return this;
   }
 
@@ -596,9 +593,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder literalInitializer(Supplier<String> literalInitializerSupplier) {
     this.literalInitializer =
         changedValue(
-            new org.javahelpers.codegen.model.expression.ValueExpression(
-                literalInitializerSupplier.get(),
-                org.javahelpers.codegen.model.expression.ValueExpression.Kind.RAW));
+            new ValueExpression(literalInitializerSupplier.get(), ValueExpression.Kind.RAW));
     return this;
   }
 
@@ -621,10 +616,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   public ClassFieldDtoBuilder literalInitializer(String format, Object... args) {
     this.literalInitializer =
-        changedValue(
-            new org.javahelpers.codegen.model.expression.ValueExpression(
-                String.format(format, args),
-                org.javahelpers.codegen.model.expression.ValueExpression.Kind.RAW));
+        changedValue(new ValueExpression(String.format(format, args), ValueExpression.Kind.RAW));
     return this;
   }
 
@@ -645,10 +637,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   public ClassFieldDtoBuilder literalInitializer(String literalInitializer) {
     this.literalInitializer =
-        changedValue(
-            new org.javahelpers.codegen.model.expression.ValueExpression(
-                literalInitializer,
-                org.javahelpers.codegen.model.expression.ValueExpression.Kind.RAW));
+        changedValue(new ValueExpression(literalInitializer, ValueExpression.Kind.RAW));
     return this;
   }
 
@@ -659,8 +648,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param literalInitializer initializer value expression
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder literalInitializer(
-      org.javahelpers.codegen.model.expression.ValueExpression literalInitializer) {
+  public ClassFieldDtoBuilder literalInitializer(ValueExpression literalInitializer) {
     this.literalInitializer = changedValue(literalInitializer);
     return this;
   }

@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
@@ -105,8 +106,8 @@ public class ImportCollector {
       addTypeImports(annotation.getAnnotationType());
     }
     annotation.getMembers().values().stream()
-        .map(org.javahelpers.codegen.model.expression.ValueExpression::getReferencedType)
-        .filter(java.util.Objects::nonNull)
+        .map(ValueExpression::getReferencedType)
+        .filter(Objects::nonNull)
         .forEach(this::addTypeImports);
     return this;
   }
@@ -205,9 +206,9 @@ public class ImportCollector {
     // Add imports required by field initializer value expressions
     classDef.getClassFields().stream()
         .map(field -> field.getLiteralInitializer())
-        .filter(java.util.Objects::nonNull)
+        .filter(Objects::nonNull)
         .map(ValueExpression::getReferencedType)
-        .filter(java.util.Objects::nonNull)
+        .filter(Objects::nonNull)
         .forEach(this::addTypeImports);
 
     // Add constructor parameter imports

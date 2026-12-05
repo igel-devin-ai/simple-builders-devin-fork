@@ -33,6 +33,7 @@ import java.util.stream.Stream;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
@@ -99,15 +100,9 @@ class CodegenDtoBuildersTest {
         type = String.class
         mode = RetentionPolicy.RUNTIME""",
         dto);
-    assertEquals(
-        org.javahelpers.codegen.model.expression.ValueExpression.Kind.STRING,
-        dto.getMembers().get("text").getKind());
-    assertEquals(
-        org.javahelpers.codegen.model.expression.ValueExpression.Kind.CLASS,
-        dto.getMembers().get("type").getKind());
-    assertEquals(
-        org.javahelpers.codegen.model.expression.ValueExpression.Kind.ENUM_CONSTANT,
-        dto.getMembers().get("mode").getKind());
+    assertEquals(ValueExpression.Kind.STRING, dto.getMembers().get("text").getKind());
+    assertEquals(ValueExpression.Kind.CLASS, dto.getMembers().get("type").getKind());
+    assertEquals(ValueExpression.Kind.ENUM_CONSTANT, dto.getMembers().get("mode").getKind());
     assertEquals(TypeName.of(String.class), dto.getMembers().get("type").getReferencedType());
     assertEquals(
         TypeName.of(RetentionPolicy.class), dto.getMembers().get("mode").getReferencedType());
@@ -137,12 +132,8 @@ class CodegenDtoBuildersTest {
         raw = {1, 2, 3}""",
         dto);
     assertMembersContain("count = 42", dto);
-    assertEquals(
-        org.javahelpers.codegen.model.expression.ValueExpression.Kind.RAW,
-        dto.getMembers().get("raw").getKind());
-    assertEquals(
-        org.javahelpers.codegen.model.expression.ValueExpression.Kind.NUMBER,
-        dto.getMembers().get("count").getKind());
+    assertEquals(ValueExpression.Kind.RAW, dto.getMembers().get("raw").getKind());
+    assertEquals(ValueExpression.Kind.NUMBER, dto.getMembers().get("count").getKind());
   }
 
   /**

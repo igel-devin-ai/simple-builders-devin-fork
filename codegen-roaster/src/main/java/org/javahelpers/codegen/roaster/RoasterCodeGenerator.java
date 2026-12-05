@@ -451,7 +451,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   private void applyLiteralInitializer(
       FieldSource<JavaClassSource> field,
-      org.javahelpers.codegen.model.expression.ValueExpression literalInitializer,
+      ValueExpression literalInitializer,
       java.util.Set<String> collidingSimpleNames) {
     if (literalInitializer != null) {
       field.setLiteralInitializer(
