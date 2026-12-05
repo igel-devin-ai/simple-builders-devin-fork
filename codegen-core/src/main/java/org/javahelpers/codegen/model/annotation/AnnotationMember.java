@@ -54,7 +54,13 @@ public class AnnotationMember {
     /** Numeric literal (e.g. {@code 42}), passed through verbatim. */
     NUMBER,
     /** Boolean literal ({@code true} or {@code false}), passed through verbatim. */
-    BOOLEAN
+    BOOLEAN,
+    /**
+     * Nested annotation value (e.g. {@code @InnerMeta(value = "x")}) — the member carries a nested
+     * {@link AnnotationDto} rendered recursively, including import collection and collision
+     * qualification of the nested annotation type and its typed members.
+     */
+    ANNOTATION
   }
 
   /** The member value as Java source expression (e.g. {@code "\"abc\""}, {@code String.class}). */
@@ -65,6 +71,9 @@ public class AnnotationMember {
 
   /** Kind of this member, defining how the value has to be interpreted. */
   private final Kind kind;
+
+  /** Nested annotation for members of kind {@link Kind#ANNOTATION}, or {@code null}. */
+  private final AnnotationDto annotation;
 
   /**
    * Creates a member without a referenced type.
@@ -106,6 +115,22 @@ public class AnnotationMember {
     this.value = java.util.Objects.requireNonNull(value, "value cannot be null");
     this.referencedType = referencedType;
     this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
+    this.annotation = null;
+  }
+
+  /**
+   * Creates a member of kind {@link Kind#ANNOTATION} carrying a nested annotation. The value is the
+   * annotation type's simple-name source expression with {@code @} prefix (e.g. {@code
+   * "@InnerMeta"}); the annotation type is the referenced type for import handling and collision
+   * qualification.
+   *
+   * @param annotation nested annotation value
+   */
+  public AnnotationMember(AnnotationDto annotation) {
+    this.value = "@" + annotation.getAnnotationType().getClassName();
+    this.referencedType = annotation.getAnnotationType();
+    this.kind = Kind.ANNOTATION;
+    this.annotation = java.util.Objects.requireNonNull(annotation, "annotation cannot be null");
   }
 
   public String getValue() {
@@ -125,6 +150,15 @@ public class AnnotationMember {
     return kind;
   }
 
+  /**
+   * Gets the nested annotation of this member.
+   *
+   * @return nested annotation for members of kind {@link Kind#ANNOTATION}, or {@code null}
+   */
+  public AnnotationDto getAnnotation() {
+    return annotation;
+  }
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {
@@ -138,6 +172,7 @@ public class AnnotationMember {
         .append(value, that.value)
         .append(referencedType, that.referencedType)
         .append(kind, that.kind)
+        .append(annotation, that.annotation)
         .isEquals();
   }
 
@@ -147,6 +182,7 @@ public class AnnotationMember {
         .append(value)
         .append(referencedType)
         .append(kind)
+        .append(annotation)
         .toHashCode();
   }
 }

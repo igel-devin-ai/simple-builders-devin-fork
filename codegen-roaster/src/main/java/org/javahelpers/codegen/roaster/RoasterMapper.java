@@ -244,7 +244,12 @@ public final class RoasterMapper {
    */
   public static String mapAnnotationMemberValue(
       Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
-    String value = member.getValue().getValue();
+    AnnotationMember memberValue = member.getValue();
+    if (memberValue.getKind() == AnnotationMember.Kind.ANNOTATION) {
+      // nested annotations render recursively, including their typed members
+      return mapAnnotation(memberValue.getAnnotation(), collidingSimpleNames);
+    }
+    String value = memberValue.getValue();
     TypeName memberType = member.getValue().getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
       String simplePrefix = memberType.getClassName() + ".";
