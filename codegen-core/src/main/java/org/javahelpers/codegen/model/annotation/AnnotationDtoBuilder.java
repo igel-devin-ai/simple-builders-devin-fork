@@ -65,7 +65,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   private TrackedValue<TypeName> annotationType = unsetValue();
 
   /** Tracked value for <code>members</code>: the replacement collection (not null). */
-  private TrackedValue<Map<String, String>> members = unsetValue();
+  private TrackedValue<Map<String, AnnotationMember>> members = unsetValue();
 
   /**
    * Empty constructor of builder for {@code
@@ -162,7 +162,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @param members the replacement collection (not null)
    * @return current instance of builder
    */
-  public AnnotationDtoBuilder members(Entry<String, String>... members) {
+  public AnnotationDtoBuilder members(Entry<String, AnnotationMember>... members) {
     this.members = changedValue(Map.ofEntries(members));
     return this;
   }
@@ -175,11 +175,123 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder member(String key, String value) {
-    Map<String, String> newMap =
+    Map<String, AnnotationMember> newMap =
         this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
-    newMap.put(key, value);
+    newMap.put(key, new AnnotationMember(value));
     this.members = changedValue(newMap);
     return this;
+  }
+
+  private AnnotationDtoBuilder typedMember(
+      String key, String value, TypeName referencedType, AnnotationMember.Kind kind) {
+    Map<String, AnnotationMember> newMap =
+        this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
+    newMap.put(key, new AnnotationMember(value, referencedType, kind));
+    this.members = changedValue(newMap);
+    return this;
+  }
+
+  /**
+   * Adds a string member with Java string escaping applied.
+   *
+   * @param key member name
+   * @param value member value without source-code quoting
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberString(String key, String value) {
+    return typedMember(key, quote(value), null, AnnotationMember.Kind.STRING);
+  }
+
+  /**
+   * Adds an int member, rendered as plain integer literal.
+   *
+   * @param key member name
+   * @param value member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberInt(String key, int value) {
+    return typedMember(key, Integer.toString(value), null, AnnotationMember.Kind.NUMBER);
+  }
+
+  /**
+   * Adds a boolean member, rendered as {@code true} or {@code false}.
+   *
+   * @param key member name
+   * @param value member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberBoolean(String key, boolean value) {
+    return typedMember(key, Boolean.toString(value), null, AnnotationMember.Kind.BOOLEAN);
+  }
+
+  /**
+   * Adds a class literal member and records the referenced type for import handling.
+   *
+   * @param key member name
+   * @param type referenced class
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberClass(String key, Class<?> type) {
+    return addMemberClass(key, TypeName.of(type));
+  }
+
+  /**
+   * Adds a class literal member and records the referenced type for import handling.
+   *
+   * @param key member name
+   * @param type referenced type
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
+    return typedMember(key, type.getClassName() + ".class", type, AnnotationMember.Kind.CLASS);
+  }
+
+  /**
+   * Adds an enum constant member and records the enum type for import handling.
+   *
+   * @param key member name
+   * @param constant referenced enum constant
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
+    TypeName type = TypeName.of(constant.getDeclaringClass());
+    return typedMember(
+        key,
+        type.getClassName() + "." + constant.name(),
+        type,
+        AnnotationMember.Kind.ENUM_CONSTANT);
+  }
+
+  private static String quote(String value) {
+    StringBuilder result = new StringBuilder("\"");
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      switch (c) {
+        // backslash itself must be escaped, otherwise it would start a new escape sequence
+        case '\\' -> result.append("\\\\");
+        // double quote would terminate the string literal
+        case '\"' -> result.append("\\\"");
+        // backspace
+        case '\b' -> result.append("\\b");
+        // form feed
+        case '\f' -> result.append("\\f");
+        // newline would terminate the string literal in a single-line source
+        case '\n' -> result.append("\\n");
+        // carriage return
+        case '\r' -> result.append("\\r");
+        // tab is escaped for predictable formatting of the generated source
+        case '\t' -> result.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            // remaining control characters have no shorthand escape: use unicode escape
+            result.append("\\u%04x".formatted((int) c));
+          } else {
+            result.append(c);
+          }
+        }
+      }
+    }
+    return result.append('\"').toString();
   }
 
   /**
@@ -192,11 +304,11 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return current instance of builder
    */
   public AnnotationDtoBuilder members(
-      Consumer<HashMapBuilder<String, String>> membersBuilderConsumer) {
-    HashMapBuilder<String, String> builder =
+      Consumer<HashMapBuilder<String, AnnotationMember>> membersBuilderConsumer) {
+    HashMapBuilder<String, AnnotationMember> builder =
         this.members.isSet()
-            ? new HashMapBuilder<String, String>(this.members.value())
-            : new HashMapBuilder<String, String>();
+            ? new HashMapBuilder<String, AnnotationMember>(this.members.value())
+            : new HashMapBuilder<String, AnnotationMember>();
     membersBuilderConsumer.accept(builder);
     this.members = changedValue(builder.build());
     return this;
@@ -216,7 +328,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @param membersSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
    */
-  public AnnotationDtoBuilder members(Supplier<Map<String, String>> membersSupplier) {
+  public AnnotationDtoBuilder members(Supplier<Map<String, AnnotationMember>> membersSupplier) {
     this.members = changedValue(membersSupplier.get());
     return this;
   }
@@ -235,7 +347,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @param members the replacement collection (not null)
    * @return current instance of builder
    */
-  public AnnotationDtoBuilder members(Map<String, String> members) {
+  public AnnotationDtoBuilder members(Map<String, AnnotationMember> members) {
     this.members = changedValue(members);
     return this;
   }

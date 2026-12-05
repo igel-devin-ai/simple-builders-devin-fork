@@ -51,7 +51,7 @@ import org.mapstruct.ap.spi.MethodType;
  * simple-builders builders from bean mapping.
  *
  * <p>Generated builders carry convenience methods MapStruct must not treat as property setters:
- * differently-named helpers ({@code add2<Field>}, {@code <field>Update}, {@code conditional(...)})
+ * differently-named helpers ({@code addTo<Field>}, {@code <field>Update}, {@code conditional(...)})
  * would surface as phantom "unmapped target property" warnings, and same-named helper overloads
  * ({@code <field>(Supplier)}, {@code <field>(String, Object...)}, {@code <field>(Consumer)})
  * compete with the direct setter. For methods declared on a builder published by {@code

@@ -52,7 +52,7 @@ import org.junit.jupiter.api.Test;
  *   <li>Builder consumers ({@code Consumer<Builder<T>>})
  *   <li>VarArgs helpers for collections
  *   <li>String format helpers
- *   <li>Add to collection helpers (add2FieldName)
+ *   <li>Add to collection helpers (addToFieldName)
  *   <li>Unboxed optional helpers
  *   <li>ArrayList/HashSet/HashMap builders
  *   <li>Nested DTO builders
@@ -72,7 +72,7 @@ class ComprehensiveFeatureIntegrationTest {
 
     // This test uses full code comparison to ensure ALL features are generated.
     // When a new feature is added, this expected code MUST be updated or the test will fail.
-    // This will catch when new features like add2FieldName are added but not included here.
+    // This will catch when new features like addToFieldName are added but not included here.
     String expectedCode =
         """
         package test;
@@ -135,13 +135,13 @@ class ComprehensiveFeatureIntegrationTest {
          *     .nicknames(t -> t.add("example nicknames"))
          *     .nicknames("example nicknames", "example nicknames")
          *     .nicknamesUpdate(list -> list.stream().sorted().toList())
-         *     .add2Nicknames("example nicknames")
+         *     .addToNicknames("example nicknames")
          *     .tags(Set.of("example tags"))
          *     .tags(() -> Set.of("example tags"))
          *     .tags(t -> t.add("example tags"))
          *     .tags("example tags", "example tags")
          *     .tagsUpdate(TreeSet::new)
-         *     .add2Tags("example tags")
+         *     .addToTags("example tags")
          *     .metadata(Map.of("example metadata", "example metadata"))
          *     .metadata(() -> Map.of("example metadata", "example metadata"))
          *     .metadata(Map.entry("key", "example metadata"))
@@ -154,13 +154,13 @@ class ComprehensiveFeatureIntegrationTest {
          *     .previousAddresses(t -> t.add(addressDtoBuilder -> addressDtoBuilder))
          *     .previousAddresses(AddressDtoBuilder.create().build(), AddressDtoBuilder.create().build())
          *     .previousAddressesUpdate(list -> list.stream().sorted().toList())
-         *     .add2PreviousAddresses(AddressDtoBuilder.create().build())
+         *     .addToPreviousAddresses(AddressDtoBuilder.create().build())
          *     .phoneNumbers(List.of("example phoneNumbers"))
          *     .phoneNumbers(() -> List.of("example phoneNumbers"))
          *     .phoneNumbers(t -> t.add("example phoneNumbers"))
          *     .phoneNumbers("example phoneNumbers", "example phoneNumbers")
          *     .phoneNumbersUpdate(list -> new LinkedList<>(list.stream().sorted().toList()))
-         *     .add2PhoneNumbers("example phoneNumbers")
+         *     .addToPhoneNumbers("example phoneNumbers")
          *     .build();
          * }</pre>
          */
@@ -795,13 +795,13 @@ class ComprehensiveFeatureIntegrationTest {
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.add2Nicknames("example nicknames");
+           * builder.addToNicknames("example nicknames");
            * }</pre>
            *
            * @param element the element to add
            * @return current instance of builder
            */
-          public PersonDtoBuilder add2Nicknames(String element) {
+          public PersonDtoBuilder addToNicknames(String element) {
             List<String> newCollection;
             if (this.nicknames.isSet()) {
               newCollection = new ArrayList<>(this.nicknames.value());
@@ -945,13 +945,13 @@ class ComprehensiveFeatureIntegrationTest {
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.add2PhoneNumbers("example phoneNumbers");
+           * builder.addToPhoneNumbers("example phoneNumbers");
            * }</pre>
            *
            * @param element the element to add
            * @return current instance of builder
            */
-          public PersonDtoBuilder add2PhoneNumbers(String element) {
+          public PersonDtoBuilder addToPhoneNumbers(String element) {
             LinkedList<String> newCollection;
             if (this.phoneNumbers.isSet()) {
               newCollection = new LinkedList<>(this.phoneNumbers.value());
@@ -1096,13 +1096,13 @@ class ComprehensiveFeatureIntegrationTest {
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.add2PreviousAddresses(AddressDtoBuilder.create().build());
+           * builder.addToPreviousAddresses(AddressDtoBuilder.create().build());
            * }</pre>
            *
            * @param element the element to add
            * @return current instance of builder
            */
-          public PersonDtoBuilder add2PreviousAddresses(AddressDto element) {
+          public PersonDtoBuilder addToPreviousAddresses(AddressDto element) {
             List<AddressDto> newCollection;
             if (this.previousAddresses.isSet()) {
               newCollection = new ArrayList<>(this.previousAddresses.value());
@@ -1250,13 +1250,13 @@ class ComprehensiveFeatureIntegrationTest {
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.add2Tags("example tags");
+           * builder.addToTags("example tags");
            * }</pre>
            *
            * @param element the element to add
            * @return current instance of builder
            */
-          public PersonDtoBuilder add2Tags(String element) {
+          public PersonDtoBuilder addToTags(String element) {
             Set<String> newCollection;
             if (this.tags.isSet()) {
               newCollection = new LinkedHashSet<>(this.tags.value());
