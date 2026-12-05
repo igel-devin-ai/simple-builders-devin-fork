@@ -205,7 +205,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return current instance of builder
    */
   public AnnotationDtoBuilder addMemberAnnotation(
-      String key, java.util.function.Consumer<AnnotationDtoBuilder> annotationConsumer) {
+      String key, Consumer<AnnotationDtoBuilder> annotationConsumer) {
     AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
     annotationConsumer.accept(nested);
     return member(key, new AnnotationMember(nested.build()));

@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -103,8 +104,7 @@ public class ImportCollector {
     if (annotation.getAnnotationType() != null) {
       addTypeImports(annotation.getAnnotationType());
     }
-    for (org.javahelpers.codegen.model.annotation.AnnotationMember member :
-        annotation.getMembers().values()) {
+    for (AnnotationMember member : annotation.getMembers().values()) {
       if (member.getReferencedType() != null) {
         addTypeImports(member.getReferencedType());
       }
