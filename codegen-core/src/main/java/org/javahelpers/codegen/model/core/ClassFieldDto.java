@@ -157,7 +157,6 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     this.finalModifier = finalModifier;
   }
 
-||||||| 90ea665b
   public JavadocDto getJavadoc() {
     return javadoc;
   }
