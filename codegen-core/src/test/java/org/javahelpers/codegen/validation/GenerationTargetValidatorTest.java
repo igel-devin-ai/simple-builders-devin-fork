@@ -30,9 +30,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
+import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -542,12 +545,7 @@ class GenerationTargetValidatorTest {
     CodeGenerationException exception =
         assertThrows(
             CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createInterface()
-                        .typeName("com.example", "Target")
-                        .constructor(c -> {})
-                        .build()));
+            () -> GenerationTargetValidator.validate(interfaceWithConstructor()));
     assertTrue(exception.getMessage().contains("interfaces cannot have constructors"));
   }
 
@@ -556,12 +554,7 @@ class GenerationTargetValidatorTest {
     CodeGenerationException exception =
         assertThrows(
             CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createInterface()
-                        .typeName("com.example", "Target")
-                        .classField(f -> f.fieldName("x").fieldType(String.class))
-                        .build()));
+            () -> GenerationTargetValidator.validate(interfaceWithField()));
     assertTrue(exception.getMessage().contains("implicit constants"));
   }
 
@@ -570,12 +563,7 @@ class GenerationTargetValidatorTest {
     CodeGenerationException exception =
         assertThrows(
             CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createEnum()
-                        .typeName("com.example", "Target")
-                        .generic(g -> g.name("T"))
-                        .build()));
+            () -> GenerationTargetValidator.validate(enumWithGenerics()));
     assertTrue(exception.getMessage().contains("enums cannot be generic"));
   }
 
@@ -629,12 +617,7 @@ class GenerationTargetValidatorTest {
     CodeGenerationException exception =
         assertThrows(
             CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createAnnotationType()
-                        .typeName("com.example", "Target")
-                        .constructor(c -> {})
-                        .build()));
+            () -> GenerationTargetValidator.validate(annotationTypeWithConstructor()));
     assertTrue(exception.getMessage().contains("annotation types cannot have constructors"));
   }
 
@@ -726,5 +709,38 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
     assertTrue(thrown.getMessage().contains(expectedMessage));
+  }
+
+  // illegal kind states cannot be expressed through the specialized builders (by design) — the
+  // negative validation tests construct them through the mutable DTO directly
+
+  private static GenerationTargetClassDto interfaceWithConstructor() {
+    GenerationTargetClassDto dto =
+        GenerationTargetClassDtoBuilder.createInterface().typeName("com.example", "Target").build();
+    dto.addConstructor(ConstructorDtoBuilder.create().build());
+    return dto;
+  }
+
+  private static GenerationTargetClassDto interfaceWithField() {
+    GenerationTargetClassDto dto =
+        GenerationTargetClassDtoBuilder.createInterface().typeName("com.example", "Target").build();
+    dto.addClassField(ClassFieldDtoBuilder.create().fieldName("x").fieldType(String.class).build());
+    return dto;
+  }
+
+  private static GenerationTargetClassDto enumWithGenerics() {
+    GenerationTargetClassDto dto =
+        GenerationTargetClassDtoBuilder.createEnum().typeName("com.example", "Target").build();
+    dto.addGeneric(GenericParameterDtoBuilder.create().name("T").build());
+    return dto;
+  }
+
+  private static GenerationTargetClassDto annotationTypeWithConstructor() {
+    GenerationTargetClassDto dto =
+        GenerationTargetClassDtoBuilder.createAnnotationType()
+            .typeName("com.example", "Target")
+            .build();
+    dto.addConstructor(ConstructorDtoBuilder.create().build());
+    return dto;
   }
 }
