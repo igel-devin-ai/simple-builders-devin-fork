@@ -881,8 +881,8 @@ class RoasterCodeGeneratorTest {
                     f.fieldName("DEFAULT_NAME")
                         .fieldType(String.class)
                         .visibility(AccessModifier.PUBLIC)
-                        .staticModifier(true)
-                        .finalModifier(true)
+                        .isStatic(true)
+                        .isFinal(true)
                         .literalInitializer("\"example\""))
             .build();
 
@@ -905,7 +905,7 @@ class RoasterCodeGeneratorTest {
                     n.typeName("Holder")
                         .kind(NestedTypeDto.NestedTypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
-                        .staticModifier(true))
+                        .isStatic(true))
             .build();
 
     String result = generate(classDef).generatedSource();

@@ -99,10 +99,16 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
   /**
-   * Tracked value for <code>staticModifier</code>: true if the nested type should be static, false
+   * Tracked value for <code>isStatic</code>: true if the nested type should be static, false
    * otherwise.
    */
-  private TrackedValue<Boolean> staticModifier = unsetValue();
+  private TrackedValue<Boolean> isStatic = unsetValue();
+
+  /**
+   * Tracked value for <code>isFinal</code>: true if the nested type should be final, false
+   * otherwise.
+   */
+  private TrackedValue<Boolean> isFinal = unsetValue();
 
   /** Tracked value for <code>kind</code>: kind. */
   private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
@@ -127,7 +133,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    */
   public NestedTypeDtoBuilder(NestedTypeDto instance) {
     this.genericParameters = initialValue(instance.getGenericParameters());
-    this.staticModifier = initialValue(instance.isStaticModifier());
+    this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
     this.annotations = initialValue(instance.getAnnotations());
     this.classFields = initialValue(instance.getClassFields());
     this.constructors = initialValue(instance.getConstructors());
@@ -850,41 +857,67 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
-   * Sets the value for <code>staticModifier</code> by invoking the provided supplier.
+   * Sets the value for <code>isStatic</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setStaticModifier(boolean)}
+   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.staticModifier(() -> true);
+   * builder.isStatic(() -> true);
    * }</pre>
    *
-   * @param staticModifierSupplier boolean supplier for true if the nested type should be static
+   * @param isStaticSupplier boolean supplier for true if the nested type should be static
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder staticModifier(BooleanSupplier staticModifierSupplier) {
-    this.staticModifier = changedValue(staticModifierSupplier.getAsBoolean());
+  public NestedTypeDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
+    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
     return this;
   }
 
   /**
-   * Sets the value for <code>staticModifier</code>.
+   * Sets the value for <code>isStatic</code>.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setStaticModifier(boolean)}
+   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.staticModifier(true);
+   * builder.isStatic(true);
    * }</pre>
    *
-   * @param staticModifier true if the nested type should be static — inside interfaces, annotation
+   * @param isStatic true if the nested type should be static — inside interfaces, annotation
    *     types and records this has no effect because member types are implicitly static
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder staticModifier(boolean staticModifier) {
-    this.staticModifier = changedValue(staticModifier);
+  public NestedTypeDtoBuilder isStatic(boolean isStatic) {
+    this.isStatic = changedValue(isStatic);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
+   *
+   * @param isFinal true if the nested type should be final — final nested types cannot be extended
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
+   *
+   * @param isFinalSupplier boolean supplier for true if the nested type should be final
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder isFinal(BooleanSupplier isFinalSupplier) {
+    this.isFinal = changedValue(isFinalSupplier.getAsBoolean());
     return this;
   }
 
@@ -913,7 +946,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
-    this.staticModifier.ifSet(result::setStaticModifier);
+    this.isStatic.ifSet(result::setStatic);
+    this.isFinal.ifSet(result::setFinal);
     return result;
   }
 

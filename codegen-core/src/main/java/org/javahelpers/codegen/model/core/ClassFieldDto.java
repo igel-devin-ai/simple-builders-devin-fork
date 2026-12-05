@@ -62,10 +62,10 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   private ValueExpression literalInitializer;
 
   /** Whether the field is static — static final fields are constants. */
-  private boolean staticModifier;
+  private boolean isStatic = false;
 
   /** Whether the field is final. */
-  private boolean finalModifier;
+  private boolean isFinal = false;
 
   /** Field javadoc. */
   private JavadocDto javadoc;
@@ -125,18 +125,18 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    *
    * @return true when static
    */
-  public boolean isStaticModifier() {
-    return staticModifier;
+  public boolean isStatic() {
+    return isStatic;
   }
 
   /**
    * Sets whether the field is static — static final fields are constants (the only legal field kind
    * in interfaces and annotation types).
    *
-   * @param staticModifier true when static
+   * @param isStatic true when static
    */
-  public void setStaticModifier(boolean staticModifier) {
-    this.staticModifier = staticModifier;
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
   }
 
   /**
@@ -144,17 +144,17 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    *
    * @return true when final
    */
-  public boolean isFinalModifier() {
-    return finalModifier;
+  public boolean isFinal() {
+    return isFinal;
   }
 
   /**
    * Sets whether the field is final.
    *
-   * @param finalModifier true when final
+   * @param isFinal true when final
    */
-  public void setFinalModifier(boolean finalModifier) {
-    this.finalModifier = finalModifier;
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
   }
 
   public JavadocDto getJavadoc() {

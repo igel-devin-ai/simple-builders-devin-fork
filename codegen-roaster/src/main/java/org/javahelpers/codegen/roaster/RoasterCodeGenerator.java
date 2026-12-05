@@ -260,8 +260,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       field.setType(typeSource);
     }
     applyVisibility(field, fieldDto.getVisibility());
-    field.setStatic(fieldDto.isStaticModifier());
-    field.setFinal(fieldDto.isFinalModifier());
+    field.setStatic(fieldDto.isStatic());
+    field.setFinal(fieldDto.isFinal());
     applyLiteralInitializer(field, fieldDto.getLiteralInitializer(), collidingSimpleNames);
     applyJavadoc(field, fieldDto.getJavadoc(), collidingSimpleNames);
   }
@@ -394,7 +394,19 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyVisibility(nestedSource, nestedType.getVisibility());
     if (nestedSource
         instanceof org.jboss.forge.roaster.model.source.StaticCapableSource<?> staticCapable) {
-      staticCapable.setStatic(nestedType.isStaticModifier());
+      staticCapable.setStatic(nestedType.isStatic());
+    } else if (nestedType.isStatic()) {
+      logger.warning(
+          "Nested type '%s' is declared static, but %s types cannot be static — modifier is not rendered",
+          nestedType.getTypeName(), nestedType.getKind());
+    }
+    if (nestedSource
+        instanceof org.jboss.forge.roaster.model.source.FinalCapableSource<?> finalCapable) {
+      finalCapable.setFinal(nestedType.isFinal());
+    } else if (nestedType.isFinal()) {
+      logger.warning(
+          "Nested type '%s' is declared final, but %s types cannot be final — modifier is not rendered",
+          nestedType.getTypeName(), nestedType.getKind());
     }
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);

@@ -58,7 +58,10 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    * Whether the nested type is static — only meaningful inside plain classes, since member types of
    * interfaces, annotation types and records are implicitly static.
    */
-  private boolean staticModifier;
+  private boolean isStatic = false;
+
+  /** Whether the nested type is final — final nested types cannot be extended. */
+  private boolean isFinal = false;
 
   /** Methods to be generated in this nested type. */
   private final List<MethodDto> methods = new LinkedList<>();
@@ -129,8 +132,8 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    *
    * @return true when static
    */
-  public boolean isStaticModifier() {
-    return staticModifier;
+  public boolean isStatic() {
+    return isStatic;
   }
 
   /**
@@ -138,10 +141,28 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    * inside interfaces, annotation types and records this has no effect because member types are
    * implicitly static there.
    *
-   * @param staticModifier true when static
+   * @param isStatic true when static
    */
-  public void setStaticModifier(boolean staticModifier) {
-    this.staticModifier = staticModifier;
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
+  }
+
+  /**
+   * Returns whether the nested type is final.
+   *
+   * @return true when final
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether the nested type is final — final nested types cannot be extended.
+   *
+   * @param isFinal true when final
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
   }
 
   public List<MethodDto> getMethods() {

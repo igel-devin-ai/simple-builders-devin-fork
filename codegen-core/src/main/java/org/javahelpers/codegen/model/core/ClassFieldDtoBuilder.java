@@ -85,16 +85,16 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   private TrackedValue<String> fieldName = unsetValue();
 
   /**
-   * Tracked value for <code>finalModifier</code>: true if the field should be final, false
+   * Tracked value for <code>isFinal</code>: true if the field should be final, false
    * otherwise.
    */
-  private TrackedValue<Boolean> finalModifier = unsetValue();
+  private TrackedValue<Boolean> isFinal = unsetValue();
 
   /**
-   * Tracked value for <code>staticModifier</code>: true if the field should be static, false
+   * Tracked value for <code>isStatic</code>: true if the field should be static, false
    * otherwise.
    */
-  private TrackedValue<Boolean> staticModifier = unsetValue();
+  private TrackedValue<Boolean> isStatic = unsetValue();
 
   /** Tracked value for <code>fieldType</code>: fieldType. */
   private TrackedValue<TypeName> fieldType = unsetValue();
@@ -127,8 +127,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.javadoc = initialValue(instance.getJavadoc());
     this.literalInitializer = initialValue(instance.getLiteralInitializer());
     this.visibility = initialValue(instance.getVisibility());
-    this.staticModifier = initialValue(instance.isStaticModifier());
-    this.finalModifier = initialValue(instance.isFinalModifier());
+    this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
   }
 
   /**
@@ -753,80 +753,80 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Sets the value for <code>staticModifier</code> by invoking the provided supplier.
+   * Sets the value for <code>isStatic</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setStaticModifier(boolean)}
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.staticModifier(() -> true);
+   * builder.isStatic(() -> true);
    * }</pre>
    *
-   * @param staticModifierSupplier boolean supplier for true if the field should be static, false
+   * @param isStaticSupplier boolean supplier for true if the field should be static, false
    *     otherwise
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder staticModifier(BooleanSupplier staticModifierSupplier) {
-    this.staticModifier = changedValue(staticModifierSupplier.getAsBoolean());
+  public ClassFieldDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
+    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
     return this;
   }
 
   /**
-   * Sets the value for <code>staticModifier</code>.
+   * Sets the value for <code>isStatic</code>.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setStaticModifier(boolean)}
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.staticModifier(true);
+   * builder.isStatic(true);
    * }</pre>
    *
-   * @param staticModifier true if the field should be static, false otherwise
+   * @param isStatic true if the field should be static, false otherwise
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder staticModifier(boolean staticModifier) {
-    this.staticModifier = changedValue(staticModifier);
+  public ClassFieldDtoBuilder isStatic(boolean isStatic) {
+    this.isStatic = changedValue(isStatic);
     return this;
   }
 
   /**
-   * Sets the value for <code>finalModifier</code> by invoking the provided supplier.
+   * Sets the value for <code>isFinal</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFinalModifier(boolean)}
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.finalModifier(() -> true);
+   * builder.isFinal(() -> true);
    * }</pre>
    *
-   * @param finalModifierSupplier boolean supplier for true if the field should be final, false
+   * @param isFinalSupplier boolean supplier for true if the field should be final, false
    *     otherwise
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder finalModifier(BooleanSupplier finalModifierSupplier) {
-    this.finalModifier = changedValue(finalModifierSupplier.getAsBoolean());
+  public ClassFieldDtoBuilder isFinal(BooleanSupplier isFinalSupplier) {
+    this.isFinal = changedValue(isFinalSupplier.getAsBoolean());
     return this;
   }
 
   /**
-   * Sets the value for <code>finalModifier</code>.
+   * Sets the value for <code>isFinal</code>.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFinalModifier(boolean)}
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.finalModifier(true);
+   * builder.isFinal(true);
    * }</pre>
    *
-   * @param finalModifier true if the field should be final, false otherwise
+   * @param isFinal true if the field should be final, false otherwise
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder finalModifier(boolean finalModifier) {
-    this.finalModifier = changedValue(finalModifier);
+  public ClassFieldDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
     return this;
   }
 
@@ -859,8 +859,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     }
     ClassFieldDto result = new ClassFieldDto();
     this.fieldName.ifSet(result::setFieldName);
-    this.finalModifier.ifSet(result::setFinalModifier);
-    this.staticModifier.ifSet(result::setStaticModifier);
+    this.isFinal.ifSet(result::setFinal);
+    this.isStatic.ifSet(result::setStatic);
     this.fieldType.ifSet(result::setFieldType);
     this.fieldTypeImports.ifSet(
         values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));
