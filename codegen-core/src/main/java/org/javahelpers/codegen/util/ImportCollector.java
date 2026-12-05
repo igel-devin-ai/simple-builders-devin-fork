@@ -36,8 +36,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.expression.ValueExpression;
-||||||| 90ea665b
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
@@ -117,11 +115,6 @@ public class ImportCollector {
         addAnnotationImports(member.getAnnotation());
       }
     }
-||||||| 90ea665b
-    annotation.getMembers().values().stream()
-        .map(org.javahelpers.codegen.model.expression.ValueExpression::getReferencedType)
-        .filter(java.util.Objects::nonNull)
-        .forEach(this::addTypeImports);
     return this;
   }
 
