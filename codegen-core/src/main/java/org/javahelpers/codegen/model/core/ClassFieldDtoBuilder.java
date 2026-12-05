@@ -591,9 +591,10 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @return current instance of builder
    */
   public ClassFieldDtoBuilder literalInitializer(Supplier<String> literalInitializerSupplier) {
+    String expression = literalInitializerSupplier.get();
     this.literalInitializer =
         changedValue(
-            new ValueExpression(literalInitializerSupplier.get(), ValueExpression.Kind.RAW));
+            expression == null ? null : new ValueExpression(expression, ValueExpression.Kind.RAW));
     return this;
   }
 
