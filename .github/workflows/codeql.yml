@@ -76,13 +76,13 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    # Setup Java 17 for building the Maven project
+    # Setup Java 25 for building the Maven project
     - name: Setup Java
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       if: matrix.language == 'java-kotlin'
       with:
         distribution: 'temurin'
-        java-version: '17'
+        java-version: '25'
         cache: 'maven'
 
     # Initializes the CodeQL tools for scanning.

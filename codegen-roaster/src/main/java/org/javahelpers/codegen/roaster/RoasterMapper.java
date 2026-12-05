@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
@@ -75,12 +76,18 @@ public final class RoasterMapper {
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, collidingSimpleNames);
     } else if (typeName instanceof TypeNameNested nested) {
-      // Roaster splits a bare "Outer.Inner" into package "Outer" + class "Inner"; passing the
-      // full qualified name makes it emit "import pkg.Outer.Inner" and use "Inner" in code.
-      mappedType =
-          qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
-              + "."
-              + nested.getClassName().substring(nested.getClassName().lastIndexOf('.') + 1);
+      // Keep owner qualification without the package name so owner generics remain intact;
+      // only a collision of the innermost simple name requires the full qualified name.
+      if (collidingSimpleNames.contains(nested.getSimpleName())) {
+        mappedType = nested.getFullQualifiedName();
+      } else if (hasGenericOwner(nested.getEnclosingType())) {
+        mappedType =
+            qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
+                + "."
+                + nested.getSimpleName();
+      } else {
+        mappedType = nested.getSimpleName();
+      }
     } else {
       mappedType =
           collidingSimpleNames.contains(typeName.getClassName())
@@ -120,12 +127,13 @@ public final class RoasterMapper {
 
   private static String mapGenericType(
       TypeNameGeneric genericType, Set<String> collidingSimpleNames) {
-    // Nested generic types keep the fully qualified name: Roaster parses "pkg.Outer.Pair<T>" by
-    // importing "pkg.Outer.Pair" and using "Pair<T>" in code. The raw type's FQN is used because
-    // TypeNameGeneric.getFullQualifiedName() already includes the type arguments.
+    // Nested generic types keep owner qualification so generic owner arguments remain visible;
+    // only a collision of the innermost simple name requires the full qualified name.
     String baseName;
-    if (genericType.isNestedType() || collidingSimpleNames.contains(genericType.getClassName())) {
-      baseName = qualifiedOwner(genericType.getRawType(), collidingSimpleNames);
+    if (genericType.isNestedType()) {
+      baseName = mapType(genericType.getRawType(), collidingSimpleNames);
+    } else if (collidingSimpleNames.contains(genericType.getClassName())) {
+      baseName = genericType.getRawType().getFullQualifiedName();
     } else {
       baseName = genericType.getClassName();
     }
@@ -138,6 +146,13 @@ public final class RoasterMapper {
             .reduce((a, b) -> a + ", " + b)
             .orElse("");
     return baseName + "<" + innerTypes + ">";
+  }
+
+  private static boolean hasGenericOwner(TypeName type) {
+    if (type instanceof TypeNameGeneric) {
+      return true;
+    }
+    return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
   }
 
   private static String qualifiedOwner(TypeName type, Set<String> collidingSimpleNames) {
@@ -210,6 +225,19 @@ public final class RoasterMapper {
    * Maps one annotation member value, qualifying a typed member reference when its simple name
    * collides.
    *
+   * <h4>Examples:</h4>
+   *
+   * <ul>
+   *   <li>A plain string member {@code text = "\"abc\""} is rendered unchanged, it references no
+   *       type.
+   *   <li>A class member {@code type = String.class} is rendered unchanged as long as no other
+   *       type named {@code String} is used in the generated class.
+   *   <li>If {@code java.util.String} were also imported (hypothetically), the member would be
+   *       rendered fully qualified as {@code java.lang.String.class} to stay unambiguous.
+   *   <li>An enum member {@code mode = RetentionPolicy.RUNTIME} follows the same rule: the enum
+   *       type prefix is qualified on collision, the constant name stays as is.
+   * </ul>
+   *
    * @param annotationDto annotation containing the member
    * @param member member entry
    * @param collidingSimpleNames colliding simple type names
@@ -217,10 +245,10 @@ public final class RoasterMapper {
    */
   public static String mapAnnotationMemberValue(
       AnnotationDto annotationDto,
-      Map.Entry<String, String> member,
+      Map.Entry<String, AnnotationMember> member,
       Set<String> collidingSimpleNames) {
-    String value = member.getValue();
-    TypeName memberType = annotationDto.getMemberTypes().get(member.getKey());
+    String value = member.getValue().getValue();
+    TypeName memberType = member.getValue().getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
       String simplePrefix = memberType.getClassName() + ".";
       if (value.startsWith(simplePrefix)) {
@@ -232,7 +260,7 @@ public final class RoasterMapper {
 
   private static String mapAnnotationMember(
       AnnotationDto annotationDto,
-      Map.Entry<String, String> member,
+      Map.Entry<String, AnnotationMember> member,
       Set<String> collidingSimpleNames) {
     String value = mapAnnotationMemberValue(annotationDto, member, collidingSimpleNames);
     if ("value".equals(member.getKey())) {

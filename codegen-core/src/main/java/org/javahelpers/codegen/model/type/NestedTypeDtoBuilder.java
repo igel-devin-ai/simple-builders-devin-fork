@@ -40,8 +40,12 @@ import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.method.ConstructorDto;
+import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 
@@ -85,6 +89,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
+  /** Tracked value for <code>classFields</code>: the replacement collection (not null). */
+  private TrackedValue<List<ClassFieldDto>> classFields = unsetValue();
+
+  /** Tracked value for <code>constructors</code>: the replacement collection (not null). */
+  private TrackedValue<List<ConstructorDto>> constructors = unsetValue();
+
   /** Tracked value for <code>javadoc</code>: javadoc. */
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
@@ -112,6 +122,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   public NestedTypeDtoBuilder(NestedTypeDto instance) {
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.annotations = initialValue(instance.getAnnotations());
+    this.classFields = initialValue(instance.getClassFields());
+    this.constructors = initialValue(instance.getConstructors());
     this.javadoc = initialValue(instance.getJavadoc());
     this.kind = initialValue(instance.getKind());
     this.methods = initialValue(instance.getMethods());
@@ -684,6 +696,153 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
+   * Adds a single element to <code>classFields</code>.
+   *
+   * <p>Configures {@link NestedTypeDto#getClassFields()}.
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder classField(ClassFieldDto element) {
+    List<ClassFieldDto> newCollection;
+    if (this.classFields.isSet()) {
+      newCollection = new ArrayList<>(this.classFields.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.classFields = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>classFields</code>, configured through its builder.
+   *
+   * @param classFieldBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder classField(Consumer<ClassFieldDtoBuilder> classFieldBuilderConsumer) {
+    ClassFieldDtoBuilder elementBuilder = ClassFieldDtoBuilder.create();
+    classFieldBuilderConsumer.accept(elementBuilder);
+    return classField(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>classFields</code>, each configured through its builder.
+   *
+   * @param classFieldBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final NestedTypeDtoBuilder classFields(
+      Consumer<ClassFieldDtoBuilder>... classFieldBuilderConsumers) {
+    for (Consumer<ClassFieldDtoBuilder> consumer : classFieldBuilderConsumers) {
+      classField(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>classFields</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link NestedTypeDto#getClassFields()}.
+   *
+   * @param classFieldsSupplier supplier for the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder classFields(Supplier<List<ClassFieldDto>> classFieldsSupplier) {
+    this.classFields = changedValue(classFieldsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>classFields</code>.
+   *
+   * <p>Configures {@link NestedTypeDto#getClassFields()}.
+   *
+   * @param classFields the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder classFields(List<ClassFieldDto> classFields) {
+    this.classFields = changedValue(classFields);
+    return this;
+  }
+
+  /**
+   * Adds a single element to <code>constructors</code>.
+   *
+   * <p>Configures {@link NestedTypeDto#getConstructors()}.
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder constructor(ConstructorDto element) {
+    List<ConstructorDto> newCollection;
+    if (this.constructors.isSet()) {
+      newCollection = new ArrayList<>(this.constructors.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.constructors = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>constructors</code>, configured through its builder.
+   *
+   * @param constructorBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder constructor(
+      Consumer<ConstructorDtoBuilder> constructorBuilderConsumer) {
+    ConstructorDtoBuilder elementBuilder = ConstructorDtoBuilder.create();
+    constructorBuilderConsumer.accept(elementBuilder);
+    return constructor(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>constructors</code>, each configured through its builder.
+   *
+   * @param constructorBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final NestedTypeDtoBuilder constructors(
+      Consumer<ConstructorDtoBuilder>... constructorBuilderConsumers) {
+    for (Consumer<ConstructorDtoBuilder> consumer : constructorBuilderConsumers) {
+      constructor(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>constructors</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link NestedTypeDto#getConstructors()}.
+   *
+   * @param constructorsSupplier supplier for the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder constructors(Supplier<List<ConstructorDto>> constructorsSupplier) {
+    this.constructors = changedValue(constructorsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>constructors</code>.
+   *
+   * <p>Configures {@link NestedTypeDto#getConstructors()}.
+   *
+   * @param constructors the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder constructors(List<ConstructorDto> constructors) {
+    this.constructors = changedValue(constructors);
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -699,6 +858,10 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
         values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    this.classFields.ifSet(
+        values -> result.getClassFields().addAll(Objects.requireNonNull(values)));
+    this.constructors.ifSet(
+        values -> result.getConstructors().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.kind.ifSet(result::setKind);
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
@@ -716,6 +879,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   public String toString() {
     return new ToStringBuilder(this)
         .append("annotations", this.annotations)
+        .append("classFields", this.classFields)
+        .append("constructors", this.constructors)
         .append("genericParameters", this.genericParameters)
         .append("javadoc", this.javadoc)
         .append("kind", this.kind)

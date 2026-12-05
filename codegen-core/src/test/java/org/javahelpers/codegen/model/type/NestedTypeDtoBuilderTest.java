@@ -130,4 +130,59 @@ class NestedTypeDtoBuilderTest {
     NestedTypeDto copy = new NestedTypeDtoBuilder(original).build();
     assertEquals(1, copy.getGenericParameters().size());
   }
+
+  @Test
+  void classFieldConsumerAddsField() {
+    NestedTypeDto result =
+        NestedTypeDtoBuilder.create()
+            .typeName("Holder")
+            .classField(f -> f.fieldName("value").fieldType(String.class))
+            .build();
+    assertEquals(1, result.getClassFields().size());
+    assertEquals("value", result.getClassFields().get(0).getFieldName());
+  }
+
+  @Test
+  void classFieldsVarargsConsumersAddAll() {
+    NestedTypeDto result =
+        NestedTypeDtoBuilder.create()
+            .typeName("Holder")
+            .classFields(
+                f -> f.fieldName("first").fieldType(String.class),
+                f -> f.fieldName("second").fieldType(String.class))
+            .build();
+    assertEquals(2, result.getClassFields().size());
+  }
+
+  @Test
+  void constructorConsumerAddsConstructor() {
+    NestedTypeDto result =
+        NestedTypeDtoBuilder.create()
+            .typeName("Holder")
+            .constructor(
+                c -> c.parameter(p -> p.parameterName("value").parameterTypeName(String.class)))
+            .build();
+    assertEquals(1, result.getConstructors().size());
+    assertEquals(1, result.getConstructors().get(0).getParameters().size());
+  }
+
+  @Test
+  void constructorsVarargsConsumersAddAll() {
+    NestedTypeDto result =
+        NestedTypeDtoBuilder.create().typeName("Holder").constructors(c -> {}, c -> {}).build();
+    assertEquals(2, result.getConstructors().size());
+  }
+
+  @Test
+  void copyConstructorPreservesFieldsAndConstructors() {
+    NestedTypeDto original =
+        NestedTypeDtoBuilder.create()
+            .typeName("Holder")
+            .classField(f -> f.fieldName("value").fieldType(String.class))
+            .constructor(c -> {})
+            .build();
+    NestedTypeDto copy = new NestedTypeDtoBuilder(original).build();
+    assertEquals(1, copy.getClassFields().size());
+    assertEquals(1, copy.getConstructors().size());
+  }
 }

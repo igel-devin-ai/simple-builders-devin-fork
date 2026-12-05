@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -139,6 +140,15 @@ class HashSetBuilderTest {
     assertTrue(result.contains("second"));
     assertTrue(result.contains("third"));
     assertTrue(result.contains("fourth"));
+  }
+
+  /** Insertion order is kept, duplicates are merged, and one null element is accepted. */
+  @Test
+  void preservesInsertionOrder() {
+    HashSetBuilder<String> builder = new HashSetBuilder<>();
+    builder.add("second").add("first").add("second").add(null);
+
+    assertEquals(Arrays.asList("second", "first", null), new ArrayList<>(builder.build()));
   }
 
   @Test

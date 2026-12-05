@@ -86,6 +86,15 @@ public class PersonDto {
 }
 ```
 
+## Constructor Selection
+
+Without `@SimpleBuilderConstructor`, the accessible constructor with the most parameters is used.
+If several constructors have that same parameter count, the first declared constructor is kept for
+compatibility, but the processor emits a compiler warning listing the tied constructors and the
+selected one. Choose the constructor explicitly with `@SimpleBuilderConstructor`; for external
+types, `constructorParameterTypes` in `@SimpleBuilderFor` is the intended explicit selection
+mechanism.
+
 ## Property Detection and Ignoring Members
 
 Builder properties come from the selected constructor's parameters and eligible setters (including inherited setters). A setter must:
@@ -315,7 +324,9 @@ All options use `OptionState` enum with values: `ENABLED`, `DISABLED`, or `UNSET
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateFieldSupplier=ENABLED|DISABLED`
 
-Generates setter methods that accept `Supplier<T>` for lazy field value initialization.
+Generates setter methods that accept `Supplier<T>` for lazy field value initialization. Primitive
+`boolean`, `int`, `long`, and `double` fields use `BooleanSupplier`, `IntSupplier`, `LongSupplier`,
+or `DoubleSupplier` instead; other primitive and wrapper types keep `Supplier<T>`.
 
 **When ENABLED**:
 ```java
@@ -556,8 +567,9 @@ BookDto book = BookDtoBuilder.create()
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateUpdateHelpers=ENABLED|DISABLED`
 
-Generates `xyzUpdate(UnaryOperator<T>)` methods for every builder field. The update helper transforms the
-current value and returns the builder for continued fluent chaining.
+Generates `xyzUpdate(UnaryOperator<T>)` methods for every builder field. Primitive `int`, `long`,
+and `double` fields use `IntUnaryOperator`, `LongUnaryOperator`, or `DoubleUnaryOperator` instead.
+The update helper transforms the current value and returns the builder for continued fluent chaining.
 
 ```java
 PersonDto person = PersonDtoBuilder.create()
@@ -585,12 +597,12 @@ wins and the update helper is omitted with a conflict warning.
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED`
 
-Generates `add2FieldName()` helper methods for List and Set fields to add single elements.
+Generates `addToFieldName()` helper methods for List and Set fields to add single elements.
 
 **When ENABLED**:
 ```java
 // Generated methods
-public PersonDtoBuilder add2Nicknames(String element) {
+public PersonDtoBuilder addToNicknames(String element) {
     List<String> newCollection;
     if (this.nicknames.isSet()) {
         newCollection = new ArrayList<>(this.nicknames.value());
@@ -605,13 +617,13 @@ public PersonDtoBuilder add2Nicknames(String element) {
 // Usage
 PersonDto person = PersonDtoBuilder.create()
     .name("John")
-    .add2Nicknames("Johnny")
-    .add2Nicknames("JD")
-    .add2Tags("developer")
+    .addToNicknames("Johnny")
+    .addToNicknames("JD")
+    .addToTags("developer")
     .build();
 ```
 
-**When DISABLED**: No add2 helper methods are generated; must use collection setters or consumer methods.
+**When DISABLED**: No addTo helper methods are generated; must use collection setters or consumer methods.
 
 ---
 
@@ -716,7 +728,7 @@ public TeamDtoBuilder members(Consumer<ArrayListBuilderWithElementBuilders<Perso
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.usingHashSetBuilder=ENABLED|DISABLED`
 
-Generates methods using `HashSetBuilder` for fluent Set construction.
+Generates methods using `HashSetBuilder` for fluent Set construction. `HashSetBuilder` preserves insertion order, merges duplicates, and accepts a single `null` element.
 
 **When ENABLED**:
 ```java

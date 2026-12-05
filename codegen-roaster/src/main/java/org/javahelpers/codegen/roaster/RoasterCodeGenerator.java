@@ -48,6 +48,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
@@ -64,6 +65,7 @@ import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.util.ImportCollector;
+import org.javahelpers.codegen.util.JavaSignatures;
 import org.jboss.forge.roaster.Roaster;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
@@ -301,7 +303,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     logger.debugStartOperation("Generating %d method candidates", classDef.getMethods().size());
 
     // Resolve method conflicts by signature and priority
-    List<MethodDto> resolvedMethods = resolveMethodConflicts(classDef.getMethods());
+    Map<String, TypeName> classGenerics = JavaSignatures.typeVariableUpperBounds(classDef);
+    List<MethodDto> resolvedMethods = resolveMethodConflicts(classDef.getMethods(), classGenerics);
     logger.debug("Resolved to %d methods after conflict resolution", resolvedMethods.size());
 
     for (MethodDto methodDto : resolvedMethods) {
@@ -325,16 +328,18 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    * simply keeps the first occurrence for any remaining duplicate signatures and reports it as a
    * warning (an error in strict mode).
    */
-  private List<MethodDto> resolveMethodConflicts(List<MethodDto> methods) {
+  private List<MethodDto> resolveMethodConflicts(
+      List<MethodDto> methods, Map<String, TypeName> typeVariableUpperBounds) {
     Set<String> seenSignatures = new HashSet<>();
     List<MethodDto> deduplicated = new ArrayList<>(methods.size());
     for (MethodDto method : methods) {
-      if (seenSignatures.add(method.getSignatureKey())) {
+      String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
+      if (seenSignatures.add(signature)) {
         deduplicated.add(method);
       } else {
         issueReporter.report(
             "Unexpected duplicate method signature: '%s' — keeping first occurrence (safety net)",
-            method.getSignatureKey());
+            signature);
       }
     }
     return deduplicated;
@@ -388,6 +393,16 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
     boolean isInterface = nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE;
+    if (nestedSource instanceof JavaClassSource nestedClass) {
+      // fields and constructors are only rendered for nested classes: Java interfaces cannot
+      // declare constructors and their fields are implicitly constants
+      for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
+        appendField(nestedClass, fieldDto, collidingSimpleNames);
+      }
+      for (ConstructorDto constructor : nestedType.getConstructors()) {
+        appendConstructor(nestedClass, constructor, collidingSimpleNames);
+      }
+    }
     for (MethodDto methodDto : nestedType.getMethods()) {
       appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
     }
@@ -552,7 +567,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               ? type.getClassName()
               : type.getFullQualifiedName();
       AnnotationSource<?> annotation = source.addAnnotation(annotationName);
-      for (Map.Entry<String, String> member : annotationDto.getMembers().entrySet()) {
+      for (Map.Entry<String, AnnotationMember> member : annotationDto.getMembers().entrySet()) {
         String value =
             RoasterMapper.mapAnnotationMemberValue(annotationDto, member, collidingSimpleNames);
         if ("value".equals(member.getKey())) {

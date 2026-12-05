@@ -287,10 +287,31 @@ class ImportCollectorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
             .classAnnotation(
-                a -> a.annotationType("com.example", "Anno").add2ClassMember("type", File.class))
+                a -> a.annotationType("com.example", "Anno").addMemberClass("type", File.class))
             .build();
 
     assertEquals(List.of("java.io.File"), fqns(classDef));
+  }
+
+  @Test
+  void importsNestedTypesForSimpleNameUse() {
+    TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(f -> f.fieldName("nested").fieldType(nested))
+            .build();
+
+    assertEquals(List.of("com.example.Outer.Inner"), fqns(classDef));
+  }
+
+  @Test
+  void detectsNestedSimpleNameCollisions() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
+
+    assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
   }
 
   @Test

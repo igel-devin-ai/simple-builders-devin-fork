@@ -5,6 +5,8 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValu
 import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import javax.annotation.processing.Generated;
@@ -211,8 +213,8 @@ public class OrderWithDefaultsBuilder implements IBuilderBase<OrderWithDefaults>
    * @param prioritySupplier supplier for priority
    * @return current instance of builder
    */
-  public OrderWithDefaultsBuilder priority(Supplier<Integer> prioritySupplier) {
-    this.priority = changedValue(prioritySupplier.get());
+  public OrderWithDefaultsBuilder priority(IntSupplier prioritySupplier) {
+    this.priority = changedValue(prioritySupplier.getAsInt());
     return this;
   }
 
@@ -253,11 +255,11 @@ public class OrderWithDefaultsBuilder implements IBuilderBase<OrderWithDefaults>
    * @return current instance of builder
    * @throws IllegalStateException if <code>priority</code> has not been set yet
    */
-  public OrderWithDefaultsBuilder priorityUpdate(UnaryOperator<Integer> priorityUpdater) {
+  public OrderWithDefaultsBuilder priorityUpdate(IntUnaryOperator priorityUpdater) {
     if (!this.priority.isSet()) {
       throw new IllegalStateException("Cannot update 'priority' before it is set");
     }
-    this.priority = changedValue(priorityUpdater.apply(this.priority.value()));
+    this.priority = changedValue(priorityUpdater.applyAsInt(this.priority.value()));
     return this;
   }
 

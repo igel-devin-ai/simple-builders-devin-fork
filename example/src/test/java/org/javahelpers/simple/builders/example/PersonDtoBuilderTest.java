@@ -26,9 +26,11 @@ package org.javahelpers.simple.builders.example;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -189,4 +191,67 @@ class PersonDtoBuilderTest {
     assertEquals("Elite Squad", person.getMannschaft().getName());
     assertEquals(1, person.getMannschaft().getSponsoren().size());
   }
+
+  /** Varargs, addTo, consumer, copies and {@code with} keep insertion order for sets. */
+  @Test
+  void setHelpersPreserveInsertionOrder() {
+    SponsorDto first = sponsor("First");
+    SponsorDto second = sponsor("Second");
+    SponsorDto third = sponsor("Third");
+
+    MannschaftDto fromVarargs =
+        MannschaftDtoBuilder.create().sponsoren(first, second, first).build();
+    assertEquals(List.of("First", "Second"), sponsorNames(fromVarargs));
+
+    MannschaftDto fromAdd =
+        MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren(second).addToSponsoren(first).build();
+    assertEquals(List.of("First", "Second"), sponsorNames(fromAdd));
+
+    MannschaftDto fromConsumer =
+        MannschaftDtoBuilder.create().sponsoren(s -> s.add(first).add(second).add(first)).build();
+    assertEquals(List.of("First", "Second"), sponsorNames(fromConsumer));
+
+    MannschaftDtoBuilder repeatedBuilder =
+        MannschaftDtoBuilder.create().sponsoren(first).addToSponsoren(second);
+    assertEquals(List.of("First", "Second"), sponsorNames(repeatedBuilder.build()));
+    assertEquals(List.of("First", "Second"), sponsorNames(repeatedBuilder.build()));
+
+    MannschaftDto copied = new MannschaftDtoBuilder(repeatedBuilder.build()).build();
+    assertEquals(List.of("First", "Second"), sponsorNames(copied));
+
+    WithMannschaftDto source = new WithMannschaftDto();
+    source.setSponsoren(copied.getSponsoren());
+    MannschaftDto modified = source.with(b -> b.addToSponsoren(third));
+    assertEquals(List.of("First", "Second", "Third"), sponsorNames(modified));
+  }
+
+  /** Null elements are accepted once on every generated set-helper path. */
+  @Test
+  void setHelpersAcceptNullAndMergeDuplicates() {
+    SponsorDto first = sponsor("First");
+
+    assertNullOrder(MannschaftDtoBuilder.create().sponsoren(first, null, first).build());
+    assertNullOrder(MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren(null).addToSponsoren(first).build());
+    assertNullOrder(
+        MannschaftDtoBuilder.create()
+            .sponsoren(s -> s.add(first).add((SponsorDto) null).add(first))
+            .build());
+  }
+
+  private static SponsorDto sponsor(String name) {
+    return SponsorDtoBuilder.create().name(name).build();
+  }
+
+  private static List<String> sponsorNames(MannschaftDto team) {
+    return team.getSponsoren().stream().map(SponsorDto::getName).toList();
+  }
+
+  private static void assertNullOrder(MannschaftDto team) {
+    ArrayList<SponsorDto> elements = new ArrayList<>(team.getSponsoren());
+    assertEquals(2, elements.size());
+    assertEquals("First", elements.get(0).getName());
+    assertNull(elements.get(1));
+  }
+
+  private static class WithMannschaftDto extends MannschaftDto implements MannschaftDtoBuilder.With {}
 }

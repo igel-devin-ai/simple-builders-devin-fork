@@ -80,7 +80,7 @@ class CodegenDtoBuildersTest {
             .member("since", "\"2\"")
             .build();
     assertEquals(TypeName.of(Deprecated.class), dto.getAnnotationType());
-    assertEquals(Map.of("since", "\"2\""), dto.getMembers());
+    assertEquals("\"2\"", dto.getMembers().get("since").getValue());
   }
 
   @Test
@@ -88,16 +88,24 @@ class CodegenDtoBuildersTest {
     AnnotationDto dto =
         AnnotationDtoBuilder.create()
             .annotationType(SuppressWarnings.class)
-            .add2StringMember("text", "a\"b\\c\n")
-            .add2ClassMember("type", String.class)
-            .add2EnumMember("mode", RetentionPolicy.RUNTIME)
+            .addMemberString("text", "a\"b\\c\n")
+            .addMemberClass("type", String.class)
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
             .build();
 
-    assertEquals("\"a\\\"b\\\\c\\n\"", dto.getMembers().get("text"));
-    assertEquals("String.class", dto.getMembers().get("type"));
-    assertEquals("RetentionPolicy.RUNTIME", dto.getMembers().get("mode"));
-    assertEquals(TypeName.of(String.class), dto.getMemberTypes().get("type"));
-    assertEquals(TypeName.of(RetentionPolicy.class), dto.getMemberTypes().get("mode"));
+    String membersRendered =
+        dto.getMembers().entrySet().stream()
+            .map(e -> e.getKey() + " = " + e.getValue().getValue())
+            .collect(java.util.stream.Collectors.joining("\n"));
+    assertEquals(
+        """
+        text = "a\\"b\\\\c\\n"
+        type = String.class
+        mode = RetentionPolicy.RUNTIME""",
+        membersRendered);
+    assertEquals(TypeName.of(String.class), dto.getMembers().get("type").getReferencedType());
+    assertEquals(
+        TypeName.of(RetentionPolicy.class), dto.getMembers().get("mode").getReferencedType());
   }
 
   @Test

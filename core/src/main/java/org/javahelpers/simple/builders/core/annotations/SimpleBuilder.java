@@ -355,7 +355,7 @@ public @interface SimpleBuilder {
     OptionState generateUpdateHelpers() default OptionState.UNSET;
 
     /**
-     * Generate add2FieldName helper methods for List and Set fields. <br>
+     * Generate addToFieldName helper methods for List and Set fields. <br>
      * Allows adding single elements to collections in a fluent way.
      *
      * <p>Example:
@@ -363,9 +363,9 @@ public @interface SimpleBuilder {
      * <pre>{@code
      * PersonDto person = PersonDtoBuilder.create()
      *     .name("John")
-     *     .add2Nicknames("Johnny")
-     *     .add2Nicknames("JD")
-     *     .add2Tags("developer")
+     *     .addToNicknames("Johnny")
+     *     .addToNicknames("JD")
+     *     .addToTags("developer")
      *     .build();
      * }</pre>
      *

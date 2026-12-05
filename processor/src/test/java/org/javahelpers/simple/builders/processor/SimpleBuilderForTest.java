@@ -105,6 +105,29 @@ class SimpleBuilderForTest {
         generated, "public class ExternalUserFactory", "public ExternalUser build()");
   }
 
+  /** Automatic constructor selection warns for tied external constructors. */
+  @Test
+  void constructorTieWarnsForExternalType() {
+    JavaFileObject external =
+        ProcessorTestUtils.forSource(
+            """
+            package ext;
+            public class ExternalTie {
+              public ExternalTie(String value, int number) {}
+              public ExternalTie(int number, String value) {}
+            }
+            """);
+
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(external, holder("test", "Builders", "ext.ExternalTie"));
+
+    assertThat(compilation).succeeded();
+    assertThat(compilation)
+        .hadWarningContaining("Multiple accessible constructors with 2 parameter(s)");
+    assertThat(compilation).hadWarningContaining("constructorParameterTypes");
+  }
+
   @Test
   void noAccessibleConstructor_WarnsAndGeneratesNoBuilder() {
     JavaFileObject unconstructable =

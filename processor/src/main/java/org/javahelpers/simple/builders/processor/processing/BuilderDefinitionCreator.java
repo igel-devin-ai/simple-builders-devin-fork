@@ -61,6 +61,7 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.util.JavaSignatures;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.core.annotations.SimpleBuilderConstructor;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
@@ -71,6 +72,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /** Class for creating a specific BuilderDefinitionDto for an annotated DTO class. */
 public class BuilderDefinitionCreator {
@@ -384,24 +386,32 @@ public class BuilderDefinitionCreator {
   private static Map<String, List<BuilderMethodDto>> collectMethodsBySignature(
       BuilderDefinitionDto builderDto) {
     Map<String, List<BuilderMethodDto>> methodsBySignature = new HashMap<>();
+    Map<String, TypeName> typeVariableUpperBounds =
+        JavaSignatures.typeVariableUpperBounds(builderDto.getGenerics());
 
     for (BuilderFieldDto field : builderDto.getConstructorFieldsForBuilder()) {
       for (BuilderMethodDto method : field.getMethods()) {
         methodsBySignature
-            .computeIfAbsent(method.getSignatureKey(), k -> new ArrayList<>())
+            .computeIfAbsent(
+                BuilderSignatures.methodSignature(method, typeVariableUpperBounds),
+                k -> new ArrayList<>())
             .add(method);
       }
     }
     for (BuilderFieldDto field : builderDto.getSetterFieldsForBuilder()) {
       for (BuilderMethodDto method : field.getMethods()) {
         methodsBySignature
-            .computeIfAbsent(method.getSignatureKey(), k -> new ArrayList<>())
+            .computeIfAbsent(
+                BuilderSignatures.methodSignature(method, typeVariableUpperBounds),
+                k -> new ArrayList<>())
             .add(method);
       }
     }
     for (BuilderMethodDto classMethod : builderDto.getMethods()) {
       methodsBySignature
-          .computeIfAbsent(classMethod.getSignatureKey(), k -> new ArrayList<>())
+          .computeIfAbsent(
+              BuilderSignatures.methodSignature(classMethod, typeVariableUpperBounds),
+              k -> new ArrayList<>())
           .add(classMethod);
     }
 
@@ -979,7 +989,8 @@ public class BuilderDefinitionCreator {
 
     Optional<ExecutableElement> getter =
         JavaLangAnalyser.findGetterForField(
-            dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context);
+                dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context)
+            .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder);
     getter.ifPresent(
         g ->
             field.setGetterInfo(
@@ -1366,15 +1377,27 @@ public class BuilderDefinitionCreator {
       }
       return annotatedCtor;
     }
-    ExecutableElement selected = null;
-    for (ExecutableElement ctor :
-        JavaLangAnalyser.findAccessibleConstructors(annotatedType, context)) {
-      if (!shouldMethodBeIncludedInBuilder(ctor)) {
-        continue;
-      }
-      if (selected == null || ctor.getParameters().size() > selected.getParameters().size()) {
-        selected = ctor;
-      }
+    List<ExecutableElement> candidates =
+        JavaLangAnalyser.findAccessibleConstructors(annotatedType, context).stream()
+            .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder)
+            .toList();
+    int maxParameterCount =
+        candidates.stream().mapToInt(ctor -> ctor.getParameters().size()).max().orElse(-1);
+    List<ExecutableElement> tiedConstructors =
+        candidates.stream()
+            .filter(ctor -> ctor.getParameters().size() == maxParameterCount)
+            .toList();
+    ExecutableElement selected = tiedConstructors.isEmpty() ? null : tiedConstructors.get(0);
+    if (tiedConstructors.size() > 1) {
+      context.warning(
+          annotatedType,
+          "Multiple accessible constructors with %d parameter(s) found on '%s': %s. Using '%s'. "
+              + "Choose explicitly with @SimpleBuilderConstructor, or constructorParameterTypes "
+              + "in @SimpleBuilderFor for external types.",
+          maxParameterCount,
+          annotatedType.getQualifiedName(),
+          tiedConstructors.stream().map(Object::toString).collect(Collectors.joining(", ")),
+          selected);
     }
     if (selected == null) {
       throw new BuilderException(
