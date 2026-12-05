@@ -84,7 +84,7 @@ class CodegenDtoBuildersTest {
   }
 
   @Test
-  void buildsTypedAnnotationMembers() {
+  void buildsTypedValueExpressions() {
     AnnotationDto dto =
         AnnotationDtoBuilder.create()
             .annotationType(SuppressWarnings.class)
@@ -100,13 +100,13 @@ class CodegenDtoBuildersTest {
         mode = RetentionPolicy.RUNTIME""",
         dto);
     assertEquals(
-        org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.STRING,
+        org.javahelpers.codegen.model.expression.ValueExpression.Kind.STRING,
         dto.getMembers().get("text").getKind());
     assertEquals(
-        org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.CLASS,
+        org.javahelpers.codegen.model.expression.ValueExpression.Kind.CLASS,
         dto.getMembers().get("type").getKind());
     assertEquals(
-        org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.ENUM_CONSTANT,
+        org.javahelpers.codegen.model.expression.ValueExpression.Kind.ENUM_CONSTANT,
         dto.getMembers().get("mode").getKind());
     assertEquals(TypeName.of(String.class), dto.getMembers().get("type").getReferencedType());
     assertEquals(
@@ -138,10 +138,10 @@ class CodegenDtoBuildersTest {
         dto);
     assertMembersContain("count = 42", dto);
     assertEquals(
-        org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.RAW,
+        org.javahelpers.codegen.model.expression.ValueExpression.Kind.RAW,
         dto.getMembers().get("raw").getKind());
     assertEquals(
-        org.javahelpers.codegen.model.annotation.AnnotationMember.Kind.NUMBER,
+        org.javahelpers.codegen.model.expression.ValueExpression.Kind.NUMBER,
         dto.getMembers().get("count").getKind());
   }
 

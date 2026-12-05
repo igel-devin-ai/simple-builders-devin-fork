@@ -379,7 +379,7 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
-  void typedAnnotationMembersUseImports() throws Exception {
+  void typedValueExpressionsUseImports() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "TypedAnnotationBuilder")
