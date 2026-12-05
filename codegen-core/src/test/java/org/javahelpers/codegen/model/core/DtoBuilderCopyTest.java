@@ -65,7 +65,8 @@ class DtoBuilderCopyTest {
                 .javadoc(javadoc())
                 .fieldTypeImport(String.class)
                 .build(),
-            GenerationTargetClassDtoBuilder.create()
+            GenerationTargetClassDtoBuilder.createEnum()
+                .enumConstant("CONST")
                 .typeName("example", "Target")
                 .classAccessModifier(AccessModifier.PUBLIC)
                 .superType(Number.class)
@@ -79,7 +80,6 @@ class DtoBuilderCopyTest {
                 .interfaceName(Runnable.class)
                 .classJavadoc(javadoc())
                 .formattingMode(FormattingMode.NONE)
-                .enumConstant("CONST")
                 .build(),
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")

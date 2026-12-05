@@ -29,6 +29,8 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -100,6 +102,9 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
 
   /** Tracked value for <code>kind</code>: kind. */
   private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
+
+  /** Enum constant names for nested enums. */
+  private final List<String> enumConstants = new LinkedList<>();
 
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
@@ -693,7 +698,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    */
   public NestedTypeDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
     return genericParameter(
-        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**
@@ -842,8 +847,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.constructors = changedValue(constructors);
     return this;
   }
-
-  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
 
   /**
    * Adds an enum constant by name.

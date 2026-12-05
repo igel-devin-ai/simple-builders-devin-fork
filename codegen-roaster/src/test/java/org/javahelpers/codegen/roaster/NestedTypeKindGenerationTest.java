@@ -24,12 +24,14 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
+import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ENUM;
+import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.RECORD;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
 
@@ -48,11 +50,7 @@ class NestedTypeKindGenerationTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
             .nestedType(
-                n ->
-                    n.typeName("Mode")
-                        .kind(NestedTypeDto.NestedTypeKind.ENUM)
-                        .enumConstant("FAST")
-                        .enumConstant("SLOW"))
+                n -> n.typeName("Mode").kind(ENUM).enumConstant("FAST").enumConstant("SLOW"))
             .build();
 
     String result = generate(classDef);
@@ -69,7 +67,7 @@ class NestedTypeKindGenerationTest {
             .nestedType(
                 n ->
                     n.typeName("Point")
-                        .kind(NestedTypeDto.NestedTypeKind.RECORD)
+                        .kind(RECORD)
                         .classField(
                             f ->
                                 f.fieldName("x")
@@ -96,7 +94,7 @@ class NestedTypeKindGenerationTest {
             .nestedType(
                 n ->
                     n.typeName("Point")
-                        .kind(NestedTypeDto.NestedTypeKind.RECORD)
+                        .kind(RECORD)
                         .classField(
                             f ->
                                 f.fieldName("x")
@@ -125,7 +123,7 @@ class NestedTypeKindGenerationTest {
             .nestedType(
                 n ->
                     n.typeName("Marker")
-                        .kind(NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE)
+                        .kind(ANNOTATION_TYPE)
                         .method(m -> m.methodName("value").returnType(String.class)))
             .build();
 
@@ -141,7 +139,7 @@ class NestedTypeKindGenerationTest {
             .nestedType(
                 n ->
                     n.typeName("Point")
-                        .kind(NestedTypeDto.NestedTypeKind.RECORD)
+                        .kind(RECORD)
                         .classField(
                             f ->
                                 f.fieldName("x")

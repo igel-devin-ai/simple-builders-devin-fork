@@ -109,32 +109,24 @@ public final class GenerationTargetValidator {
             target.getClassFields(),
             "Interface '%s' declares fields, but fields on interfaces are implicit constants"
                 + " and cannot be generated as declared");
-        if (target.getSuperType() != null) {
-          addViolation(
-              "Interface '%s' declares a super type, but interfaces can only extend interfaces"
-                  + " via the interfaces list",
-              target.getTypeName().getClassName());
-        }
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Interface '%s' declares a super type, but interfaces can only extend interfaces"
+                + " via the interfaces list");
       }
       case ENUM -> {
-        if (!target.getGenerics().isEmpty()) {
-          addViolation(
-              "Enum '%s' declares generic parameters, but enums cannot be generic",
-              target.getTypeName().getClassName());
-        }
-        if (target.getSuperType() != null) {
-          addViolation(
-              "Enum '%s' declares a super type, but enums implicitly extend java.lang.Enum",
-              target.getTypeName().getClassName());
-        }
+        rejectIfNotEmpty(
+            target.getGenerics(),
+            "Enum '%s' declares generic parameters, but enums cannot be generic");
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Enum '%s' declares a super type, but enums implicitly extend java.lang.Enum");
       }
       case RECORD -> {
         validateRecordComponents(target.getClassFields(), target.getTypeName().getClassName());
-        if (target.getSuperType() != null) {
-          addViolation(
-              "Record '%s' declares a super type, but records implicitly extend java.lang.Record",
-              target.getTypeName().getClassName());
-        }
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Record '%s' declares a super type, but records implicitly extend java.lang.Record");
       }
       case ANNOTATION_TYPE -> {
         rejectIfNotEmpty(
@@ -143,16 +135,12 @@ public final class GenerationTargetValidator {
         rejectIfNotEmpty(
             target.getClassFields(),
             "Annotation type '%s' declares fields, but fields are not supported on annotation types");
-        if (!target.getGenerics().isEmpty()) {
-          addViolation(
-              "Annotation type '%s' declares generic parameters, but annotation types cannot be generic",
-              target.getTypeName().getClassName());
-        }
-        if (target.getSuperType() != null) {
-          addViolation(
-              "Annotation type '%s' declares a super type, but annotation types cannot extend types",
-              target.getTypeName().getClassName());
-        }
+        rejectIfNotEmpty(
+            target.getGenerics(),
+            "Annotation type '%s' declares generic parameters, but annotation types cannot be generic");
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Annotation type '%s' declares a super type, but annotation types cannot extend types");
         rejectIfNotEmpty(
             target.getInterfaces(),
             "Annotation type '%s' declares interfaces, but annotation types cannot implement interfaces");
@@ -166,6 +154,12 @@ public final class GenerationTargetValidator {
 
   private void rejectIfNotEmpty(java.util.Collection<?> members, String messagePattern) {
     if (!members.isEmpty()) {
+      addViolation(messagePattern, target.getTypeName().getClassName());
+    }
+  }
+
+  private void rejectIfNotNull(Object member, String messagePattern) {
+    if (member != null) {
       addViolation(messagePattern, target.getTypeName().getClassName());
     }
   }

@@ -31,6 +31,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -147,6 +148,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /** Tracked value for <code>interfaces</code>: the replacement collection (not null). */
   private TrackedValue<Set<InterfaceName>> interfaces = unsetValue();
 
+  /** Kind of the generated type, defaults to CLASS on the DTO. */
+  private TypeKind kind;
+
+  /** Enum constant names for enum targets. */
+  protected final List<String> enumConstants = new LinkedList<>();
+
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
 
@@ -209,8 +216,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    *
    * @return builder with kind preset to interface
    */
-  public static GenerationTargetClassDtoBuilder createInterface() {
-    return create().kind(TypeKind.INTERFACE);
+  public static GenerationTargetInterfaceDtoBuilder createInterface() {
+    return GenerationTargetInterfaceDtoBuilder.create();
   }
 
   /**
@@ -218,8 +225,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    *
    * @return builder with kind preset to enum
    */
-  public static GenerationTargetClassDtoBuilder createEnum() {
-    return create().kind(TypeKind.ENUM);
+  public static GenerationTargetEnumDtoBuilder createEnum() {
+    return GenerationTargetEnumDtoBuilder.create();
   }
 
   /**
@@ -227,8 +234,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    *
    * @return builder with kind preset to record
    */
-  public static GenerationTargetClassDtoBuilder createRecord() {
-    return create().kind(TypeKind.RECORD);
+  public static GenerationTargetRecordDtoBuilder createRecord() {
+    return GenerationTargetRecordDtoBuilder.create();
   }
 
   /**
@@ -236,8 +243,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    *
    * @return builder with kind preset to annotation type
    */
-  public static GenerationTargetClassDtoBuilder createAnnotationType() {
-    return create().kind(TypeKind.ANNOTATION_TYPE);
+  public static GenerationTargetAnnotationTypeDtoBuilder createAnnotationType() {
+    return GenerationTargetAnnotationTypeDtoBuilder.create();
   }
 
   /**
@@ -1451,9 +1458,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     return generic(name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
-  private org.javahelpers.codegen.model.type.TypeKind kind;
-  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
-
   /**
    * Sets the kind of the generated type.
    *
@@ -1462,17 +1466,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public GenerationTargetClassDtoBuilder kind(TypeKind kind) {
     this.kind = kind;
-    return this;
-  }
-
-  /**
-   * Adds an enum constant by name.
-   *
-   * @param name constant name
-   * @return current instance of builder
-   */
-  public GenerationTargetClassDtoBuilder enumConstant(String name) {
-    this.enumConstants.add(name);
     return this;
   }
 

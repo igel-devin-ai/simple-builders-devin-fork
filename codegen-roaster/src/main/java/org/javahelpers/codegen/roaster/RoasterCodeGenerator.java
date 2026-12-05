@@ -392,23 +392,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           default -> source.addNestedType(JavaClassSource.class);
         };
     if (nestedSource instanceof JavaEnumSource enumSource) {
-      for (String constant : nestedType.getEnumConstants()) {
-        enumSource.addEnumConstant(constant);
-      }
+      appendEnumConstants(enumSource, nestedType);
     }
     if (nestedSource instanceof JavaRecordSource recordSource) {
-      // the fields of a record are its components (JLS 8.10): they are rendered in the record
-      // header instead of as field declarations
-      for (ClassFieldDto component : nestedType.getClassFields()) {
-        recordSource.addRecordComponent(
-            RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
-            component.getFieldName());
-      }
+      appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
       if (!nestedType.getConstructors().isEmpty()) {
-        // Roaster does not support compact constructors
-        // (https://github.com/forge/roaster/issues/275);
-        // they are rendered as regular canonical constructors instead — the workaround is source-
-        // compatible since a compact constructor is just syntactic sugar for the canonical one
         warnCompactConstructorWorkaround(nestedType.getTypeName());
       }
     }
@@ -440,46 +428,96 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       for (ConstructorDto constructor : nestedType.getConstructors()) {
         appendConstructor(nestedClass, constructor, collidingSimpleNames);
       }
-    } else if (nestedSource instanceof JavaRecordSource) {
-      // constructors on records have compact-constructor semantics: their parameter list is
-      // predetermined by the record components — when the constructor declares no parameters,
-      // they are auto-completed from the fields; the result is rendered as a regular canonical
-      // constructor (Roaster cannot render the compact form, see forge/roaster#275)
-      for (ConstructorDto constructor : nestedType.getConstructors()) {
-        List<MethodParameterDto> parameters =
-            constructor.getParameters().isEmpty()
-                ? nestedType.getClassFields().stream()
-                    .map(
-                        field -> {
-                          MethodParameterDto param = new MethodParameterDto();
-                          param.setParameterName(field.getFieldName());
-                          param.setParameterTypeName(field.getFieldType());
-                          return param;
-                        })
-                    .toList()
-                : constructor.getParameters();
-        appendConstructor(
-            (org.jboss.forge.roaster.model.source.MethodHolderSource<?>) nestedSource,
-            constructor,
-            parameters,
-            collidingSimpleNames);
-      }
+    } else if (nestedSource instanceof JavaRecordSource recordSource) {
+      appendRecordConstructors(recordSource, nestedType, collidingSimpleNames);
     }
     if (nestedSource instanceof JavaAnnotationSource annotationSource) {
-      // annotation types declare elements instead of methods
-      for (MethodDto methodDto : nestedType.getMethods()) {
-        org.jboss.forge.roaster.model.source.AnnotationElementSource element =
-            annotationSource.addAnnotationElement();
-        element.setName(methodDto.getMethodName());
-        element.setType(
-            methodDto.getReturnType() == null
-                ? "void"
-                : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
-      }
+      appendAnnotationElements(annotationSource, nestedType, collidingSimpleNames);
     } else {
       for (MethodDto methodDto : nestedType.getMethods()) {
         appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
       }
+    }
+  }
+
+  /**
+   * Adds the enum constants of a nested enum.
+   *
+   * @param enumSource roaster enum source
+   * @param nestedType nested type model
+   */
+  private void appendEnumConstants(JavaEnumSource enumSource, NestedTypeDto nestedType) {
+    for (String constant : nestedType.getEnumConstants()) {
+      enumSource.addEnumConstant(constant);
+    }
+  }
+
+  /**
+   * Adds the record components of a nested record: the fields of a record are its components (JLS
+   * 8.10), so they are rendered in the record header instead of as field declarations.
+   *
+   * @param recordSource roaster record source
+   * @param nestedType nested type model
+   * @param collidingSimpleNames simple names that must not be imported
+   */
+  private void appendRecordComponents(
+      JavaRecordSource recordSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    for (ClassFieldDto component : nestedType.getClassFields()) {
+      recordSource.addRecordComponent(
+          RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
+          component.getFieldName());
+    }
+  }
+
+  /**
+   * Adds the constructors of a nested record. Constructors on records have compact-constructor
+   * semantics: their parameter list is predetermined by the record components — when the
+   * constructor declares no parameters, they are auto-completed from the fields; the result is
+   * rendered as a regular canonical constructor because Roaster cannot render the compact form, see
+   * <a href="https://github.com/forge/roaster/issues/275">forge/roaster#275</a>.
+   *
+   * @param recordSource roaster record source
+   * @param nestedType nested type model
+   * @param collidingSimpleNames simple names that must not be imported
+   */
+  private void appendRecordConstructors(
+      JavaRecordSource recordSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    for (ConstructorDto constructor : nestedType.getConstructors()) {
+      List<MethodParameterDto> parameters =
+          constructor.getParameters().isEmpty()
+              ? nestedType.getClassFields().stream()
+                  .map(
+                      field -> {
+                        MethodParameterDto param = new MethodParameterDto();
+                        param.setParameterName(field.getFieldName());
+                        param.setParameterTypeName(field.getFieldType());
+                        return param;
+                      })
+                  .toList()
+              : constructor.getParameters();
+      appendConstructor(recordSource, constructor, parameters, collidingSimpleNames);
+    }
+  }
+
+  /**
+   * Adds the methods of a nested annotation type as annotation elements.
+   *
+   * @param annotationSource roaster annotation source
+   * @param nestedType nested type model
+   * @param collidingSimpleNames simple names that must not be imported
+   */
+  private void appendAnnotationElements(
+      JavaAnnotationSource annotationSource,
+      NestedTypeDto nestedType,
+      Set<String> collidingSimpleNames) {
+    for (MethodDto methodDto : nestedType.getMethods()) {
+      org.jboss.forge.roaster.model.source.AnnotationElementSource element =
+          annotationSource.addAnnotationElement();
+      element.setName(methodDto.getMethodName());
+      element.setType(
+          methodDto.getReturnType() == null
+              ? "void"
+              : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
     }
   }
 

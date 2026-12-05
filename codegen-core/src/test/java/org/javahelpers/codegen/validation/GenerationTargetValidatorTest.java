@@ -737,17 +737,22 @@ class GenerationTargetValidatorTest {
                     .build()));
   }
 
+  private static org.javahelpers.codegen.model.core.GenerationTargetClassDto
+      misPlacedEnumConstantTarget() {
+    // enum constants are only offered by the enum builder — misuse is still possible through the
+    // mutable DTO, which is what the validator guards against
+    org.javahelpers.codegen.model.core.GenerationTargetClassDto dto =
+        GenerationTargetClassDtoBuilder.create().typeName("com.example", "Target").build();
+    dto.addEnumConstant("A");
+    return dto;
+  }
+
   @Test
   void enumConstantsOnNonEnumAreRejected() {
     CodeGenerationException exception =
         assertThrows(
             CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.create()
-                        .typeName("com.example", "Target")
-                        .enumConstant("A")
-                        .build()));
+            () -> GenerationTargetValidator.validate(misPlacedEnumConstantTarget()));
     assertTrue(exception.getMessage().contains("only valid for enums"));
   }
 
@@ -771,9 +776,9 @@ class GenerationTargetValidatorTest {
         () ->
             GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.createEnum()
-                    .typeName("com.example", "SomeEnum")
                     .enumConstant("A")
                     .enumConstant("B")
+                    .typeName("com.example", "SomeEnum")
                     .build()));
     assertDoesNotThrow(
         () ->

@@ -40,6 +40,7 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
@@ -50,11 +51,10 @@ import org.javahelpers.codegen.model.type.TypeName;
  */
 public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder.With {
   /** Kind of the generated type, defaults to {@link TypeKind#CLASS}. */
-  private org.javahelpers.codegen.model.type.TypeKind kind =
-      org.javahelpers.codegen.model.type.TypeKind.CLASS;
+  private TypeKind kind = TypeKind.CLASS;
 
   /** Enum constant names, only rendered when kind is {@link TypeKind#ENUM}. */
-  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
+  private final List<String> enumConstants = new LinkedList<>();
 
   /** Generated class FQN. */
   private TypeName typeName;
@@ -314,7 +314,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    *
    * @return list of enum constant names
    */
-  public java.util.List<String> getEnumConstants() {
+  public List<String> getEnumConstants() {
     return enumConstants;
   }
 
@@ -332,7 +332,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    *
    * @return type kind, never null
    */
-  public org.javahelpers.codegen.model.type.TypeKind getKind() {
+  public TypeKind getKind() {
     return kind;
   }
 
@@ -341,7 +341,7 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    *
    * @param kind type kind
    */
-  public void setKind(org.javahelpers.codegen.model.type.TypeKind kind) {
+  public void setKind(TypeKind kind) {
     this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
   }
 }

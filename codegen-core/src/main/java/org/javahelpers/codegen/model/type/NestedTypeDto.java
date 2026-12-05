@@ -90,7 +90,7 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   }
 
   /** Enum constant names, only rendered when kind is {@link NestedTypeKind#ENUM}. */
-  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
+  private final List<String> enumConstants = new LinkedList<>();
 
   public enum NestedTypeKind {
     INTERFACE,
@@ -113,7 +113,7 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    *
    * @return list of enum constant names
    */
-  public java.util.List<String> getEnumConstants() {
+  public List<String> getEnumConstants() {
     return enumConstants;
   }
 
