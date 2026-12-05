@@ -184,10 +184,11 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     return this;
   }
 
-  private AnnotationDtoBuilder typedMember(String key, String value, TypeName referencedType) {
+  private AnnotationDtoBuilder typedMember(
+      String key, String value, TypeName referencedType, AnnotationMember.Kind kind) {
     Map<String, AnnotationMember> newMap =
         this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
-    newMap.put(key, new AnnotationMember(value, referencedType));
+    newMap.put(key, new AnnotationMember(value, referencedType, kind));
     this.members = changedValue(newMap);
     return this;
   }
@@ -200,7 +201,29 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberString(String key, String value) {
-    return member(key, quote(value));
+    return typedMember(key, quote(value), null, AnnotationMember.Kind.STRING);
+  }
+
+  /**
+   * Adds an int member, rendered as plain integer literal.
+   *
+   * @param key member name
+   * @param value member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberInt(String key, int value) {
+    return member(key, Integer.toString(value));
+  }
+
+  /**
+   * Adds a boolean member, rendered as {@code true} or {@code false}.
+   *
+   * @param key member name
+   * @param value member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberBoolean(String key, boolean value) {
+    return member(key, Boolean.toString(value));
   }
 
   /**
@@ -222,7 +245,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
-    return typedMember(key, type.getClassName() + ".class", type);
+    return typedMember(key, type.getClassName() + ".class", type, AnnotationMember.Kind.CLASS);
   }
 
   /**
@@ -234,7 +257,11 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    */
   public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
     TypeName type = TypeName.of(constant.getDeclaringClass());
-    return typedMember(key, type.getClassName() + "." + constant.name(), type);
+    return typedMember(
+        key,
+        type.getClassName() + "." + constant.name(),
+        type,
+        AnnotationMember.Kind.ENUM_CONSTANT);
   }
 
   private static String quote(String value) {
@@ -242,15 +269,23 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     for (int i = 0; i < value.length(); i++) {
       char c = value.charAt(i);
       switch (c) {
+        // backslash itself must be escaped, otherwise it would start a new escape sequence
         case '\\' -> result.append("\\\\");
+        // double quote would terminate the string literal
         case '\"' -> result.append("\\\"");
+        // backspace
         case '\b' -> result.append("\\b");
+        // form feed
         case '\f' -> result.append("\\f");
+        // newline would terminate the string literal in a single-line source
         case '\n' -> result.append("\\n");
+        // carriage return
         case '\r' -> result.append("\\r");
+        // tab is escaped for predictable formatting of the generated source
         case '\t' -> result.append("\\t");
         default -> {
           if (c < 0x20) {
+            // remaining control characters have no shorthand escape: use unicode escape
             result.append("\\u%04x".formatted((int) c));
           } else {
             result.append(c);

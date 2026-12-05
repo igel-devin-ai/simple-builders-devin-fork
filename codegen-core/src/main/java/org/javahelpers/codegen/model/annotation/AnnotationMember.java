@@ -29,12 +29,29 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
- * One annotation member value: the Java source expression plus the type it references for import
- * handling, if any. For example the member {@code type = String.class} has the source expression
- * {@code String.class} and references {@code java.lang.String}; a plain string member like {@code
- * text = "abc"} references no type.
+ * One annotation member value. How {@link #getValue()} has to be interpreted is defined by {@link
+ * #getKind()}: for {@link Kind#STRING} the value is the already escaped and quoted Java string
+ * literal; for {@link Kind#CLASS} and {@link Kind#ENUM_CONSTANT} it is the simple-name source
+ * expression ({@code String.class}, {@code RetentionPolicy.RUNTIME}) that gets qualified with the
+ * package of {@link #getReferencedType()} when the simple name collides in the generated
+ * compilation unit; for {@link Kind#RAW} the value is passed through verbatim.
+ *
+ * <p>So the referenced type serves two purposes: import collection and collision qualification of
+ * the value at render time.
  */
 public class AnnotationMember {
+
+  /** Kind of an annotation member, defining how its value has to be interpreted. */
+  public enum Kind {
+    /** Raw Java source expression, passed through verbatim (e.g. {@code 42}, {@code \{1, 2\}}). */
+    RAW,
+    /** Java string literal, already escaped and quoted (e.g. {@code "\"abc\""}). */
+    STRING,
+    /** Class literal of the referenced type (e.g. {@code String.class}). */
+    CLASS,
+    /** Enum constant of the referenced enum type (e.g. {@code RetentionPolicy.RUNTIME}). */
+    ENUM_CONSTANT
+  }
 
   /** The member value as Java source expression (e.g. {@code "\"abc\""}, {@code String.class}). */
   private final String value;
@@ -42,13 +59,26 @@ public class AnnotationMember {
   /** Type referenced by this member for import handling, or {@code null} if none. */
   private final TypeName referencedType;
 
+  /** Kind of this member, defining how the value has to be interpreted. */
+  private final Kind kind;
+
   /**
    * Creates a member without a referenced type.
    *
    * @param value member value as Java source expression
    */
   public AnnotationMember(String value) {
-    this(value, null);
+    this(value, null, Kind.RAW);
+  }
+
+  /**
+   * Creates a member without a referenced type.
+   *
+   * @param value member value as Java source expression
+   * @param kind kind defining how the value has to be interpreted
+   */
+  public AnnotationMember(String value, Kind kind) {
+    this(value, null, kind);
   }
 
   /**
@@ -58,11 +88,26 @@ public class AnnotationMember {
    * @param referencedType type referenced by this member for import handling, or {@code null}
    */
   public AnnotationMember(String value, TypeName referencedType) {
+    this(value, referencedType, referencedType == null ? Kind.RAW : Kind.CLASS);
+  }
+
+  /**
+   * Creates a member.
+   *
+   * @param value member value as Java source expression
+   * @param referencedType type referenced by this member for import handling, or {@code null}
+   * @param kind kind defining how the value has to be interpreted
+   */
+  public AnnotationMember(String value, TypeName referencedType, Kind kind) {
     if (value == null) {
       throw new IllegalArgumentException("value cannot be null");
     }
+    if (kind == null) {
+      throw new IllegalArgumentException("kind cannot be null");
+    }
     this.value = value;
     this.referencedType = referencedType;
+    this.kind = kind;
   }
 
   public String getValue() {
@@ -71,6 +116,15 @@ public class AnnotationMember {
 
   public TypeName getReferencedType() {
     return referencedType;
+  }
+
+  /**
+   * Gets the kind of this member.
+   *
+   * @return kind defining how the value has to be interpreted
+   */
+  public Kind getKind() {
+    return kind;
   }
 
   @Override
@@ -85,11 +139,16 @@ public class AnnotationMember {
     return new EqualsBuilder()
         .append(value, that.value)
         .append(referencedType, that.referencedType)
+        .append(kind, that.kind)
         .isEquals();
   }
 
   @Override
   public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(value).append(referencedType).toHashCode();
+    return new HashCodeBuilder(17, 37)
+        .append(value)
+        .append(referencedType)
+        .append(kind)
+        .toHashCode();
   }
 }

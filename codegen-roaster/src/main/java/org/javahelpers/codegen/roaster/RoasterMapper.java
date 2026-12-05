@@ -258,7 +258,16 @@ public final class RoasterMapper {
     return value;
   }
 
-  private static String mapAnnotationMember(
+  /**
+   * Maps one annotation member to its {@code key = value} source representation (or just the value
+   * for the special member named {@code value}).
+   *
+   * @param annotationDto annotation containing the member
+   * @param member member entry
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the member assignment
+   */
+  public static String mapAnnotationMember(
       AnnotationDto annotationDto,
       Map.Entry<String, AnnotationMember> member,
       Set<String> collidingSimpleNames) {

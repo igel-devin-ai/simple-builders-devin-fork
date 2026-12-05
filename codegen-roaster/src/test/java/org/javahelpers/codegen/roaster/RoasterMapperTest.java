@@ -209,6 +209,26 @@ class RoasterMapperTest {
   }
 
   @Test
+  void mapAnnotation_rendersAllMemberValueTypes() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberString("text", "a\"b\\c\n")
+            .addMemberInt("count", 42)
+            .addMemberBoolean("active", true)
+            .addMemberClass("type", String.class)
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .member("raw", "{1, 2, 3}")
+            .build();
+
+    assertEquals(
+        """
+        @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})"""
+            .strip(),
+        RoasterMapper.mapAnnotation(annotation, Set.of()));
+  }
+
+  @Test
   void mapAnnotation_wrapsFailuresInMapperException() {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create()
