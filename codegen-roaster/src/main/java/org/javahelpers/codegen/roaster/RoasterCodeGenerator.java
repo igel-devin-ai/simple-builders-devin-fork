@@ -72,6 +72,7 @@ import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
 import org.jboss.forge.roaster.model.source.JavaEnumSource;
 import org.jboss.forge.roaster.model.source.JavaInterfaceSource;
+import org.jboss.forge.roaster.model.source.JavaRecordSource;
 import org.jboss.forge.roaster.model.source.JavaSource;
 import org.jboss.forge.roaster.model.source.MethodHolderSource;
 import org.jboss.forge.roaster.model.source.MethodSource;
@@ -280,8 +281,10 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendConstructor(
-      JavaClassSource source, ConstructorDto constructor, Set<String> collidingSimpleNames) {
-    MethodSource<JavaClassSource> method = source.addMethod();
+      org.jboss.forge.roaster.model.source.MethodHolderSource<?> source,
+      ConstructorDto constructor,
+      Set<String> collidingSimpleNames) {
+    MethodSource<?> method = source.addMethod();
     method.setConstructor(true);
     applyVisibility(method, constructor.getVisibility());
     for (MethodParameterDto param : constructor.getParameters()) {
@@ -376,12 +379,39 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         switch (nestedType.getKind()) {
           case INTERFACE -> source.addNestedType(JavaInterfaceSource.class);
           case ENUM -> source.addNestedType(JavaEnumSource.class);
+          case RECORD -> source.addNestedType(JavaRecordSource.class);
           case ANNOTATION_TYPE -> source.addNestedType(JavaAnnotationSource.class);
           default -> source.addNestedType(JavaClassSource.class);
         };
     if (nestedSource instanceof JavaEnumSource enumSource) {
       for (String constant : nestedType.getEnumConstants()) {
         enumSource.addEnumConstant(constant);
+      }
+    }
+    if (nestedSource instanceof JavaRecordSource recordSource) {
+      for (var component : nestedType.getRecordComponents()) {
+        recordSource.addRecordComponent(
+            RoasterMapper.mapType(component.getParameterType(), collidingSimpleNames),
+            component.getParameterName());
+      }
+      if (!nestedType.getClassFields().isEmpty()) {
+        // instance fields are illegal in records, so any declared field would have to be static —
+        // but Roaster cannot render static fields in records yet
+        throw new UnsupportedOperationException(
+            ("Nested record '%s' declares fields, but Roaster does not support static fields in"
+                    + " records yet — see https://github.com/forge/roaster/issues/279")
+                .formatted(nestedType.getTypeName()));
+      }
+      if (!nestedType.getConstructors().isEmpty()) {
+        // Roaster does not support compact constructors
+        // (https://github.com/forge/roaster/issues/275);
+        // they are rendered as regular canonical constructors instead — the workaround is source-
+        // compatible since a compact constructor is just syntactic sugar for the canonical one
+        logger.debug(
+            "Nested record '%s' declares constructors: rendered as regular canonical constructors"
+                + " because Roaster does not support compact constructors"
+                + " (https://github.com/forge/roaster/issues/275)",
+            nestedType.getTypeName());
       }
     }
     nestedSource.setName(nestedType.getTypeName());
@@ -411,6 +441,15 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
       for (ConstructorDto constructor : nestedType.getConstructors()) {
         appendConstructor(nestedClass, constructor, collidingSimpleNames);
+      }
+    } else if (nestedSource instanceof JavaRecordSource) {
+      // canonical constructors on records: rendered as regular constructors (compact constructor
+      // workaround, see above); fields are rejected above
+      for (ConstructorDto constructor : nestedType.getConstructors()) {
+        appendConstructor(
+            (org.jboss.forge.roaster.model.source.MethodHolderSource<?>) nestedSource,
+            constructor,
+            collidingSimpleNames);
       }
     }
     if (nestedSource instanceof JavaAnnotationSource annotationSource) {

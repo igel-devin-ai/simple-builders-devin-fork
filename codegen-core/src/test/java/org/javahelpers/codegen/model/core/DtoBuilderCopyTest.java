@@ -224,6 +224,11 @@ class DtoBuilderCopyTest {
         .constructor(constructor())
         .annotation(annotation())
         .enumConstant("CONST")
+        .recordComponent(
+            c ->
+                c.parameterName("comp")
+                    .parameterTypeName(
+                        org.javahelpers.codegen.model.type.TypeName.of(String.class)))
         .build();
   }
 
