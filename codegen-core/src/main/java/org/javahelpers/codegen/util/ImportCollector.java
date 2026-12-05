@@ -38,8 +38,10 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
@@ -108,8 +110,8 @@ public class ImportCollector {
       addTypeImports(annotation.getAnnotationType());
     }
     annotation.getMembers().values().stream()
-        .map(org.javahelpers.codegen.model.annotation.AnnotationMember::getReferencedType)
-        .filter(java.util.Objects::nonNull)
+        .map(ValueExpression::getReferencedType)
+        .filter(Objects::nonNull)
         .forEach(this::addTypeImports);
     return this;
   }
@@ -204,6 +206,14 @@ public class ImportCollector {
     classDef.getClassFields().stream()
         .flatMap(field -> field.getFieldTypeImports().stream())
         .forEach(this::addImport);
+
+    // Add imports required by field initializer value expressions
+    classDef.getClassFields().stream()
+        .map(ClassFieldDto::getLiteralInitializer)
+        .filter(Objects::nonNull)
+        .map(ValueExpression::getReferencedType)
+        .filter(Objects::nonNull)
+        .forEach(this::addTypeImports);
 
     // Add constructor parameter imports
     classDef.getConstructors().stream()

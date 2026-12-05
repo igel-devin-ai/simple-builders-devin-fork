@@ -57,12 +57,8 @@ class ImportCollectorTest {
 
   @Test
   void nestedImportsEraseOwnersAndCollectTheirArguments() {
-    TypeName outer =
-        new TypeNameGeneric(new TypeName("other", "Outer"), TypeName.of(Instant.class));
-    TypeName inner =
-        new TypeNameGeneric(new TypeNameNested(outer, "Inner"), TypeName.of(File.class));
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
-    collector.addTypeImports(new TypeNameNested(inner, "Deep"));
+    collector.addTypeImports(TypeName.parse("other.Outer<Instant>.Inner<File>.Deep"));
     assertEquals(
         """
         java.io.File
@@ -282,7 +278,7 @@ class ImportCollectorTest {
   }
 
   @Test
-  void importsTypedAnnotationMemberTypes() {
+  void importsTypedValueExpressionTypes() {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
