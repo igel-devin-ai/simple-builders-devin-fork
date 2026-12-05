@@ -66,6 +66,11 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     return fieldName;
   }
 
+  /**
+   * Sets the name of the field.
+   *
+   * @param fieldName name of the field, e.g. {@code "persons"}
+   */
   public void setFieldName(String fieldName) {
     this.fieldName = fieldName;
   }
@@ -79,6 +84,11 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     return fieldType;
   }
 
+  /**
+   * Sets the type of the field.
+   *
+   * @param fieldType type of the field, e.g. {@code new TypeName("java.util", "List")}
+   */
   public void setFieldType(TypeName fieldType) {
     this.fieldType = fieldType;
   }
@@ -95,6 +105,11 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     return literalInitializer;
   }
 
+  /**
+   * Sets the literal initializer of the field, e.g. {@code ""example""} for a String field.
+   *
+   * @param literalInitializer initializer value expression
+   */
   public void setLiteralInitializer(String literalInitializer) {
     this.literalInitializer = literalInitializer;
   }
