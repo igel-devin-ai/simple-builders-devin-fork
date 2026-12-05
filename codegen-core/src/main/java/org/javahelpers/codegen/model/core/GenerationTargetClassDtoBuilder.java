@@ -184,6 +184,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     this.nestedTypes = initialValue(instance.getNestedTypes());
     this.superType = initialValue(instance.getSuperType());
     this.typeName = initialValue(instance.getTypeName());
+    this.kind = instance.getKind();
+    this.enumConstants.addAll(instance.getEnumConstants());
+    this.recordComponents.addAll(instance.getRecordComponents());
   }
 
   /**
@@ -1412,6 +1415,49 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     return generic(name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
+  private org.javahelpers.codegen.model.type.TypeKind kind;
+  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
+  private final java.util.List<org.javahelpers.codegen.model.method.MethodParameterDto>
+      recordComponents = new java.util.LinkedList<>();
+
+  /**
+   * Sets the kind of the generated type.
+   *
+   * @param kind type kind
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder kind(org.javahelpers.codegen.model.type.TypeKind kind) {
+    this.kind = kind;
+    return this;
+  }
+
+  /**
+   * Adds an enum constant by name.
+   *
+   * @param name constant name
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder enumConstant(String name) {
+    this.enumConstants.add(name);
+    return this;
+  }
+
+  /**
+   * Adds a record component.
+   *
+   * @param componentConsumer consumer configuring the component parameter
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder recordComponent(
+      java.util.function.Consumer<org.javahelpers.codegen.model.method.MethodParameterDtoBuilder>
+          componentConsumer) {
+    org.javahelpers.codegen.model.method.MethodParameterDtoBuilder builder =
+        org.javahelpers.codegen.model.method.MethodParameterDtoBuilder.create();
+    componentConsumer.accept(builder);
+    this.recordComponents.add(builder.build());
+    return this;
+  }
+
   /**
    * Builds the configured DTO instance.
    *
@@ -1441,6 +1487,11 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
         values -> result.getNestedTypes().addAll(Objects.requireNonNull(values)));
     this.superType.ifSet(result::setSuperType);
     this.typeName.ifSet(result::setTypeName);
+    if (kind != null) {
+      result.setKind(kind);
+    }
+    result.getEnumConstants().addAll(enumConstants);
+    result.getRecordComponents().addAll(recordComponents);
     return result;
   }
 

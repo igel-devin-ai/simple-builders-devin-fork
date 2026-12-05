@@ -89,9 +89,15 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
     genericParameters.add(parameter);
   }
 
+  /** Enum constant names, only rendered when kind is {@link NestedTypeKind#ENUM}. */
+  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
+
   public enum NestedTypeKind {
     INTERFACE,
-    CLASS
+    CLASS,
+    ENUM,
+    RECORD,
+    ANNOTATION_TYPE
   }
 
   public String getTypeName() {
@@ -100,6 +106,24 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   public void setTypeName(String typeName) {
     this.typeName = typeName;
+  }
+
+  /**
+   * Gets the enum constant names, only rendered when kind is {@link NestedTypeKind#ENUM}.
+   *
+   * @return list of enum constant names
+   */
+  public java.util.List<String> getEnumConstants() {
+    return enumConstants;
+  }
+
+  /**
+   * Adds an enum constant.
+   *
+   * @param name constant name
+   */
+  public void addEnumConstant(String name) {
+    this.enumConstants.add(name);
   }
 
   public NestedTypeKind getKind() {

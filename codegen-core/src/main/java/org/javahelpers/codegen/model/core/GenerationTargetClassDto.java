@@ -49,6 +49,19 @@ import org.javahelpers.codegen.model.type.TypeName;
  * independent of whether it's a builder, Jackson module, or other generated class type.
  */
 public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder.With {
+  /** Kind of the generated type, defaults to {@link TypeKind#CLASS}. */
+  private org.javahelpers.codegen.model.type.TypeKind kind =
+      org.javahelpers.codegen.model.type.TypeKind.CLASS;
+
+  /** Enum constant names, only rendered when kind is {@link TypeKind#ENUM}. */
+  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
+
+  /**
+   * Record components as parameters (name + type), only rendered when kind is {@link
+   * TypeKind#RECORD}.
+   */
+  private final java.util.List<org.javahelpers.codegen.model.method.MethodParameterDto>
+      recordComponents = new java.util.LinkedList<>();
 
   /** Generated class FQN. */
   private TypeName typeName;
@@ -301,5 +314,61 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    */
   public void setFormattingMode(FormattingMode formattingMode) {
     this.formattingMode = formattingMode;
+  }
+
+  /**
+   * Gets the enum constant names.
+   *
+   * @return list of enum constant names
+   */
+  public java.util.List<String> getEnumConstants() {
+    return enumConstants;
+  }
+
+  /**
+   * Adds an enum constant.
+   *
+   * @param name constant name
+   */
+  public void addEnumConstant(String name) {
+    this.enumConstants.add(name);
+  }
+
+  /**
+   * Gets the record components.
+   *
+   * @return list of record components
+   */
+  public java.util.List<org.javahelpers.codegen.model.method.MethodParameterDto>
+      getRecordComponents() {
+    return recordComponents;
+  }
+
+  /**
+   * Adds a record component.
+   *
+   * @param component component parameter
+   */
+  public void addRecordComponent(
+      org.javahelpers.codegen.model.method.MethodParameterDto component) {
+    this.recordComponents.add(component);
+  }
+
+  /**
+   * Gets the kind of the generated type.
+   *
+   * @return type kind, never null
+   */
+  public org.javahelpers.codegen.model.type.TypeKind getKind() {
+    return kind;
+  }
+
+  /**
+   * Sets the kind of the generated type.
+   *
+   * @param kind type kind
+   */
+  public void setKind(org.javahelpers.codegen.model.type.TypeKind kind) {
+    this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
   }
 }

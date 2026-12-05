@@ -68,7 +68,9 @@ import org.javahelpers.codegen.util.JavaSignatures;
 import org.jboss.forge.roaster.Roaster;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
+import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
+import org.jboss.forge.roaster.model.source.JavaEnumSource;
 import org.jboss.forge.roaster.model.source.JavaInterfaceSource;
 import org.jboss.forge.roaster.model.source.JavaSource;
 import org.jboss.forge.roaster.model.source.MethodHolderSource;
@@ -371,9 +373,17 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void appendNestedType(
       JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     JavaSource<?> nestedSource =
-        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
-            ? source.addNestedType(JavaInterfaceSource.class)
-            : source.addNestedType(JavaClassSource.class);
+        switch (nestedType.getKind()) {
+          case INTERFACE -> source.addNestedType(JavaInterfaceSource.class);
+          case ENUM -> source.addNestedType(JavaEnumSource.class);
+          case ANNOTATION_TYPE -> source.addNestedType(JavaAnnotationSource.class);
+          default -> source.addNestedType(JavaClassSource.class);
+        };
+    if (nestedSource instanceof JavaEnumSource enumSource) {
+      for (String constant : nestedType.getEnumConstants()) {
+        enumSource.addEnumConstant(constant);
+      }
+    }
     nestedSource.setName(nestedType.getTypeName());
     for (var generic : nestedType.getGenericParameters()) {
       TypeVariableSource<?> variable =
@@ -390,7 +400,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyVisibility(nestedSource, nestedType.getVisibility());
     applyAnnotations(nestedSource, nestedType.getAnnotations());
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
-    boolean isInterface = nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE;
+    boolean isInterface =
+        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
+            || nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
     if (nestedSource instanceof JavaClassSource nestedClass) {
       // fields and constructors are only rendered for nested classes: Java interfaces cannot
       // declare constructors and their fields are implicitly constants
@@ -401,8 +413,21 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         appendConstructor(nestedClass, constructor, collidingSimpleNames);
       }
     }
-    for (MethodDto methodDto : nestedType.getMethods()) {
-      appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
+    if (nestedSource instanceof JavaAnnotationSource annotationSource) {
+      // annotation types declare elements instead of methods
+      for (MethodDto methodDto : nestedType.getMethods()) {
+        org.jboss.forge.roaster.model.source.AnnotationElementSource element =
+            annotationSource.addAnnotationElement();
+        element.setName(methodDto.getMethodName());
+        element.setType(
+            methodDto.getReturnType() == null
+                ? "void"
+                : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
+      }
+    } else {
+      for (MethodDto methodDto : nestedType.getMethods()) {
+        appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
+      }
     }
   }
 

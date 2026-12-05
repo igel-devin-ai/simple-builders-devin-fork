@@ -129,6 +129,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods = initialValue(instance.getMethods());
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
+    this.enumConstants.addAll(instance.getEnumConstants());
   }
 
   /**
@@ -842,6 +843,19 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     return this;
   }
 
+  private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
+
+  /**
+   * Adds an enum constant by name.
+   *
+   * @param name constant name
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder enumConstant(String name) {
+    this.enumConstants.add(name);
+    return this;
+  }
+
   /**
    * Builds the configured DTO instance.
    *
@@ -867,6 +881,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
+    result.getEnumConstants().addAll(enumConstants);
     return result;
   }
 

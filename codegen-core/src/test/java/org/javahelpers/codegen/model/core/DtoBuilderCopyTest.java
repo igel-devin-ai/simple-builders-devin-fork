@@ -79,6 +79,12 @@ class DtoBuilderCopyTest {
                 .interfaceName(Runnable.class)
                 .classJavadoc(javadoc())
                 .formattingMode(FormattingMode.NONE)
+                .enumConstant("CONST")
+                .recordComponent(
+                    c ->
+                        c.parameterName("comp")
+                            .parameterTypeName(
+                                org.javahelpers.codegen.model.type.TypeName.of(String.class)))
                 .build(),
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")
@@ -217,6 +223,7 @@ class DtoBuilderCopyTest {
         .classField(f -> f.fieldName("value").fieldType(String.class))
         .constructor(constructor())
         .annotation(annotation())
+        .enumConstant("CONST")
         .build();
   }
 
