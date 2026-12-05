@@ -48,10 +48,10 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -262,7 +262,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyVisibility(field, fieldDto.getVisibility());
     field.setStatic(fieldDto.isStaticModifier());
     field.setFinal(fieldDto.isFinalModifier());
-    applyLiteralInitializer(field, fieldDto.getLiteralInitializer());
+    applyLiteralInitializer(field, fieldDto.getLiteralInitializer(), collidingSimpleNames);
     applyJavadoc(field, fieldDto.getJavadoc(), collidingSimpleNames);
   }
 
@@ -456,9 +456,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyLiteralInitializer(
-      FieldSource<JavaClassSource> field, String literalInitializer) {
+      FieldSource<JavaClassSource> field,
+      ValueExpression literalInitializer,
+      java.util.Set<String> collidingSimpleNames) {
     if (literalInitializer != null) {
-      field.setLiteralInitializer(literalInitializer);
+      field.setLiteralInitializer(
+          RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
     }
   }
 
@@ -573,7 +576,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               ? type.getClassName()
               : type.getFullQualifiedName();
       AnnotationSource<?> annotation = source.addAnnotation(annotationName);
-      for (Map.Entry<String, AnnotationMember> member : annotationDto.getMembers().entrySet()) {
+      for (Map.Entry<String, ValueExpression> member : annotationDto.getMembers().entrySet()) {
         String value = RoasterMapper.mapAnnotationMemberValue(member, collidingSimpleNames);
         if ("value".equals(member.getKey())) {
           annotation.setLiteralValue(value);

@@ -31,6 +31,7 @@ import java.util.Set;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
@@ -53,8 +54,12 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   /** Field visibility. */
   private AccessModifier visibility = PRIVATE;
 
-  /** Literal initializer (e.g., "exampleValue" like in {@code String field="exampleValue";}). */
-  private String literalInitializer;
+  /**
+   * Literal initializer (e.g., "exampleValue" like in {@code String field="exampleValue";}) as
+   * value expression — same model as annotation members, including typed references whose imports
+   * are collected during generation.
+   */
+  private ValueExpression literalInitializer;
 
   /** Whether the field is static — static final fields are constants. */
   private boolean staticModifier;
@@ -97,12 +102,22 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     this.visibility = visibility;
   }
 
-  public String getLiteralInitializer() {
+  public ValueExpression getLiteralInitializer() {
     return literalInitializer;
   }
 
-  public void setLiteralInitializer(String literalInitializer) {
+  public void setLiteralInitializer(ValueExpression literalInitializer) {
     this.literalInitializer = literalInitializer;
+  }
+
+  /**
+   * Sets the literal initializer as raw source expression, rendered verbatim.
+   *
+   * @param expression initializer in source syntax
+   */
+  public void setLiteralInitializer(String expression) {
+    setLiteralInitializer(
+        expression == null ? null : new ValueExpression(expression, ValueExpression.Kind.RAW));
   }
 
   /**
@@ -142,6 +157,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     this.finalModifier = finalModifier;
   }
 
+||||||| 90ea665b
   public JavadocDto getJavadoc() {
     return javadoc;
   }

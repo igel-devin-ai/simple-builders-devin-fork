@@ -278,7 +278,7 @@ class ImportCollectorTest {
   }
 
   @Test
-  void importsTypedAnnotationMemberTypes() {
+  void importsTypedValueExpressionTypes() {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
