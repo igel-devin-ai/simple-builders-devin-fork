@@ -394,7 +394,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           default -> source.addNestedType(JavaClassSource.class);
         };
     if (nestedSource instanceof JavaEnumSource enumSource) {
-      appendEnumConstants(enumSource, nestedType);
+      appendEnumConstants(enumSource, nestedType, collidingSimpleNames);
     }
     if (nestedSource instanceof JavaRecordSource recordSource) {
       appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
@@ -447,14 +447,21 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    *
    * @param enumSource roaster enum source
    * @param nestedType nested type model
+   * @param collidingSimpleNames simple names that must not be imported
    */
-  private void appendEnumConstants(JavaEnumSource enumSource, NestedTypeDto nestedType) {
+  private void appendEnumConstants(
+      JavaEnumSource enumSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (org.javahelpers.codegen.model.type.EnumConstantDto constant :
         nestedType.getEnumConstants()) {
       org.jboss.forge.roaster.model.source.EnumConstantSource constantSource =
           enumSource.addEnumConstant(constant.getName());
       if (!constant.getArguments().isEmpty()) {
-        constantSource.setConstructorArguments(constant.getArguments().toArray(String[]::new));
+        constantSource.setConstructorArguments(
+            constant.getArguments().stream()
+                .map(
+                    argument ->
+                        RoasterMapper.mapAnnotationMemberValue(argument, collidingSimpleNames))
+                .toArray(String[]::new));
       }
     }
   }

@@ -186,4 +186,28 @@ class NestedTypeKindGenerationTest {
     assertTrue(result.contains("FAST(100)"), () -> result);
     assertTrue(result.contains("SLOW(10)"), () -> result);
   }
+
+  @Test
+  void rendersEnumConstantTypedArgumentsWithImports() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .nestedType(
+                n ->
+                    n.typeName("Mode")
+                        .kind(ENUM)
+                        .enumConstant(
+                            "FAST",
+                            new org.javahelpers.codegen.model.annotation.AnnotationMember(
+                                "RetentionPolicy.RUNTIME",
+                                org.javahelpers.codegen.model.type.TypeName.of(
+                                    java.lang.annotation.RetentionPolicy.class),
+                                org.javahelpers.codegen.model.annotation.AnnotationMember.Kind
+                                    .ENUM_CONSTANT)))
+            .build();
+
+    String result = generate(classDef);
+    assertTrue(result.contains("FAST(RetentionPolicy.RUNTIME)"), () -> result);
+    assertTrue(result.contains("import java.lang.annotation.RetentionPolicy;"), () -> result);
+  }
 }

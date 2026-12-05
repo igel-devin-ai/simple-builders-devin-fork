@@ -244,8 +244,22 @@ public final class RoasterMapper {
    */
   public static String mapAnnotationMemberValue(
       Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
-    String value = member.getValue().getValue();
-    TypeName memberType = member.getValue().getReferencedType();
+    return mapAnnotationMemberValue(member.getValue(), collidingSimpleNames);
+  }
+
+  /**
+   * Maps a value expression to its source representation, qualifying the referenced type on
+   * simple-name collisions — used for annotation members and enum constant constructor arguments
+   * alike.
+   *
+   * @param member value expression
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the value
+   */
+  public static String mapAnnotationMemberValue(
+      AnnotationMember member, Set<String> collidingSimpleNames) {
+    String value = member.getValue();
+    TypeName memberType = member.getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
       String simplePrefix = memberType.getClassName() + ".";
       if (value.startsWith(simplePrefix)) {

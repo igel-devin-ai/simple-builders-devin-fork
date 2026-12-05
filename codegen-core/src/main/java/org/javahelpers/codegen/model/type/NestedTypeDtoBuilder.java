@@ -42,6 +42,7 @@ import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -877,6 +878,24 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     EnumConstantDto constant = new EnumConstantDto();
     constant.setName(name);
     for (String argument : arguments) {
+      constant.addArgument(argument);
+    }
+    this.enumConstants.add(constant);
+    return this;
+  }
+
+  /**
+   * Adds an enum constant with constructor arguments as value expressions — the same model as
+   * annotation members, e.g. typed class or enum constant references.
+   *
+   * @param name constant name
+   * @param arguments constructor arguments
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder enumConstant(String name, AnnotationMember... arguments) {
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName(name);
+    for (AnnotationMember argument : arguments) {
       constant.addArgument(argument);
     }
     this.enumConstants.add(constant);

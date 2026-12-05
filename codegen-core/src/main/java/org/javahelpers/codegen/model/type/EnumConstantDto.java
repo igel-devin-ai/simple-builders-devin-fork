@@ -27,16 +27,18 @@ package org.javahelpers.codegen.model.type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.javahelpers.codegen.model.annotation.AnnotationMember;
 
 /**
  * A single enum constant: its name plus optional constructor argument expressions, e.g. {@code
- * FAST(100)} in {@code enum Speed { FAST(100) }}. Arguments are plain source expressions rendered
- * verbatim into the constant definition.
+ * FAST(100)} in {@code enum Speed { FAST(100) }}. Arguments are {@link AnnotationMember} value
+ * expressions — the same model as annotation members, including typed references whose imports are
+ * collected during generation.
  */
 public class EnumConstantDto {
 
   private String name;
-  private final List<String> arguments = new ArrayList<>();
+  private final List<AnnotationMember> arguments = new ArrayList<>();
 
   /**
    * Gets the constant name.
@@ -61,7 +63,7 @@ public class EnumConstantDto {
    *
    * @return mutable list of argument expressions in source syntax
    */
-  public List<String> getArguments() {
+  public List<AnnotationMember> getArguments() {
     return arguments;
   }
 
@@ -70,8 +72,17 @@ public class EnumConstantDto {
    *
    * @param argument argument in source syntax, e.g. {@code "100"} or {@code "Mode.FAST"}
    */
-  public void addArgument(String argument) {
+  public void addArgument(AnnotationMember argument) {
     this.arguments.add(Objects.requireNonNull(argument, "argument cannot be null"));
+  }
+
+  /**
+   * Adds a constructor argument as raw source expression, e.g. {@code "100"}.
+   *
+   * @param expression argument in source syntax, rendered verbatim
+   */
+  public void addArgument(String expression) {
+    addArgument(new AnnotationMember(expression, AnnotationMember.Kind.RAW));
   }
 
   @Override
@@ -92,6 +103,6 @@ public class EnumConstantDto {
 
   @Override
   public String toString() {
-    return arguments.isEmpty() ? name : name + arguments;
+    return arguments.isEmpty() ? name : name + "(" + arguments.size() + " args)";
   }
 }
