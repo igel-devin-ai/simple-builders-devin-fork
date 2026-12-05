@@ -53,10 +53,23 @@ import org.javahelpers.codegen.util.JavaSignatures;
  * duplicate parameter names, duplicate method signatures, duplicate field names, nested type name
  * collisions, simple-name collisions of explicit imports and Java reserved words or illegal
  * identifiers for all name-bearing properties.
+ *
+ * <p>The public entry point is static, but validation internally works on an instance so that the
+ * collected violations, the validation context and the type-variable bounds do not have to be
+ * threaded through every method signature.
  */
 public final class GenerationTargetValidator {
 
-  private GenerationTargetValidator() {}
+  private final GenerationTargetClassDto target;
+  private final List<String> violations = new ArrayList<>();
+  private String context;
+  private Map<String, TypeName> typeVariableUpperBounds;
+
+  private GenerationTargetValidator(GenerationTargetClassDto target) {
+    this.target = target;
+    this.context = target.getTypeName().getFullQualifiedName();
+    this.typeVariableUpperBounds = JavaSignatures.typeVariableUpperBounds(target.getGenerics());
+  }
 
   /**
    * Validates a generation target.
@@ -65,198 +78,168 @@ public final class GenerationTargetValidator {
    * @throws CodeGenerationException if the target is invalid, listing all violations found
    */
   public static void validate(GenerationTargetClassDto target) throws CodeGenerationException {
-    List<String> violations = new ArrayList<>();
-    String targetName = target.getTypeName().getFullQualifiedName();
+    new GenerationTargetValidator(target).run();
+  }
 
-    Map<String, TypeName> targetTypeVariableUpperBounds =
-        JavaSignatures.typeVariableUpperBounds(target.getGenerics());
-    validateClassSignature(target, targetName, violations);
-    validateFields(target.getClassFields(), targetName, violations);
-    validateConstructors(
-        target.getConstructors(), targetName, violations, targetTypeVariableUpperBounds);
-    validateMethods(target.getMethods(), targetName, violations, targetTypeVariableUpperBounds);
-    validateNestedTypes(target, targetName, violations, targetTypeVariableUpperBounds);
-    validateImportCollisions(target, targetName, violations);
+  private void run() throws CodeGenerationException {
+    validateClassSignature();
+    validateFields(target.getClassFields());
+    validateConstructors(target.getConstructors());
+    validateMethods(target.getMethods());
+    validateNestedTypes();
+    validateImportCollisions();
 
     if (!violations.isEmpty()) {
       throw new CodeGenerationException(
           "Invalid generation target %s:%n - %s"
-              .formatted(targetName, String.join("\n - ", violations)));
+              .formatted(
+                  target.getTypeName().getFullQualifiedName(), String.join("\n - ", violations)));
     }
   }
 
-  private static void validateClassSignature(
-      GenerationTargetClassDto target, String targetName, List<String> violations) {
-    validateName(target.getTypeName().getClassName(), "class name", targetName, violations);
-    validateGenericNames(target.getGenerics(), targetName, violations);
+  private void validateClassSignature() {
+    validateName(target.getTypeName().getClassName(), "class name");
+    validateGenericNames(target.getGenerics());
   }
 
-  private static void validateFields(
-      List<ClassFieldDto> fields, String targetName, List<String> violations) {
+  private void validateFields(List<ClassFieldDto> fields) {
     Set<String> seen = new HashSet<>();
     for (ClassFieldDto field : fields) {
-      validateName(field.getFieldName(), "field name", targetName, violations);
+      validateName(field.getFieldName(), "field name");
       if (!seen.add(field.getFieldName())) {
         addViolation(
-            violations,
             """
             Duplicate field name '%s' in %s\
             """,
-            field.getFieldName(),
-            targetName);
+            field.getFieldName(), context);
       }
     }
   }
 
-  private static void validateConstructors(
-      List<ConstructorDto> constructors,
-      String targetName,
-      List<String> violations,
-      Map<String, TypeName> typeVariableUpperBounds) {
+  private void validateConstructors(List<ConstructorDto> constructors) {
     Set<String> signatures = new HashSet<>();
     for (ConstructorDto constructor : constructors) {
-      validateParameters(constructor.getParameters(), "constructor", targetName, violations);
+      validateParameters(constructor.getParameters(), "constructor");
       String signature =
           JavaSignatures.constructorSignature(constructor.getParameters(), typeVariableUpperBounds);
       if (!signatures.add(signature)) {
         addViolation(
-            violations,
             """
             Duplicate constructor signature '%s' in %s\
             """,
-            signature,
-            targetName);
+            signature, context);
       }
     }
   }
 
-  private static void validateMethods(
-      List<MethodDto> methods,
-      String targetName,
-      List<String> violations,
-      Map<String, TypeName> typeVariableUpperBounds) {
+  private void validateMethods(List<MethodDto> methods) {
     Set<String> signatures = new HashSet<>();
     for (MethodDto method : methods) {
-      validateParameters(
-          method.getParameters(),
-          "method '" + method.getMethodName() + "'",
-          targetName,
-          violations);
-      validateName(method.getMethodName(), "method name", targetName, violations);
-      validateGenericNames(method.getGenericParameters(), targetName, violations);
+      validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'");
+      validateName(method.getMethodName(), "method name");
+      validateGenericNames(method.getGenericParameters());
       String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
       if (!signatures.add(signature)) {
         addViolation(
-            violations,
             """
             Duplicate method signature '%s' in %s\
             """,
-            signature,
-            targetName);
+            signature, context);
       }
     }
   }
 
-  private static void validateNestedTypes(
-      GenerationTargetClassDto target,
-      String targetName,
-      List<String> violations,
-      Map<String, TypeName> typeVariableUpperBounds) {
+  private void validateNestedTypes() {
     Set<String> names = new HashSet<>();
     for (NestedTypeDto nestedType : target.getNestedTypes()) {
       String nestedName = nestedType.getTypeName();
-      validateName(nestedName, "nested type name", targetName, violations);
-      validateGenericNames(nestedType.getGenericParameters(), targetName, violations);
+      validateName(nestedName, "nested type name");
+      validateGenericNames(nestedType.getGenericParameters());
       if (!names.add(nestedName)) {
         addViolation(
-            violations,
             """
             Duplicate nested type name '%s' in %s\
             """,
-            nestedName,
-            targetName);
+            nestedName, context);
       }
       if (nestedName.equals(target.getTypeName().getClassName())) {
         addViolation(
-            violations,
             """
             Nested type '%s' collides with the target class name in %s\
             """,
-            nestedName,
-            targetName);
+            nestedName, context);
       }
-      Map<String, TypeName> nestedTypeVariableUpperBounds = new HashMap<>(typeVariableUpperBounds);
-      JavaSignatures.addTypeVariableUpperBounds(
-          nestedType.getGenericParameters(), nestedTypeVariableUpperBounds);
-      String nestedQualifiedName = targetName + "." + nestedName;
-      if (nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE) {
-        if (!nestedType.getConstructors().isEmpty()) {
-          addViolation(
-              violations,
-              """
-              Nested interface '%s' in %s declares constructors, but interfaces cannot have constructors\
-              """,
-              nestedName,
-              targetName);
-        }
-        if (!nestedType.getClassFields().isEmpty()) {
-          addViolation(
-              violations,
-              """
-              Nested interface '%s' in %s declares fields, but fields on interfaces are implicit constants and cannot be generated as declared\
-              """,
-              nestedName,
-              targetName);
-        }
-      }
-      validateFields(nestedType.getClassFields(), nestedQualifiedName, violations);
-      validateConstructors(
-          nestedType.getConstructors(),
-          nestedQualifiedName,
-          violations,
-          nestedTypeVariableUpperBounds);
-      validateMethods(
-          nestedType.getMethods(), nestedQualifiedName, violations, nestedTypeVariableUpperBounds);
+      validateNestedTypeRestrictions(nestedType, nestedName);
+      validateNestedTypeMembers(nestedType, nestedName);
     }
   }
 
-  private static void validateGenericNames(
-      List<GenericParameterDto> generics, String targetName, List<String> violations) {
+  private void validateNestedTypeRestrictions(NestedTypeDto nestedType, String nestedName) {
+    if (nestedType.getKind() != NestedTypeDto.NestedTypeKind.INTERFACE) {
+      return;
+    }
+    if (!nestedType.getConstructors().isEmpty()) {
+      addViolation(
+          """
+          Nested interface '%s' in %s declares constructors, but interfaces cannot have constructors\
+          """,
+          nestedName, context);
+    }
+    if (!nestedType.getClassFields().isEmpty()) {
+      addViolation(
+          """
+          Nested interface '%s' in %s declares fields, but fields on interfaces are implicit constants and cannot be generated as declared\
+          """,
+          nestedName, context);
+    }
+  }
+
+  private void validateNestedTypeMembers(NestedTypeDto nestedType, String nestedName) {
+    String outerContext = context;
+    Map<String, TypeName> outerTypeVariableUpperBounds = typeVariableUpperBounds;
+    context = outerContext + "." + nestedName;
+    typeVariableUpperBounds = new HashMap<>(outerTypeVariableUpperBounds);
+    JavaSignatures.addTypeVariableUpperBounds(
+        nestedType.getGenericParameters(), typeVariableUpperBounds);
+    try {
+      validateFields(nestedType.getClassFields());
+      validateConstructors(nestedType.getConstructors());
+      validateMethods(nestedType.getMethods());
+    } finally {
+      context = outerContext;
+      typeVariableUpperBounds = outerTypeVariableUpperBounds;
+    }
+  }
+
+  private void validateGenericNames(List<GenericParameterDto> generics) {
     for (GenericParameterDto generic : generics) {
-      validateName(generic.getName(), "type variable", targetName, violations);
+      validateName(generic.getName(), "type variable");
     }
   }
 
-  private static void validateImportCollisions(
-      GenerationTargetClassDto target, String targetName, List<String> violations) {
+  private void validateImportCollisions() {
     Map<String, String> simpleNameToFqn = new HashMap<>();
     Set<String> reported = new HashSet<>();
     for (ImportStatement importStatement : target.getImports()) {
       if (importStatement instanceof RegularImport regularImport) {
-        registerSimpleName(
-            regularImport.getType(), simpleNameToFqn, reported, violations, targetName);
+        registerSimpleName(regularImport.getType(), simpleNameToFqn, reported);
       }
     }
-    validateStaticImportCollisions(target, targetName, violations);
+    validateStaticImportCollisions();
   }
 
-  private static void validateStaticImportCollisions(
-      GenerationTargetClassDto target, String targetName, List<String> violations) {
+  private void validateStaticImportCollisions() {
     Map<String, String> memberNameToOwner = new HashMap<>();
     Set<String> reported = new HashSet<>();
     for (ImportStatement importStatement : target.getImports()) {
       if (importStatement instanceof StaticImport staticImport) {
-        registerStaticImport(staticImport, memberNameToOwner, reported, violations, targetName);
+        registerStaticImport(staticImport, memberNameToOwner, reported);
       }
     }
   }
 
-  private static void registerStaticImport(
-      StaticImport staticImport,
-      Map<String, String> memberNameToOwner,
-      Set<String> reported,
-      List<String> violations,
-      String targetName) {
+  private void registerStaticImport(
+      StaticImport staticImport, Map<String, String> memberNameToOwner, Set<String> reported) {
     String memberName = staticImport.getMemberName();
     String owner = staticImport.getType().getRawQualifiedName();
     if (StringUtils.isBlank(memberName) || StringUtils.isBlank(owner)) {
@@ -265,23 +248,15 @@ public final class GenerationTargetValidator {
     String previous = memberNameToOwner.putIfAbsent(memberName, owner);
     if (previous != null && !previous.equals(owner) && reported.add(memberName)) {
       addViolation(
-          violations,
           """
           Static import collision in %s: member '%s' is imported from both '%s' and '%s'\
           """,
-          targetName,
-          memberName,
-          previous,
-          owner);
+          context, memberName, previous, owner);
     }
   }
 
-  private static void registerSimpleName(
-      TypeName type,
-      Map<String, String> simpleNameToFqn,
-      Set<String> reported,
-      List<String> violations,
-      String targetName) {
+  private void registerSimpleName(
+      TypeName type, Map<String, String> simpleNameToFqn, Set<String> reported) {
     String packageName = type.getPackageName();
     String simpleName = type.getSimpleName();
     if (StringUtils.isBlank(packageName) || StringUtils.isBlank(simpleName)) {
@@ -291,82 +266,61 @@ public final class GenerationTargetValidator {
     String previous = simpleNameToFqn.putIfAbsent(simpleName, fqn);
     if (previous != null && !previous.equals(fqn) && reported.add(simpleName)) {
       addViolation(
-          violations,
           """
           Simple name collision in %s: '%s' is referenced from both '%s' and '%s'\
           """,
-          targetName,
-          simpleName,
-          previous,
-          fqn);
+          context, simpleName, previous, fqn);
     }
   }
 
-  private static void validateParameters(
-      Iterable<MethodParameterDto> parameters,
-      String owner,
-      String targetName,
-      List<String> violations) {
+  private void validateParameters(Iterable<MethodParameterDto> parameters, String owner) {
     Set<String> seen = new HashSet<>();
     boolean blankReported = false;
     for (MethodParameterDto parameter : parameters) {
       if (StringUtils.isBlank(parameter.getParameterName())) {
         if (!blankReported) {
           addViolation(
-              violations,
               """
               Unnamed parameter in %s of %s\
               """,
-              owner,
-              targetName);
+              owner, context);
           blankReported = true;
         }
         continue;
       }
-      validateName(parameter.getParameterName(), "parameter name", targetName, violations);
+      validateName(parameter.getParameterName(), "parameter name");
       if (!seen.add(parameter.getParameterName())) {
         addViolation(
-            violations,
             """
             Duplicate parameter name '%s' in %s of %s\
             """,
-            parameter.getParameterName(),
-            owner,
-            targetName);
+            parameter.getParameterName(), owner, context);
       }
     }
   }
 
-  private static void validateName(
-      String name, String kind, String targetName, List<String> violations) {
+  private void validateName(String name, String kind) {
     if (StringUtils.isBlank(name)) {
       return;
     }
     if (SourceVersion.isKeyword(name)) {
       addViolation(
-          violations,
           """
           %s '%s' is a Java reserved word in %s\
           """,
-          kind,
-          name,
-          targetName);
+          kind, name, context);
       return;
     }
     if (!SourceVersion.isName(name)) {
       addViolation(
-          violations,
           """
           %s '%s' is not a legal Java identifier in %s\
           """,
-          kind,
-          name,
-          targetName);
+          kind, name, context);
     }
   }
 
-  private static void addViolation(
-      List<String> violations, String messageTemplate, Object... arguments) {
+  private void addViolation(String messageTemplate, Object... arguments) {
     violations.add(messageTemplate.strip().formatted(arguments));
   }
 }
