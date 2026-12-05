@@ -130,7 +130,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
     this.enumConstants.addAll(instance.getEnumConstants());
-    this.recordComponents.addAll(instance.getRecordComponents());
   }
 
   /**
@@ -845,8 +844,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
-  private final java.util.List<org.javahelpers.codegen.model.method.MethodParameterDto>
-      recordComponents = new java.util.LinkedList<>();
 
   /**
    * Adds an enum constant by name.
@@ -856,22 +853,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    */
   public NestedTypeDtoBuilder enumConstant(String name) {
     this.enumConstants.add(name);
-    return this;
-  }
-
-  /**
-   * Adds a record component.
-   *
-   * @param componentConsumer consumer configuring the component parameter
-   * @return current instance of builder
-   */
-  public NestedTypeDtoBuilder recordComponent(
-      java.util.function.Consumer<org.javahelpers.codegen.model.method.MethodParameterDtoBuilder>
-          componentConsumer) {
-    org.javahelpers.codegen.model.method.MethodParameterDtoBuilder builder =
-        org.javahelpers.codegen.model.method.MethodParameterDtoBuilder.create();
-    componentConsumer.accept(builder);
-    this.recordComponents.add(builder.build());
     return this;
   }
 
@@ -901,7 +882,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
     result.getEnumConstants().addAll(enumConstants);
-    result.getRecordComponents().addAll(recordComponents);
     return result;
   }
 

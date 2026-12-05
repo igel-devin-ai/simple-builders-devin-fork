@@ -187,7 +187,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     this.typeName = initialValue(instance.getTypeName());
     this.kind = instance.getKind();
     this.enumConstants.addAll(instance.getEnumConstants());
-    this.recordComponents.addAll(instance.getRecordComponents());
   }
 
   /**
@@ -1454,8 +1453,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
 
   private org.javahelpers.codegen.model.type.TypeKind kind;
   private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
-  private final java.util.List<org.javahelpers.codegen.model.method.MethodParameterDto>
-      recordComponents = new java.util.LinkedList<>();
 
   /**
    * Sets the kind of the generated type.
@@ -1476,22 +1473,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public GenerationTargetClassDtoBuilder enumConstant(String name) {
     this.enumConstants.add(name);
-    return this;
-  }
-
-  /**
-   * Adds a record component.
-   *
-   * @param componentConsumer consumer configuring the component parameter
-   * @return current instance of builder
-   */
-  public GenerationTargetClassDtoBuilder recordComponent(
-      java.util.function.Consumer<org.javahelpers.codegen.model.method.MethodParameterDtoBuilder>
-          componentConsumer) {
-    org.javahelpers.codegen.model.method.MethodParameterDtoBuilder builder =
-        org.javahelpers.codegen.model.method.MethodParameterDtoBuilder.create();
-    componentConsumer.accept(builder);
-    this.recordComponents.add(builder.build());
     return this;
   }
 
@@ -1528,7 +1509,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
       result.setKind(kind);
     }
     result.getEnumConstants().addAll(enumConstants);
-    result.getRecordComponents().addAll(recordComponents);
     return result;
   }
 

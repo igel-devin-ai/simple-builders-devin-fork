@@ -129,11 +129,7 @@ public final class GenerationTargetValidator {
         }
       }
       case RECORD -> {
-        rejectIfNotEmpty(
-            target.getClassFields(),
-            "Record '%s' declares fields, but instance fields are not allowed in records"
-                + " and static fields are not supported by generation"
-                + " (see https://github.com/forge/roaster/issues/279)");
+        validateRecordComponents(target.getClassFields(), target.getTypeName().getClassName());
         if (target.getSuperType() != null) {
           addViolation(
               "Record '%s' declares a super type, but records implicitly extend java.lang.Record",
@@ -180,10 +176,21 @@ public final class GenerationTargetValidator {
           "%s '%s' declares enum constants, but enum constants are only valid for enums",
           target.getKind(), target.getTypeName().getClassName());
     }
-    if (target.getKind() != TypeKind.RECORD && !target.getRecordComponents().isEmpty()) {
-      addViolation(
-          "%s '%s' declares record components, but record components are only valid for records",
-          target.getKind(), target.getTypeName().getClassName());
+  }
+
+  /**
+   * Validates the fields of a record: they become the record components in the header, so they must
+   * not declare a literal initializer — component values are assigned through the canonical
+   * constructor.
+   */
+  private void validateRecordComponents(List<ClassFieldDto> fields, String ownerName) {
+    for (ClassFieldDto field : fields) {
+      if (field.getLiteralInitializer() != null) {
+        addViolation(
+            "Record component field '%s' of '%s' declares a literal initializer, but record"
+                + " component values are assigned through the canonical constructor",
+            field.getFieldName(), ownerName);
+      }
     }
   }
 
@@ -284,13 +291,7 @@ public final class GenerationTargetValidator {
               nestedName, context);
         }
       }
-      case RECORD ->
-          rejectNestedIfNotEmpty(
-              nestedType.getClassFields(),
-              "Nested record '%s' in %s declares fields, but instance fields are not allowed in"
-                  + " records and static fields are not supported by generation"
-                  + " (see https://github.com/forge/roaster/issues/279)",
-              nestedName);
+      case RECORD -> validateRecordComponents(nestedType.getClassFields(), nestedName);
       case ANNOTATION_TYPE -> {
         rejectNestedIfNotEmpty(
             nestedType.getConstructors(),
@@ -328,13 +329,6 @@ public final class GenerationTargetValidator {
         && !nestedType.getEnumConstants().isEmpty()) {
       addViolation(
           "Nested %s '%s' in %s declares enum constants, but enum constants are only valid for enums",
-          nestedType.getKind(), nestedName, context);
-    }
-    if (nestedType.getKind() != NestedTypeDto.NestedTypeKind.RECORD
-        && !nestedType.getRecordComponents().isEmpty()) {
-      addViolation(
-          "Nested %s '%s' in %s declares record components, but record components are only valid"
-              + " for records",
           nestedType.getKind(), nestedName, context);
     }
   }

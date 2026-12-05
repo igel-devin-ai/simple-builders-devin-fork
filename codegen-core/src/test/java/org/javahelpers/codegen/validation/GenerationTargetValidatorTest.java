@@ -709,7 +709,7 @@ class GenerationTargetValidatorTest {
   }
 
   @Test
-  void recordWithFieldsIsRejected() {
+  void recordComponentFieldWithInitializerIsRejected() {
     CodeGenerationException exception =
         assertThrows(
             CodeGenerationException.class,
@@ -717,9 +717,24 @@ class GenerationTargetValidatorTest {
                 GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.createRecord()
                         .typeName("com.example", "Target")
-                        .classField(f -> f.fieldName("x").fieldType(String.class))
+                        .classField(
+                            f ->
+                                f.fieldName("x")
+                                    .fieldType(String.class)
+                                    .literalInitializer("\"init\""))
                         .build()));
-    assertTrue(exception.getMessage().contains("not allowed in records"));
+    assertTrue(exception.getMessage().contains("literal initializer"));
+  }
+
+  @Test
+  void recordWithPlainComponentFieldsPasses() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetClassDtoBuilder.createRecord()
+                    .typeName("com.example", "Target")
+                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .build()));
   }
 
   @Test
@@ -734,20 +749,6 @@ class GenerationTargetValidatorTest {
                         .enumConstant("A")
                         .build()));
     assertTrue(exception.getMessage().contains("only valid for enums"));
-  }
-
-  @Test
-  void recordComponentsOnNonRecordAreRejected() {
-    CodeGenerationException exception =
-        assertThrows(
-            CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.create()
-                        .typeName("com.example", "Target")
-                        .recordComponent(p -> p.parameterName("x").parameterTypeName(String.class))
-                        .build()));
-    assertTrue(exception.getMessage().contains("only valid for records"));
   }
 
   @Test
@@ -779,7 +780,7 @@ class GenerationTargetValidatorTest {
             GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.createRecord()
                     .typeName("com.example", "SomeRecord")
-                    .recordComponent(p -> p.parameterName("x").parameterTypeName(String.class))
+                    .classField(f -> f.fieldName("x").fieldType(String.class))
                     .build()));
   }
 

@@ -56,13 +56,6 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   /** Enum constant names, only rendered when kind is {@link TypeKind#ENUM}. */
   private final java.util.List<String> enumConstants = new java.util.LinkedList<>();
 
-  /**
-   * Record components as parameters (name + type), only rendered when kind is {@link
-   * TypeKind#RECORD}.
-   */
-  private final java.util.List<org.javahelpers.codegen.model.method.MethodParameterDto>
-      recordComponents = new java.util.LinkedList<>();
-
   /** Generated class FQN. */
   private TypeName typeName;
 
@@ -332,26 +325,6 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    */
   public void addEnumConstant(String name) {
     this.enumConstants.add(name);
-  }
-
-  /**
-   * Gets the record components.
-   *
-   * @return list of record components
-   */
-  public java.util.List<org.javahelpers.codegen.model.method.MethodParameterDto>
-      getRecordComponents() {
-    return recordComponents;
-  }
-
-  /**
-   * Adds a record component.
-   *
-   * @param component component parameter
-   */
-  public void addRecordComponent(
-      org.javahelpers.codegen.model.method.MethodParameterDto component) {
-    this.recordComponents.add(component);
   }
 
   /**

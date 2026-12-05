@@ -389,18 +389,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
     if (nestedSource instanceof JavaRecordSource recordSource) {
-      for (var component : nestedType.getRecordComponents()) {
+      // the fields of a record are its components (JLS 8.10): they are rendered in the record
+      // header instead of as field declarations
+      for (ClassFieldDto component : nestedType.getClassFields()) {
         recordSource.addRecordComponent(
-            RoasterMapper.mapType(component.getParameterType(), collidingSimpleNames),
-            component.getParameterName());
-      }
-      if (!nestedType.getClassFields().isEmpty()) {
-        // instance fields are illegal in records, so any declared field would have to be static —
-        // but Roaster cannot render static fields in records yet
-        throw new UnsupportedOperationException(
-            ("Nested record '%s' declares fields, but Roaster does not support static fields in"
-                    + " records yet — see https://github.com/forge/roaster/issues/279")
-                .formatted(nestedType.getTypeName()));
+            RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
+            component.getFieldName());
       }
       if (!nestedType.getConstructors().isEmpty()) {
         // Roaster does not support compact constructors
@@ -444,7 +438,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     } else if (nestedSource instanceof JavaRecordSource) {
       // canonical constructors on records: rendered as regular constructors (compact constructor
-      // workaround, see above); fields are rejected above
+      // workaround, see above)
       for (ConstructorDto constructor : nestedType.getConstructors()) {
         appendConstructor(
             (org.jboss.forge.roaster.model.source.MethodHolderSource<?>) nestedSource,

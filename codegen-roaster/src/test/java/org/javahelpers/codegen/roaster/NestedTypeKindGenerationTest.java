@@ -24,7 +24,6 @@
 
 package org.javahelpers.codegen.roaster;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -71,15 +70,15 @@ class NestedTypeKindGenerationTest {
                 n ->
                     n.typeName("Point")
                         .kind(NestedTypeDto.NestedTypeKind.RECORD)
-                        .recordComponent(
-                            c ->
-                                c.parameterName("x")
-                                    .parameterTypeName(
+                        .classField(
+                            f ->
+                                f.fieldName("x")
+                                    .fieldType(
                                         org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
-                        .recordComponent(
-                            c ->
-                                c.parameterName("y")
-                                    .parameterTypeName(
+                        .classField(
+                            f ->
+                                f.fieldName("y")
+                                    .fieldType(
                                         org.javahelpers.codegen.model.type.TypeNamePrimitive.INT)))
             .build();
 
@@ -98,10 +97,10 @@ class NestedTypeKindGenerationTest {
                 n ->
                     n.typeName("Point")
                         .kind(NestedTypeDto.NestedTypeKind.RECORD)
-                        .recordComponent(
-                            c ->
-                                c.parameterName("x")
-                                    .parameterTypeName(
+                        .classField(
+                            f ->
+                                f.fieldName("x")
+                                    .fieldType(
                                         org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
                         .constructor(
                             c -> c.methodCodeDto(code -> code.codeFormat("// validation"))))
@@ -110,25 +109,6 @@ class NestedTypeKindGenerationTest {
     String result = generate(classDef);
     // compact constructors are unsupported upstream: rendered as regular canonical constructor
     assertTrue(result.contains("Point()"), () -> result);
-  }
-
-  @Test
-  void throwsForFieldsOnRecordsWithUpstreamIssueLink() {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("com.example", "Dto")
-            .nestedType(
-                n ->
-                    n.typeName("Point")
-                        .kind(NestedTypeDto.NestedTypeKind.RECORD)
-                        .classField(f -> f.fieldName("count").fieldType(String.class)))
-            .build();
-
-    Exception error = assertThrows(Exception.class, () -> generate(classDef));
-    String chain = error.toString() + (error.getCause() != null ? error.getCause().toString() : "");
-    assertTrue(
-        chain.contains("https://github.com/forge/roaster/issues/279"),
-        () -> "exception should link upstream issue: " + chain);
   }
 
   @Test
