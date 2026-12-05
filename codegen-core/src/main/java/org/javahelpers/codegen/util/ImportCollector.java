@@ -205,7 +205,7 @@ public class ImportCollector {
 
     // Add imports required by field initializer value expressions
     classDef.getClassFields().stream()
-        .map(field -> field.getLiteralInitializer())
+        .map(ClassFieldDto::getLiteralInitializer)
         .filter(Objects::nonNull)
         .map(ValueExpression::getReferencedType)
         .filter(Objects::nonNull)
