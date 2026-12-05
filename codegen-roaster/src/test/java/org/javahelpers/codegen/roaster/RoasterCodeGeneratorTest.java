@@ -57,7 +57,7 @@ class RoasterCodeGeneratorTest {
 
   @Test
   void preservesGenericOwnersAndEarlierAnnotationsWhenParsingParameters() throws Exception {
-    TypeName member = TypeName.parse("other.Outer<java.lang.String>.Inner<Integer>");
+    TypeName member = TypeName.parse("other.Outer<String>.Inner<Integer>");
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")

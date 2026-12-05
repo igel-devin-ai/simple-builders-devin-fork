@@ -27,6 +27,7 @@ package org.javahelpers.codegen.util;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -219,7 +220,7 @@ public final class TypeNameParser {
   private static String joinNames(List<Segment> segments) {
     StringBuilder result = new StringBuilder();
     for (Segment segment : segments) {
-      if (result.length() > 0) {
+      if (!result.isEmpty()) {
         result.append('.');
       }
       result.append(segment.name());
@@ -228,7 +229,7 @@ public final class TypeNameParser {
   }
 
   private TypeName wrapGenerics(TypeName raw, List<TypeName> args) {
-    if (args == null) {
+    if (args == null || args.isEmpty()) {
       return raw;
     }
     TypeName collectionType = asCollectionType(raw, args);
@@ -247,13 +248,11 @@ public final class TypeNameParser {
     if (clazz == null) {
       return null;
     }
-    if (java.util.Map.class.isAssignableFrom(clazz) && args.size() == 2) {
+    if (Map.class.isAssignableFrom(clazz) && args.size() == 2) {
       return new TypeNameMap(raw, args, args.get(0), args.get(1));
-    }
-    if (java.util.List.class.isAssignableFrom(clazz) && args.size() == 1) {
+    } else if (List.class.isAssignableFrom(clazz) && args.size() == 1) {
       return new TypeNameList(raw, args, args.get(0));
-    }
-    if (java.util.Set.class.isAssignableFrom(clazz) && args.size() == 1) {
+    } else if (Set.class.isAssignableFrom(clazz) && args.size() == 1) {
       return new TypeNameSet(raw, args, args.get(0));
     }
     return null;

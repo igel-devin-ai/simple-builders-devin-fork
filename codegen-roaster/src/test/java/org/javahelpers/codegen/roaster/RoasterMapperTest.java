@@ -140,7 +140,7 @@ class RoasterMapperTest {
 
   @Test
   void mapType_rendersParameterizedOwnerAndMemberArguments() {
-    TypeName inner = TypeName.parse("test.Outer<java.lang.String>.Inner<Integer>");
+    TypeName inner = TypeName.parse("test.Outer<String>.Inner<Integer>");
     assertEquals(
         "test.Outer<java.lang.String>.Inner<Integer>", RoasterMapper.mapType(inner, Set.of()));
   }
