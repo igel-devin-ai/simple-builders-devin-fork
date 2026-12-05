@@ -39,7 +39,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sponsoren(t -> t.add(sponsorDtoBuilder -> sponsorDtoBuilder))
  *     .sponsoren(SponsorDtoBuilder.create().build(), SponsorDtoBuilder.create().build())
  *     .sponsorenUpdate(TreeSet::new)
- *     .add2Sponsoren(SponsorDtoBuilder.create().build())
+ *     .addToSponsoren(SponsorDtoBuilder.create().build())
  *     .build();
  * }</pre>
  */
@@ -201,13 +201,13 @@ public class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    * <h4>Example:</h4>
    * 
    * <pre>{@code
-   * builder.add2Sponsoren(SponsorDtoBuilder.create().build());
+   * builder.addToSponsoren(SponsorDtoBuilder.create().build());
    * }</pre>
    * 
    * @param element the element to add
    * @return current instance of builder
    */
-  public MannschaftDtoBuilder add2Sponsoren(SponsorDto element) {
+  public MannschaftDtoBuilder addToSponsoren(SponsorDto element) {
     Set<SponsorDto> newCollection;
     if (this.sponsoren.isSet()) {
       newCollection = new LinkedHashSet<>(this.sponsoren.value());
