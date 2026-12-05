@@ -462,7 +462,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             constant.getArguments().stream()
                 .map(
                     argument ->
-                        RoasterMapper.mapAnnotationMemberValue(argument, collidingSimpleNames))
+                        RoasterMapper.mapValueExpression(argument, collidingSimpleNames))
                 .toArray(String[]::new));
       }
     }
