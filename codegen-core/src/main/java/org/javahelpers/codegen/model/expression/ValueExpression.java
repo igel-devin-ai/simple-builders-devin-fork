@@ -22,26 +22,27 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.model.annotation;
+package org.javahelpers.codegen.model.expression;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
- * One annotation member value. How {@link #getValue()} has to be interpreted is defined by {@link
- * #getKind()}: for {@link Kind#STRING} the value is the already escaped and quoted Java string
- * literal; for {@link Kind#CLASS} and {@link Kind#ENUM_CONSTANT} it is the simple-name source
- * expression ({@code String.class}, {@code RetentionPolicy.RUNTIME}) that gets qualified with the
- * package of {@link #getReferencedType()} when the simple name collides in the generated
+ * A Java value expression in source syntax — used for annotation members, field initializers and
+ * enum constant constructor arguments. How {@link #getValue()} has to be interpreted is defined by
+ * {@link #getKind()}: for {@link Kind#STRING} the value is the already escaped and quoted Java
+ * string literal; for {@link Kind#CLASS} and {@link Kind#ENUM_CONSTANT} it is the simple-name
+ * source expression ({@code String.class}, {@code RetentionPolicy.RUNTIME}) that gets qualified
+ * with the package of {@link #getReferencedType()} when the simple name collides in the generated
  * compilation unit; for {@link Kind#RAW} the value is passed through verbatim.
  *
  * <p>So the referenced type serves two purposes: import collection and collision qualification of
  * the value at render time.
  */
-public class AnnotationMember {
+public class ValueExpression {
 
-  /** Kind of an annotation member, defining how its value has to be interpreted. */
+  /** Kind of a value expression, defining how its value has to be interpreted. */
   public enum Kind {
     /** Raw Java source expression, passed through verbatim (e.g. {@code 42}, {@code \{1, 2\}}). */
     RAW,
@@ -80,7 +81,7 @@ public class AnnotationMember {
    *
    * @param value member value as Java source expression
    */
-  public AnnotationMember(String value) {
+  public ValueExpression(String value) {
     this(value, null, Kind.RAW);
   }
 
@@ -90,7 +91,7 @@ public class AnnotationMember {
    * @param value member value as Java source expression
    * @param kind kind defining how the value has to be interpreted
    */
-  public AnnotationMember(String value, Kind kind) {
+  public ValueExpression(String value, Kind kind) {
     this(value, null, kind);
   }
 
@@ -100,7 +101,7 @@ public class AnnotationMember {
    * @param value member value as Java source expression
    * @param referencedType type referenced by this member for import handling, or {@code null}
    */
-  public AnnotationMember(String value, TypeName referencedType) {
+  public ValueExpression(String value, TypeName referencedType) {
     this(value, referencedType, referencedType == null ? Kind.RAW : Kind.CLASS);
   }
 
@@ -111,7 +112,7 @@ public class AnnotationMember {
    * @param referencedType type referenced by this member for import handling, or {@code null}
    * @param kind kind defining how the value has to be interpreted
    */
-  public AnnotationMember(String value, TypeName referencedType, Kind kind) {
+  public ValueExpression(String value, TypeName referencedType, Kind kind) {
     this.value = java.util.Objects.requireNonNull(value, "value cannot be null");
     this.referencedType = referencedType;
     this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
@@ -126,7 +127,7 @@ public class AnnotationMember {
    *
    * @param annotation nested annotation value
    */
-  public AnnotationMember(AnnotationDto annotation) {
+  public ValueExpression(AnnotationDto annotation) {
     this.value = "@" + annotation.getAnnotationType().getClassName();
     this.referencedType = annotation.getAnnotationType();
     this.kind = Kind.ANNOTATION;
@@ -167,7 +168,7 @@ public class AnnotationMember {
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    AnnotationMember that = (AnnotationMember) o;
+    ValueExpression that = (ValueExpression) o;
     return new EqualsBuilder()
         .append(value, that.value)
         .append(referencedType, that.referencedType)

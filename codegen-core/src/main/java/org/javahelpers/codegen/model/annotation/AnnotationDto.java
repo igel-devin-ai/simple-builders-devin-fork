@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.*;
 
 /**
@@ -43,7 +44,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    * Annotation members (parameters) keyed by member name. LinkedHashMap preserves declaration
    * order.
    */
-  private final Map<String, AnnotationMember> members = new LinkedHashMap<>();
+  private final Map<String, ValueExpression> members = new LinkedHashMap<>();
 
   /**
    * Gets the annotation type.
@@ -77,7 +78,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    *
    * @return map of member names to their values
    */
-  public Map<String, AnnotationMember> getMembers() {
+  public Map<String, ValueExpression> getMembers() {
     return members;
   }
 
@@ -88,7 +89,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    * @param value the member value as a code string
    */
   public void addMember(String name, String value) {
-    this.members.put(name, new AnnotationMember(value));
+    this.members.put(name, new ValueExpression(value));
   }
 
   /**
@@ -97,7 +98,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    * @param name the member name
    * @param member the member value
    */
-  public void addMember(String name, AnnotationMember member) {
+  public void addMember(String name, ValueExpression member) {
     this.members.put(name, member);
   }
 
@@ -109,7 +110,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    * @param annotation nested annotation value
    */
   public void addMemberAnnotation(String name, AnnotationDto annotation) {
-    this.members.put(name, new AnnotationMember(annotation));
+    this.members.put(name, new ValueExpression(annotation));
   }
 
   @Override
