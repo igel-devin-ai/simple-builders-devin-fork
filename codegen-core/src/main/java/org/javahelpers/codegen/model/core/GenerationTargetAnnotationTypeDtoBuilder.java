@@ -425,30 +425,6 @@ public class GenerationTargetAnnotationTypeDtoBuilder {
   }
 
   /**
-   * Delegates to {@link GenerationTargetClassDtoBuilder#conditional}.
-   *
-   * @return this builder
-   */
-  public GenerationTargetAnnotationTypeDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<GenerationTargetClassDtoBuilder> yesCondition) {
-    delegate.conditional(condition, yesCondition);
-    return this;
-  }
-
-  /**
-   * Delegates to {@link GenerationTargetClassDtoBuilder#conditional}.
-   *
-   * @return this builder
-   */
-  public GenerationTargetAnnotationTypeDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<GenerationTargetClassDtoBuilder> trueCase,
-      Consumer<GenerationTargetClassDtoBuilder> falseCase) {
-    delegate.conditional(condition, trueCase, falseCase);
-    return this;
-  }
-
-  /**
    * Delegates to {@link GenerationTargetClassDtoBuilder#staticImport}.
    *
    * @return this builder
@@ -465,6 +441,40 @@ public class GenerationTargetAnnotationTypeDtoBuilder {
    */
   public GenerationTargetAnnotationTypeDtoBuilder staticImport(TypeName type, String memberName) {
     delegate.staticImport(type, memberName);
+    return this;
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation. The consumer
+   * receives this specialized builder, so only helpers legal for an annotation type are reachable.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @return this builder
+   */
+  public GenerationTargetAnnotationTypeDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<GenerationTargetAnnotationTypeDtoBuilder> trueCase) {
+    return conditional(condition, trueCase, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation. The consumers
+   * receive this specialized builder, so only helpers legal for an annotation type are reachable.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder
+   */
+  public GenerationTargetAnnotationTypeDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<GenerationTargetAnnotationTypeDtoBuilder> trueCase,
+      Consumer<GenerationTargetAnnotationTypeDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
     return this;
   }
 
