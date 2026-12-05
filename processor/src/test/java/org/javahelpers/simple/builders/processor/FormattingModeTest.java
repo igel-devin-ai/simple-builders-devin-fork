@@ -125,13 +125,7 @@ class FormattingModeTest {
          * <h4>Example:</h4><pre>{@code
          * FormatTestDto result = FormatTestDtoBuilder.create()
          *     .name("example name")
-         *     .name("Hello %s", "World")
-         *     .name(() -> "example name")
-         *     .name(sb -> sb.append("text"))
-         *     .nameUpdate(String::trim)
          *     .count(42)
-         *     .count(() -> 42)
-         *     .countUpdate(Math::abs)
          *     .build();
          * }</pre>
          */
@@ -479,10 +473,6 @@ class FormattingModeTest {
          * <pre>{@code
          * DefaultFormatDto result = DefaultFormatDtoBuilder.create()
          *     .value("example value")
-         *     .value("Hello %s", "World")
-         *     .value(() -> "example value")
-         *     .value(sb -> sb.append("text"))
-         *     .valueUpdate(String::trim)
          *     .build();
          * }</pre>
          */

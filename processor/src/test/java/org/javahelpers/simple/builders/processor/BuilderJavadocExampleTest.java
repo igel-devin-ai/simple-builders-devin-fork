@@ -100,19 +100,8 @@ class BuilderJavadocExampleTest {
         * <pre>{@code
         * BookDto result = BookDtoBuilder.create()
         *     .pages(42)
-        *     .pages(() -> 42)
-        *     .pagesUpdate(Math::abs)
         *     .tags(List.of("example tags"))
-        *     .tags(() -> List.of("example tags"))
-        *     .tags(t -> t.add("example tags"))
-        *     .tags("example tags", "example tags")
-        *     .tagsUpdate(list -> list.stream().sorted().toList())
-        *     .addToTags("example tags")
         *     .title("example title")
-        *     .title("Hello %s", "World")
-        *     .title(() -> "example title")
-        *     .title(sb -> sb.append("text"))
-        *     .titleUpdate(String::trim)
         *     .build();
         * }</pre>
         """);
@@ -393,10 +382,6 @@ class BuilderJavadocExampleTest {
         * <pre>{@code
         * MixedDto result = MixedDtoBuilder.create()
         *     .title("example title")
-        *     .title("Hello %s", "World")
-        *     .title(() -> "example title")
-        *     .title(sb -> sb.append("text"))
-        *     .titleUpdate(String::trim)
         *     .build();
         * }</pre>
         """);
