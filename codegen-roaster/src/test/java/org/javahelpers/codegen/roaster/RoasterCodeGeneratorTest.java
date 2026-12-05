@@ -887,7 +887,6 @@ class RoasterCodeGeneratorTest {
     assertGeneratedSource(
         """
         package test;
-        import java.lang.String;
         public class Target {
           public static final String DEFAULT_NAME = "example";
         }

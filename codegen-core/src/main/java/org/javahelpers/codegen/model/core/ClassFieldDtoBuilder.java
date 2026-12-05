@@ -749,26 +749,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isStatic(() -> true);
-   * }</pre>
-   *
-   * @param isStaticSupplier boolean supplier for true if the field should be static, false
-   *     otherwise
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
-    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
-    return this;
-  }
-
-  /**
    * Sets the value for <code>isStatic</code>.
    *
    * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
@@ -782,27 +762,26 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param isStatic true if the field should be static, false otherwise
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder isStatic(boolean isStatic) {
-    this.isStatic = changedValue(isStatic);
-    return this;
-  }
-
   /**
-   * Sets the value for <code>isFinal</code> by invoking the provided supplier.
+   * Marks the member as static by setting <code>isStatic</code> to true.
    *
-   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.isFinal(() -> true);
+   * builder.isStatic();
    * }</pre>
    *
-   * @param isFinalSupplier boolean supplier for true if the field should be final, false otherwise
    * @return current instance of builder
    */
-  public ClassFieldDtoBuilder isFinal(BooleanSupplier isFinalSupplier) {
-    this.isFinal = changedValue(isFinalSupplier.getAsBoolean());
+  public ClassFieldDtoBuilder isStatic() {
+    this.isStatic = changedValue(true);
+    return this;
+  }
+
+  public ClassFieldDtoBuilder isStatic(boolean isStatic) {
+    this.isStatic = changedValue(isStatic);
     return this;
   }
 
@@ -820,6 +799,24 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param isFinal true if the field should be final, false otherwise
    * @return current instance of builder
    */
+  /**
+   * Marks the member as final by setting <code>isFinal</code> to true.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isFinal() {
+    this.isFinal = changedValue(true);
+    return this;
+  }
+
   public ClassFieldDtoBuilder isFinal(boolean isFinal) {
     this.isFinal = changedValue(isFinal);
     return this;

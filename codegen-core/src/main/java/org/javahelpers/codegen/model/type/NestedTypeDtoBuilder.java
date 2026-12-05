@@ -857,25 +857,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isStatic(() -> true);
-   * }</pre>
-   *
-   * @param isStaticSupplier boolean supplier for true if the nested type should be static
-   * @return current instance of builder
-   */
-  public NestedTypeDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
-    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
-    return this;
-  }
-
-  /**
    * Sets the value for <code>isStatic</code>.
    *
    * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
@@ -890,6 +871,24 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    *     and records this has no effect because member types are implicitly static
    * @return current instance of builder
    */
+  /**
+   * Marks the member as static by setting <code>isStatic</code> to true.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder isStatic() {
+    this.isStatic = changedValue(true);
+    return this;
+  }
+
   public NestedTypeDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
     return this;
@@ -903,21 +902,26 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @param isFinal true if the nested type should be final — final nested types cannot be extended
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder isFinal(boolean isFinal) {
-    this.isFinal = changedValue(isFinal);
-    return this;
-  }
-
   /**
-   * Sets the value for <code>isFinal</code> by invoking the provided supplier.
+   * Marks the member as final by setting <code>isFinal</code> to true.
    *
    * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
    *
-   * @param isFinalSupplier boolean supplier for true if the nested type should be final
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal();
+   * }</pre>
+   *
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder isFinal(BooleanSupplier isFinalSupplier) {
-    this.isFinal = changedValue(isFinalSupplier.getAsBoolean());
+  public NestedTypeDtoBuilder isFinal() {
+    this.isFinal = changedValue(true);
+    return this;
+  }
+
+  public NestedTypeDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
     return this;
   }
 
