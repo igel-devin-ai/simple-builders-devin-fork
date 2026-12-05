@@ -103,6 +103,10 @@ public class ImportCollector {
     if (annotation.getAnnotationType() != null) {
       addTypeImports(annotation.getAnnotationType());
     }
+    annotation.getMembers().values().stream()
+        .map(org.javahelpers.codegen.model.annotation.AnnotationMember::getReferencedType)
+        .filter(java.util.Objects::nonNull)
+        .forEach(this::addTypeImports);
     return this;
   }
 

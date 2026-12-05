@@ -132,12 +132,8 @@ class BuilderProcessorTest {
     Compilation compilation = compileOwnerProperty(property);
     assertThat(compilation).succeeded();
     assertThat(compilation).hadWarningCount(1);
-    if (property.contains("java.util.List<java.util.List")) {
-      assertThat(compilation).hadWarningContaining("Method conflict resolved for signature");
-    } else {
-      assertThat(compilation)
-          .hadWarningContaining("Possible heap pollution from parameterized vararg type");
-    }
+    assertThat(compilation)
+        .hadWarningContaining("Possible heap pollution from parameterized vararg type");
   }
 
   private Compilation compileOwnerProperty(String property) {

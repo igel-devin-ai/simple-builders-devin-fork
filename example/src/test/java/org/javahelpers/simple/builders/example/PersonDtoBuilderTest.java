@@ -192,7 +192,7 @@ class PersonDtoBuilderTest {
     assertEquals(1, person.getMannschaft().getSponsoren().size());
   }
 
-  /** Varargs, add2, consumer, copies and {@code with} keep insertion order for sets. */
+  /** Varargs, addTo, consumer, copies and {@code with} keep insertion order for sets. */
   @Test
   void setHelpersPreserveInsertionOrder() {
     SponsorDto first = sponsor("First");
@@ -204,7 +204,7 @@ class PersonDtoBuilderTest {
     assertEquals(List.of("First", "Second"), sponsorNames(fromVarargs));
 
     MannschaftDto fromAdd =
-        MannschaftDtoBuilder.create().add2Sponsoren(first).add2Sponsoren(second).add2Sponsoren(first).build();
+        MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren(second).addToSponsoren(first).build();
     assertEquals(List.of("First", "Second"), sponsorNames(fromAdd));
 
     MannschaftDto fromConsumer =
@@ -212,7 +212,7 @@ class PersonDtoBuilderTest {
     assertEquals(List.of("First", "Second"), sponsorNames(fromConsumer));
 
     MannschaftDtoBuilder repeatedBuilder =
-        MannschaftDtoBuilder.create().sponsoren(first).add2Sponsoren(second);
+        MannschaftDtoBuilder.create().sponsoren(first).addToSponsoren(second);
     assertEquals(List.of("First", "Second"), sponsorNames(repeatedBuilder.build()));
     assertEquals(List.of("First", "Second"), sponsorNames(repeatedBuilder.build()));
 
@@ -221,7 +221,7 @@ class PersonDtoBuilderTest {
 
     WithMannschaftDto source = new WithMannschaftDto();
     source.setSponsoren(copied.getSponsoren());
-    MannschaftDto modified = source.with(b -> b.add2Sponsoren(third));
+    MannschaftDto modified = source.with(b -> b.addToSponsoren(third));
     assertEquals(List.of("First", "Second", "Third"), sponsorNames(modified));
   }
 
@@ -231,7 +231,7 @@ class PersonDtoBuilderTest {
     SponsorDto first = sponsor("First");
 
     assertNullOrder(MannschaftDtoBuilder.create().sponsoren(first, null, first).build());
-    assertNullOrder(MannschaftDtoBuilder.create().add2Sponsoren(first).add2Sponsoren(null).add2Sponsoren(first).build());
+    assertNullOrder(MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren(null).addToSponsoren(first).build());
     assertNullOrder(
         MannschaftDtoBuilder.create()
             .sponsoren(s -> s.add(first).add((SponsorDto) null).add(first))

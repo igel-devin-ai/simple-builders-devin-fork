@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
@@ -207,7 +208,7 @@ public final class RoasterMapper {
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
-              .map(RoasterMapper::mapAnnotationMember)
+              .map(member -> mapAnnotationMember(member, collidingSimpleNames))
               .reduce((a, b) -> a + ", " + b)
               .orElse("");
       return "@" + annotationType + "(" + members + ")";
@@ -220,11 +221,55 @@ public final class RoasterMapper {
     }
   }
 
-  private static String mapAnnotationMember(Map.Entry<String, String> member) {
-    if ("value".equals(member.getKey())) {
-      return member.getValue();
+  /**
+   * Maps one annotation member value, qualifying a typed member reference when its simple name
+   * collides.
+   *
+   * <h4>Examples:</h4>
+   *
+   * <ul>
+   *   <li>A plain string member {@code text = "\"abc\""} is rendered unchanged, it references no
+   *       type.
+   *   <li>A class member {@code type = String.class} is rendered unchanged as long as no other type
+   *       named {@code String} is used in the generated class.
+   *   <li>If {@code java.util.String} were also imported (hypothetically), the member would be
+   *       rendered fully qualified as {@code java.lang.String.class} to stay unambiguous.
+   *   <li>An enum member {@code mode = RetentionPolicy.RUNTIME} follows the same rule: the enum
+   *       type prefix is qualified on collision, the constant name stays as is.
+   * </ul>
+   *
+   * @param member member entry
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the member value
+   */
+  public static String mapAnnotationMemberValue(
+      Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
+    String value = member.getValue().getValue();
+    TypeName memberType = member.getValue().getReferencedType();
+    if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
+      String simplePrefix = memberType.getClassName() + ".";
+      if (value.startsWith(simplePrefix)) {
+        value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
+      }
     }
-    return member.getKey() + " = " + member.getValue();
+    return value;
+  }
+
+  /**
+   * Maps one annotation member to its {@code key = value} source representation (or just the value
+   * for the special member named {@code value}).
+   *
+   * @param member member entry
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the member assignment
+   */
+  public static String mapAnnotationMember(
+      Map.Entry<String, AnnotationMember> member, Set<String> collidingSimpleNames) {
+    String value = mapAnnotationMemberValue(member, collidingSimpleNames);
+    if ("value".equals(member.getKey())) {
+      return value;
+    }
+    return member.getKey() + " = " + value;
   }
 
   /**
