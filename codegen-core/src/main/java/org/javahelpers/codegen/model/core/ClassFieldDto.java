@@ -31,6 +31,7 @@ import java.util.Set;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
@@ -53,8 +54,12 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   /** Field visibility. */
   private AccessModifier visibility = PRIVATE;
 
-  /** Literal initializer (e.g., "exampleValue" like in {@code String field="exampleValue";}). */
-  private String literalInitializer;
+  /**
+   * Literal initializer (e.g., "exampleValue" like in {@code String field="exampleValue";}) as
+   * value expression — same model as annotation members, including typed references whose imports
+   * are collected during generation.
+   */
+  private ValueExpression literalInitializer;
 
   /** Field javadoc. */
   private JavadocDto javadoc;
@@ -101,17 +106,28 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     this.visibility = visibility;
   }
 
-  public String getLiteralInitializer() {
+  public ValueExpression getLiteralInitializer() {
     return literalInitializer;
   }
 
   /**
-   * Sets the literal initializer of the field, e.g. {@code ""example""} for a String field.
+   * Sets the literal initializer of the field, e.g. a string literal or a typed reference.
    *
-   * @param literalInitializer initializer value expression
+   * @param literalInitializer initializer value expression, e.g. a raw {@code "\"example\""} for
+   *     a String field
    */
-  public void setLiteralInitializer(String literalInitializer) {
+  public void setLiteralInitializer(ValueExpression literalInitializer) {
     this.literalInitializer = literalInitializer;
+  }
+
+  /**
+   * Sets the literal initializer as raw source expression, rendered verbatim.
+   *
+   * @param expression initializer in source syntax
+   */
+  public void setLiteralInitializer(String expression) {
+    setLiteralInitializer(
+        expression == null ? null : new ValueExpression(expression, ValueExpression.Kind.RAW));
   }
 
   public JavadocDto getJavadoc() {
