@@ -30,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -199,7 +198,7 @@ class GenerationTargetClassDtoBuilderTest {
                                     .returnType("test.Target", "Factory")
                                     .code("return new Factory();")))
             .classAnnotation(
-                a -> a.annotationType("java.lang", "Deprecated").members(Map.of("since", "\"1\"")))
+                a -> a.annotationType("java.lang", "Deprecated").member("since", "\"1\""))
             .importStatement(List.class)
             .build();
 
@@ -225,7 +224,7 @@ class GenerationTargetClassDtoBuilderTest {
     assertEquals("Factory", dto.getNestedTypes().get(0).getTypeName());
     assertEquals("create", dto.getNestedTypes().get(0).getMethods().get(0).getMethodName());
     assertEquals(
-        Map.of("since", "\"1\""), dto.getClassAnnotations().iterator().next().getMembers());
+        "\"1\"", dto.getClassAnnotations().iterator().next().getMembers().get("since").getValue());
     assertEquals(Set.of(new RegularImport(List.class)), dto.getImports());
 
     // The DTO implements its builder's With interface: copy-and-modify in one call.

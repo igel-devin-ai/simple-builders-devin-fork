@@ -48,6 +48,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationMember;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
@@ -165,16 +166,17 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     appendConstructors(source, classDef, collidingSimpleNames);
     appendMethods(source, classDef, collidingSimpleNames);
     appendNestedTypes(source, classDef, collidingSimpleNames);
-    applyClassAnnotations(source, classDef);
+    applyClassAnnotations(source, classDef, collidingSimpleNames);
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);
     return source;
   }
 
-  private void applyClassAnnotations(JavaClassSource source, GenerationTargetClassDto classDef) {
+  private void applyClassAnnotations(
+      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getClassAnnotations())) {
       // Adding class annotations
-      applyAnnotations(source, classDef.getClassAnnotations());
+      applyAnnotations(source, classDef.getClassAnnotations(), collidingSimpleNames);
       logger.debug("Class-level annotations added");
     }
     performanceTracker.endPhase(PHASE_CLASS_ANNOTATIONS);
@@ -300,7 +302,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           mapType(param.getParameterType(), collidingSimpleNames), param.getParameterName());
     }
     applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
-    applyAnnotations(method, constructor.getAnnotations());
+    applyAnnotations(method, constructor.getAnnotations(), collidingSimpleNames);
     applyCodeBlock(method, constructor.getMethodCodeDto(), collidingSimpleNames);
   }
 
@@ -414,7 +416,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
     applyVisibility(nestedSource, nestedType.getVisibility());
-    applyAnnotations(nestedSource, nestedType.getAnnotations());
+    applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
     boolean isInterface =
         nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
@@ -687,7 +689,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   private void applyAnnotations(
       org.jboss.forge.roaster.model.source.AnnotationTargetSource<?, ?> source,
-      java.util.Collection<AnnotationDto> annotations) {
+      java.util.Collection<AnnotationDto> annotations,
+      Set<String> collidingSimpleNames) {
     if (CollectionUtils.isEmpty(annotations)) {
       return;
     }
@@ -700,11 +703,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               ? type.getClassName()
               : type.getFullQualifiedName();
       AnnotationSource<?> annotation = source.addAnnotation(annotationName);
-      for (Map.Entry<String, String> member : annotationDto.getMembers().entrySet()) {
+      for (Map.Entry<String, AnnotationMember> member : annotationDto.getMembers().entrySet()) {
+        String value = RoasterMapper.mapAnnotationMemberValue(member, collidingSimpleNames);
         if ("value".equals(member.getKey())) {
-          annotation.setLiteralValue(member.getValue());
+          annotation.setLiteralValue(value);
         } else {
-          annotation.setLiteralValue(member.getKey(), member.getValue());
+          annotation.setLiteralValue(member.getKey(), value);
         }
       }
     }
@@ -755,7 +759,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     addGenericDeclarations(method, methodDto.getGenericParameters(), collidingSimpleNames);
     applyJavadoc(method, methodDto.getJavadoc(), collidingSimpleNames);
-    applyAnnotations(method, methodDto.getAnnotations());
+    applyAnnotations(method, methodDto.getAnnotations(), collidingSimpleNames);
 
     for (int i = 0; i < methodDto.getParameters().size(); i++) {
       MethodParameterDto paramDto = methodDto.getParameters().get(i);
@@ -784,7 +788,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     if (varArgs) {
       parameter.setVarArgs(true);
     }
-    applyAnnotations(parameter, paramDto.getAnnotations());
+    applyAnnotations(parameter, paramDto.getAnnotations(), collidingSimpleNames);
   }
 
   // Roaster's addParameter cannot split generics on both an owner and its member.

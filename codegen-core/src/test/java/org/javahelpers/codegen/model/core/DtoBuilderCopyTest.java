@@ -148,6 +148,7 @@ class DtoBuilderCopyTest {
     return AnnotationDtoBuilder.create()
         .annotationType(Deprecated.class)
         .member("since", "\"2\"")
+        .addMemberClass("type", String.class)
         .build();
   }
 
