@@ -151,7 +151,7 @@ public final class TypeNameParser {
   private List<TypeName> parseOptionalTypeArguments() {
     skipWhitespace();
     if (!peek('<')) {
-      return null;
+      return List.of();
     }
     pos++;
     List<TypeName> args = new ArrayList<>();
