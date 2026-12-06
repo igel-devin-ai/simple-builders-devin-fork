@@ -384,13 +384,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     performanceTracker.endPhase(PHASE_NESTED_TYPES);
   }
 
-  private void appendNestedType(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    JavaSource<?> nestedSource =
-        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
-            ? source.addNestedType(JavaInterfaceSource.class)
-            : source.addNestedType(JavaClassSource.class);
-    nestedSource.setName(nestedType.getTypeName());
+  private void appendNestedGenerics(
+      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (var generic : nestedType.getGenericParameters()) {
       TypeVariableSource<?> variable =
           nestedSource instanceof JavaInterfaceSource iface
@@ -403,23 +398,54 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                 .toArray(String[]::new));
       }
     }
+  }
+
+  /**
+   * Applies the static/final modifier of a nested type when the target source supports it; warns
+   * and drops the modifier otherwise (e.g. member types of interfaces are implicitly static).
+   */
+  private <T extends JavaSource<T>> void applyNestedModifier(
+      JavaSource<?> nestedSource,
+      Class<?> capableType,
+      boolean modifierValue,
+      NestedTypeDto nestedType,
+      String modifierName) {
+    if (capableType.isInstance(nestedSource)) {
+      if (capableType == org.jboss.forge.roaster.model.source.StaticCapableSource.class) {
+        ((org.jboss.forge.roaster.model.source.StaticCapableSource<?>) nestedSource)
+            .setStatic(modifierValue);
+      } else {
+        ((org.jboss.forge.roaster.model.source.FinalCapableSource<?>) nestedSource)
+            .setFinal(modifierValue);
+      }
+    } else if (modifierValue) {
+      logger.warning(
+          "Nested type '%s' is declared %s, but %s types cannot be %s — modifier is not rendered",
+          nestedType.getTypeName(), modifierName, nestedType.getKind(), modifierName);
+    }
+  }
+
+  private void appendNestedType(
+      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    JavaSource<?> nestedSource =
+        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
+            ? source.addNestedType(JavaInterfaceSource.class)
+            : source.addNestedType(JavaClassSource.class);
+    nestedSource.setName(nestedType.getTypeName());
+    appendNestedGenerics(nestedSource, nestedType, collidingSimpleNames);
     applyVisibility(nestedSource, nestedType.getVisibility());
-    if (nestedSource
-        instanceof org.jboss.forge.roaster.model.source.StaticCapableSource<?> staticCapable) {
-      staticCapable.setStatic(nestedType.isStatic());
-    } else if (nestedType.isStatic()) {
-      logger.warning(
-          "Nested type '%s' is declared static, but %s types cannot be static — modifier is not rendered",
-          nestedType.getTypeName(), nestedType.getKind());
-    }
-    if (nestedSource
-        instanceof org.jboss.forge.roaster.model.source.FinalCapableSource<?> finalCapable) {
-      finalCapable.setFinal(nestedType.isFinal());
-    } else if (nestedType.isFinal()) {
-      logger.warning(
-          "Nested type '%s' is declared final, but %s types cannot be final — modifier is not rendered",
-          nestedType.getTypeName(), nestedType.getKind());
-    }
+    applyNestedModifier(
+        nestedSource,
+        org.jboss.forge.roaster.model.source.StaticCapableSource.class,
+        nestedType.isStatic(),
+        nestedType,
+        "static");
+    applyNestedModifier(
+        nestedSource,
+        org.jboss.forge.roaster.model.source.FinalCapableSource.class,
+        nestedType.isFinal(),
+        nestedType,
+        "final");
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
     boolean isInterface = nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE;
