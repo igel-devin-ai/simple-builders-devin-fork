@@ -35,6 +35,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
@@ -111,6 +112,14 @@ public final class GenerationTargetValidator {
             """
             Duplicate field name '%s' in %s\
             """,
+            field.getFieldName(), context);
+      }
+      if (field.getLiteralInitializer() != null
+          && field.getLiteralInitializer().getKind() == ValueExpression.Kind.ANNOTATION) {
+        addViolation(
+            """
+            Field '%s' in %s is initialized with a nested annotation, which is only legal inside \
+            annotation members, not in value initializers            """,
             field.getFieldName(), context);
       }
     }

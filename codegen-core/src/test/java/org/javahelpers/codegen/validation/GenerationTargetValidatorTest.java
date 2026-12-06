@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
@@ -664,5 +665,30 @@ class GenerationTargetValidatorTest {
                                     p -> p.parameterName("second").parameterTypeName(String.class)))
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate constructor signature"));
+  }
+
+  @Test
+  void annotationKindLiteralInitializerIsRejected() {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classField(
+                f ->
+                    f.fieldName("marker")
+                        .fieldType(org.javahelpers.codegen.model.type.TypeName.of(String.class))
+                        .literalInitializer(
+                            new org.javahelpers.codegen.model.expression.ValueExpression(
+                                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder
+                                    .create()
+                                    .annotationType("test.anno", "Marker")
+                                    .build())))
+            .build();
+
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
+    assertTrue(
+        exception.getMessage().contains("marker"),
+        "violation should name the field: " + exception.getMessage());
   }
 }

@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.model.annotation;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.javahelpers.codegen.model.type.TypeName;
@@ -85,7 +86,6 @@ class AnnotationDtoTest {
     // copying through the builder without any change must reproduce the nested members —
     // guards the copy path the With-pattern relies on
     AnnotationDto copy = new AnnotationDtoBuilder(original).build();
-    org.junit.jupiter.api.Assertions.assertEquals(original, copy);
+    assertEquals(original, copy);
   }
-
 }
