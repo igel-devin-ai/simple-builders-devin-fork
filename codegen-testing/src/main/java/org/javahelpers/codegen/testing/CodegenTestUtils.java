@@ -347,7 +347,7 @@ public final class CodegenTestUtils {
    */
   private static String extractTopLevelTypeName(String source) {
     for (String line : source.split("\n")) {
-      String[] tokens = line.strip().split("\s+");
+      String[] tokens = line.strip().split("\\s+");
       for (int i = 0; i < tokens.length - 1; i++) {
         String typeName = leadingIdentifier(tokens[i + 1]);
         if (TYPE_KEYWORDS.contains(tokens[i])

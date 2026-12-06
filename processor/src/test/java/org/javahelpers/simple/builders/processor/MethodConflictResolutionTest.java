@@ -122,7 +122,8 @@ class MethodConflictResolutionTest {
     assertEquals(
         0,
         conflictWarningCount,
-        "Expected no method conflicts, but got " + conflictWarningCount + " conflict warnings");
+        "Expected no method conflicts, but got %d conflict warnings"
+            .formatted(conflictWarningCount));
 
     // Assert specific methods exist
     ProcessorAsserts.assertContaining(
@@ -177,9 +178,8 @@ class MethodConflictResolutionTest {
     assertEquals(
         0,
         conflictWarningCount,
-        "Expected no method conflicts for Optional fields, but got "
-            + conflictWarningCount
-            + " warnings");
+        "Expected no method conflicts for Optional fields, but got %d warnings"
+            .formatted(conflictWarningCount));
 
     // Assert specific methods exist
     ProcessorAsserts.assertContaining(
