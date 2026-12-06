@@ -176,7 +176,7 @@ public final class ProcessorTestUtils {
   private static JavaFileObject simpleBuilderClass(
       String packageName, String className, List<String> bodyLines, Class<?> importedType) {
     String additionalImport =
-        importedType == null ? "" : "import " + importedType.getName() + ";\n";
+        importedType == null ? "" : "import %s;\n".formatted(importedType.getName());
     String source =
         """
         package %s;
@@ -195,7 +195,7 @@ public final class ProcessorTestUtils {
                 className,
                 String.join("\n", bodyLines));
     return com.google.testing.compile.JavaFileObjects.forSourceString(
-        packageName + "." + className, source);
+        "%s.%s".formatted(packageName, className), source);
   }
 
   /**

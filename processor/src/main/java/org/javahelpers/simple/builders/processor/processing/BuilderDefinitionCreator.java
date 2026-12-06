@@ -31,6 +31,7 @@ import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.processing.AnnotationValidator.validateAnnotatedElement;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -930,11 +931,16 @@ public class BuilderDefinitionCreator {
       builderProperties.add(field.getFieldNameInBuilder());
     }
     for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
-      Optional<String> propertyName = getterOnlyPropertyName(method, context);
-      if (propertyName.isPresent()
-          && !builderProperties.contains(propertyName.get())
-          && !hasIgnoredSetter(annotatedType, propertyName.get(), context)) {
-        uncopyableProperties.add(propertyName.get());
+      List<String> candidates = getterOnlyPropertyNames(method, context);
+      // boolean is-getters serve both the stripped ('ready') and the prefixed ('isReady')
+      // property name, matching setter-derived properties like setIsReady -> isReady
+      if (!candidates.isEmpty() && Collections.disjoint(candidates, builderProperties)) {
+        boolean ignored =
+            candidates.stream()
+                .anyMatch(candidate -> hasIgnoredSetter(annotatedType, candidate, context));
+        if (!ignored) {
+          uncopyableProperties.add(candidates.get(0));
+        }
       }
     }
   }
@@ -946,7 +952,7 @@ public class BuilderDefinitionCreator {
         .isPresent();
   }
 
-  private static Optional<String> getterOnlyPropertyName(
+  private static List<String> getterOnlyPropertyNames(
       ExecutableElement method, BuilderProcessingContext context) {
     if (!method.getParameters().isEmpty()
         || method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID
@@ -956,19 +962,23 @@ public class BuilderDefinitionCreator {
         || !context.isMemberAccessibleFromBuilderPackage(method)
         || method.getEnclosingElement() instanceof TypeElement owner
             && "java.lang.Object".equals(owner.getQualifiedName().toString())) {
-      return Optional.empty();
+      return List.of();
     }
     String name = method.getSimpleName().toString();
-    String propertyName = null;
     if (name.startsWith("get") && name.length() > 3 && Character.isUpperCase(name.charAt(3))) {
-      propertyName = propertyNameFromAccessor(method);
-    } else if (name.startsWith("is")
+      String propertyName = propertyNameFromAccessor(method);
+      return SourceVersion.isName(propertyName) ? List.of(propertyName) : List.of();
+    }
+    if (name.startsWith("is")
         && name.length() > 2
         && Character.isUpperCase(name.charAt(2))
         && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.BOOLEAN) {
-      propertyName = StringUtils.uncapitalize(name.substring(2));
+      String stripped = StringUtils.uncapitalize(name.substring(2));
+      return !stripped.isEmpty() && SourceVersion.isName(stripped)
+          ? List.of(stripped, name)
+          : List.of();
     }
-    return Optional.ofNullable(propertyName).filter(SourceVersion::isName);
+    return List.of();
   }
 
   private static void warnAboutUncopyableProperties(

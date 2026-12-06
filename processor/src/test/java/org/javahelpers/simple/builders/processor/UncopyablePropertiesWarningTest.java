@@ -58,6 +58,43 @@ class UncopyablePropertiesWarningTest {
     assertEquals(0, copyWarnings(compilation));
   }
 
+  /** Boolean is-getters serve the setter-derived isX property without a warning. */
+  @Test
+  void booleanIsGetterMatchingIsPrefixedPropertyNoWarning() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "ReadyDto",
+                """
+                    private boolean isReady;
+                    public boolean isReady() { return isReady; }
+                    public void setIsReady(boolean ready) { this.isReady = ready; }
+                """));
+
+    assertThat(compilation).succeeded();
+    assertEquals(0, copyWarnings(compilation));
+  }
+
+  /** Boolean is-getters with an ignored setter do not produce a copy warning. */
+  @Test
+  void booleanIsGetterWithIgnoredSetterNoWarning() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "IgnoredReadyDto",
+                """
+                    private boolean isReady;
+                    public boolean isReady() { return isReady; }
+                    @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                    public void setIsReady(boolean ready) { this.isReady = ready; }
+                """));
+
+    assertThat(compilation).succeeded();
+    assertEquals(0, copyWarnings(compilation));
+  }
+
   /** All uncopyable properties are aggregated into one warning. */
   @Test
   void uncopyablePropertiesOneWarning() {
