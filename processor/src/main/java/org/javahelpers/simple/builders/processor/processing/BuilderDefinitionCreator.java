@@ -1205,7 +1205,7 @@ public class BuilderDefinitionCreator {
                 GetterInfoDtoBuilder.create()
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
-                    .optional(isOptionalOf(g.getReturnType(), fieldTypeMirror, context))
+                    .optional(isOptionalOf(resolvedReturnType(dtoTypeElement, g, context), fieldTypeMirror, context))
                     .build()));
 
     // Check if field has non-null constraint (annotation or primitive type)

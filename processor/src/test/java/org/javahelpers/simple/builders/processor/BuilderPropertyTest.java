@@ -82,6 +82,42 @@ class BuilderPropertyTest {
         () -> "copied instance lost the Optional-carried value");
   }
 
+  /** Runtime copy fidelity: inherited generic Optional getters copy the substituted value. */
+  @Test
+  void inheritedGenericOptionalGetterCopyPreservesValueAtRuntime() throws Exception {
+    ClassLoader loader =
+        ProcessorTestUtils.compileToClassLoader(
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                public class Base<T> {
+                  protected T value;
+                  public java.util.Optional<T> getValue() { return java.util.Optional.ofNullable(value); }
+                }
+                """),
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class ChildDto extends Base<String> {
+                  public void setValue(String value) { this.value = value; }
+                }
+                """));
+
+    Class<?> dtoClass = loader.loadClass("test.ChildDto");
+    Object dto = dtoClass.getConstructor().newInstance();
+    dtoClass.getMethod("setValue", String.class).invoke(dto, "kept");
+    Class<?> builderClass = loader.loadClass("test.ChildDtoBuilder");
+    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
+    Object copy = builderClass.getMethod("build").invoke(builder);
+
+    assertEquals(
+        java.util.Optional.of("kept"),
+        dtoClass.getMethod("getValue").invoke(copy),
+        () -> "inherited generic Optional getter lost the value during copy");
+  }
+
   /** Runtime copy fidelity: an explicitly mapped getter feeds the constructor property. */
   @Test
   void explicitMappingCopyPreservesValueAtRuntime() throws Exception {
