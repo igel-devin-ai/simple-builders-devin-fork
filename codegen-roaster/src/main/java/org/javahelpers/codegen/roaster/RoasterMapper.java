@@ -153,7 +153,9 @@ public final class RoasterMapper {
   }
 
   private static boolean hasGenericOwner(TypeName type) {
-    if (type instanceof TypeNameGeneric) {
+    // only a parameterized owner forces owner qualification; raw or non-generic owners
+    // carry no arguments that imports could not express
+    if (type instanceof TypeNameGeneric generic && !generic.getInnerTypeArguments().isEmpty()) {
       return true;
     }
     return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
