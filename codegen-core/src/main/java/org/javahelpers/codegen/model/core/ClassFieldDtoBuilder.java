@@ -749,20 +749,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code>.
-   *
-   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isStatic(true);
-   * }</pre>
-   *
-   * @param isStatic true if the field should be static, false otherwise
-   * @return current instance of builder
-   */
-  /**
    * Marks the member as static by setting <code>isStatic</code> to true.
    *
    * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
@@ -780,25 +766,25 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     return this;
   }
 
+  /**
+   * Sets the value for <code>isStatic</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic(true);
+   * }</pre>
+   *
+   * @param isStatic true if the field should be static, false otherwise
+   * @return current instance of builder
+   */
   public ClassFieldDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
     return this;
   }
 
-  /**
-   * Sets the value for <code>isFinal</code>.
-   *
-   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isFinal(true);
-   * }</pre>
-   *
-   * @param isFinal true if the field should be final, false otherwise
-   * @return current instance of builder
-   */
   /**
    * Marks the member as final by setting <code>isFinal</code> to true.
    *
@@ -817,6 +803,20 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     return this;
   }
 
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal(true);
+   * }</pre>
+   *
+   * @param isFinal true if the field should be final, false otherwise
+   * @return current instance of builder
+   */
   public ClassFieldDtoBuilder isFinal(boolean isFinal) {
     this.isFinal = changedValue(isFinal);
     return this;

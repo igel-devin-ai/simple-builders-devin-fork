@@ -857,21 +857,6 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code>.
-   *
-   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isStatic(true);
-   * }</pre>
-   *
-   * @param isStatic true if the nested type should be static — inside interfaces, annotation types
-   *     and records this has no effect because member types are implicitly static
-   * @return current instance of builder
-   */
-  /**
    * Marks the member as static by setting <code>isStatic</code> to true.
    *
    * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
@@ -889,19 +874,26 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     return this;
   }
 
+  /**
+   * Sets the value for <code>isStatic</code>.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic(true);
+   * }</pre>
+   *
+   * @param isStatic true if the nested type should be static — inside interfaces, annotation types
+   *     and records this has no effect because member types are implicitly static
+   * @return current instance of builder
+   */
   public NestedTypeDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
     return this;
   }
 
-  /**
-   * Sets the value for <code>isFinal</code>.
-   *
-   * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
-   *
-   * @param isFinal true if the nested type should be final — final nested types cannot be extended
-   * @return current instance of builder
-   */
   /**
    * Marks the member as final by setting <code>isFinal</code> to true.
    *
@@ -920,6 +912,14 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     return this;
   }
 
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
+   *
+   * @param isFinal true if the nested type should be final — final nested types cannot be extended
+   * @return current instance of builder
+   */
   public NestedTypeDtoBuilder isFinal(boolean isFinal) {
     this.isFinal = changedValue(isFinal);
     return this;

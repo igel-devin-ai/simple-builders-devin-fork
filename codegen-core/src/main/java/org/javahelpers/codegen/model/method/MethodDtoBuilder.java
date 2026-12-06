@@ -454,20 +454,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code>.
-   *
-   * <p>Generated from setter {@link MethodDto#setStatic(boolean) setStatic(boolean isStatic)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isStatic(true);
-   * }</pre>
-   *
-   * @param isStatic true if the method should be static, false otherwise
-   * @return current instance of builder
-   */
-  /**
    * Marks the member as static by setting <code>isStatic</code> to true.
    *
    * <p>Generated from setter {@link MethodDto#setStatic(boolean)}
@@ -485,6 +471,20 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     return this;
   }
 
+  /**
+   * Sets the value for <code>isStatic</code>.
+   *
+   * <p>Generated from setter {@link MethodDto#setStatic(boolean) setStatic(boolean isStatic)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic(true);
+   * }</pre>
+   *
+   * @param isStatic true if the method should be static, false otherwise
+   * @return current instance of builder
+   */
   public MethodDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
     return this;
