@@ -79,8 +79,7 @@ public final class RoasterMapper {
     } else if (typeName instanceof TypeNameNested nested) {
       // Keep owner qualification without the package name so owner generics remain intact;
       // only a collision of the innermost simple name requires the full qualified name.
-      if (collidingSimpleNames.contains(nested.getSimpleName())
-          && !collidingSimpleNames.canUseSimpleName(nested)) {
+      if (collidingSimpleNames.useFullQualifiedName(nested)) {
         mappedType = nested.getFullQualifiedName();
       } else if (hasGenericOwner(nested.getEnclosingType())) {
         // generic owner arguments cannot come from imports, so owner qualification is kept

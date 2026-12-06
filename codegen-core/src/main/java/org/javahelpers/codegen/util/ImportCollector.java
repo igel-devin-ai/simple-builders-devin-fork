@@ -38,8 +38,8 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -447,6 +447,17 @@ public class ImportCollector {
      * @param type type to check
      * @return true for the collision winner
      */
+    /**
+     * Whether the given type must be referenced by its full qualified name because its simple name
+     * collides and the type does not win the collision.
+     *
+     * @param type type to check
+     * @return true when full qualification is required
+     */
+    public boolean useFullQualifiedName(TypeName type) {
+      return contains(innermostSimpleName(type)) && !canUseSimpleName(type);
+    }
+
     public boolean canUseSimpleName(TypeName type) {
       String winner = winningTypes.get(innermostSimpleName(type));
       return Objects.equals(winner, type.getRawQualifiedName());

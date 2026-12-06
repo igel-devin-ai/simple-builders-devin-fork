@@ -747,12 +747,9 @@ class BuilderProcessorTest {
     String generated = loadGeneratedSource(compilation, "CollisionDtoBuilder");
     ProcessorAsserts.assertContaining(
         generated,
-        """
-        import other.Outer.Inner;""",
-        """
-        private TrackedValue<Inner> nested = unsetValue();""",
-        """
-        private TrackedValue<other2.Inner> topLevel = unsetValue();""");
+        "import other.Outer.Inner;",
+        "private TrackedValue<Inner> nested = unsetValue();",
+        "private TrackedValue<other2.Inner> topLevel = unsetValue();");
     ProcessorAsserts.assertNotContaining(generated, "import other2.Inner;");
   }
 
@@ -789,6 +786,8 @@ class BuilderProcessorTest {
 
     assertThat(compilation).succeededWithoutWarnings();
     String generated = loadGeneratedSource(compilation, "GenericCollisionDtoBuilder");
+    // the collision winner must keep its generic owner qualification — a raw `Inner` here would
+    // mean the owner arguments were dropped, producing the rawtype warnings this test forbids
     ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner");
   }
 
@@ -825,6 +824,9 @@ class BuilderProcessorTest {
 
     assertThat(compilation).succeededWithoutWarnings();
     String generated = loadGeneratedSource(compilation, "GenericMemberCollisionDtoBuilder");
+    // both argument lists must survive: owner <String> and member <Integer> — checking only
+    // this one type usage proves the full nested qualification chain renders intact, because
+    // every other usage of the type derives from the same mapping path
     ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner<Integer>");
   }
 
