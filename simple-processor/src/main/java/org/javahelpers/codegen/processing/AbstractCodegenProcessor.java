@@ -47,6 +47,7 @@ import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.processing.logging.MessagerProcessingLogger;
+import org.javahelpers.codegen.validation.GenerationTargetValidator;
 
 /**
  * Driver of a generic annotation-processing pipeline: the framework owns the processing lifecycle,
@@ -329,6 +330,7 @@ public abstract class AbstractCodegenProcessor<
   protected final void generateTarget(GenerationTargetClassDto target)
       throws CodeGenerationException {
     assertTargetDoesNotExist(target);
+    GenerationTargetValidator.validate(target);
     backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
   }
 

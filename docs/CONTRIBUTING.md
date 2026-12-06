@@ -15,7 +15,7 @@ Thank you for your interest in contributing to Simple Builders! This document pr
 
 ### Prerequisites
 
-- **Java 17+**: Required for development
+- **JDK 25**: Recommended for development; JDK 17 is the minimum because artifacts target Java 17
 - **Maven 3.8+**: Build tool
 - **Git**: Version control
 
@@ -317,10 +317,10 @@ This is **critical** for debugging because annotation processing happens inside 
 
 The project uses [google-java-format](https://github.com/google/google-java-format) for consistent code formatting.
 
-**Automatic formatting** is applied during build via the `fmt-maven-plugin`:
+**Formatting is enforced during build**: the `fmt-maven-plugin` runs in `check` mode, so the build fails when sources are not formatted. Format your code before committing:
 
 ```bash
-# Format code automatically
+# Format code automatically (run before committing)
 mvn fmt:format
 
 # Check formatting without modifying files

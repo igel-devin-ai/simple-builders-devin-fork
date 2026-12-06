@@ -45,6 +45,7 @@ import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.junit.jupiter.api.Test;
 
@@ -53,6 +54,52 @@ class ImportCollectorTest {
   /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
   private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
       TypeNameWildcard.extendsBound(Instant.class);
+
+  @Test
+  void nestedImportsEraseOwnersAndCollectTheirArguments() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(TypeName.parse("other.Outer<Instant>.Inner<File>.Deep"));
+    assertEquals(
+        """
+        java.io.File
+        java.time.Instant
+        other.Outer.Inner.Deep""",
+        fqnsText(collector.getSortedImports()));
+  }
+
+  @Test
+  void nestedWildcardImportsAreRawAndDoNotCreateFalseCollisions() {
+    TypeName first =
+        new TypeNameNested(
+            new TypeNameGeneric(
+                new TypeName("other", "Outer"),
+                TypeNameWildcard.extendsBound(TypeName.of(Instant.class))),
+            "Inner");
+    TypeName second =
+        new TypeNameNested(
+            new TypeNameGeneric(
+                new TypeName("other", "Outer"),
+                TypeNameWildcard.superBound(TypeName.of(File.class))),
+            "Inner");
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(first).addTypeImports(second);
+    assertEquals(
+        """
+        java.io.File
+        java.time.Instant
+        other.Outer.Inner""",
+        fqnsText(collector.getSortedImports()));
+    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    GenerationTargetClassDto target = classDef("test", "Target");
+    target.addImport(first);
+    target.addImport(second);
+    collector.collectImports(target);
+    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    assertEquals(
+        """
+        other.Outer.Inner""",
+        new org.javahelpers.codegen.model.imports.RegularImport(first).getFullyQualifiedName());
+  }
 
   @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
@@ -221,7 +268,7 @@ class ImportCollectorTest {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .classField(
+            .classFields(
                 f -> f.fieldName("samePackage").fieldType("com.example", "Sibling"),
                 f -> f.fieldName("langType").fieldType("java.lang", "String"),
                 f -> f.fieldName("needed").fieldType("java.util", "Optional"))
@@ -231,11 +278,44 @@ class ImportCollectorTest {
   }
 
   @Test
+  void importsTypedValueExpressionTypes() {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classAnnotation(
+                a -> a.annotationType("com.example", "Anno").addMemberClass("type", File.class))
+            .build();
+
+    assertEquals(List.of("java.io.File"), fqns(classDef));
+  }
+
+  @Test
+  void importsNestedTypesForSimpleNameUse() {
+    TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .classField(f -> f.fieldName("nested").fieldType(nested))
+            .build();
+
+    assertEquals(List.of("com.example.Outer.Inner"), fqns(classDef));
+  }
+
+  @Test
+  void detectsNestedSimpleNameCollisions() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
+    collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
+
+    assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
+  }
+
+  @Test
   void importsSortedAlphabetically() {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
-            .classField(
+            .classFields(
                 f -> f.fieldName("z").fieldType("java.util", "TreeSet"),
                 f -> f.fieldName("a").fieldType("java.util", "ArrayDeque"),
                 f -> f.fieldName("m").fieldType("java.time", "Instant"))

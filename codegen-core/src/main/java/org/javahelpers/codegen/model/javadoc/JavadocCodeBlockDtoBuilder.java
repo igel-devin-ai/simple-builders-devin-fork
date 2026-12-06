@@ -30,7 +30,6 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -205,9 +204,9 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   public JavadocCodeBlockDtoBuilder codeBlockImport(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.codeBlockImports.isSet()) {
-      newCollection = new HashSet<>(this.codeBlockImports.value());
+      newCollection = new LinkedHashSet<>(this.codeBlockImports.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.codeBlockImports = changedValue(newCollection);

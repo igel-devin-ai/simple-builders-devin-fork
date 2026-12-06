@@ -29,13 +29,16 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
@@ -46,6 +49,7 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
@@ -106,6 +110,10 @@ public class ImportCollector {
     if (annotation.getAnnotationType() != null) {
       addTypeImports(annotation.getAnnotationType());
     }
+    annotation.getMembers().values().stream()
+        .map(ValueExpression::getReferencedType)
+        .filter(Objects::nonNull)
+        .forEach(this::addTypeImports);
     return this;
   }
 
@@ -200,6 +208,14 @@ public class ImportCollector {
         .flatMap(field -> field.getFieldTypeImports().stream())
         .forEach(this::addImport);
 
+    // Add imports required by field initializer value expressions
+    classDef.getClassFields().stream()
+        .map(ClassFieldDto::getLiteralInitializer)
+        .filter(Objects::nonNull)
+        .map(ValueExpression::getReferencedType)
+        .filter(Objects::nonNull)
+        .forEach(this::addTypeImports);
+
     // Add constructor parameter imports
     classDef.getConstructors().stream()
         .flatMap(constructor -> constructor.getParameters().stream())
@@ -210,12 +226,17 @@ public class ImportCollector {
         .flatMap(constructor -> constructor.getMethodCodeDto().getCodeBlockImports().stream())
         .forEach(this::addImport);
 
-    // Add nested-type annotation imports
+    // Add imports required by type-level annotations of nested types
+    classDef.getNestedTypes().stream()
+        .flatMap(nested -> nested.getGenericParameters().stream())
+        .flatMap(generic -> generic.getUpperBounds().stream())
+        .forEach(this::addTypeImports);
+
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getAnnotations().stream())
         .forEach(this::addAnnotationImports);
 
-    // Add nested-type method imports
+    // Add imports required by methods of nested types (signatures, bodies, annotations)
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getMethods().stream())
         .forEach(this::addMethodImports);
@@ -261,8 +282,8 @@ public class ImportCollector {
     if (importStatement instanceof RegularImport regularImport) {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
-          .computeIfAbsent(usedType.getClassName(), k -> new LinkedHashSet<>())
-          .add(usedType.getFullQualifiedName());
+          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
+          .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
       return;
@@ -283,8 +304,12 @@ public class ImportCollector {
       return true;
     }
 
-    // For regular imports, skip if in exact same package or java.lang (per Java rules)
-    if (!importStatement.isStatic()) {
+    // For regular imports, skip if in exact same package or java.lang (per Java rules).
+    // Nested types still need an import when their innermost simple name is used.
+    boolean nestedTypeImport =
+        importStatement instanceof RegularImport regularImport
+            && regularImport.getType().isNestedType();
+    if (!importStatement.isStatic() && !nestedTypeImport) {
       // Skip if it's in the exact same package (but not sub-packages) - Java doesn't require
       // imports for same-package classes
       if (Strings.CI.equals(importStatement.getPackageName(), currentType.getPackageName())) {
@@ -331,8 +356,37 @@ public class ImportCollector {
       return;
     }
 
+    if (type instanceof TypeNameNested nestedType) {
+      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
+      addImport(new RegularImport(rawNestedType(nestedType)));
+      return;
+    }
+
     // Add the concrete type
     addImport(new RegularImport(type));
+  }
+
+  private static TypeNameNested rawNestedType(TypeNameNested type) {
+    return new TypeNameNested(rawOwnerType(type.getEnclosingType()), type.getSimpleName());
+  }
+
+  private static TypeName rawOwnerType(TypeName type) {
+    if (type instanceof TypeNameGeneric genericType) {
+      return rawOwnerType(genericType.getRawType());
+    }
+    if (type instanceof TypeNameNested nestedType) {
+      return rawNestedType(nestedType);
+    }
+    return type;
+  }
+
+  private void addEnclosingTypeArgumentImports(TypeName type) {
+    if (type instanceof TypeNameGeneric genericType) {
+      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
+      addEnclosingTypeArgumentImports(genericType.getRawType());
+    } else if (type instanceof TypeNameNested nestedType) {
+      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
+    }
   }
 
   /**

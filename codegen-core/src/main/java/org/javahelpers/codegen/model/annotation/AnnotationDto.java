@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.*;
 
 /**
@@ -40,11 +41,10 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   private TypeName annotationType;
 
   /**
-   * Annotation members (parameters) as key-value pairs. The values are stored as code strings ready
-   * for generation (e.g., "\"value\"", "123", "{1, 2, 3}"). LinkedHashMap preserves declaration
+   * Annotation members (parameters) keyed by member name. LinkedHashMap preserves declaration
    * order.
    */
-  private final Map<String, String> members = new LinkedHashMap<>();
+  private final Map<String, ValueExpression> members = new LinkedHashMap<>();
 
   /**
    * Gets the annotation type.
@@ -74,22 +74,32 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   }
 
   /**
-   * Gets the annotation members (parameters) as key-value pairs.
+   * Gets the annotation members (parameters) keyed by member name.
    *
-   * @return map of member names to their code string values
+   * @return map of member names to their values
    */
-  public Map<String, String> getMembers() {
+  public Map<String, ValueExpression> getMembers() {
     return members;
+  }
+
+  /**
+   * Adds an annotation member (parameter) with a raw source expression value.
+   *
+   * @param name the member name
+   * @param value the member value as a code string
+   */
+  public void addMember(String name, String value) {
+    this.members.put(name, new ValueExpression(value));
   }
 
   /**
    * Adds an annotation member (parameter).
    *
    * @param name the member name
-   * @param value the member value as a code string
+   * @param member the member value
    */
-  public void addMember(String name, String value) {
-    this.members.put(name, value);
+  public void addMember(String name, ValueExpression member) {
+    this.members.put(name, member);
   }
 
   @Override

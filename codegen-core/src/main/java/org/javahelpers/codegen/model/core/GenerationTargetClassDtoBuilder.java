@@ -30,7 +30,6 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -248,9 +247,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDtoBuilder classAnnotation(AnnotationDto element) {
     Set<AnnotationDto> newCollection;
     if (this.classAnnotations.isSet()) {
-      newCollection = new HashSet<>(this.classAnnotations.value());
+      newCollection = new LinkedHashSet<>(this.classAnnotations.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.classAnnotations = changedValue(newCollection);
@@ -392,7 +391,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder classField(
+  public final GenerationTargetClassDtoBuilder classFields(
       Consumer<ClassFieldDtoBuilder>... classFieldBuilderConsumers) {
     for (Consumer<ClassFieldDtoBuilder> consumer : classFieldBuilderConsumers) {
       classField(consumer);
@@ -573,7 +572,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder constructor(
+  public final GenerationTargetClassDtoBuilder constructors(
       Consumer<ConstructorDtoBuilder>... constructorBuilderConsumers) {
     for (Consumer<ConstructorDtoBuilder> consumer : constructorBuilderConsumers) {
       constructor(consumer);
@@ -696,7 +695,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder generic(
+  public final GenerationTargetClassDtoBuilder generics(
       Consumer<GenericParameterDtoBuilder>... genericBuilderConsumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : genericBuilderConsumers) {
       generic(consumer);
@@ -754,9 +753,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDtoBuilder importStatement(ImportStatement element) {
     Set<ImportStatement> newCollection;
     if (this.imports.isSet()) {
-      newCollection = new HashSet<>(this.imports.value());
+      newCollection = new LinkedHashSet<>(this.imports.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.imports = changedValue(newCollection);
@@ -854,9 +853,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   public GenerationTargetClassDtoBuilder interfaceName(InterfaceName element) {
     Set<InterfaceName> newCollection;
     if (this.interfaces.isSet()) {
-      newCollection = new HashSet<>(this.interfaces.value());
+      newCollection = new LinkedHashSet<>(this.interfaces.value());
     } else {
-      newCollection = new HashSet<>();
+      newCollection = new LinkedHashSet<>();
     }
     newCollection.add(element);
     this.interfaces = changedValue(newCollection);
@@ -968,7 +967,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder method(
+  public final GenerationTargetClassDtoBuilder methods(
       Consumer<MethodDtoBuilder>... methodBuilderConsumers) {
     for (Consumer<MethodDtoBuilder> consumer : methodBuilderConsumers) {
       method(consumer);
@@ -1060,7 +1059,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   @SafeVarargs
-  public final GenerationTargetClassDtoBuilder nestedType(
+  public final GenerationTargetClassDtoBuilder nestedTypes(
       Consumer<NestedTypeDtoBuilder>... nestedTypeBuilderConsumers) {
     for (Consumer<NestedTypeDtoBuilder> consumer : nestedTypeBuilderConsumers) {
       nestedType(consumer);

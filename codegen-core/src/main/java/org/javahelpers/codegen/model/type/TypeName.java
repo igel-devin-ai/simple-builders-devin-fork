@@ -83,6 +83,16 @@ public class TypeName {
   }
 
   /**
+   * Returns the innermost simple type name.
+   *
+   * @return simple type name without package or enclosing-type qualifiers
+   */
+  public String getSimpleName() {
+    // Most types are top-level types, so their simple name is the class name.
+    return getClassName();
+  }
+
+  /**
    * Checks whether any immediate type argument is a wildcard.
    *
    * @return false for types without generic arguments
@@ -110,6 +120,15 @@ public class TypeName {
    * @return full qualified name of type {@code java.lang.String}
    */
   public String getFullQualifiedName() {
+    return packageName.isEmpty() ? className : packageName + "." + className;
+  }
+
+  /**
+   * Returns the qualified type name without type arguments.
+   *
+   * @return raw qualified name, suitable for imports and element lookup
+   */
+  public String getRawQualifiedName() {
     return packageName.isEmpty() ? className : packageName + "." + className;
   }
 
@@ -218,6 +237,19 @@ public class TypeName {
   public boolean isAnyOf(Class<?>... types) {
     requireNonNull(types);
     return java.util.Arrays.stream(types).anyMatch(this::is);
+  }
+
+  /**
+   * Parses a type from its Java source representation, e.g. {@code
+   * TypeName.parse("java.util.List<other.Outer<String>.Inner<Integer>>")}. Convenience delegate to
+   * {@link org.javahelpers.codegen.util.TypeNameParser#parse(String)} — see there for supported
+   * syntax and conventions.
+   *
+   * @param sourceRepresentation type in Java source syntax
+   * @return parsed type model
+   */
+  public static TypeName parse(String sourceRepresentation) {
+    return org.javahelpers.codegen.util.TypeNameParser.parse(sourceRepresentation);
   }
 
   /**

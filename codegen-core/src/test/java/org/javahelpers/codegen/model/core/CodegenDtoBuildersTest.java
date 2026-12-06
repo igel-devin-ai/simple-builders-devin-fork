@@ -26,12 +26,14 @@ package org.javahelpers.codegen.model.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.annotation.RetentionPolicy;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
@@ -79,7 +81,80 @@ class CodegenDtoBuildersTest {
             .member("since", "\"2\"")
             .build();
     assertEquals(TypeName.of(Deprecated.class), dto.getAnnotationType());
-    assertEquals(Map.of("since", "\"2\""), dto.getMembers());
+    assertEquals("\"2\"", dto.getMembers().get("since").getValue());
+  }
+
+  @Test
+  void buildsTypedValueExpressions() {
+    AnnotationDto dto =
+        AnnotationDtoBuilder.create()
+            .annotationType(SuppressWarnings.class)
+            .addMemberString("text", "a\"b\\c\n")
+            .addMemberClass("type", String.class)
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .build();
+
+    assertMembers(
+        """
+        text = "a\\"b\\\\c\\n"
+        type = String.class
+        mode = RetentionPolicy.RUNTIME""",
+        dto);
+    assertEquals(ValueExpression.Kind.STRING, dto.getMembers().get("text").getKind());
+    assertEquals(ValueExpression.Kind.CLASS, dto.getMembers().get("type").getKind());
+    assertEquals(ValueExpression.Kind.ENUM_CONSTANT, dto.getMembers().get("mode").getKind());
+    assertEquals(TypeName.of(String.class), dto.getMembers().get("type").getReferencedType());
+    assertEquals(
+        TypeName.of(RetentionPolicy.class), dto.getMembers().get("mode").getReferencedType());
+  }
+
+  @Test
+  void buildsAllMemberValueTypes() {
+    AnnotationDto dto =
+        AnnotationDtoBuilder.create()
+            .annotationType(SuppressWarnings.class)
+            .addMemberString("text", "plain")
+            .addMemberInt("count", 42)
+            .addMemberBoolean("active", true)
+            .addMemberClass("type", String.class)
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .member("raw", "{1, 2, 3}")
+            .build();
+
+    // every member value type ends up in the expected print-out form
+    assertMembers(
+        """
+        text = "plain"
+        count = 42
+        active = true
+        type = String.class
+        mode = RetentionPolicy.RUNTIME
+        raw = {1, 2, 3}""",
+        dto);
+    assertMembersContain("count = 42", dto);
+    assertEquals(ValueExpression.Kind.RAW, dto.getMembers().get("raw").getKind());
+    assertEquals(ValueExpression.Kind.NUMBER, dto.getMembers().get("count").getKind());
+  }
+
+  /**
+   * Asserts that the members of {@code dto} render exactly as the expected {@code key = value}
+   * lines, one per line in declaration order.
+   */
+  private static void assertMembers(String expected, AnnotationDto dto) {
+    assertEquals(expected, renderMembers(dto));
+  }
+
+  /** Asserts that the rendered members of {@code dto} contain the given line. */
+  private static void assertMembersContain(String expectedLine, AnnotationDto dto) {
+    org.junit.jupiter.api.Assertions.assertTrue(
+        renderMembers(dto).contains(expectedLine),
+        () -> "expected member line '" + expectedLine + "' in:\n" + renderMembers(dto));
+  }
+
+  private static String renderMembers(AnnotationDto dto) {
+    return dto.getMembers().entrySet().stream()
+        .map(e -> e.getKey() + " = " + e.getValue().getValue())
+        .collect(java.util.stream.Collectors.joining("\n"));
   }
 
   @Test

@@ -35,6 +35,10 @@ jobs:
 
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        jdk: ['25', '17']
     # Least privilege: read the repository (checkout + build) and write
     # check-run output (test/analysis results). No step uses the workflow
     # token to write to pull requests.
@@ -54,10 +58,10 @@ jobs:
       with:
         fetch-depth: 0  # Shallow clones should be disabled for better SonarCloud analysis
         
-    - name: Set up JDK 17
+    - name: Set up JDK ${{ matrix.jdk }}
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
-        java-version: '17'
+        java-version: ${{ matrix.jdk }}
         distribution: 'zulu'
         cache: maven
 
@@ -112,7 +116,7 @@ jobs:
         echo "Committed generated example builders are up to date."
 
     - name: Package Sonar analysis inputs (fork PRs)
-      if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+      if: always() && matrix.jdk == '25' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
       env:
         # Pass PR metadata through the environment (never interpolate the
         # attacker-controlled head ref/sha directly into the shell script).
@@ -147,7 +151,7 @@ jobs:
         } > sonar-analysis-data/pr-event.env
 
     - name: Upload Sonar analysis inputs (fork PRs)
-      if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+      if: always() && matrix.jdk == '25' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: sonar-analysis-inputs
@@ -159,11 +163,11 @@ jobs:
       # PR (Dependabot, Renovate, ...). The bot check uses the PR author's
       # account type rather than a hard-coded login, and is not defeated by a
       # maintainer re-run (which would otherwise make the withheld token appear).
-      if: env.SONAR_TOKEN != '' && github.event.pull_request.user.type != 'Bot'
+      if: matrix.jdk == '25' && env.SONAR_TOKEN != '' && github.event.pull_request.user.type != 'Bot'
       run: mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar --file pom.xml
 
     - name: Upload JaCoCo HTML report (processor)
-      if: always()
+      if: always() && matrix.jdk == '25'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: jacoco-report-html-processor
@@ -171,7 +175,7 @@ jobs:
         if-no-files-found: warn
 
     - name: Upload JaCoCo XML report (processor)
-      if: always()
+      if: always() && matrix.jdk == '25'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: jacoco-report-xml-processor
@@ -184,7 +188,7 @@ jobs:
     # (triggered on workflow_run, in the base-repo context) consumes it and
     # uploads to Codecov without ever executing fork code.
     - name: Assemble Codecov payload (fork PRs)
-      if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+      if: always() && matrix.jdk == '25' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
       env:
         # Pass PR metadata through the environment (never interpolate the
         # attacker-controlled head ref/sha directly into the shell script).
@@ -208,7 +212,7 @@ jobs:
         } > codecov-payload/pr-event.env
 
     - name: Upload Codecov payload artifact (fork PRs)
-      if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+      if: always() && matrix.jdk == '25' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: codecov-payload
@@ -217,7 +221,7 @@ jobs:
 
     - name: Upload test results to Codecov (processor)
       # Skip when CODECOV_TOKEN is unavailable (fork PRs) and for any bot-authored PR.
-      if: always() && env.CODECOV_TOKEN != '' && github.event.pull_request.user.type != 'Bot'
+      if: always() && matrix.jdk == '25' && env.CODECOV_TOKEN != '' && github.event.pull_request.user.type != 'Bot'
       uses: codecov/test-results-action@0fa95f0e1eeaafde2c782583b36b28ad0d8c77d3 # v1.2.1
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
@@ -231,7 +235,7 @@ jobs:
 
     - name: Upload coverage to Codecov (processor + core via aggregate)
       # Skip when CODECOV_TOKEN is unavailable (fork PRs) and for any bot-authored PR.
-      if: always() && env.CODECOV_TOKEN != '' && github.event.pull_request.user.type != 'Bot'
+      if: always() && matrix.jdk == '25' && env.CODECOV_TOKEN != '' && github.event.pull_request.user.type != 'Bot'
       uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
       with:
         fail_ci_if_error: true

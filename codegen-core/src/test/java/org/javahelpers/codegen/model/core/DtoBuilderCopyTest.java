@@ -147,6 +147,7 @@ class DtoBuilderCopyTest {
     return AnnotationDtoBuilder.create()
         .annotationType(Deprecated.class)
         .member("since", "\"2\"")
+        .addMemberClass("type", String.class)
         .build();
   }
 
@@ -208,11 +209,14 @@ class DtoBuilderCopyTest {
 
   private static NestedTypeDto nested() {
     return NestedTypeDtoBuilder.create()
+        .genericParameters(List.of(generic()))
         .typeName("Nested")
         .kind(NestedTypeDto.NestedTypeKind.CLASS)
         .visibility(AccessModifier.PRIVATE)
         .javadoc(javadoc())
         .method(method())
+        .classField(f -> f.fieldName("value").fieldType(String.class))
+        .constructor(constructor())
         .annotation(annotation())
         .build();
   }

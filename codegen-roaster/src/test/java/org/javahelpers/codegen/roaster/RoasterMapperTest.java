@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Set;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -47,6 +48,20 @@ import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link RoasterMapper}'s type/annotation/code-template rendering. */
 class RoasterMapperTest {
+
+  @Test
+  void mapType_preservesAnnotationsOnOwnerArguments() {
+    TypeName argument = TypeName.of(String.class);
+    argument.addAnnotation(
+        AnnotationDtoBuilder.create()
+            .annotationType(new TypeName("org.jspecify.annotations", "Nullable"))
+            .build());
+    TypeName owner = new TypeNameGeneric(new TypeName("other", "Outer"), argument);
+    assertEquals(
+        """
+        other.Outer<java.lang.@Nullable String>.Inner""",
+        RoasterMapper.mapType(new TypeNameNested(owner, "Inner"), Set.of()));
+  }
 
   @Test
   void rendersWildcardBoundsRecursively() {
@@ -108,18 +123,27 @@ class RoasterMapperTest {
   }
 
   @Test
-  void mapType_rendersNestedTypeQualified() {
+  void mapType_rendersNestedTypeSimpleUnlessColliding() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
-    assertEquals("com.example.Outer.Inner", RoasterMapper.mapType(nested, Set.of()));
+    assertEquals("Inner", RoasterMapper.mapType(nested, Set.of()));
+    assertEquals("com.example.Outer.Inner", RoasterMapper.mapType(nested, Set.of("Inner")));
   }
 
   @Test
-  void mapType_rendersNestedGenericQualified() {
+  void mapType_rendersNestedGenericSimpleUnlessColliding() {
     TypeNameGeneric generic =
         new TypeNameGeneric(
             new TypeNameNested(new TypeName("com.example", "Outer"), "Pair"),
             TypeName.of(String.class));
-    assertEquals("com.example.Outer.Pair<String>", RoasterMapper.mapType(generic, Set.of()));
+    assertEquals("Pair<String>", RoasterMapper.mapType(generic, Set.of()));
+    assertEquals("com.example.Outer.Pair<String>", RoasterMapper.mapType(generic, Set.of("Pair")));
+  }
+
+  @Test
+  void mapType_rendersParameterizedOwnerAndMemberArguments() {
+    TypeName inner = TypeName.parse("test.Outer<String>.Inner<Integer>");
+    assertEquals(
+        "test.Outer<java.lang.String>.Inner<Integer>", RoasterMapper.mapType(inner, Set.of()));
   }
 
   @Test
@@ -165,6 +189,45 @@ class RoasterMapperTest {
             .member("order", "3")
             .build();
     assertEquals("@Meta(\"x\", order = 3)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+  }
+
+  @Test
+  void mapAnnotation_qualifiesTypedMemberOnCollision() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .build();
+
+    assertEquals(
+        "@Meta(mode = RetentionPolicy.RUNTIME)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+    assertEquals(
+        "@Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)",
+        RoasterMapper.mapAnnotation(annotation, Set.of("RetentionPolicy")));
+  }
+
+  @Test
+  void mapAnnotation_rendersAllMemberValueTypes() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberString("text", "a\"b\\c\n")
+            .addMemberInt("count", 42)
+            .addMemberBoolean("active", true)
+            .addMemberClass("type", String.class)
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .member("raw", "{1, 2, 3}")
+            .build();
+
+    String expected =
+        "@Meta("
+            + "text = \"a\\\"b\\\\c\\n\", "
+            + "count = 42, "
+            + "active = true, "
+            + "type = String.class, "
+            + "mode = RetentionPolicy.RUNTIME, "
+            + "raw = {1, 2, 3})";
+    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
   @Test

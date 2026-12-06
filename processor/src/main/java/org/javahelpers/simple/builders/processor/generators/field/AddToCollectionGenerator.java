@@ -43,10 +43,10 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
- * Generates add2FieldName helper methods for List and Set fields.
+ * Generates addToFieldName helper methods for List and Set fields.
  *
  * <p>This generator creates methods that add single elements to collection fields, supporting both
- * List and Set types. The generated methods follow the pattern "add2{#FieldName}" and always use
+ * List and Set types. The generated methods follow the pattern "addTo{#FieldName}" and always use
  * this naming convention regardless of setter prefix configuration.
  *
  * <p><b>Important behavior:</b> The generated methods preserve immutability by creating a new
@@ -76,7 +76,7 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  * var result = ExampleDtoBuilder.builder()
  *     .tag("tag1")
  *     .tag("tag2")
- *     .add2Categories("cat1")
+ *     .addToCategories("cat1")
  *     .build();
  * }</pre>
  */
@@ -147,7 +147,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
       TypeName elementType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    String methodName = "add2" + StringUtils.capitalize(originalFieldName);
+    String methodName = "addTo" + StringUtils.capitalize(originalFieldName);
     BuilderMethodDto methodDto =
         BuilderMethodDtoBuilder.create()
             .methodName(methodName)
@@ -162,7 +162,8 @@ public class AddToCollectionGenerator implements MethodGenerator {
       collectionImpl = listType.isConcreteImplementation() ? listType.getClassName() : "ArrayList";
       collectionVarType = fieldType;
     } else if (fieldType instanceof TypeNameSet setType) {
-      collectionImpl = setType.isConcreteImplementation() ? setType.getClassName() : "HashSet";
+      collectionImpl =
+          setType.isConcreteImplementation() ? setType.getClassName() : "LinkedHashSet";
       collectionVarType = fieldType;
     } else {
       throw new IllegalArgumentException("Unsupported field type: " + fieldType);

@@ -56,7 +56,7 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
  * @param generateVarArgsHelpers Generate varargs helper methods
  * @param generateStringFormatHelpers Generate string format helper methods
  * @param generateUpdateHelpers Generate update helper methods
- * @param generateAddToCollectionHelpers Generate add2FieldName helper methods for collections
+ * @param generateAddToCollectionHelpers Generate addToFieldName helper methods for collections
  * @param generateUnboxedOptional Generate unboxed optional methods
  * @param usingArrayListBuilder Use ArrayListBuilder for lists
  * @param usingArrayListBuilderWithElementBuilders Use ArrayListBuilderWithElementBuilders

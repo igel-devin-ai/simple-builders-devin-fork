@@ -30,6 +30,7 @@ import java.util.Set;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
@@ -74,10 +75,19 @@ public final class RoasterMapper {
       mappedType = mapType(arrayType.getTypeOfArray(), collidingSimpleNames) + "[]";
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, collidingSimpleNames);
-    } else if (typeName instanceof TypeNameNested) {
-      // Roaster splits a bare "Outer.Inner" into package "Outer" + class "Inner"; passing the
-      // full qualified name makes it emit "import pkg.Outer.Inner" and use "Inner" in code.
-      mappedType = typeName.getFullQualifiedName();
+    } else if (typeName instanceof TypeNameNested nested) {
+      // Keep owner qualification without the package name so owner generics remain intact;
+      // only a collision of the innermost simple name requires the full qualified name.
+      if (collidingSimpleNames.contains(nested.getSimpleName())) {
+        mappedType = nested.getFullQualifiedName();
+      } else if (hasGenericOwner(nested.getEnclosingType())) {
+        mappedType =
+            qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
+                + "."
+                + nested.getSimpleName();
+      } else {
+        mappedType = nested.getSimpleName();
+      }
     } else {
       mappedType =
           collidingSimpleNames.contains(typeName.getClassName())
@@ -117,11 +127,12 @@ public final class RoasterMapper {
 
   private static String mapGenericType(
       TypeNameGeneric genericType, Set<String> collidingSimpleNames) {
-    // Nested generic types keep the fully qualified name: Roaster parses "pkg.Outer.Pair<T>" by
-    // importing "pkg.Outer.Pair" and using "Pair<T>" in code. The raw type's FQN is used because
-    // TypeNameGeneric.getFullQualifiedName() already includes the type arguments.
+    // Nested generic types keep owner qualification so generic owner arguments remain visible;
+    // only a collision of the innermost simple name requires the full qualified name.
     String baseName;
-    if (genericType.isNestedType() || collidingSimpleNames.contains(genericType.getClassName())) {
+    if (genericType.isNestedType()) {
+      baseName = mapType(genericType.getRawType(), collidingSimpleNames);
+    } else if (collidingSimpleNames.contains(genericType.getClassName())) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
       baseName = genericType.getClassName();
@@ -135,6 +146,49 @@ public final class RoasterMapper {
             .reduce((a, b) -> a + ", " + b)
             .orElse("");
     return baseName + "<" + innerTypes + ">";
+  }
+
+  private static boolean hasGenericOwner(TypeName type) {
+    if (type instanceof TypeNameGeneric) {
+      return true;
+    }
+    return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
+  }
+
+  private static String qualifiedOwner(TypeName type, Set<String> collidingSimpleNames) {
+    if (type instanceof TypeNameNested) {
+      return mapType(type, collidingSimpleNames);
+    }
+    if (type instanceof TypeNameGeneric generic) {
+      String arguments =
+          generic.getInnerTypeArguments().stream()
+              .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
+              .collect(java.util.stream.Collectors.joining(", "));
+      return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
+          + (arguments.isEmpty() ? "" : "<" + arguments + ">");
+    }
+    if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
+      return prependTypeUseAnnotations(
+          type.getFullQualifiedName(), type.getAnnotations(), collidingSimpleNames);
+    }
+    return type.getPackageName()
+        + "."
+        + prependTypeUseAnnotations(
+            type.getClassName(), type.getAnnotations(), collidingSimpleNames);
+  }
+
+  private static String qualifiedArgument(TypeName type, Set<String> collidingSimpleNames) {
+    if (type instanceof TypeNameWildcard wildcard) {
+      return switch (wildcard.getBoundKind()) {
+        case UNBOUNDED -> "?";
+        case EXTENDS ->
+            "? extends "
+                + qualifiedArgument(wildcard.getBound().orElseThrow(), collidingSimpleNames);
+        case SUPER ->
+            "? super " + qualifiedArgument(wildcard.getBound().orElseThrow(), collidingSimpleNames);
+      };
+    }
+    return qualifiedOwner(type, collidingSimpleNames);
   }
 
   /**
@@ -154,7 +208,7 @@ public final class RoasterMapper {
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
-              .map(RoasterMapper::mapAnnotationMember)
+              .map(member -> mapAnnotationMember(member, collidingSimpleNames))
               .reduce((a, b) -> a + ", " + b)
               .orElse("");
       return "@" + annotationType + "(" + members + ")";
@@ -167,11 +221,69 @@ public final class RoasterMapper {
     }
   }
 
-  private static String mapAnnotationMember(Map.Entry<String, String> member) {
-    if ("value".equals(member.getKey())) {
-      return member.getValue();
+  /**
+   * Maps one annotation member value, qualifying a typed member reference when its simple name
+   * collides.
+   *
+   * <h4>Examples:</h4>
+   *
+   * <ul>
+   *   <li>A plain string member {@code text = "\"abc\""} is rendered unchanged, it references no
+   *       type.
+   *   <li>A class member {@code type = String.class} is rendered unchanged as long as no other type
+   *       named {@code String} is used in the generated class.
+   *   <li>If {@code java.util.String} were also imported (hypothetically), the member would be
+   *       rendered fully qualified as {@code java.lang.String.class} to stay unambiguous.
+   *   <li>An enum member {@code mode = RetentionPolicy.RUNTIME} follows the same rule: the enum
+   *       type prefix is qualified on collision, the constant name stays as is.
+   * </ul>
+   *
+   * @param member member entry
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the member value
+   */
+  public static String mapAnnotationMemberValue(
+      Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
+    return mapValueExpression(member.getValue(), collidingSimpleNames);
+  }
+
+  /**
+   * Maps a value expression to its source representation, qualifying the referenced type on
+   * simple-name collisions — used for annotation members, field initializers and enum constant
+   * constructor arguments alike.
+   *
+   * @param expression value expression
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the value
+   */
+  public static String mapValueExpression(
+      ValueExpression expression, Set<String> collidingSimpleNames) {
+    String value = expression.getValue();
+    TypeName memberType = expression.getReferencedType();
+    if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
+      String simplePrefix = memberType.getClassName() + ".";
+      if (value.startsWith(simplePrefix)) {
+        value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
+      }
     }
-    return member.getKey() + " = " + member.getValue();
+    return value;
+  }
+
+  /**
+   * Maps one annotation member to its {@code key = value} source representation (or just the value
+   * for the special member named {@code value}).
+   *
+   * @param member member entry
+   * @param collidingSimpleNames colliding simple type names
+   * @return Java source representation of the member assignment
+   */
+  public static String mapAnnotationMember(
+      Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
+    String value = mapAnnotationMemberValue(member, collidingSimpleNames);
+    if ("value".equals(member.getKey())) {
+      return value;
+    }
+    return member.getKey() + " = " + value;
   }
 
   /**

@@ -1131,7 +1131,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderMethodDtoBuilder parameter(
+  public final BuilderMethodDtoBuilder parameters(
       Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
     for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
       parameter(consumer);
@@ -1223,12 +1223,47 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderMethodDtoBuilder genericParameter(
+  public final BuilderMethodDtoBuilder genericParameters(
       Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
       genericParameter(consumer);
     }
     return this;
+  }
+
+  /**
+   * Adds a generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameterWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**
@@ -1337,7 +1372,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * @return current instance of builder
    */
   @SafeVarargs
-  public final BuilderMethodDtoBuilder annotation(
+  public final BuilderMethodDtoBuilder annotations(
       Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
     for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
       annotation(consumer);
