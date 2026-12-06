@@ -138,6 +138,18 @@ public final class GenerationTargetValidator {
       validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'");
       validateName(method.getMethodName(), "method name");
       validateGenericNames(method.getGenericParameters());
+      boolean hasSafeVarargs =
+          method.getAnnotations().stream()
+              .anyMatch(
+                  annotation ->
+                      "java.lang.SafeVarargs"
+                          .equals(annotation.getAnnotationType().getFullQualifiedName()));
+      if (hasSafeVarargs && !method.isFinal() && !method.isStatic()) {
+        addViolation(
+            """
+            Method '%s' is annotated with @SafeVarargs but is neither final nor static in %s            """,
+            method.getMethodName(), context);
+      }
       String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
       if (!signatures.add(signature)) {
         addViolation(

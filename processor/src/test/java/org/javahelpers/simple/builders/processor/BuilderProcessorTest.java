@@ -40,6 +40,7 @@ import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -121,32 +122,30 @@ class BuilderProcessorTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "List<other.Outer<String>.Inner>",
-        "List<java.util.Set<String>>",
-        "List<java.util.List<String>>"
+  @CsvSource(
+      delimiterString = " -> ",
+      value = {
+        "List<other.Outer<String>.Inner> -> other.Outer<java.lang.String>.Inner",
+        "List<Set<String>> -> Set<String>",
+        "List<List<String>> -> List<String>"
       })
-  void shouldSuppressParameterizedCollectionWarnings(String property) {
+  void shouldSuppressParameterizedCollectionWarnings(String property, String expectedVarargType) {
     Compilation compilation = compileOwnerProperty(property);
     assertThat(compilation).succeeded();
     ProcessorAsserts.assertNoDiagnosticsContaining(
         compilation, "Possible heap pollution from parameterized");
     assertThat(compilation).hadWarningCount(0);
     String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
-    if (property.contains("other.Outer")) {
-      ProcessorAsserts.assertContaining(
-          generated,
-          """
-          @SafeVarargs
-          public final InnerDtoBuilder value(other.Outer<java.lang.String>.Inner... value) {
-            this.value = changedValue(List.of(value));
-            return this;
-          }
-          """);
-    } else {
-      ProcessorAsserts.assertContaining(generated, "@SafeVarargs");
-    }
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        @SafeVarargs
+        public final InnerDtoBuilder value(%s... value) {
+          this.value = changedValue(List.of(value));
+          return this;
+        }
+        """
+            .formatted(expectedVarargType));
   }
 
   /** Type-variable varargs elements are also safe and do not cause unchecked warnings. */
@@ -159,12 +158,13 @@ class BuilderProcessorTest {
                 ProcessorTestUtils.forSource(
                     """
                     package test;
+                    import java.util.List;
                     import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
                     @SimpleBuilder
                     public class GenericVarargsDto<T> {
-                      private java.util.List<T> value;
-                      public java.util.List<T> getValue() { return value; }
-                      public void setValue(java.util.List<T> value) { this.value = value; }
+                      private List<T> value;
+                      public List<T> getValue() { return value; }
+                      public void setValue(List<T> value) { this.value = value; }
                     }
                     """));
 
@@ -196,6 +196,7 @@ class BuilderProcessorTest {
                 """
                 package test;
                 import java.util.List;
+                import java.util.Set;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
                 @SimpleBuilder
                 public class InnerDto {

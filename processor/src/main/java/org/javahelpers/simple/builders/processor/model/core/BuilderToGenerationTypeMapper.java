@@ -190,6 +190,8 @@ public class BuilderToGenerationTypeMapper {
    */
   private record FieldMethod(BuilderFieldDto field, BuilderMethodDto method) {}
 
+  // @SafeVarargs requires final on non-static methods; the generation model has no final
+  // modifier, so the required modifier is derived here while the validator owns the rule
   private static boolean requiresFinalForSafeVarargs(BuilderMethodDto method) {
     return !method.isStatic()
         && method.getAnnotations().stream()

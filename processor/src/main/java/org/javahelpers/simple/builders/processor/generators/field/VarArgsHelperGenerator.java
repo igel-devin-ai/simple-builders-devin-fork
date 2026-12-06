@@ -27,6 +27,7 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -161,7 +162,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
             field, transform, parameterType, builderType, context);
     if (parameterType instanceof TypeNameArray arrayType
         && requiresSafeVarargs(arrayType.getTypeOfArray())) {
-      method.addAnnotation(SafeVarargs.class);
+      method.addAnnotation(AnnotationDtoBuilder.create().annotationType(SafeVarargs.class).build());
     }
     configureCollectionSpecifics(method, field, fieldType, context);
     return method;
