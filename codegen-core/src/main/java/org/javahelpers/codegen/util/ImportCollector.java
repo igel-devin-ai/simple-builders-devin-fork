@@ -418,7 +418,9 @@ public class ImportCollector {
     private final Map<String, String> winningTypes = new HashMap<>();
 
     /** Creates an empty collision result. */
-    public CollidingSimpleNames() {}
+    public CollidingSimpleNames() {
+      // stateless construction — collisions are collected through add/addWinner
+    }
 
     private void addWinner(String simpleName, String qualifiedName) {
       winningTypes.put(simpleName, qualifiedName);
@@ -448,6 +450,17 @@ public class ImportCollector {
     public boolean canUseSimpleName(TypeName type) {
       String winner = winningTypes.get(innermostSimpleName(type));
       return Objects.equals(winner, type.getRawQualifiedName());
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      // Set-contract equality on the collision names; the winner metadata is derived state
+      return simpleNames.equals(other);
+    }
+
+    @Override
+    public int hashCode() {
+      return simpleNames.hashCode();
     }
   }
 
