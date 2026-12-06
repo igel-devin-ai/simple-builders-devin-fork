@@ -115,9 +115,11 @@ class NestedTypeKindGenerationTest {
 
     String result = generate(classDef);
     // compact constructors are unsupported upstream: rendered as regular canonical constructor,
-    // parameters auto-completed from the record components
+    // parameters auto-completed from the record components and assigned explicitly at the end
     assertTrue(result.contains("Point(int x)"), () -> result);
     assertTrue(result.contains("throw new IllegalArgumentException()"), () -> result);
+    assertTrue(result.contains("this.x = x;"), () -> result);
+    assertCompiles(result, "Dto");
   }
 
   @Test
@@ -134,6 +136,40 @@ class NestedTypeKindGenerationTest {
 
     String result = generate(classDef);
     assertTrue(result.contains("@interface Marker"), () -> result);
+  }
+
+  @Test
+  void annotationElementsPreserveJavadocAndAnnotations() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .nestedType(
+                n ->
+                    n.typeName("Marker")
+                        .kind(ANNOTATION_TYPE)
+                        .method(
+                            m ->
+                                m.methodName("value")
+                                    .returnType(String.class)
+                                    .javadoc(
+                                        j ->
+                                            j.description(
+                                                "the marker value, see the owning annotation"))
+                                    .annotation(
+                                        org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder
+                                                .create()
+                                            .annotationType(
+                                                org.javahelpers.codegen.model.type.TypeName.of(
+                                                    Deprecated.class))
+                                            .build())))
+            .build();
+
+    // element metadata must survive rendering: javadoc is attached to the element and element
+    // annotations are emitted instead of being silently dropped
+    String result = generate(classDef);
+    assertTrue(result.contains("the marker value"), () -> result);
+    assertTrue(result.contains("@Deprecated"), () -> result);
+    assertCompiles(result, "Dto");
   }
 
   @Test
@@ -226,7 +262,7 @@ class NestedTypeKindGenerationTest {
   }
 
   @Test
-  void genericNestedRecordFailsWithGenerationError() {
+  void genericNestedRecordIsEmulatedWithInjectedHeader() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
@@ -243,9 +279,12 @@ class NestedTypeKindGenerationTest {
                                             null, "T"))))
             .build();
 
-    CodeGenerationException error =
-        assertThrows(CodeGenerationException.class, () -> generate(classDef));
-    assertTrue(error.getMessage().contains("generic"), () -> error.getMessage());
+    // Roaster cannot model type variables on records, so the generic header is emulated:
+    // injected into the record declaration after rendering. The result must be a real
+    // generic record that compiles.
+    String result = generate(classDef);
+    assertTrue(result.contains("record Box<T>(T value)"), () -> result);
+    assertCompiles(result, "Dto");
   }
 
   @Test
@@ -322,10 +361,15 @@ class NestedTypeKindGenerationTest {
     assertTrue(
         ok,
         () ->
-            diagnostics.getDiagnostics().stream()
-                    .map(Object::toString)
-                    .collect(java.util.stream.Collectors.joining("\n"))
-                + "\n--- source ---\n"
-                + source);
+            """
+            %s
+            --- source ---
+            %s"""
+                .formatted(
+                    diagnostics.getDiagnostics().stream()
+                        .map(Object::toString)
+                        .collect(java.util.stream.Collectors.joining("\n")),
+                    source));
   }
+
 }

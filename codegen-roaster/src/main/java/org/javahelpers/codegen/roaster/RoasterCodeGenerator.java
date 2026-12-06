@@ -31,6 +31,7 @@ import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -88,6 +89,14 @@ import org.jboss.forge.roaster.model.source.VisibilityScopedSource;
 
 /** Roaster-based code generator for generated source files. */
 public class RoasterCodeGenerator implements ClassCodeGenerator {
+
+  /**
+   * Generic headers of nested records pending injection into the rendered source. Roaster cannot
+   * model type variables on records, so {@link #generateClass} patches the emulated headers into
+   * the record declarations after rendering. Cleared at the start of every generation.
+   */
+  private final Map<String, String> pendingRecordGenericHeaders = new LinkedHashMap<>();
+
   /** Processing environment for accessing filer and element utilities. */
   private final GenerationEnvironment environment;
 
@@ -131,6 +140,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     String sourceCode;
     try {
+      pendingRecordGenericHeaders.clear();
       performanceTracker.startPhase();
       JavaClassSource source = buildClassSource(classDef);
       performanceTracker.startPhase();
@@ -143,6 +153,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       // need qualification. Fix this by replacing @java.lang.Xxx with @Xxx for known annotations.
       sourceCode = sourceCode.replace("@java.lang.SuppressWarnings", "@SuppressWarnings");
       sourceCode = sourceCode.replace("@java.lang.Deprecated", "@Deprecated");
+      sourceCode = injectRecordGenericHeaders(sourceCode);
       performanceTracker.endPhase(PHASE_FORMATTING);
       performanceTracker.endPhase(PHASE_SOURCE_CONSTRUCTION);
     } catch (RuntimeException ex) {
@@ -164,9 +175,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       throws CodeGenerationException {
     if (classDef.getKind() != org.javahelpers.codegen.model.type.TypeKind.CLASS) {
       throw new CodeGenerationException(
-          "Top-level %s generation is not supported yet (deferred to stage 2 of type kinds); "
-              + "only nested types of kind %s can be generated"
-                  .formatted(classDef.getKind(), classDef.getKind()));
+          ("Top-level %s generation is not supported yet (deferred to stage 2 of type kinds); "
+                  + "only nested types of kind CLASS can be generated")
+              .formatted(classDef.getKind()));
     }
     performanceTracker.startPhase();
     ImportCollector importCollector =
@@ -400,8 +411,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (var generic : nestedType.getGenericParameters()) {
       TypeVariableSource<?> variable;
-      // records cannot carry type variables: Roaster's JavaRecordSource has no generics
-      // support, and generic records are rejected with a generation error before this point
+      if (nestedSource instanceof JavaRecordSource) {
+        // records cannot carry type variables: Roaster's JavaRecordSource has no generics support.
+        // Generic records are emulated instead — the header is injected into the rendered
+        // declaration afterwards — so no type variable is modelled here.
+        return;
+      }
       if (nestedSource instanceof JavaInterfaceSource iface) {
         variable = iface.addTypeVariable(generic.getName());
       } else {
@@ -429,10 +444,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           }
           case RECORD -> {
             if (!nestedType.getGenericParameters().isEmpty()) {
-              throw new CodeGenerationException(
-                  "Nested record '%s' declares generic parameters, but Roaster cannot model generic"
-                          + " records (https://github.com/forge/roaster/issues/275)"
-                      .formatted(nestedType.getTypeName()));
+              // Roaster's JavaRecordSource has no generics support, so the type-parameter header
+              // cannot be modelled. Emulate it instead: the record is rendered plain and the
+              // generic header is injected into the declaration afterwards (see generateClass).
+              pendingRecordGenericHeaders.put(
+                  nestedType.getTypeName(),
+                  renderGenericHeader(nestedType.getGenericParameters(), collidingSimpleNames));
             }
             JavaRecordSource recordSource = source.addNestedType(JavaRecordSource.class);
             appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
@@ -548,6 +565,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodSource<?> method =
           appendConstructor(recordSource, constructor, parameters, collidingSimpleNames);
       if (compactEmulation) {
+        // a compact constructor implicitly carries the record's access modifier — emulate that on
+        // the canonical rendering, or javac rejects it as stricter than the record
+        if (constructor.getVisibility() == null) {
+          method.setVisibility(
+              org.jboss.forge.roaster.model.Visibility.valueOf(
+                  nestedType.getVisibility().name()));
+        }
         // a canonical constructor must assign the components explicitly — the compact form does
         // that implicitly at the end of the body
         String assignments =
@@ -567,6 +591,46 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    * @param nestedType nested type model
    * @param collidingSimpleNames simple names that must not be imported
    */
+  /**
+   * Injects the emulated generic headers into the declarations of nested records. Matches the
+   * record keyword followed by the simple record name; constructor invocations or component types
+   * never carry that shape, so only the declaration is patched.
+   */
+  private String injectRecordGenericHeaders(String sourceCode) {
+    for (Map.Entry<String, String> header : pendingRecordGenericHeaders.entrySet()) {
+      sourceCode =
+          sourceCode.replaceAll(
+              "\\brecord\\s+" + java.util.regex.Pattern.quote(header.getKey()) + "\\b",
+              java.util.regex.Matcher.quoteReplacement("record " + header.getKey() + header.getValue()));
+    }
+    return sourceCode;
+  }
+
+  /**
+   * Renders a generic type-parameter header like {@code <T extends Comparable<T>, R>} for the
+   * emulated record declaration.
+   */
+  private String renderGenericHeader(
+      List<org.javahelpers.codegen.model.type.GenericParameterDto> genericParameters,
+      Set<String> collidingSimpleNames) {
+    StringBuilder header = new StringBuilder("<");
+    for (int i = 0; i < genericParameters.size(); i++) {
+      if (i > 0) {
+        header.append(", ");
+      }
+      var generic = genericParameters.get(i);
+      header.append(generic.getName());
+      if (!generic.getUpperBounds().isEmpty()) {
+        header.append(" extends ");
+        header.append(
+            generic.getUpperBounds().stream()
+                .map(bound -> RoasterMapper.mapType(bound, collidingSimpleNames))
+                .collect(java.util.stream.Collectors.joining(" & ")));
+      }
+    }
+    return header.append(">").toString();
+  }
+
   private void appendAnnotationElements(
       JavaAnnotationSource annotationSource,
       NestedTypeDto nestedType,

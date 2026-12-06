@@ -40,6 +40,7 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
@@ -128,6 +129,7 @@ public final class GenerationTargetValidator {
             "Record '%s' declares a super type, but records implicitly extend java.lang.Record");
       }
       case ANNOTATION_TYPE -> {
+        validateAnnotationElements(target.getMethods(), target.getTypeName().getClassName(), "the target class");
         rejectIfNotEmpty(
             target.getConstructors(),
             "Annotation type '%s' declares constructors, but annotation types cannot have constructors");
@@ -160,6 +162,36 @@ public final class GenerationTargetValidator {
   private void rejectIfNotNull(Object member, String messagePattern) {
     if (member != null) {
       addViolation(messagePattern, target.getTypeName().getClassName());
+    }
+  }
+
+
+  /**
+   * Validates the elements of an annotation type: annotation elements must be non-generic,
+   * parameterless methods returning a non-void value — invalid shapes are illegal Java for every
+   * generation backend.
+   */
+  private void validateAnnotationElements(
+      List<MethodDto> elements, String ownerName, String elementContext) {
+    for (MethodDto element : elements) {
+      if (!element.getParameters().isEmpty()) {
+        addViolation(
+            "Annotation type '%s' in %s declares element '%s' with parameters, but"
+                + " annotation elements cannot have parameters",
+            ownerName, elementContext, element.getMethodName());
+      }
+      if (element.getReturnType() == null || TypeNamePrimitive.VOID.equals(element.getReturnType())) {
+        addViolation(
+            "Annotation type '%s' in %s declares element '%s' with void or missing return type,"
+                + " but annotation elements must return a value",
+            ownerName, elementContext, element.getMethodName());
+      }
+      if (!element.getGenericParameters().isEmpty()) {
+        addViolation(
+            "Annotation type '%s' in %s declares generic element '%s', but"
+                + " annotation elements cannot declare type parameters",
+            ownerName, elementContext, element.getMethodName());
+      }
     }
   }
 
@@ -285,20 +317,7 @@ public final class GenerationTargetValidator {
               nestedName);
       case RECORD -> validateRecordComponents(nestedType.getClassFields(), nestedName);
       case ANNOTATION_TYPE -> {
-        for (org.javahelpers.codegen.model.method.MethodDto element : nestedType.getMethods()) {
-          if (!element.getParameters().isEmpty()) {
-            addViolation(
-                "Nested annotation type '%s' in %s declares element '%s' with parameters, but"
-                    + " annotation elements cannot have parameters",
-                nestedName, context, element.getMethodName());
-          }
-          if (element.getReturnType() == null) {
-            addViolation(
-                "Nested annotation type '%s' in %s declares element '%s' without return type, but"
-                    + " annotation elements must return a value",
-                nestedName, context, element.getMethodName());
-          }
-        }
+        validateAnnotationElements(nestedType.getMethods(), nestedName, context);
         rejectNestedIfNotEmpty(
             nestedType.getConstructors(),
             "Nested annotation type '%s' in %s declares constructors, but annotation types cannot"

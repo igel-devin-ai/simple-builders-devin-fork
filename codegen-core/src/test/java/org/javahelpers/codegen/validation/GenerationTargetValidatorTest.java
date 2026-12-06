@@ -622,6 +622,69 @@ class GenerationTargetValidatorTest {
   }
 
   @Test
+  void annotationElementWithVoidReturnIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createAnnotationType()
+                        .typeName("com.example", "A")
+                        .method(
+                            m ->
+                                m.methodName("broken")
+                                    .returnType(
+                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.VOID)
+                                    .modifier(AccessModifier.PUBLIC))
+                        .build()));
+    assertTrue(exception.getMessage().contains("must return a value"));
+  }
+
+  @Test
+  void genericAnnotationElementIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.createAnnotationType()
+                        .typeName("com.example", "A")
+                        .method(
+                            m ->
+                                m.methodName("broken")
+                                    .returnType(String.class)
+                                    .modifier(AccessModifier.PUBLIC)
+                                    .genericParameter(g -> g.name("T")))
+                        .build()));
+    assertTrue(exception.getMessage().contains("cannot declare type parameters"));
+  }
+
+  @Test
+  void nestedAnnotationElementWithParametersIsRejected() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Host")
+                        .nestedType(
+                            n ->
+                                n.typeName("Marker")
+                                    .kind(org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE)
+                                    .method(
+                                        m ->
+                                            m.methodName("value")
+                                                .returnType(String.class)
+                                                .parameter(
+                                                    pa ->
+                                                        pa.parameterName("illegal")
+                                                            .parameterTypeName(String.class))))
+                        .build()));
+    assertTrue(exception.getMessage().contains("annotation elements cannot have parameters"));
+  }
+
+  @Test
   void validEnumAndRecordPass() {
     assertDoesNotThrow(
         () ->
