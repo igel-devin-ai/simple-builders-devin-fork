@@ -382,7 +382,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedTypes(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames)
+      throws CodeGenerationException {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getNestedTypes())) {
       logger.debugStartOperation("Generating %d nested type(s)", classDef.getNestedTypes().size());
@@ -400,7 +401,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     for (var generic : nestedType.getGenericParameters()) {
       TypeVariableSource<?> variable;
       // records cannot carry type variables: Roaster's JavaRecordSource has no generics
-      // support, and the validator rejects generic records before generation
+      // support, and generic records are rejected with a generation error before this point
       if (nestedSource instanceof JavaInterfaceSource iface) {
         variable = iface.addTypeVariable(generic.getName());
       } else {
@@ -416,7 +417,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedType(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames)
+      throws CodeGenerationException {
     JavaSource<?> nestedSource =
         switch (nestedType.getKind()) {
           case INTERFACE -> source.addNestedType(JavaInterfaceSource.class);
@@ -426,6 +428,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             yield enumSource;
           }
           case RECORD -> {
+            if (!nestedType.getGenericParameters().isEmpty()) {
+              throw new CodeGenerationException(
+                  "Nested record '%s' declares generic parameters, but Roaster cannot model generic"
+                          + " records (https://github.com/forge/roaster/issues/275)"
+                      .formatted(nestedType.getTypeName()));
+            }
             JavaRecordSource recordSource = source.addNestedType(JavaRecordSource.class);
             appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
             if (!nestedType.getConstructors().isEmpty()) {

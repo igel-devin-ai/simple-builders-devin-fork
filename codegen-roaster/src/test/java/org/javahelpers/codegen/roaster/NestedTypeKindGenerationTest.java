@@ -27,8 +27,10 @@ package org.javahelpers.codegen.roaster;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ENUM;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.RECORD;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
@@ -174,8 +176,7 @@ class NestedTypeKindGenerationTest {
                             f ->
                                 f.fieldName("velocity")
                                     .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT)
-                                    .isFinal(true))
+                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
                         .constructor(
                             c ->
                                 c.parameter(
@@ -219,5 +220,28 @@ class NestedTypeKindGenerationTest {
     String result = generate(classDef);
     assertTrue(result.contains("FAST(RetentionPolicy.RUNTIME)"), () -> result);
     assertTrue(result.contains("import java.lang.annotation.RetentionPolicy;"), () -> result);
+  }
+
+  @Test
+  void genericNestedRecordFailsWithGenerationError() {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .nestedType(
+                n ->
+                    n.typeName("Box")
+                        .kind(RECORD)
+                        .genericParameter(g -> g.name("T"))
+                        .classField(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(
+                                        new org.javahelpers.codegen.model.type.TypeName(
+                                            null, "T"))))
+            .build();
+
+    CodeGenerationException error =
+        assertThrows(CodeGenerationException.class, () -> generate(classDef));
+    assertTrue(error.getMessage().contains("generic"), () -> error.getMessage());
   }
 }

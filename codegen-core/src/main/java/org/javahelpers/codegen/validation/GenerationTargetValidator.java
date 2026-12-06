@@ -283,14 +283,7 @@ public final class GenerationTargetValidator {
               nestedType.getGenericParameters(),
               "Nested enum '%s' in %s declares generic parameters, but enums cannot be generic",
               nestedName);
-      case RECORD -> {
-        validateRecordComponents(nestedType.getClassFields(), nestedName);
-        rejectNestedIfNotEmpty(
-            nestedType.getGenericParameters(),
-            "Nested record '%s' in %s declares generic parameters, but Roaster cannot model generic"
-                + " records (https://github.com/forge/roaster/issues/275)",
-            nestedName);
-      }
+      case RECORD -> validateRecordComponents(nestedType.getClassFields(), nestedName);
       case ANNOTATION_TYPE -> {
         for (org.javahelpers.codegen.model.method.MethodDto element : nestedType.getMethods()) {
           if (!element.getParameters().isEmpty()) {
