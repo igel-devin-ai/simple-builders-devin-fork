@@ -24,6 +24,7 @@
 package org.javahelpers.simple.builders.processor;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.compile;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
 
@@ -54,6 +55,60 @@ class BuilderPropertyTest {
     ProcessorAsserts.assertContaining(
         loadGeneratedSource(compilation, "OptionalGetterDtoBuilder"),
         "this.value = initialValueOf(instance.getValue());");
+  }
+
+  /** Runtime copy fidelity: an Optional-carrying getter preserves the value through the copy. */
+  @Test
+  void optionalGetterCopyPreservesValueAtRuntime() throws Exception {
+    ClassLoader loader =
+        ProcessorTestUtils.compileToClassLoader(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "OptionalCopyDto",
+                """
+                    private String value;
+                    public java.util.Optional<String> getValue() { return java.util.Optional.ofNullable(value); }
+                    public void setValue(String value) { this.value = value; }
+                """));
+
+    Class<?> dtoClass = loader.loadClass("test.OptionalCopyDto");
+    Object dto = dtoClass.getConstructor().newInstance();
+    dtoClass.getMethod("setValue", String.class).invoke(dto, "kept");
+    Class<?> builderClass = loader.loadClass("test.OptionalCopyDtoBuilder");
+    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
+    Object copy = builderClass.getMethod("build").invoke(builder);
+
+    assertEquals(java.util.Optional.of("kept"), dtoClass.getMethod("getValue").invoke(copy),
+        () -> "copied instance lost the Optional-carried value");
+  }
+
+  /** Runtime copy fidelity: an explicitly mapped getter feeds the constructor property. */
+  @Test
+  void explicitMappingCopyPreservesValueAtRuntime() throws Exception {
+    ClassLoader loader =
+        ProcessorTestUtils.compileToClassLoader(
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class MappedCopyDto {
+                  private final String parameterTypeName;
+                  public MappedCopyDto(String parameterTypeName) { this.parameterTypeName = parameterTypeName; }
+                  @BuilderProperty("parameterTypeName")
+                  public String getParameterType() { return parameterTypeName; }
+                }
+                """));
+
+    Class<?> dtoClass = loader.loadClass("test.MappedCopyDto");
+    Object dto = dtoClass.getConstructor(String.class).newInstance("kept");
+    Class<?> builderClass = loader.loadClass("test.MappedCopyDtoBuilder");
+    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
+    Object copy = builderClass.getMethod("build").invoke(builder);
+
+    assertEquals("kept", dtoClass.getMethod("getParameterType").invoke(copy),
+        () -> "copied instance lost the mapped constructor property");
   }
 
   /** Properties whose type itself is Optional keep the existing direct copy. */
