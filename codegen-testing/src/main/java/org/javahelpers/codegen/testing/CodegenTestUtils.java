@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
@@ -51,11 +52,7 @@ import org.junit.jupiter.api.Assertions;
 public final class CodegenTestUtils {
 
   private static final Pattern PACKAGE_PATTERN =
-      Pattern.compile("(?m)^\\s*package\\s+([a-zA-Z_]\\w*(?:\\.[a-zA-Z_]\\w*)*)\\s*;");
-
-  private static final Pattern TOP_LEVEL_TYPE_PATTERN =
-      Pattern.compile(
-          "(?m)^[ \\t]*(?:[a-zA-Z@-]+ +)*(?:@?interface|class|enum|record) +([A-Za-z_]\\w*)\\b");
+      Pattern.compile("(?m)^\\s*package\\s+([a-zA-Z_]\\w*(?:\\.[a-zA-Z_]\\w*)*+)\\s*;");
 
   private static final Logger LOG = Logger.getLogger(CodegenTestUtils.class.getName());
 
@@ -327,8 +324,58 @@ public final class CodegenTestUtils {
     return m.find() ? m.group(1) : null;
   }
 
+  private static final Set<String> TYPE_KEYWORDS =
+      Set.of("class", "interface", "enum", "record", "@interface");
+
+  private static final Set<String> TYPE_MODIFIERS =
+      Set.of(
+          "public",
+          "protected",
+          "private",
+          "abstract",
+          "static",
+          "final",
+          "sealed",
+          "non-sealed",
+          "strictfp",
+          "transient",
+          "volatile");
+
+  /**
+   * Finds the first top-level type declaration by scanning line tokens: the type keyword must be
+   * preceded only by modifiers or annotations, which excludes comments and string literals.
+   */
   private static String extractTopLevelTypeName(String source) {
-    Matcher m = TOP_LEVEL_TYPE_PATTERN.matcher(source);
-    return m.find() ? m.group(1) : null;
+    for (String line : source.split("\n")) {
+      String[] tokens = line.strip().split("\\s+");
+      for (int i = 0; i < tokens.length - 1; i++) {
+        String typeName = leadingIdentifier(tokens[i + 1]);
+        if (TYPE_KEYWORDS.contains(tokens[i])
+            && typeName != null
+            && containsOnlyModifiersOrAnnotations(tokens, i)) {
+          return typeName;
+        }
+      }
+    }
+    return null;
+  }
+
+  private static String leadingIdentifier(String token) {
+    int end = 0;
+    while (end < token.length() && Character.isJavaIdentifierPart(token.charAt(end))) {
+      end++;
+    }
+    return end > 0 && Character.isJavaIdentifierStart(token.charAt(0))
+        ? token.substring(0, end)
+        : null;
+  }
+
+  private static boolean containsOnlyModifiersOrAnnotations(String[] tokens, int endExclusive) {
+    for (int i = 0; i < endExclusive; i++) {
+      if (!TYPE_MODIFIERS.contains(tokens[i]) && !tokens[i].startsWith("@")) {
+        return false;
+      }
+    }
+    return true;
   }
 }
