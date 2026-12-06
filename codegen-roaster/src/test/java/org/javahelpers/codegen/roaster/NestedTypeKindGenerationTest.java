@@ -107,7 +107,10 @@ class NestedTypeKindGenerationTest {
                                 c.methodCodeDto(
                                     code ->
                                         code.codeFormat(
-                                            "if (x < 0) {\nthrow new IllegalArgumentException();\n}"))))
+                                            """
+                                            if (x < 0) {
+                                            throw new IllegalArgumentException();
+                                            }"""))))
             .build();
 
     String result = generate(classDef);
