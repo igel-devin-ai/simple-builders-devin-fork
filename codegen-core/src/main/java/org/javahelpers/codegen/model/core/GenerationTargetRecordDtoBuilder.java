@@ -171,7 +171,7 @@ public class GenerationTargetRecordDtoBuilder {
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder component(ClassFieldDto element) {
+  public GenerationTargetRecordDtoBuilder recordComponent(ClassFieldDto element) {
     delegate.classField(element);
     return this;
   }
@@ -182,7 +182,7 @@ public class GenerationTargetRecordDtoBuilder {
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder component(
+  public GenerationTargetRecordDtoBuilder recordComponent(
       Consumer<ClassFieldDtoBuilder> classFieldBuilderConsumer) {
     delegate.classField(classFieldBuilderConsumer);
     return this;
@@ -194,7 +194,7 @@ public class GenerationTargetRecordDtoBuilder {
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder components(
+  public GenerationTargetRecordDtoBuilder recordComponents(
       Supplier<List<ClassFieldDto>> classFieldsSupplier) {
     delegate.classFields(classFieldsSupplier);
     return this;
@@ -206,7 +206,7 @@ public class GenerationTargetRecordDtoBuilder {
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder components(List<ClassFieldDto> classFields) {
+  public GenerationTargetRecordDtoBuilder recordComponents(List<ClassFieldDto> classFields) {
     delegate.classFields(classFields);
     return this;
   }
@@ -671,17 +671,6 @@ public class GenerationTargetRecordDtoBuilder {
       String name, Class<?>... upperBounds) {
     delegate.genericWithUpperBound(name, upperBounds);
     return this;
-  }
-
-  /**
-   * Adds a record component, which is a field of the record rendered in the record header.
-   *
-   * @param componentConsumer consumer of the field builder
-   * @return this builder
-   */
-  public GenerationTargetRecordDtoBuilder recordComponent(
-      Consumer<ClassFieldDtoBuilder> componentConsumer) {
-    return classField(componentConsumer);
   }
 
   /**

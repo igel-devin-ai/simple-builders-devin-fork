@@ -576,7 +576,7 @@ class GenerationTargetValidatorTest {
                 GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.createRecord()
                         .typeName("com.example", "Target")
-                        .classField(
+                        .recordComponent(
                             f ->
                                 f.fieldName("x")
                                     .fieldType(String.class)
@@ -592,7 +592,7 @@ class GenerationTargetValidatorTest {
             GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.createRecord()
                     .typeName("com.example", "Target")
-                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .build()));
   }
 
@@ -699,7 +699,7 @@ class GenerationTargetValidatorTest {
             GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.createRecord()
                     .typeName("com.example", "SomeRecord")
-                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .build()));
   }
 
@@ -728,7 +728,7 @@ class GenerationTargetValidatorTest {
             GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.createRecord()
                     .typeName("com.example", "Target")
-                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .constructor(
                         c ->
                             c.parameter(
@@ -743,7 +743,7 @@ class GenerationTargetValidatorTest {
             GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.createRecord()
                     .typeName("com.example", "Target")
-                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .constructor(c -> {})
                     .build()));
   }
@@ -755,7 +755,7 @@ class GenerationTargetValidatorTest {
             GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.createRecord()
                     .typeName("com.example", "Target")
-                    .classField(f -> f.fieldName("x").fieldType(String.class))
+                    .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .constructor(
                         c -> c.parameter(p -> p.parameterName("x").parameterTypeName(String.class)))
                     .build()));
