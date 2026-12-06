@@ -170,6 +170,12 @@ class NestedTypeKindGenerationTest {
                         .kind(ENUM)
                         .enumConstant("FAST", "100")
                         .enumConstant("SLOW", "10")
+                        .classField(
+                            f ->
+                                f.fieldName("velocity")
+                                    .fieldType(
+                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT)
+                                    .isFinal(true))
                         .constructor(
                             c ->
                                 c.parameter(
@@ -185,6 +191,10 @@ class NestedTypeKindGenerationTest {
     String result = generate(classDef);
     assertTrue(result.contains("FAST(100)"), () -> result);
     assertTrue(result.contains("SLOW(10)"), () -> result);
+    // constructor arguments bind to the rendered members: without field and constructor the
+    // constants are uncompilable
+    assertTrue(result.contains("int velocity"), () -> result);
+    assertTrue(result.contains("this.velocity = velocity;"), () -> result);
   }
 
   @Test
