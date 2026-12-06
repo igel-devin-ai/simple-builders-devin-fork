@@ -70,7 +70,7 @@ jobs:
           printf '%s\n' '<!-- dependency-review-comment -->' > "$body_file"
           cat "$artifact_dir/comment.md" >> "$body_file"
           comment_id="$(gh api --paginate --slurp "repos/$GH_REPO/issues/$pr_number/comments?per_page=100" \
-            --jq '[.[][] | select(.user.login == "github-actions[bot]" and ((.body // "") | contains("<!-- dependency-review-comment -->")))] | first | .id // empty')"
+            | jq -r '[.[][] | select(.user.login == "github-actions[bot]" and ((.body // "") | contains("<!-- dependency-review-comment -->")))] | first | .id // empty')"
           if [[ -n "$comment_id" ]]; then
             gh api --method PATCH "repos/$GH_REPO/issues/comments/$comment_id" -F "body=@$body_file"
           else
