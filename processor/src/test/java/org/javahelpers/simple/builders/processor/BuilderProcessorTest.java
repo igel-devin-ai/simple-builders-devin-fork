@@ -747,9 +747,12 @@ class BuilderProcessorTest {
     String generated = loadGeneratedSource(compilation, "CollisionDtoBuilder");
     ProcessorAsserts.assertContaining(
         generated,
-        "import other.Outer.Inner;",
-        "private TrackedValue<Inner> nested = unsetValue();",
-        "private TrackedValue<other2.Inner> topLevel = unsetValue();");
+        """
+        import other.Outer.Inner;""",
+        """
+        private TrackedValue<Inner> nested = unsetValue();""",
+        """
+        private TrackedValue<other2.Inner> topLevel = unsetValue();""");
     ProcessorAsserts.assertNotContaining(generated, "import other2.Inner;");
   }
 
