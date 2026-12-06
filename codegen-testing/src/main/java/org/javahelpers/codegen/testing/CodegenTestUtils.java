@@ -55,7 +55,7 @@ public final class CodegenTestUtils {
 
   private static final Pattern TOP_LEVEL_TYPE_PATTERN =
       Pattern.compile(
-          "(?m)^[ \\t]*(?:(?!(?:@?interface|class|enum|record)\\b)[a-zA-Z@-]++ +)*+(?:@?interface|class|enum|record) +([A-Za-z_]\\w*)\\b");
+          "(?m)^[ \\t]*+(?:(?:public|protected|private|abstract|static|final|sealed|non-sealed|strictfp|@(?!interface\\b)\\w++) +)*+(?:@?interface|class|enum|record) +([A-Za-z_]\\w*)\\b");
 
   private static final Logger LOG = Logger.getLogger(CodegenTestUtils.class.getName());
 
