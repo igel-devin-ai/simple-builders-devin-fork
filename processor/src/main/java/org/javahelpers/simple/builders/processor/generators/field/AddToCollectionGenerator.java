@@ -38,6 +38,7 @@ import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.BuilderJavadocConstants;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
@@ -157,15 +158,14 @@ public class AddToCollectionGenerator implements MethodGenerator {
             .modifier(getMethodAccessModifier(context))
             .build();
     if (elementType instanceof TypeNameArray arrayElementType
-        && VarArgsHelperGenerator.requiresSafeVarargs(arrayElementType.getTypeOfArray())) {
+        && MethodGeneratorUtil.requiresSafeVarargs(arrayElementType.getTypeOfArray())) {
       // an array type in last parameter position renders as varargs (the generation convention),
       // so a non-reifiable array element turns the element adder into a non-reifiable varargs
-      // method — the safety annotation suppresses the heap-pollution warning, and the mapper
-      // derives the required finality from it
-      methodDto.addAnnotation(
-          org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
-              .annotationType(SafeVarargs.class)
-              .build());
+      // method — the safety annotation suppresses the heap-pollution warning
+      methodDto.addAnnotation(SafeVarargs.class);
+      if (!methodDto.isStatic()) {
+        methodDto.setFinal(true);
+      }
     }
 
     String collectionImpl;

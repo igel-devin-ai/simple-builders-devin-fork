@@ -27,15 +27,12 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
-import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameSet;
-import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.simple.builders.core.util.OrderedSets;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
@@ -161,27 +158,16 @@ public class VarArgsHelperGenerator implements MethodGenerator {
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
     if (parameterType instanceof TypeNameArray arrayType
-        && requiresSafeVarargs(arrayType.getTypeOfArray())) {
-      method.addAnnotation(AnnotationDtoBuilder.create().annotationType(SafeVarargs.class).build());
+        && MethodGeneratorUtil.requiresSafeVarargs(arrayType.getTypeOfArray())) {
+      method.addAnnotation(SafeVarargs.class);
+      if (!method.isStatic()) {
+        // @SafeVarargs requires final on non-static methods — set directly where the annotation is
+        // applied
+        method.setFinal(true);
+      }
     }
     configureCollectionSpecifics(method, field, fieldType, context);
     return method;
-  }
-
-  /**
-   * Whether a varargs parameter of {@code type} is non-reifiable and therefore needs
-   * {@code @SafeVarargs} to suppress the heap-pollution warning. Recurses through array
-   * components: an array of a non-reifiable type is non-reifiable itself.
-   */
-  static boolean requiresSafeVarargs(TypeName type) {
-    if (type instanceof TypeNameGeneric || type instanceof TypeNameVariable) {
-      return true;
-    }
-    if (type instanceof TypeNameArray arrayType) {
-      return requiresSafeVarargs(arrayType.getTypeOfArray());
-    }
-    return type instanceof TypeNameNested nestedType
-        && requiresSafeVarargs(nestedType.getEnclosingType());
   }
 
   private static String baseExpression(TypeName fieldType) {

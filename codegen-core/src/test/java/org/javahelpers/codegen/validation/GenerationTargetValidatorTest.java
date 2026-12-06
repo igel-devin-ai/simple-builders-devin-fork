@@ -29,12 +29,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.function.Consumer;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.junit.jupiter.api.Test;
 
@@ -698,19 +703,14 @@ class GenerationTargetValidatorTest {
     assertTrue(exception.getMessage().contains("neither final, static nor private"));
   }
 
-  private static org.javahelpers.codegen.model.method.MethodDto buildSafeVarargsMethod(
-      java.util.function.Consumer<org.javahelpers.codegen.model.method.MethodDtoBuilder> customizer) {
+  private static MethodDto buildSafeVarargsMethod(Consumer<MethodDtoBuilder> customizer) {
     var builder =
-        org.javahelpers.codegen.model.method.MethodDtoBuilder.create()
+        MethodDtoBuilder.create()
             .methodName("safe")
-            .returnType(org.javahelpers.codegen.model.type.TypeNamePrimitive.VOID)
+            .returnType(TypeNamePrimitive.VOID)
             .modifier(AccessModifier.PUBLIC)
-            .annotation(
-                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
-                    .annotationType(SafeVarargs.class)
-                    .build());
+            .annotation(AnnotationDtoBuilder.create().annotationType(SafeVarargs.class).build());
     customizer.accept(builder);
     return builder.build();
   }
-
 }
