@@ -166,43 +166,47 @@ public class GenerationTargetRecordDtoBuilder {
   }
 
   /**
-   * Delegates to {@link GenerationTargetClassDtoBuilder#classField}.
+   * Adds a record component — record components are modelled as fields (JLS 8.10), delegating to
+   * {@link GenerationTargetClassDtoBuilder#classField}.
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder classField(ClassFieldDto element) {
+  public GenerationTargetRecordDtoBuilder component(ClassFieldDto element) {
     delegate.classField(element);
     return this;
   }
 
   /**
-   * Delegates to {@link GenerationTargetClassDtoBuilder#classField}.
+   * Adds a record component — record components are modelled as fields (JLS 8.10), delegating to
+   * {@link GenerationTargetClassDtoBuilder#classField}.
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder classField(
+  public GenerationTargetRecordDtoBuilder component(
       Consumer<ClassFieldDtoBuilder> classFieldBuilderConsumer) {
     delegate.classField(classFieldBuilderConsumer);
     return this;
   }
 
   /**
-   * Delegates to {@link GenerationTargetClassDtoBuilder#classFields}.
+   * Adds record components — record components are modelled as fields (JLS 8.10), delegating to
+   * {@link GenerationTargetClassDtoBuilder#classFields}.
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder classFields(
+  public GenerationTargetRecordDtoBuilder components(
       Supplier<List<ClassFieldDto>> classFieldsSupplier) {
     delegate.classFields(classFieldsSupplier);
     return this;
   }
 
   /**
-   * Delegates to {@link GenerationTargetClassDtoBuilder#classFields}.
+   * Adds record components — record components are modelled as fields (JLS 8.10), delegating to
+   * {@link GenerationTargetClassDtoBuilder#classFields}.
    *
    * @return this builder
    */
-  public GenerationTargetRecordDtoBuilder classFields(List<ClassFieldDto> classFields) {
+  public GenerationTargetRecordDtoBuilder components(List<ClassFieldDto> classFields) {
     delegate.classFields(classFields);
     return this;
   }
