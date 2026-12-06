@@ -432,43 +432,50 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedType(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames)
-      throws CodeGenerationException {
-    JavaSource<?> nestedSource =
-        switch (nestedType.getKind()) {
-          case INTERFACE -> source.addNestedType(JavaInterfaceSource.class);
-          case ENUM -> {
-            JavaEnumSource enumSource = source.addNestedType(JavaEnumSource.class);
-            appendEnumConstants(enumSource, nestedType, collidingSimpleNames);
-            yield enumSource;
-          }
-          case RECORD -> {
-            if (!nestedType.getGenericParameters().isEmpty()) {
-              // Roaster's JavaRecordSource has no generics support, so the type-parameter header
-              // cannot be modelled. Emulate it instead: the record is rendered plain and the
-              // generic header is injected into the declaration afterwards (see generateClass).
-              pendingRecordGenericHeaders.put(
-                  nestedType.getTypeName(),
-                  renderGenericHeader(nestedType.getGenericParameters(), collidingSimpleNames));
-            }
-            JavaRecordSource recordSource = source.addNestedType(JavaRecordSource.class);
-            appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
-            if (!nestedType.getConstructors().isEmpty()) {
-              warnCompactConstructorWorkaround(nestedType.getTypeName());
-            }
-            yield recordSource;
-          }
-          case ANNOTATION_TYPE -> source.addNestedType(JavaAnnotationSource.class);
-          default -> source.addNestedType(JavaClassSource.class);
-        };
+      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    JavaSource<?> nestedSource = createNestedSource(source, nestedType, collidingSimpleNames);
     nestedSource.setName(nestedType.getTypeName());
     appendNestedGenerics(nestedSource, nestedType, collidingSimpleNames);
     applyVisibility(nestedSource, nestedType.getVisibility());
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
-    boolean isInterface =
-        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
-            || nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
+    appendNestedMembers(nestedSource, nestedType, collidingSimpleNames);
+  }
+
+  /** Creates the roaster source of a nested type in its kind, including kind-specific headers. */
+  private JavaSource<?> createNestedSource(
+      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    return switch (nestedType.getKind()) {
+      case INTERFACE -> source.addNestedType(JavaInterfaceSource.class);
+      case ENUM -> {
+        JavaEnumSource enumSource = source.addNestedType(JavaEnumSource.class);
+        appendEnumConstants(enumSource, nestedType, collidingSimpleNames);
+        yield enumSource;
+      }
+      case RECORD -> {
+        if (!nestedType.getGenericParameters().isEmpty()) {
+          // Roaster's JavaRecordSource has no generics support, so the type-parameter header
+          // cannot be modelled. Emulate it instead: the record is rendered plain and the
+          // generic header is injected into the declaration afterwards (see generateClass).
+          pendingRecordGenericHeaders.put(
+              nestedType.getTypeName(),
+              renderGenericHeader(nestedType.getGenericParameters(), collidingSimpleNames));
+        }
+        JavaRecordSource recordSource = source.addNestedType(JavaRecordSource.class);
+        appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
+        if (!nestedType.getConstructors().isEmpty()) {
+          warnCompactConstructorWorkaround(nestedType.getTypeName());
+        }
+        yield recordSource;
+      }
+      case ANNOTATION_TYPE -> source.addNestedType(JavaAnnotationSource.class);
+      default -> source.addNestedType(JavaClassSource.class);
+    };
+  }
+
+  /** Adds fields, constructors and methods of a nested type appropriate to its kind. */
+  private void appendNestedMembers(
+      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     if (nestedSource instanceof JavaClassSource nestedClass) {
       for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
         appendField(nestedClass, fieldDto, collidingSimpleNames);
@@ -491,6 +498,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     if (nestedSource instanceof JavaAnnotationSource annotationSource) {
       appendAnnotationElements(annotationSource, nestedType, collidingSimpleNames);
     } else {
+      boolean isInterface =
+          nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
+              || nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
       for (MethodDto methodDto : nestedType.getMethods()) {
         appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
       }
@@ -585,13 +595,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   /**
-   * Adds the methods of a nested annotation type as annotation elements.
-   *
-   * @param annotationSource roaster annotation source
-   * @param nestedType nested type model
-   * @param collidingSimpleNames simple names that must not be imported
-   */
-  /**
    * Injects the emulated generic headers into the declarations of nested records. Matches the
    * record keyword followed by the simple record name; constructor invocations or component types
    * never carry that shape, so only the declaration is patched.
@@ -631,6 +634,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     return header.append(">").toString();
   }
 
+  /**
+   * Adds the methods of a nested annotation type as annotation elements.
+   *
+   * @param annotationSource roaster annotation source
+   * @param nestedType nested type model
+   * @param collidingSimpleNames simple names that must not be imported
+   */
   private void appendAnnotationElements(
       JavaAnnotationSource annotationSource,
       NestedTypeDto nestedType,
