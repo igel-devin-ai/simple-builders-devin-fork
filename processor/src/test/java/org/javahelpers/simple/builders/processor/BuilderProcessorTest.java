@@ -818,6 +818,9 @@ class BuilderProcessorTest {
                         private other.Outer<String>.Inner<Integer> nested;
                         public other.Outer<String>.Inner<Integer> getNested() { return nested; }
                         public void setNested(other.Outer<String>.Inner<Integer> nested) { this.nested = nested; }
+                        private other2.Inner plain;
+                        public other2.Inner getPlain() { return plain; }
+                        public void setPlain(other2.Inner plain) { this.plain = plain; }
                     """));
 
     assertThat(compilation).succeededWithoutWarnings();
