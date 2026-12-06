@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -874,7 +875,7 @@ class RoasterCodeGeneratorTest {
             .typeName("test", "Target")
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
-            .annotation(
+            .classAnnotation(
                 a ->
                     a.annotationType("test.anno", "OuterMeta")
                         .addMemberAnnotation(
@@ -894,6 +895,8 @@ class RoasterCodeGeneratorTest {
         """
         package test;
         import java.lang.annotation.RetentionPolicy;
+        import test.anno.DeepMeta;
+        import test.anno.InnerMeta;
         import test.anno.OuterMeta;
         @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME, deep = @DeepMeta(type = String.class)))
         public class Target {
