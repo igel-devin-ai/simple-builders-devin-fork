@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -92,7 +93,10 @@ import org.junit.jupiter.params.provider.MethodSource;
  * <ul>
  *   <li><b>Compilability</b> — the emitted source is fed through {@code javac} and must compile
  *       without errors
- *   <li><b>Semantic content</b> — exact declarations and blocks, ignoring whitespace
+ *   <li><b>Semantic content</b> — exact declarations and blocks, ignoring whitespace and legal
+ *       qualification variance (fully qualified references to imported types are normalized to
+ *       simple names before comparison, so backends stay free in their import style; collision
+ *       losers are never importable and therefore keep their binding-checked qualified form)
  * </ul>
  *
  * <p>Backend modules must configure surefire's {@code dependenciesToScan} to include {@code
@@ -141,7 +145,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         public class SimpleClass {
@@ -188,7 +192,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         public class GenericBox<T extends Comparable<T>> {
@@ -219,7 +223,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         private List<String> names;
@@ -254,12 +258,12 @@ public class GeneratorConformanceTest {
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
     // The colliding type that wins the import renders by simple name; the loser stays qualified.
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         private java.util.Date utilDate;
         private Date sqlDate;
-        public void touch(java.sql.Date when) {
+        public void touch(Date when) {
           if (when == null) {
             return;
           }
@@ -287,7 +291,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         public class Helper {
@@ -327,7 +331,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         @Deprecated(since = "0.9", forRemoval = true)
@@ -361,7 +365,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         public long parse() {
@@ -387,7 +391,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         public class DerivedClass extends ArrayList<String> implements Serializable, Cloneable {
@@ -424,7 +428,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         import static java.util.Collections.emptyList;
@@ -466,7 +470,7 @@ public class GeneratorConformanceTest {
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
-    assertContaining(
+    assertNormalizedContent(
         source,
         """
         /**
@@ -539,6 +543,55 @@ public class GeneratorConformanceTest {
                           .collect(Collectors.joining("\n")),
                       source));
     }
+  }
+
+  /**
+   * Collapses legal qualification variance out of generated source: fully qualified references to
+   * imported types are rewritten to their simple name, so backends may freely choose between
+   * importing a type and qualifying it in place. Types that lose a simple-name collision are never
+   * imported and therefore stay fully qualified, which keeps the collision-binding checks intact.
+   * Variance in which colliding type wins the import is deterministic per backend and out of scope.
+   *
+   * @param source generated Java source
+   * @return source with importable type references normalized to simple names
+   */
+  static String normalizeQualificationVariance(String source) {
+    Map<String, String> simpleToFq = new LinkedHashMap<>();
+    // imports are not line-oriented: compact formatting modes may not emit newlines at all,
+    // so extraction works on the raw text (comparison is whitespace-insensitive anyway)
+    java.util.regex.Matcher importStatement =
+        java.util.regex.Pattern.compile("import\\s+([\\w.]+)\\s*;").matcher(source);
+    StringBuilder body = new StringBuilder();
+    while (importStatement.find()) {
+      String fq = importStatement.group(1);
+      if (!fq.startsWith("static")) {
+        simpleToFq.putIfAbsent(fq.substring(fq.lastIndexOf('.') + 1), fq);
+      }
+      importStatement.appendReplacement(body, "");
+    }
+    importStatement.appendTail(body);
+    String result = body.toString();
+    // longest qualified names first so nested types are not partially rewritten
+    List<Map.Entry<String, String>> entries = new ArrayList<>(simpleToFq.entrySet());
+    entries.sort((left, right) -> right.getValue().length() - left.getValue().length());
+    for (Map.Entry<String, String> entry : entries) {
+      result =
+          result.replaceAll(
+              "\\b" + java.util.regex.Pattern.quote(entry.getValue()) + "\\b", entry.getKey());
+    }
+    return result;
+  }
+
+  /**
+   * Asserts semantic content of generated source independent of legal qualification variance:
+   * the source is normalized with {@link #normalizeQualificationVariance(String)} first, so the
+   * expectations are written in simple-name-preferred form.
+   *
+   * @param source generated Java source
+   * @param expectedBlocks expected content blocks
+   */
+  private static void assertNormalizedContent(String source, String... expectedBlocks) {
+    assertContaining(normalizeQualificationVariance(source), expectedBlocks);
   }
 
   private static GenerationTargetClassDtoBuilder baseClass(String simpleName) {
