@@ -341,7 +341,8 @@ class RoasterMapperTest {
             .build();
 
     assertEquals(
-        "@OuterMeta(inner = @InnerMeta(text = \"x\"))",
+        """
+        @OuterMeta(inner = @InnerMeta(text = "x"))""",
         RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
@@ -358,7 +359,8 @@ class RoasterMapperTest {
             .build();
 
     assertEquals(
-        "@OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME))",
+        """
+        @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME))""",
         RoasterMapper.mapAnnotation(annotation, Set.of()));
   }
 
@@ -371,7 +373,8 @@ class RoasterMapperTest {
             .build();
 
     assertEquals(
-        "@OuterMeta(inner = @test.anno.InnerMeta)",
+        """
+        @OuterMeta(inner = @test.anno.InnerMeta)""",
         RoasterMapper.mapAnnotation(annotation, Set.of("InnerMeta")));
   }
 }

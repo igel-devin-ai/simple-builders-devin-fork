@@ -866,4 +866,39 @@ class RoasterCodeGeneratorTest {
         """,
         classDef);
   }
+
+  @Test
+  void rendersNestedAnnotationMembersWithCollectedImports() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .annotation(
+                a ->
+                    a.annotationType("test.anno", "OuterMeta")
+                        .addMemberAnnotation(
+                            "inner",
+                            inner ->
+                                inner
+                                    .annotationType("test.anno", "InnerMeta")
+                                    .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+                                    .addMemberAnnotation(
+                                        "deep",
+                                        deep ->
+                                            deep.annotationType("test.anno", "DeepMeta")
+                                                .addMemberClass("type", String.class))))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.lang.annotation.RetentionPolicy;
+        import test.anno.OuterMeta;
+        @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME, deep = @DeepMeta(type = String.class)))
+        public class Target {
+        }
+        """,
+        classDef);
+  }
 }

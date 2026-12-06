@@ -114,6 +114,10 @@ public class ValueExpression {
    * @param kind kind defining how the value has to be interpreted
    */
   public ValueExpression(String value, TypeName referencedType, Kind kind) {
+    if (kind == Kind.ANNOTATION) {
+      throw new IllegalArgumentException(
+          "Kind.ANNOTATION requires an annotation payload: use ValueExpression(AnnotationDto)");
+    }
     this.value = java.util.Objects.requireNonNull(value, "value cannot be null");
     this.referencedType = referencedType;
     this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
