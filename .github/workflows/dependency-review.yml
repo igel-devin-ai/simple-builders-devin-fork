@@ -5,27 +5,21 @@
 # Once installed, if the workflow run is marked as required, PRs introducing known-vulnerable
 # packages will be blocked from merging.
 #
+# The pull_request workflow uses a read-only token, including for fork PRs.
+# Failed reviews export their summary as data; dependency-review-comment.yml
+# posts it from workflow_run with a write token after validating the PR head.
+# Neither workflow checks out or executes PR code.
+#
 # Source repository: https://github.com/actions/dependency-review-action
 # Public documentation: https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/about-dependency-review#dependency-review-enforcement
 name: 'Dependency review'
 on:
-  # Use pull_request_target so the review also works for PRs opened from forks.
-  # A plain `pull_request` run from a fork receives a read-only GITHUB_TOKEN, so
-  # `comment-summary-in-pr` cannot post its summary ("Unable to write summary to
-  # pull-request. Make sure you are giving this workflow the permission
-  # 'pull-requests: write'"). pull_request_target runs in the base-repo context
-  # with a read/write token, so the summary is posted on fork PRs too.
-  #
-  # This is safe here because dependency-review-action never checks out or executes
-  # PR-supplied code: it only compares the PR's base/head via the GitHub
-  # dependency-graph/advisory API. No checkout step is used, so untrusted code is
-  # never run with the elevated token.
-  pull_request_target:
+  pull_request:
     branches: [ "main" ]
 
 # Cancel superseded runs for the same PR to save runner minutes.
 concurrency:
-  group: dependency-review-${{ github.workflow }}-${{ github.ref }}
+  group: dependency-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 # If using a dependency submission action in this workflow this permission will need to be set to:
@@ -36,9 +30,6 @@ concurrency:
 # https://docs.github.com/en/enterprise-cloud@latest/code-security/supply-chain-security/understanding-your-software-supply-chain/using-the-dependency-submission-api
 permissions:
   contents: read
-  # Required so `comment-summary-in-pr` can post the review summary (works for
-  # fork PRs only because of the pull_request_target trigger above).
-  pull-requests: write
 
 jobs:
   dependency-review:
@@ -50,6 +41,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: 'Dependency Review'
+        id: review
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         # Commonly enabled options, see https://github.com/actions/dependency-review-action#configuration-options for all available options.
         with:
@@ -62,7 +54,7 @@ jobs:
           # building untrusted fork code with a write token; dependency-submission.yml
           # only submits snapshots for main). The check still runs and still fails
           # on real issues; the warning is only visible in the Actions run log.
-          comment-summary-in-pr: on-failure
+          comment-summary-in-pr: never
           # Fail the PR when it introduces a vulnerability at or above this severity.
           fail-on-severity: high
           # Fail closed with licenses derived from the project's full dependency tree,
@@ -95,3 +87,26 @@ jobs:
             pkg:maven/org.junit.jupiter/junit-jupiter-api,
             pkg:maven/org.junit.jupiter/junit-jupiter-engine,
             pkg:maven/org.junit.jupiter/junit-jupiter-params
+
+      - name: Save failed review summary
+        id: summary
+        if: failure() && steps.review.outcome == 'failure'
+        env:
+          COMMENT_CONTENT: ${{ steps.review.outputs.comment-content }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ -n "$COMMENT_CONTENT" ]]; then
+            mkdir -p "$RUNNER_TEMP/dependency-review-comment"
+            printf '%s' "$COMMENT_CONTENT" > "$RUNNER_TEMP/dependency-review-comment/comment.md"
+            printf '%s\n' "$PR_NUMBER" > "$RUNNER_TEMP/dependency-review-comment/pr-number.txt"
+            echo 'present=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload failed review summary
+        if: failure() && steps.summary.outputs.present == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-review-comment
+          path: ${{ runner.temp }}/dependency-review-comment
+          if-no-files-found: error
+          retention-days: 3
