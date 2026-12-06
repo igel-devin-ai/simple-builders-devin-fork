@@ -159,7 +159,14 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     logger.debug("Successfully generated class: %s", classDef.getTypeName().getClassName());
   }
 
-  private JavaClassSource buildClassSource(GenerationTargetClassDto classDef) {
+  private JavaClassSource buildClassSource(GenerationTargetClassDto classDef)
+      throws CodeGenerationException {
+    if (classDef.getKind() != org.javahelpers.codegen.model.type.TypeKind.CLASS) {
+      throw new CodeGenerationException(
+          "Top-level %s generation is not supported yet (deferred to stage 2 of type kinds); "
+              + "only nested types of kind %s can be generated"
+                  .formatted(classDef.getKind(), classDef.getKind()));
+    }
     performanceTracker.startPhase();
     ImportCollector importCollector =
         new ImportCollector(classDef.getTypeName()).collectImports(classDef);
@@ -292,7 +299,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     appendConstructor(source, constructor, constructor.getParameters(), collidingSimpleNames);
   }
 
-  private void appendConstructor(
+  private MethodSource<?> appendConstructor(
       MethodHolderSource<?> source,
       ConstructorDto constructor,
       List<MethodParameterDto> parameters,
@@ -307,6 +314,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
     applyAnnotations(method, constructor.getAnnotations(), collidingSimpleNames);
     applyCodeBlock(method, constructor.getMethodCodeDto(), collidingSimpleNames);
+    return method;
   }
 
   private void appendMethods(
@@ -389,10 +397,14 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void appendNestedGenerics(
       JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (var generic : nestedType.getGenericParameters()) {
-      TypeVariableSource<?> variable =
-          nestedSource instanceof JavaInterfaceSource iface
-              ? iface.addTypeVariable(generic.getName())
-              : ((JavaClassSource) nestedSource).addTypeVariable(generic.getName());
+      TypeVariableSource<?> variable;
+      // records cannot carry type variables: Roaster's JavaRecordSource has no generics
+      // support, and the validator rejects generic records before generation
+      if (nestedSource instanceof JavaInterfaceSource iface) {
+        variable = iface.addTypeVariable(generic.getName());
+      } else {
+        variable = ((JavaClassSource) nestedSource).addTypeVariable(generic.getName());
+      }
       if (!generic.getUpperBounds().isEmpty()) {
         variable.setBounds(
             generic.getUpperBounds().stream()
@@ -504,8 +516,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void appendRecordConstructors(
       JavaRecordSource recordSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (ConstructorDto constructor : nestedType.getConstructors()) {
+      boolean compactEmulation = constructor.getParameters().isEmpty();
       List<MethodParameterDto> parameters =
-          constructor.getParameters().isEmpty()
+          compactEmulation
               ? nestedType.getClassFields().stream()
                   .map(
                       field -> {
@@ -516,7 +529,18 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                       })
                   .toList()
               : constructor.getParameters();
-      appendConstructor(recordSource, constructor, parameters, collidingSimpleNames);
+      MethodSource<?> method =
+          appendConstructor(recordSource, constructor, parameters, collidingSimpleNames);
+      if (compactEmulation) {
+        // a canonical constructor must assign the components explicitly — the compact form does
+        // that implicitly at the end of the body
+        String assignments =
+            nestedType.getClassFields().stream()
+                .map(field -> "this.%s = %s;".formatted(field.getFieldName(), field.getFieldName()))
+                .collect(java.util.stream.Collectors.joining("\n"));
+        String body = method.getBody();
+        method.setBody((body == null || body.isBlank() ? "" : body + "\n") + assignments);
+      }
     }
   }
 
