@@ -33,66 +33,55 @@ import javax.tools.JavaFileObject;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Compile-warning behavior for properties that copy construction cannot transfer. */
 class UncopyablePropertiesWarningTest {
 
-  /** Fully readable properties do not produce a copy warning. */
-  @Test
-  void copyablePropertiesNoWarning() {
+  /** Copyable property shapes do not produce a copy warning. */
+  @ParameterizedTest
+  @MethodSource("copyableFixtures")
+  void copyablePropertiesNoWarning(String className, String body) {
     Compilation compilation =
         ProcessorTestUtils.compile(
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "CopyableDto",
-                """
-                    private String name;
-                    private int age;
-                    public String getName() { return name; }
-                    public void setName(String name) { this.name = name; }
-                    public int getAge() { return age; }
-                    public void setAge(int age) { this.age = age; }
-                """));
+            ProcessorTestUtils.simpleBuilderClass("test", className, body));
 
     assertThat(compilation).succeeded();
     assertEquals(0, copyWarnings(compilation));
   }
 
-  /** Boolean is-getters serve the setter-derived isX property without a warning. */
-  @Test
-  void booleanIsGetterMatchingIsPrefixedPropertyNoWarning() {
-    Compilation compilation =
-        ProcessorTestUtils.compile(
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "ReadyDto",
-                """
-                    private boolean isReady;
-                    public boolean isReady() { return isReady; }
-                    public void setIsReady(boolean ready) { this.isReady = ready; }
-                """));
-
-    assertThat(compilation).succeeded();
-    assertEquals(0, copyWarnings(compilation));
-  }
-
-  /** Boolean is-getters with an ignored setter do not produce a copy warning. */
-  @Test
-  void booleanIsGetterWithIgnoredSetterNoWarning() {
-    Compilation compilation =
-        ProcessorTestUtils.compile(
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "IgnoredReadyDto",
-                """
-                    private boolean isReady;
-                    public boolean isReady() { return isReady; }
-                    @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
-                    public void setIsReady(boolean ready) { this.isReady = ready; }
-                """));
-
-    assertThat(compilation).succeeded();
-    assertEquals(0, copyWarnings(compilation));
+  private static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments>
+      copyableFixtures() {
+    return java.util.stream.Stream.of(
+        // fully readable properties
+        org.junit.jupiter.params.provider.Arguments.of(
+            "CopyableDto",
+            """
+                private String name;
+                private int age;
+                public String getName() { return name; }
+                public void setName(String name) { this.name = name; }
+                public int getAge() { return age; }
+                public void setAge(int age) { this.age = age; }
+            """),
+        // boolean is-getters serve the setter-derived isX property
+        org.junit.jupiter.params.provider.Arguments.of(
+            "ReadyDto",
+            """
+                private boolean isReady;
+                public boolean isReady() { return isReady; }
+                public void setIsReady(boolean ready) { this.isReady = ready; }
+            """),
+        // boolean is-getters with an ignored setter
+        org.junit.jupiter.params.provider.Arguments.of(
+            "IgnoredReadyDto",
+            """
+                private boolean isReady;
+                public boolean isReady() { return isReady; }
+                @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                public void setIsReady(boolean ready) { this.isReady = ready; }
+            """));
   }
 
   /** All uncopyable properties are aggregated into one warning. */
