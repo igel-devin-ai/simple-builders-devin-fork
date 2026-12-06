@@ -591,7 +591,9 @@ public class BuilderDefinitionCreator {
         .filter(method -> method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID)
         .filter(method -> !methods.contains(method))
         .forEach(methods::add);
-    validateExplicitSetters(methods, context);
+    validateExplicitSetters(
+        methods.stream().filter(method -> isMethodRelevantForBuilder(method, context)).toList(),
+        context);
     int processedCount = 0;
     int addedCount = 0;
     int skippedCount = 0;
