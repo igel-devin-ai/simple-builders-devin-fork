@@ -121,7 +121,7 @@ class CodegenDtoBuilderRegenerationTest {
         "/*\n%s\n */\n\n"
             .formatted(
                 Files.readAllLines(root.resolve("LICENSE.txt")).stream()
-                    .map(line -> line.isEmpty() ? " *" : " * " + line)
+                    .map(line -> line.isEmpty() ? " *" : " * %s".formatted(line))
                     .collect(java.util.stream.Collectors.joining("\n")));
     for (JavaFileObject builder : builders) {
       String source = builder.getCharContent(false).toString();

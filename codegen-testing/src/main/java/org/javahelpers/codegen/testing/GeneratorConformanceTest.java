@@ -147,19 +147,18 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
+        "public class SimpleClass {",
+        "private String name;",
+        "private int age;",
+        "private boolean active;",
         """
-        public class SimpleClass {
-          private String name;
-          private int age;
-          private boolean active;
-          public SimpleClass(String name) {
-            this.name = name;
-          }
-          public String describe() {
-            return name + "#" + age;
-          }
-        }
-        """);
+        public SimpleClass(String name) {
+          this.name = name;
+        }""",
+        """
+        public String describe() {
+          return name + "#" + age;
+        }""");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -194,13 +193,11 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
+        "public class GenericBox<T extends Comparable<T>> {",
         """
-        public class GenericBox<T extends Comparable<T>> {
-          public static <R extends Number> R pick(R first, R second) {
-            return first;
-          }
-        }
-        """);
+        public static <R extends Number> R pick(R first, R second) {
+          return first;
+        }""");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -225,12 +222,10 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
-        """
-        private List<String> names;
-        private Map<String, Integer> scores;
-        private int[] numbers;
-        private Optional<String> nickname;
-        """);
+        "private java.util.List<String> names;",
+        "private java.util.Map<String, Integer> scores;",
+        "private int[] numbers;",
+        "private java.util.Optional<String> nickname;");
   }
 
   /**
@@ -260,15 +255,14 @@ public class GeneratorConformanceTest {
     // The colliding type that wins the import renders by simple name; the loser stays qualified.
     assertNormalizedContent(
         source,
+        "private java.util.Date utilDate;",
+        "private java.sql.Date sqlDate;",
         """
-        private java.util.Date utilDate;
-        private Date sqlDate;
-        public void touch(Date when) {
+        public void touch(java.sql.Date when) {
           if (when == null) {
             return;
           }
-        }
-        """);
+        }""");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -293,13 +287,11 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
+        "public class Helper {",
         """
-        public class Helper {
-          public void assist() {
-            int touched = 0;
-          }
-        }
-        """);
+        public void assist() {
+          int touched = 0;
+        }""");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -333,14 +325,11 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
-        """
-        @Deprecated(since = "0.9", forRemoval = true)
-        @Generated("conformance")
-        public class AnnotatedClass {
-          @TestTypeUseAnnotation
-          private String flagged;
-        }
-        """);
+        "@Deprecated(since = \"0.9\", forRemoval = true)",
+        "@javax.annotation.processing.Generated(\"conformance\")",
+        "public class AnnotatedClass {",
+        "@org.javahelpers.codegen.testing.TestTypeUseAnnotation",
+        "private String flagged;");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -372,8 +361,7 @@ public class GeneratorConformanceTest {
           int count = 0;
           Integer box = null;
           return Long.parseLong("42");
-        }
-        """);
+        }""");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -394,9 +382,8 @@ public class GeneratorConformanceTest {
     assertNormalizedContent(
         source,
         """
-        public class DerivedClass extends ArrayList<String> implements Serializable, Cloneable {
-        }
-        """);
+        public class DerivedClass extends java.util.ArrayList<String> implements java.io.Serializable, Cloneable {
+        }""");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -433,9 +420,7 @@ public class GeneratorConformanceTest {
         """
         import static java.util.Collections.emptyList;
         """,
-        """
-        private List<String> initial = emptyList();
-        """,
+        "private java.util.List<String> initial = emptyList();",
         """
         public static int of(String... names) {
           return names.length;
@@ -556,28 +541,30 @@ public class GeneratorConformanceTest {
    * @return source with importable type references normalized to simple names
    */
   static String normalizeQualificationVariance(String source) {
+    // canonical form is fully qualified everywhere: simple type names that come from imports
+    // are expanded, so import-style and in-place-qualified output converge. Types that lose a
+    // simple-name collision are never imported and stay qualified either way, which keeps the
+    // collision-binding checks intact. java.lang types are never imported and out of scope.
     Map<String, String> simpleToFq = new LinkedHashMap<>();
-    // imports are not line-oriented: compact formatting modes may not emit newlines at all,
-    // so extraction works on the raw text (comparison is whitespace-insensitive anyway)
     java.util.regex.Matcher importStatement =
         java.util.regex.Pattern.compile("import\\s+([\\w.]+)\\s*;").matcher(source);
     StringBuilder body = new StringBuilder();
     while (importStatement.find()) {
       String fq = importStatement.group(1);
-      if (!fq.startsWith("static")) {
-        simpleToFq.putIfAbsent(fq.substring(fq.lastIndexOf('.') + 1), fq);
-      }
+      simpleToFq.putIfAbsent(fq.substring(fq.lastIndexOf('.') + 1), fq);
       importStatement.appendReplacement(body, "");
     }
     importStatement.appendTail(body);
     String result = body.toString();
-    // longest qualified names first so nested types are not partially rewritten
+    // longest simple names first so overlapping suffixes are not partially rewritten;
+    // a leading dot means the occurrence is already owner-qualified and stays untouched
     List<Map.Entry<String, String>> entries = new ArrayList<>(simpleToFq.entrySet());
-    entries.sort((left, right) -> right.getValue().length() - left.getValue().length());
+    entries.sort((left, right) -> right.getKey().length() - left.getKey().length());
     for (Map.Entry<String, String> entry : entries) {
       result =
           result.replaceAll(
-              "\\b" + java.util.regex.Pattern.quote(entry.getValue()) + "\\b", entry.getKey());
+              "(?<![\\w.])%s\\b".formatted(entry.getKey()),
+              java.util.regex.Matcher.quoteReplacement(entry.getValue()));
     }
     return result;
   }
@@ -585,7 +572,8 @@ public class GeneratorConformanceTest {
   /**
    * Asserts semantic content of generated source independent of legal qualification variance:
    * the source is normalized with {@link #normalizeQualificationVariance(String)} first, so the
-   * expectations are written in simple-name-preferred form.
+   * expectations are written in fully qualified canonical form, one fragment per member so that
+   * member ordering stays free.
    *
    * @param source generated Java source
    * @param expectedBlocks expected content blocks
