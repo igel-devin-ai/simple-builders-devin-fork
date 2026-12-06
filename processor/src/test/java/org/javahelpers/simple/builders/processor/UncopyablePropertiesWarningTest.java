@@ -28,12 +28,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
+import java.util.stream.Stream;
 import javax.tools.Diagnostic;
 import javax.tools.JavaFileObject;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /** Compile-warning behavior for properties that copy construction cannot transfer. */
@@ -44,18 +46,16 @@ class UncopyablePropertiesWarningTest {
   @MethodSource("copyableFixtures")
   void copyablePropertiesNoWarning(String className, String body) {
     Compilation compilation =
-        ProcessorTestUtils.compile(
-            ProcessorTestUtils.simpleBuilderClass("test", className, body));
+        ProcessorTestUtils.compile(ProcessorTestUtils.simpleBuilderClass("test", className, body));
 
     assertThat(compilation).succeeded();
     assertEquals(0, copyWarnings(compilation));
   }
 
-  private static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments>
-      copyableFixtures() {
-    return java.util.stream.Stream.of(
+  private static Stream<Arguments> copyableFixtures() {
+    return Stream.of(
         // fully readable properties
-        org.junit.jupiter.params.provider.Arguments.of(
+        Arguments.of(
             "CopyableDto",
             """
                 private String name;
@@ -66,7 +66,7 @@ class UncopyablePropertiesWarningTest {
                 public void setAge(int age) { this.age = age; }
             """),
         // boolean is-getters serve the setter-derived isX property
-        org.junit.jupiter.params.provider.Arguments.of(
+        Arguments.of(
             "ReadyDto",
             """
                 private boolean isReady;
@@ -74,7 +74,7 @@ class UncopyablePropertiesWarningTest {
                 public void setIsReady(boolean ready) { this.isReady = ready; }
             """),
         // boolean is-getters with an ignored setter
-        org.junit.jupiter.params.provider.Arguments.of(
+        Arguments.of(
             "IgnoredReadyDto",
             """
                 private boolean isReady;
