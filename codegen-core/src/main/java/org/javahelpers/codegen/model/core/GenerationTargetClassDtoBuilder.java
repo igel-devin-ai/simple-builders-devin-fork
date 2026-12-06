@@ -1507,7 +1507,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     if (kind != null) {
       result.setKind(kind);
     }
-    result.getEnumConstants().addAll(enumConstants);
+    enumConstants.forEach(result::addEnumConstant);
     return result;
   }
 

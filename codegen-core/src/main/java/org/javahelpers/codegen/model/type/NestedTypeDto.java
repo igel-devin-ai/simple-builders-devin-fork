@@ -117,7 +117,7 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
    * @return list of enum constant names
    */
   public List<EnumConstantDto> getEnumConstants() {
-    return enumConstants;
+    return java.util.Collections.unmodifiableList(enumConstants);
   }
 
   /**

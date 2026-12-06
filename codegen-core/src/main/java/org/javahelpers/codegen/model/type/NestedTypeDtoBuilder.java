@@ -927,7 +927,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
-    result.getEnumConstants().addAll(enumConstants);
+    enumConstants.forEach(result::addEnumConstant);
     return result;
   }
 
