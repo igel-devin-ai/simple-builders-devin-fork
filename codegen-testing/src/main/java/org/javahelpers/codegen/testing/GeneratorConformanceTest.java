@@ -304,21 +304,14 @@ public class GeneratorConformanceTest {
     AnnotationDto deprecated =
         AnnotationDtoBuilder.create()
             .annotationType(TypeName.of(Deprecated.class))
-            .members(
-                () ->
-                    Stream.of(Map.entry("since", "\"0.9\""), Map.entry("forRemoval", "true"))
-                        .collect(
-                            Collectors.toMap(
-                                Map.Entry::getKey,
-                                Map.Entry::getValue,
-                                (first, second) -> first,
-                                LinkedHashMap::new)))
+            .addMemberString("since", "0.9")
+            .addMemberBoolean("forRemoval", true)
             .build();
 
     AnnotationDto generated =
         AnnotationDtoBuilder.create()
             .annotationType(new TypeName("javax.annotation.processing", "Generated"))
-            .members(Map.of("value", "\"conformance\""))
+            .addMemberString("value", "conformance")
             .build();
 
     TypeName annotatedString = TypeName.of(String.class);
