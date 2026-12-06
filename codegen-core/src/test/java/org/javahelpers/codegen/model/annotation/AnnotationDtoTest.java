@@ -63,4 +63,29 @@ class AnnotationDtoTest {
     AnnotationDto dto = new AnnotationDto();
     assertThrows(IllegalArgumentException.class, () -> dto.setAnnotationType(type));
   }
+
+  @Test
+  void builderCopyPreservesNestedAnnotationMembers() {
+    AnnotationDto original =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation(
+                "inner",
+                inner ->
+                    inner
+                        .annotationType("test.anno", "InnerMeta")
+                        .addMemberEnum("mode", java.lang.annotation.RetentionPolicy.RUNTIME)
+                        .addMemberAnnotation(
+                            "deep",
+                            deep ->
+                                deep.annotationType("test.anno", "DeepMeta")
+                                    .addMemberClass("type", String.class)))
+            .build();
+
+    // copying through the builder without any change must reproduce the nested members —
+    // guards the copy path the With-pattern relies on
+    AnnotationDto copy = new AnnotationDtoBuilder(original).build();
+    org.junit.jupiter.api.Assertions.assertEquals(original, copy);
+  }
+
 }

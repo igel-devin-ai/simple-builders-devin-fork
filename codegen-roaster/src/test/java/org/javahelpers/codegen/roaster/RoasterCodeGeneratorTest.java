@@ -904,4 +904,94 @@ class RoasterCodeGeneratorTest {
         """,
         classDef);
   }
+
+  @Test
+  void nestedAnnotationOutputCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "OuterMeta")
+                        .addMemberAnnotation(
+                            "inner",
+                            inner ->
+                                inner
+                                    .annotationType("test.anno", "InnerMeta")
+                                    .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+                                    .addMemberAnnotation(
+                                        "deep",
+                                        deep ->
+                                            deep.annotationType("test.anno", "DeepMeta")
+                                                .addMemberClass("type", String.class))))
+            .build();
+
+    String source = generate(classDef).generatedSource();
+    java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("anno-compile");
+    writeSource(dir, "test/anno/OuterMeta.java",
+        """
+        package test.anno;
+        public @interface OuterMeta {
+          InnerMeta inner();
+        }
+        """);
+    writeSource(dir, "test/anno/InnerMeta.java",
+        """
+        package test.anno;
+        public @interface InnerMeta {
+          java.lang.annotation.RetentionPolicy mode();
+          DeepMeta deep();
+        }
+        """);
+    writeSource(dir, "test/anno/DeepMeta.java",
+        """
+        package test.anno;
+        public @interface DeepMeta {
+          Class<?> type();
+        }
+        """);
+    writeSource(dir, "test/Target.java", source);
+    javax.tools.JavaCompiler compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
+    javax.tools.DiagnosticCollector<javax.tools.JavaFileObject> diagnostics =
+        new javax.tools.DiagnosticCollector<>();
+    boolean ok;
+    try (javax.tools.StandardJavaFileManager fileManager =
+        compiler.getStandardFileManager(diagnostics, null, null)) {
+      ok =
+          compiler
+              .getTask(
+                  null,
+                  fileManager,
+                  diagnostics,
+                  null,
+                  null,
+                  fileManager.getJavaFileObjects(
+                      dir.resolve("test/anno/OuterMeta.java").toFile(),
+                      dir.resolve("test/anno/InnerMeta.java").toFile(),
+                      dir.resolve("test/anno/DeepMeta.java").toFile(),
+                      dir.resolve("test/Target.java").toFile()))
+              .call();
+    }
+    org.junit.jupiter.api.Assertions.assertTrue(
+        ok,
+        () ->
+            """
+            %s
+            --- source ---
+            %s"""
+                .formatted(
+                    diagnostics.getDiagnostics().stream()
+                        .map(Object::toString)
+                        .collect(java.util.stream.Collectors.joining("\n")),
+                    source));
+  }
+
+  private static void writeSource(java.nio.file.Path dir, String relativePath, String content)
+      throws java.io.IOException {
+    java.nio.file.Path file = dir.resolve(relativePath);
+    java.nio.file.Files.createDirectories(file.getParent());
+    java.nio.file.Files.writeString(file, content);
+  }
 }
