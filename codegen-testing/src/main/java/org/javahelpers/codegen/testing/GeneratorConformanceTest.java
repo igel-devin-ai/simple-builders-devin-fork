@@ -534,14 +534,17 @@ public class GeneratorConformanceTest {
       assertTrue(
           ok,
           () ->
-              "generated source for "
-                  + qualifiedName
-                  + " must compile:\n"
-                  + diagnostics.getDiagnostics().stream()
-                      .map(Object::toString)
-                      .collect(Collectors.joining("\n"))
-                  + "\n--- source ---\n"
-                  + source);
+              """
+              generated source for %s must compile:
+              %s
+              --- source ---
+              %s"""
+                  .formatted(
+                      qualifiedName,
+                      diagnostics.getDiagnostics().stream()
+                          .map(Object::toString)
+                          .collect(Collectors.joining("\n")),
+                      source));
     }
   }
 

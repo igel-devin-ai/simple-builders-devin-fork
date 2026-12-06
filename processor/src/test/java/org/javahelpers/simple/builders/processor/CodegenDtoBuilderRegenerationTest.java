@@ -110,11 +110,11 @@ class CodegenDtoBuilderRegenerationTest {
             .toList();
     assertEquals(12, builders.size());
     String header =
-        "/*\n"
-            + Files.readAllLines(root.resolve("LICENSE.txt")).stream()
-                .map(line -> line.isEmpty() ? " *" : " * " + line)
-                .collect(java.util.stream.Collectors.joining("\n"))
-            + "\n */\n\n";
+        "/*\n%s\n */\n\n"
+            .formatted(
+                Files.readAllLines(root.resolve("LICENSE.txt")).stream()
+                    .map(line -> line.isEmpty() ? " *" : " * " + line)
+                    .collect(java.util.stream.Collectors.joining("\n")));
     for (JavaFileObject builder : builders) {
       String source = builder.getCharContent(false).toString();
       String packageName = source.substring(source.indexOf("package ") + 8, source.indexOf(';'));
