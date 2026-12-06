@@ -106,7 +106,8 @@ public class ClassJavaDocEnhancer implements BuilderEnhancer {
           .map(BuilderMethodDto::getExampleChainFragment)
           .filter(Objects::nonNull)
           .findFirst()
-          .ifPresent(fragment -> classExampleBlock.append("%s.%s".formatted(indentionString, fragment)));
+          .ifPresent(
+              fragment -> classExampleBlock.append("%s.%s".formatted(indentionString, fragment)));
     }
 
     if (classExampleBlock.hasCode()) {

@@ -61,7 +61,7 @@ class BuilderJavadocExampleTest {
   }
 
   @Test
-  void shouldGenerateClassJavadocExampleWithKitchenSinkChain() {
+  void shouldGenerateClassJavadocExampleWithFocusedChain() {
     // Given: a DTO with fields covering basic setter, supplier and list helpers
     String packageName = "test";
     String className = "BookDto";
@@ -98,11 +98,7 @@ class BuilderJavadocExampleTest {
         generatedCode,
         """
         * <pre>{@code
-        * BookDto result = BookDtoBuilder.create()
-        *     .pages(42)
-        *     .tags(List.of("example tags"))
-        *     .title("example title")
-        *     .build();
+        * BookDto result = BookDtoBuilder.create().pages(42).tags(List.of("example tags")).title("example title").build();
         * }</pre>
         """);
   }
@@ -380,9 +376,7 @@ class BuilderJavadocExampleTest {
         generatedCode,
         """
         * <pre>{@code
-        * MixedDto result = MixedDtoBuilder.create()
-        *     .title("example title")
-        *     .build();
+        * MixedDto result = MixedDtoBuilder.create().title("example title").build();
         * }</pre>
         """);
 

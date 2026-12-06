@@ -113,8 +113,8 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   /**
    * Sets the literal initializer of the field, e.g. a string literal or a typed reference.
    *
-   * @param literalInitializer initializer value expression, e.g. a raw {@code "\"example\""} for
-   *     a String field
+   * @param literalInitializer initializer value expression, e.g. a raw {@code "\"example\""} for a
+   *     String field
    */
   public void setLiteralInitializer(ValueExpression literalInitializer) {
     this.literalInitializer = literalInitializer;
