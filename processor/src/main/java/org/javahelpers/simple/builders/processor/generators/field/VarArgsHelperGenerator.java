@@ -168,7 +168,12 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     return method;
   }
 
-  private static boolean requiresSafeVarargs(TypeName type) {
+  /**
+   * Whether a varargs parameter of {@code type} is non-reifiable and therefore needs
+   * {@code @SafeVarargs} to suppress the heap-pollution warning. Recurses through array
+   * components: an array of a non-reifiable type is non-reifiable itself.
+   */
+  static boolean requiresSafeVarargs(TypeName type) {
     if (type instanceof TypeNameGeneric || type instanceof TypeNameVariable) {
       return true;
     }

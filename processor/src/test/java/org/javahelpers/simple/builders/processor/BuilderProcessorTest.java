@@ -182,6 +182,28 @@ class BuilderProcessorTest {
         """);
   }
 
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "List<String[]>",
+        "List<int[]>",
+        "String[]",
+        "List<List<String>[]>",
+        "List<java.util.Map<String, Integer>[]>",
+      })
+  void arrayElementProbesEmitNoWarnings(String property) {
+    Compilation compilation = compileOwnerProperty(property);
+    assertThat(compilation).succeeded();
+    // strict-review probe: array-element adders must not retain lint warnings
+    assertThat(compilation).hadWarningCount(0);
+    if (property.contains("List<String>[]") || property.contains("Map<String, Integer>[]")) {
+      // non-reifiable array elements turn the adder into a non-reifiable varargs method — the
+      // safety annotation and finality must be rendered
+      String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+      ProcessorAsserts.assertContaining(generated, "@SafeVarargs");
+    }
+  }
+
   private Compilation compileOwnerProperty(String property) {
     return ProcessorTestUtils.createCompiler()
         .withOptions("-Xlint:rawtypes", "-Xlint:unchecked", "-Asimplebuilder.strict=true")

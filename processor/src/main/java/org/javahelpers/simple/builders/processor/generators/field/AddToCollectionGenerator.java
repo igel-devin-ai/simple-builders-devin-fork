@@ -33,6 +33,7 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
@@ -155,6 +156,17 @@ public class AddToCollectionGenerator implements MethodGenerator {
             .parameter(el -> el.parameterName("element").parameterTypeName(elementType))
             .modifier(getMethodAccessModifier(context))
             .build();
+    if (elementType instanceof TypeNameArray arrayElementType
+        && VarArgsHelperGenerator.requiresSafeVarargs(arrayElementType.getTypeOfArray())) {
+      // an array type in last parameter position renders as varargs (the generation convention),
+      // so a non-reifiable array element turns the element adder into a non-reifiable varargs
+      // method — the safety annotation suppresses the heap-pollution warning, and the mapper
+      // derives the required finality from it
+      methodDto.addAnnotation(
+          org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+              .annotationType(SafeVarargs.class)
+              .build());
+    }
 
     String collectionImpl;
     TypeName collectionVarType;

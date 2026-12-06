@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
@@ -665,4 +666,51 @@ class GenerationTargetValidatorTest {
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate constructor signature"));
   }
+
+  @Test
+  void safeVarargsAcceptedOnFinalStaticAndPrivateMethods() {
+    for (var method :
+        List.of(
+            buildSafeVarargsMethod(m -> m.isFinal(true)),
+            buildSafeVarargsMethod(m -> m.isStatic(true)),
+            buildSafeVarargsMethod(m -> m.modifier(AccessModifier.PRIVATE)))) {
+      assertDoesNotThrow(
+          () ->
+              GenerationTargetValidator.validate(
+                  GenerationTargetClassDtoBuilder.create()
+                      .typeName("com.example", "Host")
+                      .method(method)
+                      .build()));
+    }
+  }
+
+  @Test
+  void safeVarargsRejectedOnOverridableMethod() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Host")
+                        .method(buildSafeVarargsMethod(m -> {}))
+                        .build()));
+    assertTrue(exception.getMessage().contains("neither final, static nor private"));
+  }
+
+  private static org.javahelpers.codegen.model.method.MethodDto buildSafeVarargsMethod(
+      java.util.function.Consumer<org.javahelpers.codegen.model.method.MethodDtoBuilder> customizer) {
+    var builder =
+        org.javahelpers.codegen.model.method.MethodDtoBuilder.create()
+            .methodName("safe")
+            .returnType(org.javahelpers.codegen.model.type.TypeNamePrimitive.VOID)
+            .modifier(AccessModifier.PUBLIC)
+            .annotation(
+                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+                    .annotationType(SafeVarargs.class)
+                    .build());
+    customizer.accept(builder);
+    return builder.build();
+  }
+
 }
