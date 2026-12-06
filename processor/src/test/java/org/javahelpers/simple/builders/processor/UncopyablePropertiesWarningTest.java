@@ -52,6 +52,28 @@ class UncopyablePropertiesWarningTest {
     assertEquals(0, copyWarnings(compilation));
   }
 
+  /** No copy warning when the with-interface feature is disabled — the mechanism does not exist. */
+  @Test
+  void noWarningWhenWithInterfaceDisabled() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            com.google.testing.compile.JavaFileObjects.forSourceString(
+                "test.DisabledWithDto",
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                                import org.javahelpers.simple.builders.core.enums.OptionState;
+                @SimpleBuilder(options = @SimpleBuilder.Options(generateWithInterface = OptionState.DISABLED))
+                public class DisabledWithDto {
+                  private String writeOnly;
+                  public void setWriteOnly(String value) { this.writeOnly = value; }
+                }
+                """));
+
+    assertThat(compilation).succeeded();
+    assertEquals(0, copyWarnings(compilation));
+  }
+
   private static Stream<Arguments> copyableFixtures() {
     return Stream.of(
         // fully readable properties

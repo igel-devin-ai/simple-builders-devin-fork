@@ -130,7 +130,11 @@ public class BuilderDefinitionCreator {
     List<BuilderFieldDto> setterFields =
         extractSetterFields(annotatedType, result, context, fieldNameRegistry);
     result.addAllFields(setterFields);
-    warnAboutUncopyableProperties(annotatedType, result, context);
+    if (context.getConfiguration().shouldGenerateWithInterface()) {
+      // uncopyable properties only matter when with()/copy construction is generated at all —
+      // with the feature disabled the warning would be noise about a mechanism that does not exist
+      warnAboutUncopyableProperties(annotatedType, result, context);
+    }
 
     // Apply builder enhancers (including With interface generation)
     context.initGeneratorRegistry().enhanceBuilder(result, result.getBuildingTargetTypeName());
