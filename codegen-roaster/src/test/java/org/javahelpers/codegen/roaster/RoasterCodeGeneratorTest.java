@@ -837,7 +837,7 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
-  void doesNotRenderFieldsOrConstructorsInNestedInterfaces() throws Exception {
+  void rendersConstantsButNoConstructorsInNestedInterfaces() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
@@ -850,9 +850,11 @@ class RoasterCodeGeneratorTest {
                         .visibility(AccessModifier.PUBLIC)
                         .classField(
                             f ->
-                                f.fieldName("value")
+                                f.fieldName("GREETING")
                                     .fieldType(String.class)
-                                    .visibility(AccessModifier.PRIVATE))
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer("\"hello\""))
                         .constructor(c -> c.visibility(AccessModifier.PUBLIC)))
             .build();
 
@@ -861,6 +863,7 @@ class RoasterCodeGeneratorTest {
         package test;
         public class Target {
           public interface With {
+            String GREETING = "hello";
           }
         }
         """,
@@ -914,6 +917,32 @@ class RoasterCodeGeneratorTest {
         package test;
         public class Target {
           public static class Holder {
+          }
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersFinalNestedType() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isFinal(true))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public final class Holder {
           }
         }
         """,

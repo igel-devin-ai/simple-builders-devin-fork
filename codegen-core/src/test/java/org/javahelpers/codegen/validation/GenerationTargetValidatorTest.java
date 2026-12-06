@@ -333,7 +333,27 @@ class GenerationTargetValidatorTest {
                                     .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
                                     .classField(f -> f.fieldName("value").fieldType(String.class)))
                         .build()));
-    assertTrue(thrown.getMessage().contains("implicit constants"));
+    assertTrue(thrown.getMessage().contains("must be static, final and initialized"));
+  }
+
+  /** Constants (static, final, initialized) are legal on nested interfaces. */
+  @Test
+  void constantOnNestedInterfacePasses() {
+    GenerationTargetValidator.validate(
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Target")
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .classField(
+                            f ->
+                                f.fieldName("GREETING")
+                                    .fieldType(String.class)
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer("\"hi\"")))
+            .build());
   }
 
   /** Nested classes may declare fields and constructors; their content is validated recursively. */
