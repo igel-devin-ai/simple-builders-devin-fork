@@ -1045,14 +1045,22 @@ public class BuilderDefinitionCreator {
       return Optional.empty();
     }
     if (matches.size() == 1
-        && !isCompatibleGetterType(matches.get(0).getReturnType(), fieldType, context)) {
+        && !isCompatibleGetterType(
+            resolvedReturnType(dtoType, matches.get(0), context), fieldType, context)) {
       context.error(
           matches.get(0),
           "Getter mapped to builder property '%s' returns %s, expected %s or Optional<%s>",
           fieldName,
-          matches.get(0).getReturnType(),
+          resolvedReturnType(dtoType, matches.get(0), context),
           fieldType,
           fieldType);
+      return Optional.empty();
+    }
+    if (matches.size() == 1 && !context.isAccessibleFromGeneratedPackage(matches.get(0))) {
+      context.error(
+          matches.get(0),
+          "Getter mapped to builder property '%s' is not accessible from the builder package",
+          fieldName);
       return Optional.empty();
     }
     return matches.stream().findFirst();
@@ -1076,13 +1084,23 @@ public class BuilderDefinitionCreator {
               return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
                   && explicitPropertyName(candidate).isEmpty()
                   && candidate.getParameters().isEmpty()
-                  && isOptionalOf(candidate.getReturnType(), fieldType, context)
+                  && isOptionalOf(resolvedReturnType(dtoType, candidate, context), fieldType, context)
                   && context.isAccessibleFromGeneratedPackage(candidate);
             })
         .sorted(
             (left, right) ->
                 left.getSimpleName().toString().compareTo(right.getSimpleName().toString()))
         .findFirst();
+  }
+
+  private static TypeMirror resolvedReturnType(
+      TypeElement dtoType, ExecutableElement method, BuilderProcessingContext context) {
+    // inherited generic methods must be resolved in the receiver's declared-type context,
+    // otherwise Optional<T> is compared instead of the substituted Optional<String>
+    if (dtoType != null && dtoType.asType() instanceof DeclaredType declared) {
+      return context.memberReturnType(declared, method);
+    }
+    return method.getReturnType();
   }
 
   private static boolean isCompatibleGetterType(
