@@ -91,9 +91,8 @@ class BuilderJavadocExampleTest {
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
 
-    // The generated class javadoc must contain the full kitchen-sink chain,
-    // with fields in alphabetical order (pages, tags, title) and within each
-    // field the generator lines in priority order.
+    // The generated class javadoc must contain the focused chain: one representative
+    // line per field, with fields in alphabetical order (pages, tags, title).
     ProcessorAsserts.assertContaining(
         generatedCode,
         """

@@ -50,6 +50,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * <pre>{@code
  * GetterInfoDto result = GetterInfoDtoBuilder.create()
  *     .getterName("getName")
+ *     .deprecated(false)
  *     .build();
  * }</pre>
  */

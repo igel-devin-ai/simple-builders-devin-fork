@@ -81,7 +81,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .typeName("org.example", "PersonDto")
  *     .classAccessModifier(AccessModifier.PUBLIC)
  *     .classField(field -> field.fieldName("name").fieldType(String.class))
- *     .method(method -> method.methodName("getName").returnType(String.class))
+ *     .method(method -> method.methodName("getName").returnType(String.class).code("return this.name;"))
  *     .build();
  * }</pre>
  */

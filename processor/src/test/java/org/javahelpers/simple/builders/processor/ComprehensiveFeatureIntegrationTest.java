@@ -1474,9 +1474,8 @@ class ComprehensiveFeatureIntegrationTest {
     ProcessorAsserts.assertNormalizedEquals(
         expectedCode,
         generatedCode,
-        "Generated code does not match expected. This comprehensive test ensures all features "
-            + "are correctly generated. If this fails after adding a new feature, the expectedCode "
-            + "template MUST be updated to include the new feature!");
+        """
+        Generated code does not match expected. This comprehensive test ensures all features         are correctly generated. If this fails after adding a new feature, the expectedCode         template MUST be updated to include the new feature!""");
   }
 
   /**
