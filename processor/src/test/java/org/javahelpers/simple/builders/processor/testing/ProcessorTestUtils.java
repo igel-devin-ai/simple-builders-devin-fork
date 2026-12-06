@@ -176,7 +176,12 @@ public final class ProcessorTestUtils {
   private static JavaFileObject simpleBuilderClass(
       String packageName, String className, List<String> bodyLines, Class<?> importedType) {
     String additionalImport =
-        importedType == null ? "" : "import %s;\n".formatted(importedType.getName());
+        importedType == null
+            ? ""
+            : """
+            import %s;
+            """
+                .formatted(importedType.getName());
     String source =
         """
         package %s;
