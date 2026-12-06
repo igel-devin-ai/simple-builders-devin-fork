@@ -125,10 +125,13 @@ public final class ProcessorTestUtils {
     }
     if (!ok) {
       throw new IllegalStateException(
-          "fixture compilation failed: "
-              + diagnostics.getDiagnostics().stream()
-                  .map(Object::toString)
-                  .collect(java.util.stream.Collectors.joining("\n")));
+          """
+          fixture compilation failed:
+          %s"""
+              .formatted(
+                  diagnostics.getDiagnostics().stream()
+                      .map(Object::toString)
+                      .collect(java.util.stream.Collectors.joining("\n"))));
     }
     return new java.net.URLClassLoader(
         new java.net.URL[] {dir.toUri().toURL()}, ProcessorTestUtils.class.getClassLoader());

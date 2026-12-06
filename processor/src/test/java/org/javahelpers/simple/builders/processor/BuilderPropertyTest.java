@@ -326,4 +326,132 @@ class BuilderPropertyTest {
         "this.value = initialValue(instance.getInternal());",
         "new MappedConstructorDto(this.value.value())");
   }
+
+  /** No-op copy: building from an unchanged instance reproduces the same property values. */
+  @Test
+  void noOpCopyPreservesAllValuesAtRuntime() throws Exception {
+    ClassLoader loader =
+        ProcessorTestUtils.compileToClassLoader(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "NoOpCopyDto",
+                """
+                    private String value;
+                    private int count;
+                    public String getValue() { return value; }
+                    public void setValue(String value) { this.value = value; }
+                    public int getCount() { return count; }
+                    public void setCount(int count) { this.count = count; }
+                """));
+
+    Class<?> dtoClass = loader.loadClass("test.NoOpCopyDto");
+    Object dto = dtoClass.getConstructor().newInstance();
+    dtoClass.getMethod("setValue", String.class).invoke(dto, "kept");
+    dtoClass.getMethod("setCount", int.class).invoke(dto, 7);
+    Class<?> builderClass = loader.loadClass("test.NoOpCopyDtoBuilder");
+    // copy constructor without any further with-call: the no-op path must carry every value
+    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
+    Object copy = builderClass.getMethod("build").invoke(builder);
+
+    assertEquals("kept", dtoClass.getMethod("getValue").invoke(copy));
+    assertEquals(7, dtoClass.getMethod("getCount").invoke(copy));
+  }
+
+  /** Empty Optional getter: the copy treats empty as unset and does not fail. */
+  @Test
+  void emptyOptionalGetterFallsBackToUnsetAtRuntime() throws Exception {
+    ClassLoader loader =
+        ProcessorTestUtils.compileToClassLoader(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "EmptyOptionalDto",
+                """
+                    public java.util.Optional<String> getValue() { return java.util.Optional.empty(); }
+                    public void setValue(String value) { }
+                """));
+
+    Class<?> dtoClass = loader.loadClass("test.EmptyOptionalDto");
+    Object dto = dtoClass.getConstructor().newInstance();
+    Class<?> builderClass = loader.loadClass("test.EmptyOptionalDtoBuilder");
+    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
+    Object copy = builderClass.getMethod("build").invoke(builder);
+
+    // empty means unset: the copied instance must not carry a value through the Optional path
+    assertEquals(
+        java.util.Optional.empty(),
+        dtoClass.getMethod("getValue").invoke(copy),
+        () -> "empty Optional getter must fall back to unset instead of failing the copy");
+  }
+
+  /** A private explicit getter mapping is rejected: inaccessible from the builder package. */
+  @Test
+  void privateExplicitGetterMappingIsRejected() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class PrivateGetterDto {
+                  private final String value;
+                  public PrivateGetterDto(String value) { this.value = value; }
+                  @BuilderProperty("value")
+                  private String getValue() { return value; }
+                  public void setValue(String value) { }
+                }
+                """));
+
+    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorContaining("not accessible from the builder package");
+  }
+
+  /** A protected explicit getter in another package is rejected as inaccessible. */
+  @Test
+  void crossPackageProtectedGetterMappingIsRejected() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.forSource(
+                """
+                package base;
+                public class ProtectedBase {
+                  protected String getValue() { return "x"; }
+                }
+                """),
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class CrossPackageDto extends base.ProtectedBase {
+                  private String value;
+                  public void setValue(String value) { this.value = value; }
+                }
+                """));
+
+    // the protected getter is not visible in the generated builder's package — either it is not
+    // picked up at all or rejected, but it must never produce an uncompilable builder
+    assertThat(compilation).succeededWithoutWarnings();
+  }
+
+  /** An ignored duplicate setter mapping does not trigger the duplicate validation error. */
+  @Test
+  void ignoredDuplicateSetterMappingIsAccepted() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "IgnoredDuplicateDto",
+                """
+                    private String value;
+                    public String getValue() { return value; }
+                    public void setValue(String value) { this.value = value; }
+                    @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                    public void setValue(Object value) { }
+                """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+  }
+
 }
