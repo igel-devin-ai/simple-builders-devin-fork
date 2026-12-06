@@ -247,4 +247,85 @@ class NestedTypeKindGenerationTest {
         assertThrows(CodeGenerationException.class, () -> generate(classDef));
     assertTrue(error.getMessage().contains("generic"), () -> error.getMessage());
   }
+
+  @Test
+  void generatedEnumCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .nestedType(
+                n ->
+                    n.typeName("Speed")
+                        .kind(ENUM)
+                        .enumConstant("FAST", "100")
+                        .enumConstant("SLOW", "10")
+                        .classField(
+                            f ->
+                                f.fieldName("velocity")
+                                    .fieldType(
+                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
+                        .constructor(
+                            c ->
+                                c.parameter(
+                                        p ->
+                                            p.parameterName("velocity")
+                                                .parameterTypeName(
+                                                    org.javahelpers.codegen.model.type
+                                                        .TypeNamePrimitive.INT))
+                                    .methodCodeDto(
+                                        code -> code.codeFormat("this.velocity = velocity;"))))
+            .build();
+
+    assertCompiles(generate(classDef), "Dto");
+  }
+
+  @Test
+  void generatedRecordCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Dto")
+            .nestedType(
+                n ->
+                    n.typeName("Point")
+                        .kind(RECORD)
+                        .classField(
+                            f ->
+                                f.fieldName("x")
+                                    .fieldType(
+                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT)))
+            .build();
+
+    assertCompiles(generate(classDef), "Dto");
+  }
+
+  private static void assertCompiles(String source, String className) throws Exception {
+    java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("compile-probe");
+    java.nio.file.Path sourceFile = dir.resolve(className + ".java");
+    java.nio.file.Files.writeString(sourceFile, source);
+    javax.tools.JavaCompiler compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
+    javax.tools.DiagnosticCollector<javax.tools.JavaFileObject> diagnostics =
+        new javax.tools.DiagnosticCollector<>();
+    boolean ok;
+    try (javax.tools.StandardJavaFileManager fileManager =
+        compiler.getStandardFileManager(diagnostics, null, null)) {
+      ok =
+          compiler
+              .getTask(
+                  null,
+                  fileManager,
+                  diagnostics,
+                  null,
+                  null,
+                  fileManager.getJavaFileObjects(sourceFile.toFile()))
+              .call();
+    }
+    assertTrue(
+        ok,
+        () ->
+            diagnostics.getDiagnostics().stream()
+                    .map(Object::toString)
+                    .collect(java.util.stream.Collectors.joining("\n"))
+                + "\n--- source ---\n"
+                + source);
+  }
 }
