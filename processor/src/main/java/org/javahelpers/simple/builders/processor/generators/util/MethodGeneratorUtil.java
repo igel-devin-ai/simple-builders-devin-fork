@@ -647,4 +647,24 @@ public final class MethodGeneratorUtil {
     }
     return type instanceof TypeNameGeneric || type instanceof TypeNameVariable;
   }
+
+  /**
+   * Applies {@code @SafeVarargs} to a builder method if its last parameter type is an array whose
+   * element type is non-reifiable. An array type in last parameter position renders as varargs (the
+   * generation convention), so a non-reifiable array element turns the method into a non-reifiable
+   * varargs method — the annotation suppresses the heap-pollution warning. {@code @SafeVarargs}
+   * requires final on non-static methods, so final is set together with the annotation.
+   *
+   * @param method the builder method to annotate
+   * @param lastParameterType the type of the method's last parameter
+   */
+  public static void applySafeVarargsIfNeeded(BuilderMethodDto method, TypeName lastParameterType) {
+    if (lastParameterType instanceof TypeNameArray arrayType
+        && requiresSafeVarargs(arrayType.getTypeOfArray())) {
+      method.addAnnotation(SafeVarargs.class);
+      if (!method.isStatic()) {
+        method.setFinal(true);
+      }
+    }
+  }
 }

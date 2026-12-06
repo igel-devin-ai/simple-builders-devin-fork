@@ -157,15 +157,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     BuilderMethodDto method =
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
-    if (parameterType instanceof TypeNameArray arrayType
-        && MethodGeneratorUtil.requiresSafeVarargs(arrayType.getTypeOfArray())) {
-      method.addAnnotation(SafeVarargs.class);
-      if (!method.isStatic()) {
-        // @SafeVarargs requires final on non-static methods — set directly where the annotation is
-        // applied
-        method.setFinal(true);
-      }
-    }
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(method, parameterType);
     configureCollectionSpecifics(method, field, fieldType, context);
     return method;
   }
