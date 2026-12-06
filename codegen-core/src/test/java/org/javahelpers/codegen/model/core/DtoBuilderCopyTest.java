@@ -65,22 +65,21 @@ class DtoBuilderCopyTest {
                 .javadoc(javadoc())
                 .fieldTypeImport(String.class)
                 .build(),
-            enumConstantMutated(
-                GenerationTargetClassDtoBuilder.create()
-                    .typeName("example", "Target")
-                    .classAccessModifier(AccessModifier.PUBLIC)
-                    .superType(Number.class)
-                    .classField(f -> f.fieldName("value").fieldType(String.class))
-                    .constructor(constructor())
-                    .method(method())
-                    .generic(generic())
-                    .importStatement(String.class)
-                    .nestedType(nested())
-                    .classAnnotation(annotation())
-                    .interfaceName(Runnable.class)
-                    .classJavadoc(javadoc())
-                    .formattingMode(FormattingMode.NONE)
-                    .build()),
+            GenerationTargetClassDtoBuilder.create()
+                .typeName("example", "Target")
+                .classAccessModifier(AccessModifier.PUBLIC)
+                .superType(Number.class)
+                .classField(f -> f.fieldName("value").fieldType(String.class))
+                .constructor(constructor())
+                .method(method())
+                .generic(generic())
+                .importStatement(String.class)
+                .nestedType(nested())
+                .classAnnotation(annotation())
+                .interfaceName(Runnable.class)
+                .classJavadoc(javadoc())
+                .formattingMode(FormattingMode.NONE)
+                .build(),
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")
                 .codeArgument("value", "example")
@@ -238,6 +237,13 @@ class DtoBuilderCopyTest {
 
   private static void assertPopulated(Object dto) throws Exception {
     for (Field field : fields(dto)) {
+      // enum constants are only valid input on enum-kind targets — other kinds legitimately
+      // leave them empty, so population is not required there
+      if ("enumConstants".equals(field.getName())
+          && dto instanceof GenerationTargetClassDto targetDto
+          && targetDto.getKind() != org.javahelpers.codegen.model.type.TypeKind.ENUM) {
+        continue;
+      }
       Object value = field.get(dto);
       assertNotNull(value, field.toString());
       if (value instanceof Collection<?> values) assertFalse(values.isEmpty(), field.toString());
@@ -287,16 +293,5 @@ class DtoBuilderCopyTest {
         }
       }
     }
-  }
-
-  /**
-   * Builder preconfigured as enum with one constant — copy fixtures need enum constants populated,
-   * which the builder API only offers on the enum builder.
-   */
-  private static GenerationTargetClassDto enumConstantMutated(GenerationTargetClassDto dto) {
-    // enum constants exist on every target DTO but are only builder-legal on enums; the copy
-    // fixtures cover the class shape, so the constant is added through the mutable DTO directly
-    dto.addEnumConstant("CONST");
-    return dto;
   }
 }

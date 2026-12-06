@@ -671,7 +671,9 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("Marker")
-                                    .kind(org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE)
+                                    .kind(
+                                        org.javahelpers.codegen.model.type.NestedTypeDto
+                                            .NestedTypeKind.ANNOTATION_TYPE)
                                     .method(
                                         m ->
                                             m.methodName("value")

@@ -40,11 +40,11 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
-import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.util.JavaSignatures;
 
 /**
@@ -103,6 +103,9 @@ public final class GenerationTargetValidator {
     switch (target.getKind()) {
       case INTERFACE -> {
         rejectIfNotEmpty(
+            target.getEnumConstants(),
+            "Interface '%s' declares enum constants, but only enums can declare enum constants");
+        rejectIfNotEmpty(
             target.getConstructors(),
             "Interface '%s' declares constructors, but interfaces cannot have constructors");
         rejectIfNotEmpty(
@@ -123,13 +126,20 @@ public final class GenerationTargetValidator {
             "Enum '%s' declares a super type, but enums implicitly extend java.lang.Enum");
       }
       case RECORD -> {
+        rejectIfNotEmpty(
+            target.getEnumConstants(),
+            "Record '%s' declares enum constants, but only enums can declare enum constants");
         validateRecordComponents(target.getClassFields(), target.getTypeName().getClassName());
         rejectIfNotNull(
             target.getSuperType(),
             "Record '%s' declares a super type, but records implicitly extend java.lang.Record");
       }
       case ANNOTATION_TYPE -> {
-        validateAnnotationElements(target.getMethods(), target.getTypeName().getClassName(), "the target class");
+        rejectIfNotEmpty(
+            target.getEnumConstants(),
+            "Annotation type '%s' declares enum constants, but only enums can declare enum constants");
+        validateAnnotationElements(
+            target.getMethods(), target.getTypeName().getClassName(), "the target class");
         rejectIfNotEmpty(
             target.getConstructors(),
             "Annotation type '%s' declares constructors, but annotation types cannot have constructors");
@@ -147,7 +157,9 @@ public final class GenerationTargetValidator {
             "Annotation type '%s' declares interfaces, but annotation types cannot implement interfaces");
       }
       case CLASS -> {
-        // no restrictions beyond the common rules
+        rejectIfNotEmpty(
+            target.getEnumConstants(),
+            "Class '%s' declares enum constants, but only enums can declare enum constants");
       }
     }
     validateMisplacedKindMembers();
@@ -165,7 +177,6 @@ public final class GenerationTargetValidator {
     }
   }
 
-
   /**
    * Validates the elements of an annotation type: annotation elements must be non-generic,
    * parameterless methods returning a non-void value — invalid shapes are illegal Java for every
@@ -180,7 +191,8 @@ public final class GenerationTargetValidator {
                 + " annotation elements cannot have parameters",
             ownerName, elementContext, element.getMethodName());
       }
-      if (element.getReturnType() == null || TypeNamePrimitive.VOID.equals(element.getReturnType())) {
+      if (element.getReturnType() == null
+          || TypeNamePrimitive.VOID.equals(element.getReturnType())) {
         addViolation(
             "Annotation type '%s' in %s declares element '%s' with void or missing return type,"
                 + " but annotation elements must return a value",
@@ -298,6 +310,12 @@ public final class GenerationTargetValidator {
   }
 
   private void validateNestedTypeRestrictions(NestedTypeDto nestedType, String nestedName) {
+    if (nestedType.getKind() != NestedTypeDto.NestedTypeKind.ENUM
+        && !nestedType.getEnumConstants().isEmpty()) {
+      addViolation(
+          "Nested %s '%s' declares enum constants, but only enums can declare enum constants",
+          nestedType.getKind().name().toLowerCase(java.util.Locale.ROOT), nestedName);
+    }
     switch (nestedType.getKind()) {
       case INTERFACE -> {
         rejectNestedIfNotEmpty(
@@ -317,6 +335,9 @@ public final class GenerationTargetValidator {
               nestedName);
       case RECORD -> validateRecordComponents(nestedType.getClassFields(), nestedName);
       case ANNOTATION_TYPE -> {
+        rejectIfNotEmpty(
+            target.getEnumConstants(),
+            "Annotation type '%s' declares enum constants, but only enums can declare enum constants");
         validateAnnotationElements(nestedType.getMethods(), nestedName, context);
         rejectNestedIfNotEmpty(
             nestedType.getConstructors(),
@@ -335,7 +356,9 @@ public final class GenerationTargetValidator {
             nestedName);
       }
       case CLASS -> {
-        // no restrictions beyond the common rules
+        rejectIfNotEmpty(
+            target.getEnumConstants(),
+            "Class '%s' declares enum constants, but only enums can declare enum constants");
       }
     }
     validateMisplacedNestedKindMembers(nestedType, nestedName);

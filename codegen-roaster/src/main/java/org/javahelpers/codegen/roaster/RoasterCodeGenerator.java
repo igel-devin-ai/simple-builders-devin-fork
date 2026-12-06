@@ -62,7 +62,9 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.util.ImportCollector;
@@ -173,7 +175,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   private JavaClassSource buildClassSource(GenerationTargetClassDto classDef)
       throws CodeGenerationException {
-    if (classDef.getKind() != org.javahelpers.codegen.model.type.TypeKind.CLASS) {
+    if (classDef.getKind() != TypeKind.CLASS) {
       throw new CodeGenerationException(
           ("Top-level %s generation is not supported yet (deferred to stage 2 of type kinds); "
                   + "only nested types of kind CLASS can be generated")
@@ -418,8 +420,15 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
       if (nestedSource instanceof JavaInterfaceSource iface) {
         variable = iface.addTypeVariable(generic.getName());
+      } else if (nestedSource instanceof JavaClassSource classSource) {
+        variable = classSource.addTypeVariable(generic.getName());
       } else {
-        variable = ((JavaClassSource) nestedSource).addTypeVariable(generic.getName());
+        throw new CodeGenerationException(
+            "Type variables are not supported for nested "
+                + nestedType.getKind()
+                + " '"
+                + nestedType.getTypeName()
+                + "'");
       }
       if (!generic.getUpperBounds().isEmpty()) {
         variable.setBounds(
@@ -488,9 +497,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   /** Adds the fields and constructors of a nested class or enum. */
-  private <T extends FieldHolderSource<?> & MethodHolderSource<?>>
-      void appendFieldsAndConstructors(
-          T nestedClass, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+  private <T extends FieldHolderSource<?> & MethodHolderSource<?>> void appendFieldsAndConstructors(
+      T nestedClass, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
       appendField(nestedClass, fieldDto, collidingSimpleNames);
     }
@@ -523,8 +531,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    */
   private void appendEnumConstants(
       JavaEnumSource enumSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    for (org.javahelpers.codegen.model.type.EnumConstantDto constant :
-        nestedType.getEnumConstants()) {
+    for (EnumConstantDto constant : nestedType.getEnumConstants()) {
       EnumConstantSource constantSource = enumSource.addEnumConstant(constant.getName());
       if (!constant.getArguments().isEmpty()) {
         constantSource.setConstructorArguments(
@@ -586,8 +593,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         // the canonical rendering, or javac rejects it as stricter than the record
         if (constructor.getVisibility() == null) {
           method.setVisibility(
-              org.jboss.forge.roaster.model.Visibility.valueOf(
-                  nestedType.getVisibility().name()));
+              org.jboss.forge.roaster.model.Visibility.valueOf(nestedType.getVisibility().name()));
         }
         // a canonical constructor must assign the components explicitly — the compact form does
         // that implicitly at the end of the body
@@ -611,7 +617,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       sourceCode =
           sourceCode.replaceAll(
               "\\brecord\\s+" + java.util.regex.Pattern.quote(header.getKey()) + "\\b",
-              java.util.regex.Matcher.quoteReplacement("record " + header.getKey() + header.getValue()));
+              java.util.regex.Matcher.quoteReplacement(
+                  "record " + header.getKey() + header.getValue()));
     }
     return sourceCode;
   }

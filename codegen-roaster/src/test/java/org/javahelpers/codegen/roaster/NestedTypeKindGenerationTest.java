@@ -27,10 +27,8 @@ package org.javahelpers.codegen.roaster;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ENUM;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.RECORD;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
@@ -156,8 +154,8 @@ class NestedTypeKindGenerationTest {
                                             j.description(
                                                 "the marker value, see the owning annotation"))
                                     .annotation(
-                                        org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder
-                                                .create()
+                                        org.javahelpers.codegen.model.annotation
+                                            .AnnotationDtoBuilder.create()
                                             .annotationType(
                                                 org.javahelpers.codegen.model.type.TypeName.of(
                                                     Deprecated.class))
@@ -371,5 +369,4 @@ class NestedTypeKindGenerationTest {
                         .collect(java.util.stream.Collectors.joining("\n")),
                     source));
   }
-
 }
