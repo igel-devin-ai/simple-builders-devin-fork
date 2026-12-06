@@ -150,7 +150,8 @@ public final class GenerationTargetValidator {
       if (hasSafeVarargs && !method.isFinal() && !method.isStatic() && !isPrivate) {
         addViolation(
             """
-            Method '%s' is annotated with @SafeVarargs but is neither final, static nor private in %s            """,
+            Method '%s' is annotated with @SafeVarargs but is neither final, static nor private in %s\
+            """,
             method.getMethodName(), context);
       }
       String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
