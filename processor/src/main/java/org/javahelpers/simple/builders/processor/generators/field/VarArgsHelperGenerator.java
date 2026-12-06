@@ -172,6 +172,9 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     if (type instanceof TypeNameGeneric || type instanceof TypeNameVariable) {
       return true;
     }
+    if (type instanceof TypeNameArray arrayType) {
+      return requiresSafeVarargs(arrayType.getTypeOfArray());
+    }
     return type instanceof TypeNameNested nestedType
         && requiresSafeVarargs(nestedType.getEnclosingType());
   }
