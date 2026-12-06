@@ -71,6 +71,7 @@ import org.jboss.forge.roaster.model.source.AnnotationElementSource;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
 import org.jboss.forge.roaster.model.source.AnnotationTargetSource;
 import org.jboss.forge.roaster.model.source.EnumConstantSource;
+import org.jboss.forge.roaster.model.source.FieldHolderSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
 import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
@@ -260,9 +261,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendField(
-      JavaClassSource source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
+      FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
     String typeSource = mapType(fieldDto.getFieldType(), collidingSimpleNames);
-    FieldSource<JavaClassSource> field;
+    FieldSource<?> field;
     if (typeSource.contains("@")) {
       // Declaration form is needed for type-use annotations, but keeps qualified names literal
       // (no normalization against imports).
@@ -444,13 +445,20 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
             || nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
     if (nestedSource instanceof JavaClassSource nestedClass) {
-      // fields and constructors are only rendered for nested classes: Java interfaces cannot
-      // declare constructors and their fields are implicitly constants
       for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
         appendField(nestedClass, fieldDto, collidingSimpleNames);
       }
       for (ConstructorDto constructor : nestedType.getConstructors()) {
         appendConstructor(nestedClass, constructor, collidingSimpleNames);
+      }
+    } else if (nestedSource instanceof JavaEnumSource enumSource) {
+      // enums may declare fields and constructors: constructor arguments of the constants bind to
+      // them, e.g. FAST(100) requires a constructor taking int
+      for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
+        appendField(enumSource, fieldDto, collidingSimpleNames);
+      }
+      for (ConstructorDto constructor : nestedType.getConstructors()) {
+        appendConstructor(enumSource, constructor, collidingSimpleNames);
       }
     } else if (nestedSource instanceof JavaRecordSource recordSource) {
       appendRecordConstructors(recordSource, nestedType, collidingSimpleNames);
@@ -562,6 +570,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           methodDto.getReturnType() == null
               ? "void"
               : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
+      applyJavadoc(element, methodDto.getJavadoc(), collidingSimpleNames);
+      applyAnnotations(element, methodDto.getAnnotations(), collidingSimpleNames);
     }
   }
 
@@ -620,7 +630,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyLiteralInitializer(
-      FieldSource<JavaClassSource> field,
+      FieldSource<?> field,
       ValueExpression literalInitializer,
       java.util.Set<String> collidingSimpleNames) {
     if (literalInitializer != null) {
