@@ -338,7 +338,7 @@ class GenerationTargetValidatorTest {
 
   /** Constants (static, final, initialized) are legal on nested interfaces. */
   @Test
-  void constantOnNestedInterfacePasses() {
+  void constantOnNestedInterfacePasses() throws Exception {
     GenerationTargetValidator.validate(
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Target")
