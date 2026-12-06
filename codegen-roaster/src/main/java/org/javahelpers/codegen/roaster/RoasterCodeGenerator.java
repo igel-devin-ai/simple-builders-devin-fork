@@ -393,8 +393,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedTypes(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames)
-      throws CodeGenerationException {
+      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getNestedTypes())) {
       logger.debugStartOperation("Generating %d nested type(s)", classDef.getNestedTypes().size());
@@ -477,33 +476,41 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void appendNestedMembers(
       JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     if (nestedSource instanceof JavaClassSource nestedClass) {
-      for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
-        appendField(nestedClass, fieldDto, collidingSimpleNames);
-      }
-      for (ConstructorDto constructor : nestedType.getConstructors()) {
-        appendConstructor(nestedClass, constructor, collidingSimpleNames);
-      }
+      appendFieldsAndConstructors(nestedClass, nestedType, collidingSimpleNames);
     } else if (nestedSource instanceof JavaEnumSource enumSource) {
       // enums may declare fields and constructors: constructor arguments of the constants bind to
       // them, e.g. FAST(100) requires a constructor taking int
-      for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
-        appendField(enumSource, fieldDto, collidingSimpleNames);
-      }
-      for (ConstructorDto constructor : nestedType.getConstructors()) {
-        appendConstructor(enumSource, constructor, collidingSimpleNames);
-      }
+      appendFieldsAndConstructors(enumSource, nestedType, collidingSimpleNames);
     } else if (nestedSource instanceof JavaRecordSource recordSource) {
       appendRecordConstructors(recordSource, nestedType, collidingSimpleNames);
     }
+    appendNestedMethodsOrElements(nestedSource, nestedType, collidingSimpleNames);
+  }
+
+  /** Adds the fields and constructors of a nested class or enum. */
+  private <T extends FieldHolderSource<?> & MethodHolderSource<?>>
+      void appendFieldsAndConstructors(
+          T nestedClass, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
+      appendField(nestedClass, fieldDto, collidingSimpleNames);
+    }
+    for (ConstructorDto constructor : nestedType.getConstructors()) {
+      appendConstructor(nestedClass, constructor, collidingSimpleNames);
+    }
+  }
+
+  /** Adds the methods of a nested type, or annotation elements for annotation types. */
+  private void appendNestedMethodsOrElements(
+      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     if (nestedSource instanceof JavaAnnotationSource annotationSource) {
       appendAnnotationElements(annotationSource, nestedType, collidingSimpleNames);
-    } else {
-      boolean isInterface =
-          nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
-              || nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
-      for (MethodDto methodDto : nestedType.getMethods()) {
-        appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
-      }
+      return;
+    }
+    boolean isInterface =
+        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
+            || nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
+    for (MethodDto methodDto : nestedType.getMethods()) {
+      appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
     }
   }
 
