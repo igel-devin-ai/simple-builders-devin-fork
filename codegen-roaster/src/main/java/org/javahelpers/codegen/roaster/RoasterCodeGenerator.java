@@ -407,20 +407,22 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     JavaSource<?> nestedSource =
         switch (nestedType.getKind()) {
           case INTERFACE -> source.addNestedType(JavaInterfaceSource.class);
-          case ENUM -> source.addNestedType(JavaEnumSource.class);
-          case RECORD -> source.addNestedType(JavaRecordSource.class);
+          case ENUM -> {
+            JavaEnumSource enumSource = source.addNestedType(JavaEnumSource.class);
+            appendEnumConstants(enumSource, nestedType, collidingSimpleNames);
+            yield enumSource;
+          }
+          case RECORD -> {
+            JavaRecordSource recordSource = source.addNestedType(JavaRecordSource.class);
+            appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
+            if (!nestedType.getConstructors().isEmpty()) {
+              warnCompactConstructorWorkaround(nestedType.getTypeName());
+            }
+            yield recordSource;
+          }
           case ANNOTATION_TYPE -> source.addNestedType(JavaAnnotationSource.class);
           default -> source.addNestedType(JavaClassSource.class);
         };
-    if (nestedSource instanceof JavaEnumSource enumSource) {
-      appendEnumConstants(enumSource, nestedType, collidingSimpleNames);
-    }
-    if (nestedSource instanceof JavaRecordSource recordSource) {
-      appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
-      if (!nestedType.getConstructors().isEmpty()) {
-        warnCompactConstructorWorkaround(nestedType.getTypeName());
-      }
-    }
     nestedSource.setName(nestedType.getTypeName());
     appendNestedGenerics(nestedSource, nestedType, collidingSimpleNames);
     applyVisibility(nestedSource, nestedType.getVisibility());
