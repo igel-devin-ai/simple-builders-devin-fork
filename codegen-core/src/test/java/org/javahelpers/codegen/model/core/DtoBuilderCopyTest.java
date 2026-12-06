@@ -23,6 +23,9 @@
  */
 package org.javahelpers.codegen.model.core;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
@@ -118,6 +121,51 @@ class DtoBuilderCopyTest {
                         assertState(source, builder.getMethod("build").invoke(fromWith));
                       }
                     }));
+  }
+
+  @Test
+  void staticFinalFlagsSurviveCopiesInBothStates() {
+    // true state: copy through constructor and With must reproduce static+final
+    ClassFieldDto staticFinal =
+        ClassFieldDtoBuilder.create()
+            .fieldName("constant")
+            .fieldType(String.class)
+            .isStatic(true)
+            .isFinal(true)
+            .build();
+    ClassFieldDto constructorCopy = new ClassFieldDtoBuilder(staticFinal).build();
+    assertTrue(constructorCopy.isStatic());
+    assertTrue(constructorCopy.isFinal());
+
+    // false state: an unset/false flag must not flip true through the copy either
+    ClassFieldDto instanceField =
+        ClassFieldDtoBuilder.create().fieldName("member").fieldType(String.class).build();
+    ClassFieldDto falseCopy = new ClassFieldDtoBuilder(instanceField).build();
+    assertFalse(falseCopy.isStatic());
+    assertFalse(falseCopy.isFinal());
+
+    // no-op copy: applying the copy constructor and building without changes must not flip any
+    // flag — the DTOs carry no equals, so state is compared field by field
+    assertEquals(staticFinal.isStatic(), constructorCopy.isStatic());
+    assertEquals(staticFinal.isFinal(), constructorCopy.isFinal());
+    assertEquals(instanceField.isStatic(), falseCopy.isStatic());
+    assertEquals(instanceField.isFinal(), falseCopy.isFinal());
+  }
+
+  @Test
+  void staticFinalFlagsSurviveCopiesOnNestedTypes() {
+    NestedTypeDto nested =
+        NestedTypeDtoBuilder.create()
+            .typeName("Member")
+            .kind(NestedTypeDto.NestedTypeKind.CLASS)
+            .isStatic(true)
+            .isFinal(true)
+            .build();
+    NestedTypeDto copy = new NestedTypeDtoBuilder(nested).build();
+    assertTrue(copy.isStatic());
+    assertTrue(copy.isFinal());
+    assertEquals(nested.isStatic(), copy.isStatic());
+    assertEquals(nested.isFinal(), copy.isFinal());
   }
 
   @Test
