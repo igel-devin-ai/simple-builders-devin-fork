@@ -28,6 +28,8 @@ import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.compile;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import java.util.List;
@@ -118,9 +120,11 @@ class MethodConflictResolutionTest {
             .filter(d -> d.getMessage(null).contains("Method conflict"))
             .count();
 
-    assertTrue(
-        conflictWarningCount == 0,
-        "Expected no method conflicts, but got " + conflictWarningCount + " conflict warnings");
+    assertEquals(
+        0,
+        conflictWarningCount,
+        "Expected no method conflicts, but got %d conflict warnings"
+            .formatted(conflictWarningCount));
 
     // Assert specific methods exist
     ProcessorAsserts.assertContaining(
@@ -172,11 +176,11 @@ class MethodConflictResolutionTest {
             .filter(d -> d.getMessage(null).contains("Method conflict"))
             .count();
 
-    assertTrue(
-        conflictWarningCount == 0,
-        "Expected no method conflicts for Optional fields, but got "
-            + conflictWarningCount
-            + " warnings");
+    assertEquals(
+        0,
+        conflictWarningCount,
+        "Expected no method conflicts for Optional fields, but got %d warnings"
+            .formatted(conflictWarningCount));
 
     // Assert specific methods exist
     ProcessorAsserts.assertContaining(
