@@ -352,7 +352,10 @@ class GenerationTargetValidatorTest {
                                     .fieldType(String.class)
                                     .isStatic()
                                     .isFinal()
-                                    .literalInitializer("\"hi\"")))
+                                    .literalInitializer(
+                                        """
+                                        "hi"
+                                        """.strip())))
             .build());
   }
 

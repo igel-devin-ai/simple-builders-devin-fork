@@ -854,7 +854,10 @@ class RoasterCodeGeneratorTest {
                                     .fieldType(String.class)
                                     .isStatic()
                                     .isFinal()
-                                    .literalInitializer("\"hello\""))
+                                    .literalInitializer(
+                                        """
+                                        "hello"
+                                        """.strip()))
                         .constructor(c -> c.visibility(AccessModifier.PUBLIC)))
             .build();
 
@@ -884,7 +887,10 @@ class RoasterCodeGeneratorTest {
                         .visibility(AccessModifier.PUBLIC)
                         .isStatic(true)
                         .isFinal(true)
-                        .literalInitializer("\"example\""))
+                        .literalInitializer(
+                                        """
+                                        "example"
+                                        """.strip()))
             .build();
 
     assertGeneratedSource(
