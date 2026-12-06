@@ -49,12 +49,26 @@ class CodegenDtoBuilderRegenerationTest {
   void regenerateBuilders() throws Exception {
     Path root = Path.of(System.getProperty("basedir")).getParent();
     Path sources = root.resolve("codegen-core/src/main/java");
+    // only the twelve regeneration targets are excluded from the inputs: hand-written builders
+    // like ArrayListBuilder/HashSetBuilder must stay compilable because generated builders use them
+    List<String> builderGroups =
+        List.of(
+            "core:GenerationTargetClassDto,ClassFieldDto",
+            "method:MethodDto,ConstructorDto,MethodParameterDto,CodeTemplateDto,MethodCodeDto",
+            "type:GenericParameterDto,NestedTypeDto",
+            "annotation:AnnotationDto",
+            "javadoc:JavadocDto,JavadocCodeBlockDto");
+    List<String> regenerationTargets =
+        builderGroups.stream()
+            .flatMap(group -> java.util.Arrays.stream(group.split(":")[1].split(",")))
+            .map(dto -> dto + "Builder.java")
+            .toList();
     List<JavaFileObject> inputs = new ArrayList<>();
     try (var paths = Files.walk(sources)) {
       for (Path path :
           paths
               .filter(p -> p.toString().endsWith(".java"))
-              .filter(p -> !p.toString().endsWith("Builder.java"))
+              .filter(p -> !regenerationTargets.contains(p.getFileName().toString()))
               .sorted()
               .toList()) {
         String className =
@@ -62,13 +76,7 @@ class CodegenDtoBuilderRegenerationTest {
         inputs.add(JavaFileObjects.forSourceString(className, Files.readString(path)));
       }
     }
-    for (String group :
-        List.of(
-            "core:GenerationTargetClassDto,ClassFieldDto",
-            "method:MethodDto,ConstructorDto,MethodParameterDto,CodeTemplateDto,MethodCodeDto",
-            "type:GenericParameterDto,NestedTypeDto",
-            "annotation:AnnotationDto",
-            "javadoc:JavadocDto,JavadocCodeBlockDto")) {
+    for (String group : builderGroups) {
       String[] parts = group.split(":");
       String packageName = "org.javahelpers.codegen.model." + parts[0];
       String types =
