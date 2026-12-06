@@ -604,38 +604,17 @@ public class BuilderDefinitionCreator {
 
     for (ExecutableElement mth : methods) {
       context.debugStartOperation("Analyzing method: %s", mth.toString());
-
-      if (isMethodRelevantForBuilder(mth, context)) {
-        // Extract the original field name from the setter method (before any renaming)
-        String originalFieldName =
-            explicitPropertyName(mth).orElseGet(() -> propertyNameFromAccessor(mth));
-
-        // Skip if constructor already handles this field
-        if (ctorFieldNames.contains(originalFieldName)) {
-          skippedCount++;
-          if (explicitPropertyName(mth).isPresent()) {
-            context.warning(
-                mth,
-                "Setter is mapped to constructor property '%s'; the constructor parameter wins",
-                originalFieldName);
-          } else {
-            context.debug(
-                "Skipping setter field '%s' - already handled by constructor", originalFieldName);
-          }
-          continue;
-        }
-
-        Optional<BuilderFieldDto> maybeField =
-            createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
-        if (maybeField.isPresent()) {
-          processedCount++;
-          BuilderFieldDto field = maybeField.get();
-          addedCount++;
-          logFieldAddition(field, context);
-          setterFields.add(field);
-        } else {
-          skippedCount++;
-        }
+      Optional<BuilderFieldDto> maybeField =
+          extractFieldFromRelevantSetter(
+              mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+      if (!isMethodRelevantForBuilder(mth, context)) {
+        skippedCount++;
+      } else if (maybeField.isPresent()) {
+        processedCount++;
+        BuilderFieldDto field = maybeField.get();
+        addedCount++;
+        logFieldAddition(field, context);
+        setterFields.add(field);
       } else {
         skippedCount++;
       }
@@ -650,6 +629,38 @@ public class BuilderDefinitionCreator {
     }
 
     return setterFields;
+  }
+
+  /**
+   * Extracts the builder field of one relevant setter, or empty when the setter is irrelevant or
+   * already handled by a constructor property.
+   */
+  private static Optional<BuilderFieldDto> extractFieldFromRelevantSetter(
+      ExecutableElement mth,
+      TypeName builderType,
+      BuilderProcessingContext context,
+      Map<String, BuilderFieldDto> fieldNameRegistry,
+      Set<String> ctorFieldNames) {
+    if (!isMethodRelevantForBuilder(mth, context)) {
+      return Optional.empty();
+    }
+    // Extract the original field name from the setter method (before any renaming)
+    String originalFieldName = explicitPropertyName(mth).orElseGet(() -> propertyNameFromAccessor(mth));
+
+    // Skip if constructor already handles this field
+    if (ctorFieldNames.contains(originalFieldName)) {
+      if (explicitPropertyName(mth).isPresent()) {
+        context.warning(
+            mth,
+            "Setter is mapped to constructor property '%s'; the constructor parameter wins",
+            originalFieldName);
+      } else {
+        context.debug(
+            "Skipping setter field '%s' - already handled by constructor", originalFieldName);
+      }
+      return Optional.empty();
+    }
+    return createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
   }
 
   /** Logs the addition of a field with its type information. */
