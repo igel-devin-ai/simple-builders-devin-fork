@@ -208,7 +208,11 @@ public final class RoasterMapper {
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
-              .map(member -> mapAnnotationMember(member, collidingSimpleNames))
+              .map(
+                  member ->
+                      annotationDto.getMembers().size() == 1 && "value".equals(member.getKey())
+                          ? mapAnnotationMemberValue(member, collidingSimpleNames)
+                          : mapAnnotationMember(member, collidingSimpleNames))
               .reduce((a, b) -> a + ", " + b)
               .orElse("");
       return "@" + annotationType + "(" + members + ")";
@@ -274,8 +278,7 @@ public final class RoasterMapper {
   }
 
   /**
-   * Maps one annotation member to its {@code key = value} source representation (or just the value
-   * for the special member named {@code value}).
+   * Maps one annotation member to its {@code key = value} source representation.
    *
    * @param member member entry
    * @param collidingSimpleNames colliding simple type names
@@ -284,9 +287,6 @@ public final class RoasterMapper {
   public static String mapAnnotationMember(
       Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
     String value = mapAnnotationMemberValue(member, collidingSimpleNames);
-    if ("value".equals(member.getKey())) {
-      return value;
-    }
     return member.getKey() + " = " + value;
   }
 

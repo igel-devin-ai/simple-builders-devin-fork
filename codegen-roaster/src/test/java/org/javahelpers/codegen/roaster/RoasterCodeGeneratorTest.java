@@ -878,11 +878,15 @@ class RoasterCodeGeneratorTest {
             .classAnnotation(
                 a ->
                     a.annotationType("test.anno", "OuterMeta")
+                        .addMemberString("value", "outer")
+                        .addMemberInt("other", 1)
                         .addMemberAnnotation(
                             "inner",
                             inner ->
                                 inner
                                     .annotationType("test.anno", "InnerMeta")
+                                    .addMemberString("value", "inner")
+                                    .addMemberInt("other", 2)
                                     .addMemberEnum("mode", RetentionPolicy.RUNTIME)
                                     .addMemberAnnotation(
                                         "deep",
@@ -898,11 +902,49 @@ class RoasterCodeGeneratorTest {
         import test.anno.DeepMeta;
         import test.anno.InnerMeta;
         import test.anno.OuterMeta;
-        @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME, deep = @DeepMeta(type = String.class)))
+        @OuterMeta(value = "outer", other = 1, inner = @InnerMeta(value = "inner", other = 2, mode = RetentionPolicy.RUNTIME, deep = @DeepMeta(type = String.class)))
         public class Target {
         }
         """,
         classDef);
+  }
+
+  @Test
+  void topLevelAnnotationWithValueAndOtherMemberCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "Meta")
+                        .addMemberString("value", "x")
+                        .addMemberInt("other", 1))
+            .build();
+
+    String source = generate(classDef).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Meta",
+                    """
+                    package test.anno;
+                    public @interface Meta {
+                      String value();
+                      int other();
+                    }
+                    """));
+    assertEquals(
+        Compilation.Status.SUCCESS,
+        compilation.status(),
+        () ->
+            """
+            %s
+            --- source ---
+            %s"""
+                .formatted(compilation.diagnostics().toString(), source));
   }
 
   @Test
@@ -915,11 +957,15 @@ class RoasterCodeGeneratorTest {
             .classAnnotation(
                 a ->
                     a.annotationType("test.anno", "OuterMeta")
+                        .addMemberString("value", "outer")
+                        .addMemberInt("other", 1)
                         .addMemberAnnotation(
                             "inner",
                             inner ->
                                 inner
                                     .annotationType("test.anno", "InnerMeta")
+                                    .addMemberString("value", "inner")
+                                    .addMemberInt("other", 2)
                                     .addMemberEnum("mode", RetentionPolicy.RUNTIME)
                                     .addMemberAnnotation(
                                         "deep",
@@ -938,6 +984,8 @@ class RoasterCodeGeneratorTest {
                     """
                     package test.anno;
                     public @interface OuterMeta {
+                      String value();
+                      int other();
                       InnerMeta inner();
                     }
                     """),
@@ -946,6 +994,8 @@ class RoasterCodeGeneratorTest {
                     """
                     package test.anno;
                     public @interface InnerMeta {
+                      String value();
+                      int other();
                       java.lang.annotation.RetentionPolicy mode();
                       DeepMeta deep();
                     }
