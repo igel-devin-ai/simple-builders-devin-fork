@@ -24,15 +24,19 @@
 
 package org.javahelpers.codegen.validation;
 
+import java.lang.annotation.Repeatable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.lang.model.SourceVersion;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.CodeGenerationException;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
@@ -45,6 +49,10 @@ import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.util.JavaSignatures;
 
 /**
@@ -54,6 +62,10 @@ import org.javahelpers.codegen.util.JavaSignatures;
  * duplicate parameter names, duplicate method signatures, duplicate field names, nested type name
  * collisions, simple-name collisions of explicit imports and Java reserved words or illegal
  * identifiers for all name-bearing properties.
+ *
+ * <p>Duplicate annotations are rejected only when their type is loadable and known not to be {@link
+ * Repeatable}. Unresolvable annotation types are left to the compilation environment; reflection
+ * does not initialize annotation classes.
  *
  * <p>The public entry point is static, but validation internally works on an instance so that the
  * collected violations, the validation context and the type-variable bounds do not have to be
@@ -100,12 +112,21 @@ public final class GenerationTargetValidator {
 
   private void validateClassSignature() {
     validateName(target.getTypeName().getClassName(), "class name");
+    validateAnnotations(target.getClassAnnotations(), "class '" + context + "'");
+    validateTypeAnnotations(target.getSuperType(), "supertype of " + context);
+    for (var interfaceName : target.getInterfaces()) {
+      String element = "interface '" + interfaceName.getSimpleName() + "' of " + context;
+      validateAnnotations(interfaceName.getAnnotations(), element);
+      interfaceName.getTypeParameters().forEach(type -> validateTypeAnnotations(type, element));
+    }
     validateGenericNames(target.getGenerics());
   }
 
   private void validateFields(List<ClassFieldDto> fields) {
     Set<String> seen = new HashSet<>();
     for (ClassFieldDto field : fields) {
+      String element = "field '" + field.getFieldName() + "' in " + context;
+      validateTypeAnnotations(field.getFieldType(), element);
       validateName(field.getFieldName(), "field name");
       if (!seen.add(field.getFieldName())) {
         addViolation(
@@ -128,6 +149,7 @@ public final class GenerationTargetValidator {
   private void validateConstructors(List<ConstructorDto> constructors) {
     Set<String> signatures = new HashSet<>();
     for (ConstructorDto constructor : constructors) {
+      validateAnnotations(constructor.getAnnotations(), "constructor in " + context);
       validateParameters(constructor.getParameters(), "constructor");
       String signature =
           JavaSignatures.constructorSignature(constructor.getParameters(), typeVariableUpperBounds);
@@ -144,6 +166,9 @@ public final class GenerationTargetValidator {
   private void validateMethods(List<MethodDto> methods) {
     Set<String> signatures = new HashSet<>();
     for (MethodDto method : methods) {
+      String element = "method '" + method.getMethodName() + "' in " + context;
+      validateAnnotations(method.getAnnotations(), element);
+      validateTypeAnnotations(method.getReturnType(), element);
       validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'");
       validateName(method.getMethodName(), "method name");
       validateGenericNames(method.getGenericParameters());
@@ -162,6 +187,8 @@ public final class GenerationTargetValidator {
     Set<String> names = new HashSet<>();
     for (NestedTypeDto nestedType : target.getNestedTypes()) {
       String nestedName = nestedType.getTypeName();
+      validateAnnotations(
+          nestedType.getAnnotations(), "nested type '" + nestedName + "' in " + context);
       validateName(nestedName, "nested type name");
       validateGenericNames(nestedType.getGenericParameters());
       if (!names.add(nestedName)) {
@@ -223,6 +250,12 @@ public final class GenerationTargetValidator {
   private void validateGenericNames(List<GenericParameterDto> generics) {
     for (GenericParameterDto generic : generics) {
       validateName(generic.getName(), "type variable");
+      generic
+          .getUpperBounds()
+          .forEach(
+              type ->
+                  validateTypeAnnotations(
+                      type, "bound of '" + generic.getName() + "' in " + context));
     }
   }
 
@@ -279,6 +312,10 @@ public final class GenerationTargetValidator {
     Set<String> seen = new HashSet<>();
     boolean blankReported = false;
     for (MethodParameterDto parameter : parameters) {
+      String element =
+          "parameter '" + parameter.getParameterName() + "' of " + owner + " in " + context;
+      validateAnnotations(parameter.getAnnotations(), element);
+      validateTypeAnnotations(parameter.getParameterType(), element);
       if (StringUtils.isBlank(parameter.getParameterName())) {
         if (!blankReported) {
           addViolation(
@@ -298,6 +335,63 @@ public final class GenerationTargetValidator {
             """,
             parameter.getParameterName(), owner, context);
       }
+    }
+  }
+
+  private void validateAnnotations(Iterable<AnnotationDto> annotations, String element) {
+    Set<String> seen = new HashSet<>();
+    Set<String> reported = new HashSet<>();
+    for (AnnotationDto annotation : annotations) {
+      String name = annotation.getAnnotationType().getRawQualifiedName();
+      if (!seen.add(name) && reported.add(name) && isKnownNonRepeatable(name)) {
+        addViolation("Duplicate non-repeatable annotation '%s' on %s", name, element);
+      }
+    }
+  }
+
+  private boolean isKnownNonRepeatable(String name) {
+    ClassLoader[] loaders = {
+      Thread.currentThread().getContextClassLoader(),
+      GenerationTargetValidator.class.getClassLoader()
+    };
+    for (ClassLoader loader : loaders) {
+      String candidate = name;
+      while (true) {
+        try {
+          Class<?> type = Class.forName(candidate, false, loader);
+          return type.isAnnotation() && !type.isAnnotationPresent(Repeatable.class);
+        } catch (ClassNotFoundException exception) {
+          int separator = candidate.lastIndexOf('.');
+          if (separator < 0) {
+            break;
+          }
+          candidate = candidate.substring(0, separator) + "$" + candidate.substring(separator + 1);
+        } catch (LinkageError | TypeNotPresentException | SecurityException exception) {
+          break;
+        }
+      }
+    }
+    return false;
+  }
+
+  private void validateTypeAnnotations(TypeName type, String element) {
+    validateTypeAnnotations(type, element, Collections.newSetFromMap(new IdentityHashMap<>()));
+  }
+
+  private void validateTypeAnnotations(TypeName type, String element, Set<TypeName> visited) {
+    if (type == null || !visited.add(type)) {
+      return;
+    }
+    validateAnnotations(type.getAnnotations(), "type-use on " + element);
+    if (type instanceof TypeNameGeneric generic) {
+      validateTypeAnnotations(generic.getRawType(), element, visited);
+      generic.getInnerTypeArguments().forEach(t -> validateTypeAnnotations(t, element, visited));
+    } else if (type instanceof TypeNameArray array) {
+      validateTypeAnnotations(array.getTypeOfArray(), element, visited);
+    } else if (type instanceof TypeNameNested nested) {
+      validateTypeAnnotations(nested.getEnclosingType(), element, visited);
+    } else if (type instanceof TypeNameWildcard wildcard) {
+      wildcard.getBound().ifPresent(t -> validateTypeAnnotations(t, element, visited));
     }
   }
 

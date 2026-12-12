@@ -77,12 +77,8 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   /** Nested types (interfaces or classes) to be generated inside the generated class. */
   private final List<NestedTypeDto> nestedTypes = new LinkedList<>();
 
-  /**
-   * Class-level annotations to be added to the generated class.
-   *
-   * <p>Uses a Set to ensure annotation uniqueness and prevent duplicates.
-   */
-  private final Set<AnnotationDto> classAnnotations = new LinkedHashSet<>();
+  /** Class-level annotations, retaining duplicates for repeatability validation. */
+  private final List<AnnotationDto> classAnnotations = new LinkedList<>();
 
   /**
    * Interfaces to be implemented by the generated class.
@@ -232,11 +228,11 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   }
 
   /**
-   * Returns the set of class-level annotations.
+   * Returns the list of class-level annotations.
    *
-   * @return the set of class annotations (unique, no duplicates)
+   * @return the list of class annotations, including duplicates
    */
-  public Set<AnnotationDto> getClassAnnotations() {
+  public List<AnnotationDto> getClassAnnotations() {
     return classAnnotations;
   }
 
