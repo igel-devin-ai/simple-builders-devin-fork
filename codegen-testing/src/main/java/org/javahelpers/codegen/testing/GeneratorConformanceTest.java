@@ -55,6 +55,7 @@ import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
@@ -94,9 +95,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  *   <li><b>Compilability</b> — the emitted source is fed through {@code javac} and must compile
  *       without errors
  *   <li><b>Semantic content</b> — exact declarations and blocks, ignoring whitespace and legal
- *       qualification variance (fully qualified references to imported types are normalized to
- *       simple names before comparison, so backends stay free in their import style; collision
- *       losers are never importable and therefore keep their binding-checked qualified form)
+ *       qualification variance (imported references are expanded, and unshadowed {@code java.lang}
+ *       references are shortened; collision losers keep their binding-checked qualified form)
  * </ul>
  *
  * <p>Backend modules must configure surefire's {@code dependenciesToScan} to include {@code
@@ -131,7 +131,12 @@ public class GeneratorConformanceTest {
                 ConstructorDtoBuilder.create()
                     .visibility(AccessModifier.PUBLIC)
                     .methodCodeDto(
-                        MethodCodeDtoBuilder.create().codeFormat("this.name = name;").build())
+                        MethodCodeDtoBuilder.create()
+                            .codeFormat(
+                                """
+                                this.name = name;
+                                """)
+                            .build())
                     .parameter(param("name", TypeName.of(String.class)))
                     .build())
             .method(
@@ -139,26 +144,39 @@ public class GeneratorConformanceTest {
                     .methodName("describe")
                     .returnType(TypeName.of(String.class))
                     .modifier(AccessModifier.PUBLIC)
-                    .code("return name + \"#\" + age;")
+                    .code(
+                        """
+                        return name + "#" + age;
+                        """)
                     .build())
             .build();
 
     String source = generate(backend, classDef);
-    assertCompiles(classDef, source);
-    assertNormalizedContent(
-        source,
-        "public class SimpleClass {",
-        "private String name;",
-        "private int age;",
-        "private boolean active;",
-        """
-        public SimpleClass(String name) {
-          this.name = name;
-        }""",
-        """
-        public String describe() {
-          return name + "#" + age;
-        }""");
+    for (String spelling : List.of(source, source.replaceAll("\\bString\\b", "java.lang.String"))) {
+      assertCompiles(classDef, spelling);
+      assertNormalizedContent(
+          spelling,
+          """
+          public class SimpleClass {
+          """,
+          """
+          private String name;
+          """,
+          """
+          private int age;
+          """,
+          """
+          private boolean active;
+          """,
+          """
+          public SimpleClass(String name) {
+            this.name = name;
+          }""",
+          """
+          public String describe() {
+            return name + "#" + age;
+          }""");
+    }
   }
 
   @ParameterizedTest(name = "{0}")
@@ -177,7 +195,10 @@ public class GeneratorConformanceTest {
             .returnType(new TypeNameVariable("R"))
             .modifier(AccessModifier.PUBLIC)
             .isStatic(true)
-            .code("return first;")
+            .code(
+                """
+                return first;
+                """)
             .genericParameter(
                 GenericParameterDtoBuilder.create()
                     .name("R")
@@ -193,7 +214,9 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
-        "public class GenericBox<T extends Comparable<T>> {",
+        """
+        public class GenericBox<T extends Comparable<T>> {
+        """,
         """
         public static <R extends Number> R pick(R first, R second) {
           return first;
@@ -222,10 +245,18 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
-        "private java.util.List<String> names;",
-        "private java.util.Map<String, Integer> scores;",
-        "private int[] numbers;",
-        "private java.util.Optional<String> nickname;");
+        """
+        private java.util.List<String> names;
+        """,
+        """
+        private java.util.Map<String, Integer> scores;
+        """,
+        """
+        private int[] numbers;
+        """,
+        """
+        private java.util.Optional<String> nickname;
+        """);
   }
 
   /**
@@ -240,7 +271,10 @@ public class GeneratorConformanceTest {
             .methodName("touch")
             .returnType(TypeNamePrimitive.VOID)
             .modifier(AccessModifier.PUBLIC)
-            .code("if (when == null) { return; }")
+            .code(
+                """
+                if (when == null) { return; }
+                """)
             .parameter(param("when", new TypeName("java.sql", "Date")))
             .build();
     GenerationTargetClassDto classDef =
@@ -255,8 +289,12 @@ public class GeneratorConformanceTest {
     // The colliding type that wins the import renders by simple name; the loser stays qualified.
     assertNormalizedContent(
         source,
-        "private java.util.Date utilDate;",
-        "private java.sql.Date sqlDate;",
+        """
+        private java.util.Date utilDate;
+        """,
+        """
+        private java.sql.Date sqlDate;
+        """,
         """
         public void touch(java.sql.Date when) {
           if (when == null) {
@@ -273,12 +311,34 @@ public class GeneratorConformanceTest {
             .typeName("Helper")
             .kind(NestedTypeDto.NestedTypeKind.CLASS)
             .visibility(AccessModifier.PUBLIC)
+            .classField(
+                ClassFieldDtoBuilder.create()
+                    .fieldName("count")
+                    .fieldType(TypeNamePrimitive.INT)
+                    .visibility(AccessModifier.PRIVATE)
+                    .literalInitializer(new ValueExpression("2", ValueExpression.Kind.NUMBER))
+                    .build())
+            .constructor(
+                ConstructorDtoBuilder.create()
+                    .visibility(AccessModifier.PUBLIC)
+                    .parameter(param("count", TypeNamePrimitive.INT))
+                    .methodCodeDto(
+                        MethodCodeDtoBuilder.create()
+                            .codeFormat(
+                                """
+                                this.count = count;
+                                """)
+                            .build())
+                    .build())
             .method(
                 MethodDtoBuilder.create()
                     .methodName("assist")
-                    .returnType(TypeNamePrimitive.VOID)
+                    .returnType(TypeNamePrimitive.INT)
                     .modifier(AccessModifier.PUBLIC)
-                    .code("int touched = 0;")
+                    .code(
+                        """
+                        return count;
+                        """)
                     .build())
             .build();
     GenerationTargetClassDto classDef = baseClass("OuterClass").nestedType(nested).build();
@@ -287,11 +347,146 @@ public class GeneratorConformanceTest {
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
-        "public class Helper {",
         """
-        public void assist() {
-          int touched = 0;
+        public class Helper {
+        """,
+        """
+        private int count = 2;
+        """,
+        """
+        public Helper(int count) {
+          this.count = count;
+        }
+        """,
+        """
+        public int assist() {
+          return count;
         }""");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void nestedInterfaceWithDefaultMethods_compiles(TestBackendProvider backend) throws Exception {
+    NestedTypeDto view =
+        NestedTypeDtoBuilder.create()
+            .typeName("View")
+            .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+            .visibility(AccessModifier.PUBLIC)
+            .method(
+                MethodDtoBuilder.create()
+                    .methodName("value")
+                    .returnType(TypeName.of(String.class))
+                    .modifier(AccessModifier.PUBLIC)
+                    .code(
+                        """
+                        return "ready";
+                        """)
+                    .build())
+            .method(
+                MethodDtoBuilder.create()
+                    .methodName("isEmpty")
+                    .returnType(TypeNamePrimitive.BOOLEAN)
+                    .modifier(AccessModifier.PUBLIC)
+                    .code(
+                        """
+                        return value().isEmpty();
+                        """)
+                    .build())
+            .build();
+    GenerationTargetClassDto classDef = baseClass("InterfaceOwner").nestedType(view).build();
+
+    String source = generate(backend, classDef);
+    assertCompiles(classDef, source);
+    assertNormalizedContent(
+        source,
+        """
+        public interface View {
+        """,
+        """
+        default String value() {
+          return "ready";
+        }
+        """,
+        """
+        default boolean isEmpty() {
+          return value().isEmpty();
+        }
+        """);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void typedValueExpressionInitializers_compile(TestBackendProvider backend) throws Exception {
+    GenerationTargetClassDto classDef =
+        baseClass("InitializedClass")
+            .classField(
+                ClassFieldDtoBuilder.create()
+                    .fieldName("number")
+                    .fieldType(TypeNamePrimitive.INT)
+                    .visibility(AccessModifier.PRIVATE)
+                    .literalInitializer(new ValueExpression("42", ValueExpression.Kind.NUMBER))
+                    .build())
+            .classField(
+                ClassFieldDtoBuilder.create()
+                    .fieldName("enabled")
+                    .fieldType(TypeNamePrimitive.BOOLEAN)
+                    .visibility(AccessModifier.PRIVATE)
+                    .literalInitializer(new ValueExpression("true", ValueExpression.Kind.BOOLEAN))
+                    .build())
+            .classField(
+                ClassFieldDtoBuilder.create()
+                    .fieldName("text")
+                    .fieldType(TypeName.of(String.class))
+                    .visibility(AccessModifier.PRIVATE)
+                    .literalInitializer(
+                        new ValueExpression(
+                            """
+                            "ready"
+                            """
+                                .strip(),
+                            ValueExpression.Kind.STRING))
+                    .build())
+            .classField(
+                ClassFieldDtoBuilder.create()
+                    .fieldName("type")
+                    .fieldType(new TypeNameGeneric(Class.class, String.class))
+                    .visibility(AccessModifier.PRIVATE)
+                    .literalInitializer(
+                        new ValueExpression(
+                            "String.class", TypeName.of(String.class), ValueExpression.Kind.CLASS))
+                    .build())
+            .classField(
+                ClassFieldDtoBuilder.create()
+                    .fieldName("policy")
+                    .fieldType(TypeName.of(java.lang.annotation.RetentionPolicy.class))
+                    .visibility(AccessModifier.PRIVATE)
+                    .literalInitializer(
+                        new ValueExpression(
+                            "RetentionPolicy.RUNTIME",
+                            TypeName.of(java.lang.annotation.RetentionPolicy.class),
+                            ValueExpression.Kind.ENUM_CONSTANT))
+                    .build())
+            .build();
+
+    String source = generate(backend, classDef);
+    assertCompiles(classDef, source);
+    assertNormalizedContent(
+        source,
+        """
+        private int number = 42;
+        """,
+        """
+        private boolean enabled = true;
+        """,
+        """
+        private String text = "ready";
+        """,
+        """
+        private Class<String> type = String.class;
+        """,
+        """
+        private java.lang.annotation.RetentionPolicy policy = java.lang.annotation.RetentionPolicy.RUNTIME;
+        """);
   }
 
   @ParameterizedTest(name = "{0}")
@@ -318,18 +513,30 @@ public class GeneratorConformanceTest {
     GenerationTargetClassDto classDef =
         baseClass("AnnotatedClass")
             .classAnnotations(new LinkedHashSet<>(List.of(deprecated, generated)))
-            .classField(field("flagged", annotatedString))
+            .classField(
+                ClassFieldDtoBuilder.create()
+                    .fieldName("flagged")
+                    .fieldType(annotatedString)
+                    .visibility(AccessModifier.PACKAGE_PRIVATE)
+                    .build())
             .build();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
     assertNormalizedContent(
         source,
-        "@Deprecated(since = \"0.9\", forRemoval = true)",
-        "@javax.annotation.processing.Generated(\"conformance\")",
-        "public class AnnotatedClass {",
-        "@org.javahelpers.codegen.testing.TestTypeUseAnnotation",
-        "private String flagged;");
+        """
+        @Deprecated(since = "0.9", forRemoval = true)
+        """,
+        """
+        @javax.annotation.processing.Generated("conformance")
+        """,
+        """
+        public class AnnotatedClass {
+        """,
+        """
+        @org.javahelpers.codegen.testing.TestTypeUseAnnotation String flagged;
+        """);
   }
 
   @ParameterizedTest(name = "{0}")
@@ -342,7 +549,12 @@ public class GeneratorConformanceTest {
             .modifier(AccessModifier.PUBLIC)
             .methodCodeDto(
                 MethodCodeDtoBuilder.create()
-                    .codeFormat("int $l:L = 0;\n$b:B box = null;\nreturn $t:T.parseLong($s:S);")
+                    .codeFormat(
+                        """
+                        int $l:L = 0;
+                        $b:B box = null;
+                        return $t:T.parseLong($s:S);
+                        """)
                     .codeArguments(
                         new MethodCodeStringPlaceholder("l", "count"),
                         new MethodCodeTypePlaceholder("b", TypeNamePrimitive.INT),
@@ -394,7 +606,10 @@ public class GeneratorConformanceTest {
             .fieldName("initial")
             .fieldType(new TypeNameGeneric(List.class, String.class))
             .visibility(AccessModifier.PRIVATE)
-            .literalInitializer("emptyList()")
+            .literalInitializer(
+                """
+                emptyList()
+                """)
             .build();
 
     MethodDto factory =
@@ -403,7 +618,10 @@ public class GeneratorConformanceTest {
             .returnType(TypeNamePrimitive.INT)
             .modifier(AccessModifier.PUBLIC)
             .isStatic(true)
-            .code("return names.length;")
+            .code(
+                """
+                return names.length;
+                """)
             .parameter(param("names", new TypeNameArray(TypeName.of(String.class))))
             .build();
     GenerationTargetClassDto classDef =
@@ -420,7 +638,9 @@ public class GeneratorConformanceTest {
         """
         import static java.util.Collections.emptyList;
         """,
-        "private java.util.List<String> initial = emptyList();",
+        """
+        private java.util.List<String> initial = emptyList();
+        """,
         """
         public static int of(String... names) {
           return names.length;
@@ -443,7 +663,10 @@ public class GeneratorConformanceTest {
             .returnType(TypeName.of(String.class))
             .modifier(AccessModifier.PUBLIC)
             .javadoc(javadoc)
-            .code("return value;")
+            .code(
+                """
+                return value;
+                """)
             .parameter(param("value", TypeName.of(String.class)))
             .build();
     GenerationTargetClassDto classDef =
@@ -489,7 +712,7 @@ public class GeneratorConformanceTest {
    */
   private void assertCompiles(GenerationTargetClassDto classDef, String source) throws IOException {
     String qualifiedName = classDef.getTypeName().getFullQualifiedName();
-    Path sourceFile = WORK_DIR.resolve(qualifiedName.replace('.', '/') + ".java");
+    Path sourceFile = WORK_DIR.resolve("%s.java".formatted(qualifiedName.replace('.', '/')));
     Files.createDirectories(sourceFile.getParent());
     Files.writeString(sourceFile, source, StandardCharsets.UTF_8);
     Path classes = Files.createDirectories(WORK_DIR.resolve("classes"));
@@ -506,6 +729,8 @@ public class GeneratorConformanceTest {
                   diagnostics,
                   List.of(
                       "-proc:none",
+                      "--release",
+                      "17",
                       "-classpath",
                       System.getProperty("java.class.path"),
                       "-d",
@@ -531,31 +756,41 @@ public class GeneratorConformanceTest {
   }
 
   /**
-   * Collapses legal qualification variance out of generated source: fully qualified references to
-   * imported types are rewritten to their simple name, so backends may freely choose between
-   * importing a type and qualifying it in place. Types that lose a simple-name collision are never
-   * imported and therefore stay fully qualified, which keeps the collision-binding checks intact.
-   * Variance in which colliding type wins the import is deterministic per backend and out of scope.
+   * Collapses legal qualification variance out of generated source: imported types are expanded to
+   * qualified names and unshadowed {@code java.lang} references are shortened. Types that lose a
+   * simple-name collision stay qualified, which keeps the collision-binding checks intact. Variance
+   * in which colliding type wins the import is deterministic per backend and out of scope.
    *
    * @param source generated Java source
-   * @return source with importable type references normalized to simple names
+   * @return source with equivalent type spellings normalized
    */
   static String normalizeQualificationVariance(String source) {
-    // canonical form is fully qualified everywhere: simple type names that come from imports
-    // are expanded, so import-style and in-place-qualified output converge. Types that lose a
-    // simple-name collision are never imported and stay qualified either way, which keeps the
-    // collision-binding checks intact. java.lang types are never imported and out of scope.
+    // Expand imported types without changing qualified collision losers.
     Map<String, String> simpleToFq = new LinkedHashMap<>();
     java.util.regex.Matcher importStatement =
         java.util.regex.Pattern.compile("import\\s+([\\w.]+)\\s*;").matcher(source);
     StringBuilder body = new StringBuilder();
     while (importStatement.find()) {
       String fq = importStatement.group(1);
-      simpleToFq.putIfAbsent(fq.substring(fq.lastIndexOf('.') + 1), fq);
+      if (!fq.substring(0, fq.lastIndexOf('.')).equals("java.lang")) {
+        simpleToFq.putIfAbsent(fq.substring(fq.lastIndexOf('.') + 1), fq);
+      }
       importStatement.appendReplacement(body, "");
     }
     importStatement.appendTail(body);
-    String result = body.toString();
+    java.util.regex.Matcher javaLangType =
+        java.util.regex.Pattern.compile("(?<![\\w.])java\\.lang\\.([A-Z][\\w$]*)")
+            .matcher(body.toString());
+    StringBuilder javaLangNormalized = new StringBuilder();
+    while (javaLangType.find()) {
+      String simpleName = javaLangType.group(1);
+      javaLangType.appendReplacement(
+          javaLangNormalized,
+          java.util.regex.Matcher.quoteReplacement(
+              simpleToFq.containsKey(simpleName) ? javaLangType.group() : simpleName));
+    }
+    javaLangType.appendTail(javaLangNormalized);
+    String result = javaLangNormalized.toString();
     // longest simple names first so overlapping suffixes are not partially rewritten;
     // a leading dot means the occurrence is already owner-qualified and stays untouched
     List<Map.Entry<String, String>> entries = new ArrayList<>(simpleToFq.entrySet());
@@ -570,8 +805,8 @@ public class GeneratorConformanceTest {
   }
 
   /**
-   * Asserts semantic content of generated source independent of legal qualification variance:
-   * the source is normalized with {@link #normalizeQualificationVariance(String)} first, so the
+   * Asserts semantic content of generated source independent of legal qualification variance: the
+   * source is normalized with {@link #normalizeQualificationVariance(String)} first, so the
    * expectations are written in fully qualified canonical form, one fragment per member so that
    * member ordering stays free.
    *
