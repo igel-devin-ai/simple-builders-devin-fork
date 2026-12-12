@@ -77,8 +77,8 @@ import org.jboss.forge.roaster.model.source.JavaSource;
 import org.jboss.forge.roaster.model.source.MethodHolderSource;
 import org.jboss.forge.roaster.model.source.MethodSource;
 import org.jboss.forge.roaster.model.source.ParameterSource;
-import org.jboss.forge.roaster.model.source.TypeVariableSource;
 import org.jboss.forge.roaster.model.source.StaticCapableSource;
+import org.jboss.forge.roaster.model.source.TypeVariableSource;
 
 /** Roaster-based code generator for generated source files. */
 public class RoasterCodeGenerator implements ClassCodeGenerator {
@@ -445,7 +445,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       // interfaces cannot declare constructors; their fields are implicit constants and only
       // validated constants reach this point
       for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
-        appendInterfaceConstant((FieldHolderSource<?>) nestedSource, fieldDto, collidingSimpleNames);
+        appendInterfaceConstant(
+            (FieldHolderSource<?>) nestedSource, fieldDto, collidingSimpleNames);
       }
     }
     for (MethodDto methodDto : nestedType.getMethods()) {
@@ -659,10 +660,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           interfaceMethod
               && methodDto.getMethodCodeDto() != null
               && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat());
-      if (hasBody) {
+      if (hasBody && !methodDto.isStatic()) {
         method.setDefault(true);
       } else {
         method.setPublic();
+      }
+      if (!interfaceMethod || hasBody) {
+        method.setStatic(methodDto.isStatic());
       }
     } else {
       applyVisibility(method, methodDto.getModifier().orElse(null));

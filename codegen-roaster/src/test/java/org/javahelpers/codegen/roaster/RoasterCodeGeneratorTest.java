@@ -48,6 +48,8 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests for {@link RoasterCodeGenerator} driving {@link GenerationTargetClassDto}s directly — no
@@ -55,6 +57,51 @@ import org.junit.jupiter.api.Test;
  * ({@link TestingGenerationEnvironment}) and the emitted source is asserted as a whole text block.
  */
 class RoasterCodeGeneratorTest {
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void nestedStaticMethodsCanBeCalledStatically(boolean interfaceType) throws Exception {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .nestedType(
+                n ->
+                    n.typeName("N")
+                        .kind(
+                            interfaceType
+                                ? NestedTypeDto.NestedTypeKind.INTERFACE
+                                : NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isStatic()
+                        .method(
+                            m ->
+                                m.methodName("flag")
+                                    .returnType(TypeNamePrimitive.BOOLEAN)
+                                    .isStatic()
+                                    .code(
+                                        """
+                        return true;
+                        """)))
+            .build();
+    String source = generate(target).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.Caller",
+                    """
+            package test;
+            public class Caller {
+              public boolean call() {
+                return Target.N.flag();
+              }
+            }
+            """));
+    assertEquals(
+        Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+  }
 
   @Test
   void preservesGenericOwnersAndEarlierAnnotationsWhenParsingParameters() throws Exception {
