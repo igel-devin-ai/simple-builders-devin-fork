@@ -101,6 +101,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sourceFieldName(() -> "example sourceFieldName")
  *     .sourceFieldName(sb -> sb.append("text"))
  *     .isStatic(true)
+ *     .isStatic()
  *     .build();
  * }</pre>
  */

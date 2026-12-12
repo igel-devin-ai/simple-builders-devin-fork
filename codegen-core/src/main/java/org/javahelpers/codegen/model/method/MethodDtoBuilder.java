@@ -95,6 +95,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
  *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
  *     .isStatic(true)
+ *     .isStatic()
  *     .build();
  * }</pre>
  */
