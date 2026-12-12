@@ -185,7 +185,7 @@ public final class GenerationTargetValidator {
           """,
           nestedName, context);
     }
-    for (org.javahelpers.codegen.model.core.ClassFieldDto field : nestedType.getClassFields()) {
+    for (ClassFieldDto field : nestedType.getClassFields()) {
       boolean isConstant =
           field.isStatic() && field.isFinal() && field.getLiteralInitializer() != null;
       if (!isConstant) {

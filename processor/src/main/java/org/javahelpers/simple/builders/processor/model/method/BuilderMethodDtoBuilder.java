@@ -416,8 +416,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * @return current instance of builder
    */
   public BuilderMethodDtoBuilder isStatic() {
-    this.isStatic = changedValue(true);
-    return this;
+    return isStatic(true);
   }
 
   /**

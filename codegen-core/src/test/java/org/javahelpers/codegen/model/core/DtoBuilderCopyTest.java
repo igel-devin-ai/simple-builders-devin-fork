@@ -50,6 +50,8 @@ import org.javahelpers.codegen.model.type.*;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Verifies that copying a DTO into a new builder via the copy constructor preserves all state,
@@ -130,8 +132,8 @@ class DtoBuilderCopyTest {
         ClassFieldDtoBuilder.create()
             .fieldName("constant")
             .fieldType(String.class)
-            .isStatic(true)
-            .isFinal(true)
+            .isStatic()
+            .isFinal()
             .build();
     ClassFieldDto constructorCopy = new ClassFieldDtoBuilder(staticFinal).build();
     assertTrue(constructorCopy.isStatic());
@@ -158,14 +160,30 @@ class DtoBuilderCopyTest {
         NestedTypeDtoBuilder.create()
             .typeName("Member")
             .kind(NestedTypeDto.NestedTypeKind.CLASS)
-            .isStatic(true)
-            .isFinal(true)
+            .isStatic()
+            .isFinal()
             .build();
     NestedTypeDto copy = new NestedTypeDtoBuilder(nested).build();
     assertTrue(copy.isStatic());
     assertTrue(copy.isFinal());
     assertEquals(nested.isStatic(), copy.isStatic());
     assertEquals(nested.isFinal(), copy.isFinal());
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void booleanModifierOverloadsSurviveCopies(boolean value) {
+    ClassFieldDto field = ClassFieldDtoBuilder.create().fieldName("member").fieldType(String.class)
+        .isStatic(value).isFinal(value).build();
+    ClassFieldDto fieldCopy = new ClassFieldDtoBuilder(field).build();
+    assertEquals(value, fieldCopy.isStatic());
+    assertEquals(value, fieldCopy.isFinal());
+    NestedTypeDto nested = NestedTypeDtoBuilder.create().typeName("Member")
+        .isStatic(value).isFinal(value).build();
+    NestedTypeDto nestedCopy = new NestedTypeDtoBuilder(nested).build();
+    assertEquals(value, nestedCopy.isStatic());
+    assertEquals(value, nestedCopy.isFinal());
+    assertEquals(value, MethodDtoBuilder.create().methodName("run").isStatic(value).build().isStatic());
   }
 
   @Test

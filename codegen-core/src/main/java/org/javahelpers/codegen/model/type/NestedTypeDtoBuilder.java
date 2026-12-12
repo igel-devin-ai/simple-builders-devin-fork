@@ -78,6 +78,10 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *     .typeName("Hello %s", "World")
  *     .typeName(() -> "example typeName")
  *     .typeName(sb -> sb.append("text"))
+ *     .isStatic(true)
+ *     .isStatic()
+ *     .isFinal(true)
+ *     .isFinal()
  *     .build();
  * }</pre>
  */
@@ -870,8 +874,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @return current instance of builder
    */
   public NestedTypeDtoBuilder isStatic() {
-    this.isStatic = changedValue(true);
-    return this;
+    return isStatic(true);
   }
 
   /**
@@ -908,14 +911,19 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    * @return current instance of builder
    */
   public NestedTypeDtoBuilder isFinal() {
-    this.isFinal = changedValue(true);
-    return this;
+    return isFinal(true);
   }
 
   /**
    * Sets the value for <code>isFinal</code>.
    *
    * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal(true);
+   * }</pre>
    *
    * @param isFinal true if the nested type should be final — final nested types cannot be extended
    * @return current instance of builder

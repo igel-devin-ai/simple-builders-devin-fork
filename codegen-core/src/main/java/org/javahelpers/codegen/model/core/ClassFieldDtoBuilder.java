@@ -762,8 +762,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @return current instance of builder
    */
   public ClassFieldDtoBuilder isStatic() {
-    this.isStatic = changedValue(true);
-    return this;
+    return isStatic(true);
   }
 
   /**
@@ -799,8 +798,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @return current instance of builder
    */
   public ClassFieldDtoBuilder isFinal() {
-    this.isFinal = changedValue(true);
-    return this;
+    return isFinal(true);
   }
 
   /**
