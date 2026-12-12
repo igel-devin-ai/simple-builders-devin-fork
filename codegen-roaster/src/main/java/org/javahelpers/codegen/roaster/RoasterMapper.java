@@ -203,16 +203,19 @@ public final class RoasterMapper {
       AnnotationDto annotationDto, Set<String> collidingSimpleNames) {
     try {
       String annotationType = mapType(annotationDto.getAnnotationType(), collidingSimpleNames);
-      if (annotationDto.getMembers().isEmpty()) {
+      int memberCount = annotationDto.getMembers().size();
+      if (memberCount == 0) {
         return "@" + annotationType;
+      } else if (memberCount == 1 && annotationDto.getMembers().containsKey("value")) {
+        return "@"
+            + annotationType
+            + "("
+            + mapValueExpression(annotationDto.getMembers().get("value"), collidingSimpleNames)
+            + ")";
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
-              .map(
-                  member ->
-                      annotationDto.getMembers().size() == 1 && "value".equals(member.getKey())
-                          ? mapAnnotationMemberValue(member, collidingSimpleNames)
-                          : mapAnnotationMember(member, collidingSimpleNames))
+              .map(member -> mapAnnotationMember(member, collidingSimpleNames))
               .reduce((a, b) -> a + ", " + b)
               .orElse("");
       return "@" + annotationType + "(" + members + ")";

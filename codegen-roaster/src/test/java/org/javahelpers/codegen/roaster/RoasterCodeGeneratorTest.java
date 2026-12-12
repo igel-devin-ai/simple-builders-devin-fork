@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -721,8 +722,7 @@ class RoasterCodeGeneratorTest {
                     public @interface Nullable {
                     }
                     """));
-    assertEquals(
-        Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+    assertThat(compilation).succeeded();
   }
 
   @Test
@@ -936,15 +936,7 @@ class RoasterCodeGeneratorTest {
                       int other();
                     }
                     """));
-    assertEquals(
-        Compilation.Status.SUCCESS,
-        compilation.status(),
-        () ->
-            """
-            %s
-            --- source ---
-            %s"""
-                .formatted(compilation.diagnostics().toString(), source));
+    assertThat(compilation).succeeded();
   }
 
   @Test
@@ -1008,14 +1000,6 @@ class RoasterCodeGeneratorTest {
                       Class<?> type();
                     }
                     """));
-    assertEquals(
-        Compilation.Status.SUCCESS,
-        compilation.status(),
-        () ->
-            """
-            %s
-            --- source ---
-            %s"""
-                .formatted(compilation.diagnostics().toString(), source));
+    assertThat(compilation).succeeded();
   }
 }
