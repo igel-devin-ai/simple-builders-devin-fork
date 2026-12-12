@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -163,7 +164,7 @@ public final class RoasterMapper {
       String arguments =
           generic.getInnerTypeArguments().stream()
               .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
-              .collect(java.util.stream.Collectors.joining(", "));
+              .collect(Collectors.joining(", "));
       return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
           + (arguments.isEmpty() ? "" : "<" + arguments + ">");
     }
@@ -214,8 +215,7 @@ public final class RoasterMapper {
       String members =
           annotationDto.getMembers().entrySet().stream()
               .map(member -> mapAnnotationMember(member, collidingSimpleNames))
-              .reduce((a, b) -> "%s, %s".formatted(a, b))
-              .orElse("");
+              .collect(Collectors.joining(", "));
       return "@%s(%s)".formatted(annotationType, members);
     } catch (Exception e) {
       throw new RoasterMapperException(
