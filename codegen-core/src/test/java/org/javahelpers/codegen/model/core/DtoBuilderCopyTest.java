@@ -23,10 +23,10 @@
  */
 package org.javahelpers.codegen.model.core;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -173,17 +173,23 @@ class DtoBuilderCopyTest {
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
   void booleanModifierOverloadsSurviveCopies(boolean value) {
-    ClassFieldDto field = ClassFieldDtoBuilder.create().fieldName("member").fieldType(String.class)
-        .isStatic(value).isFinal(value).build();
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create()
+            .fieldName("member")
+            .fieldType(String.class)
+            .isStatic(value)
+            .isFinal(value)
+            .build();
     ClassFieldDto fieldCopy = new ClassFieldDtoBuilder(field).build();
     assertEquals(value, fieldCopy.isStatic());
     assertEquals(value, fieldCopy.isFinal());
-    NestedTypeDto nested = NestedTypeDtoBuilder.create().typeName("Member")
-        .isStatic(value).isFinal(value).build();
+    NestedTypeDto nested =
+        NestedTypeDtoBuilder.create().typeName("Member").isStatic(value).isFinal(value).build();
     NestedTypeDto nestedCopy = new NestedTypeDtoBuilder(nested).build();
     assertEquals(value, nestedCopy.isStatic());
     assertEquals(value, nestedCopy.isFinal());
-    assertEquals(value, MethodDtoBuilder.create().methodName("run").isStatic(value).build().isStatic());
+    assertEquals(
+        value, MethodDtoBuilder.create().methodName("run").isStatic(value).build().isStatic());
   }
 
   @Test

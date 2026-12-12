@@ -35,7 +35,8 @@ class ValueExpressionTest {
 
   @Test
   void quotesAndEscapesStringValues() {
-    String value = """
+    String value =
+        """
         "hello"\\path
         next\t\b\f\r\u0001end\
         """;
@@ -47,9 +48,14 @@ class ValueExpressionTest {
         "\\\"hello\\\"\\\\path\\nnext\\t\\b\\f\\r\\u0001end"\
         """,
         expression.getValue());
-    assertEquals(expression,
-        AnnotationDtoBuilder.create().annotationType(SuppressWarnings.class)
-            .addMemberString("value", value).build().getMembers().get("value"));
+    assertEquals(
+        expression,
+        AnnotationDtoBuilder.create()
+            .annotationType(SuppressWarnings.class)
+            .addMemberString("value", value)
+            .build()
+            .getMembers()
+            .get("value"));
   }
 
   @Test
@@ -58,8 +64,10 @@ class ValueExpressionTest {
         """
         ""\
         """,
-        ValueExpression.string("""
-            """).getValue());
+        ValueExpression.string(
+                """
+            """)
+            .getValue());
   }
 
   @Test

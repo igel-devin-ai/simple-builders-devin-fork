@@ -113,8 +113,8 @@ public class ValueExpression {
    * Quotes and escapes a string value as a Java string literal of kind {@link Kind#STRING}.
    *
    * <p>The stored value includes source-code quotes, preserving the current pre-quoted semantics.
-   * See <a href="https://github.com/java-helpers/simple-builders/issues/507">issue #507</a>
-   * for the planned {@code Kind.STRING} redesign.
+   * See <a href="https://github.com/java-helpers/simple-builders/issues/507">issue #507</a> for the
+   * planned {@code Kind.STRING} redesign.
    *
    * @param value string value without source-code quoting (not null)
    * @return escaped and quoted string expression

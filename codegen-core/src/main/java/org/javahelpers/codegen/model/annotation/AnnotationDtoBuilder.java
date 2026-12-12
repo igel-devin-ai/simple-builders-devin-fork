@@ -264,7 +264,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
         key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
   }
 
-
   /**
    * Sets the value for <code>members</code> using a builder consumer that produces the value.
    *
