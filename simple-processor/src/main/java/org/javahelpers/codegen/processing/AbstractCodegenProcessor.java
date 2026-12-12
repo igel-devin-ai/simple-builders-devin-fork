@@ -330,7 +330,23 @@ public abstract class AbstractCodegenProcessor<
   protected final void generateTarget(GenerationTargetClassDto target)
       throws CodeGenerationException {
     assertTargetDoesNotExist(target);
-    GenerationTargetValidator.validate(target);
+    GenerationTargetValidator.validate(
+        target,
+        name -> {
+          var type = processingEnv.getElementUtils().getTypeElement(name);
+          if (type == null
+              || type.getKind() != javax.lang.model.element.ElementKind.ANNOTATION_TYPE) {
+            return Optional.empty();
+          }
+          return Optional.of(
+              type.getAnnotationMirrors().stream()
+                  .anyMatch(
+                      annotation ->
+                          annotation
+                              .getAnnotationType()
+                              .toString()
+                              .equals("java.lang.annotation.Repeatable")));
+        });
     backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
   }
 
