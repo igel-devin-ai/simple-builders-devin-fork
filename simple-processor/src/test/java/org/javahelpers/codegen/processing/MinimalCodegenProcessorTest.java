@@ -26,6 +26,8 @@ package org.javahelpers.codegen.processing;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.CodegenTestUtils.loadGeneratedSource;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
@@ -49,11 +51,13 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -270,54 +274,57 @@ public class MinimalCodegenProcessorTest {
 
   @Test
   void sourceOnlyNonRepeatableAnnotationsAreRejectedByValidator() {
-    Compilation compilation = compileSourceAnnotations(false);
-    assertThat(compilation).failed();
-    assertThat(compilation)
-        .hadErrorContaining("Duplicate non-repeatable annotation 'test.SourceTag'");
-  }
-
-  @Test
-  void sourceOnlyRepeatableAnnotationsAreAllowed() {
-    assertThat(compileSourceAnnotations(true)).succeeded();
-  }
-
-  private static Compilation compileSourceAnnotations(boolean repeatable) {
-    MinimalProcessor processor =
-        new MinimalProcessor() {
-          @Override
-          protected GenerationTargetClassDto mapToTargetSpecification(
-              MinimalTargetDefinition definition,
-              CodegenConfiguration configuration,
-              AnnotationProcessingContext ctx) {
-            var target = super.mapToTargetSpecification(definition, configuration, ctx);
-            var annotation =
-                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
-                    .annotationType("test", "SourceTag")
-                    .build();
-            target.addClassAnnotation(annotation);
-            target.addClassAnnotation(annotation);
-            return target;
-          }
-        };
-    return CodegenTestUtils.createCompiler(processor)
-        .compile(
-            CodegenTestUtils.forSource(
-                """
-            package test;
-            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
-            @GenerateBuilder
-            public class Person {}
-            """),
+    Compilation compilation =
+        CodegenTestUtils.probe(
+            (round, processingEnv) -> {
+              var exception =
+                  assertThrows(
+                      CodeGenerationException.class,
+                      () -> generateSourceAnnotatedTarget(processingEnv));
+              assertTrue(
+                  exception
+                      .getMessage()
+                      .contains("Duplicate non-repeatable annotation 'test.SourceTag'"));
+            },
             JavaFileObjects.forSourceString(
                 "test.SourceTag",
                 """
             package test;
-            %s
+            public @interface SourceTag {}
+            """));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void sourceOnlyRepeatableAnnotationsAreAllowed() {
+    Compilation compilation =
+        CodegenTestUtils.probe(
+            (round, processingEnv) ->
+                assertDoesNotThrow(() -> generateSourceAnnotatedTarget(processingEnv)),
+            JavaFileObjects.forSourceString(
+                "test.SourceTag",
+                """
+            package test;
+            @java.lang.annotation.Repeatable(SourceTags.class)
             public @interface SourceTag {}
             @interface SourceTags { SourceTag[] value(); }
-            """
-                    .formatted(
-                        repeatable ? "@java.lang.annotation.Repeatable(SourceTags.class)" : "")));
+            """));
+    assertThat(compilation).succeeded();
+  }
+
+  private static void generateSourceAnnotatedTarget(ProcessingEnvironment processingEnv)
+      throws CodeGenerationException {
+    MinimalProcessor processor = new MinimalProcessor();
+    processor.init(processingEnv);
+    var annotation = AnnotationDtoBuilder.create().annotationType("test", "SourceTag").build();
+    processor.generateTarget(
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Generated")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(annotation)
+            .classAnnotation(annotation)
+            .build());
   }
 
   @Test

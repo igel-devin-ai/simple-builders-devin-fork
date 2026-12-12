@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.processing;
 
 import java.io.IOException;
+import java.lang.annotation.Repeatable;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,7 @@ import javax.annotation.processing.RoundEnvironment;
 import javax.annotation.processing.SupportedAnnotationTypes;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.TypeElement;
 import javax.tools.StandardLocation;
 import org.javahelpers.codegen.CodeGenerationException;
@@ -333,24 +335,16 @@ public abstract class AbstractCodegenProcessor<
   protected final void generateTarget(GenerationTargetClassDto target)
       throws CodeGenerationException {
     assertTargetDoesNotExist(target);
-    GenerationTargetValidator.validate(
-        target,
-        name -> {
-          var type = processingEnv.getElementUtils().getTypeElement(name);
-          if (type == null
-              || type.getKind() != javax.lang.model.element.ElementKind.ANNOTATION_TYPE) {
-            return Optional.empty();
-          }
-          return Optional.of(
-              type.getAnnotationMirrors().stream()
-                  .anyMatch(
-                      annotation ->
-                          annotation
-                              .getAnnotationType()
-                              .toString()
-                              .equals("java.lang.annotation.Repeatable")));
-        });
+    GenerationTargetValidator.validate(target, this::isRepeatableAnnotation);
     backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
+  }
+
+  private Optional<Boolean> isRepeatableAnnotation(String qualifiedName) {
+    var type = processingEnv.getElementUtils().getTypeElement(qualifiedName);
+    if (type == null || type.getKind() != ElementKind.ANNOTATION_TYPE) {
+      return Optional.empty();
+    }
+    return Optional.of(JavaLangAnalyser.findAnnotation(type, Repeatable.class).isPresent());
   }
 
   /**
