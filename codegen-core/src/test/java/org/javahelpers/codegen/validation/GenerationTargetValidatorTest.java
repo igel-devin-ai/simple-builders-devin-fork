@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -349,11 +350,7 @@ class GenerationTargetValidatorTest {
                                     .fieldType(String.class)
                                     .isStatic()
                                     .isFinal()
-                                    .literalInitializer(
-                                        """
-                                        "hi"
-                                        """
-                                            .strip())))
+                                    .literalInitializer(ValueExpression.string("hi"))))
             .build());
   }
 
