@@ -26,7 +26,10 @@ package org.javahelpers.codegen.validation;
 
 import java.util.Optional;
 
-/** Resolves annotation metadata without depending on a generation backend. */
+/**
+ * Supplies annotation metadata for validation without depending on a generation backend. Callers
+ * provide the resolver; validation performs no implicit annotation lookup.
+ */
 @FunctionalInterface
 public interface AnnotationTypeResolver {
   /**

@@ -320,6 +320,9 @@ public abstract class AbstractCodegenProcessor<
    * already exist. Also usable by the domain's {@link #onProcessingOver} implementation for
    * last-round outputs.
    *
+   * <p>Validation uses compiler Elements metadata to resolve annotation repeatability, including
+   * annotations declared in source or generated in earlier rounds.
+   *
    * <p>The engine leaves its generation-scope debug operation open so the caller can close it with
    * a summary line (see {@link #onTaskGenerated}); callers outside the task driver must close it
    * with {@code context.debugEndOperation()}.

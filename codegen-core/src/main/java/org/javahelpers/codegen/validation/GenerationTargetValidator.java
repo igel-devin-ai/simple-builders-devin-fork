@@ -24,7 +24,6 @@
 
 package org.javahelpers.codegen.validation;
 
-import java.lang.annotation.Repeatable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -65,9 +64,8 @@ import org.javahelpers.codegen.util.JavaSignatures;
  * collisions, simple-name collisions of explicit imports and Java reserved words or illegal
  * identifiers for all name-bearing properties.
  *
- * <p>Duplicate annotations are rejected only when the resolver knows their type is not repeatable.
- * The default resolver uses reflection without initialization; processors can supply compiler
- * metadata.
+ * <p>Duplicate annotations are rejected only when the supplied resolver knows their type is not
+ * repeatable. Callers must provide annotation metadata; unresolved types are not rejected.
  *
  * <p>The public entry point is static, but validation internally works on an instance so that the
  * collected violations, the validation context and the type-variable bounds do not have to be
@@ -84,19 +82,9 @@ public final class GenerationTargetValidator {
   private GenerationTargetValidator(
       GenerationTargetClassDto target, AnnotationTypeResolver resolver) {
     this.target = target;
-    this.annotationTypeResolver = Objects.requireNonNull(resolver);
+    this.annotationTypeResolver = Objects.requireNonNull(resolver, "resolver cannot be null");
     this.context = target.getTypeName().getFullQualifiedName();
     this.typeVariableUpperBounds = JavaSignatures.typeVariableUpperBounds(target.getGenerics());
-  }
-
-  /**
-   * Validates a generation target.
-   *
-   * @param target target class definition
-   * @throws CodeGenerationException if the target is invalid, listing all violations found
-   */
-  public static void validate(GenerationTargetClassDto target) throws CodeGenerationException {
-    validate(target, GenerationTargetValidator::resolveRepeatability);
   }
 
   /**
@@ -105,6 +93,7 @@ public final class GenerationTargetValidator {
    * @param target target class definition
    * @param resolver annotation metadata resolver; unknown types are not rejected
    * @throws CodeGenerationException if the target is invalid
+   * @throws NullPointerException if the resolver is null
    */
   public static void validate(GenerationTargetClassDto target, AnnotationTypeResolver resolver)
       throws CodeGenerationException {
@@ -362,28 +351,6 @@ public final class GenerationTargetValidator {
             "Duplicate non-repeatable annotation '%s' on %s in %s", name, element, context);
       }
     }
-  }
-
-  private static Optional<Boolean> resolveRepeatability(String name) {
-    ClassLoader loader = GenerationTargetValidator.class.getClassLoader();
-    String candidate = name;
-    while (true) {
-      try {
-        Class<?> type = Class.forName(candidate, false, loader);
-        return type.isAnnotation()
-            ? Optional.of(type.isAnnotationPresent(Repeatable.class))
-            : Optional.empty();
-      } catch (ClassNotFoundException exception) {
-        int separator = candidate.lastIndexOf('.');
-        if (separator < 0) {
-          break;
-        }
-        candidate = candidate.substring(0, separator) + "$" + candidate.substring(separator + 1);
-      } catch (LinkageError | TypeNotPresentException | SecurityException exception) {
-        break;
-      }
-    }
-    return Optional.empty();
   }
 
   private void validateTypeAnnotations(TypeName type, String element) {
