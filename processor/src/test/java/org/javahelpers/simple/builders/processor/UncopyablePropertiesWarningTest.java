@@ -24,10 +24,12 @@
 package org.javahelpers.simple.builders.processor;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNotContaining;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
+import com.google.testing.compile.JavaFileObjects;
 import java.util.stream.Stream;
 import javax.tools.Diagnostic;
 import javax.tools.JavaFileObject;
@@ -52,30 +54,60 @@ class UncopyablePropertiesWarningTest {
     assertEquals(0, copyWarnings(compilation));
   }
 
-  /** No copy warning when the with-interface feature is disabled — the mechanism does not exist. */
-  @Test
-  void noWarningWhenWithInterfaceDisabled() {
+  @ParameterizedTest
+  @MethodSource("copyableFixtures")
+  void copyablePropertiesNoWarningWhenWithInterfaceDisabled(String className, String body) {
     Compilation compilation =
-        ProcessorTestUtils.compile(
-            com.google.testing.compile.JavaFileObjects.forSourceString(
-                "test.DisabledWithDto",
-                """
-                package test;
-                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-                                import org.javahelpers.simple.builders.core.enums.OptionState;
-                @SimpleBuilder(options = @SimpleBuilder.Options(generateWithInterface = OptionState.DISABLED))
-                public class DisabledWithDto {
-                  private String writeOnly;
-                  public void setWriteOnly(String value) { this.writeOnly = value; }
-                }
-                """));
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.generateWithInterface=DISABLED")
+            .compile(ProcessorTestUtils.simpleBuilderClass("test", className, body));
 
     assertThat(compilation).succeeded();
     assertEquals(0, copyWarnings(compilation));
   }
 
+  @Test
+  void warnsWhenWithInterfaceDisabledButCopyConstructorLosesProperties() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            JavaFileObjects.forSourceString(
+                "test.DisabledWithDto",
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                import org.javahelpers.simple.builders.core.enums.OptionState;
+                @SimpleBuilder(options = @SimpleBuilder.Options(generateWithInterface = OptionState.DISABLED))
+                public class DisabledWithDto {
+                  private String writeOnly;
+                  public void setWriteOnly(String value) { this.writeOnly = value; }
+                  public String getGetterOnly() { return "state"; }
+                  public static DisabledWithDto copy(DisabledWithDto original) {
+                    return new DisabledWithDtoBuilder(original).build();
+                  }
+                }
+                """));
+
+    assertThat(compilation).succeeded();
+    assertEquals(1, copyWarnings(compilation));
+    assertThat(compilation)
+        .hadWarningContaining(
+            """
+            DisabledWithDto: with()/copy constructor cannot copy 2 properties: writeOnly, getterOnly
+            """
+                .strip());
+    assertNotContaining(
+        ProcessorTestUtils.loadGeneratedSource(compilation, "DisabledWithDtoBuilder"),
+        """
+        interface With
+        """);
+  }
+
   private static Stream<Arguments> copyableFixtures() {
     return Stream.of(
+        Arguments.of(
+            "EmptyDto",
+            """
+            """),
         // fully readable properties
         Arguments.of(
             "CopyableDto",
