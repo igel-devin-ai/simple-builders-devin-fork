@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.model.core;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -230,10 +231,10 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   /**
    * Returns the list of class-level annotations.
    *
-   * @return the list of class annotations, including duplicates
+   * @return an unmodifiable view of class annotations, including duplicates
    */
   public List<AnnotationDto> getClassAnnotations() {
-    return classAnnotations;
+    return Collections.unmodifiableList(classAnnotations);
   }
 
   /**

@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.model.expression;
 
+import java.util.Objects;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -130,17 +131,16 @@ public class ValueExpression {
 
   /**
    * Creates a member of kind {@link Kind#ANNOTATION} carrying a nested annotation. The value is the
-   * annotation type's simple-name source expression with {@code @} prefix (e.g. {@code
-   * "@InnerMeta"}); the annotation type is the referenced type for import handling and collision
-   * qualification.
+   * annotation type's simple name (e.g. {@code InnerMeta}); annotation syntax is supplied by the
+   * rendering backend. The annotation type is referenced for imports and collision qualification.
    *
    * @param annotation nested annotation value
    */
   public ValueExpression(AnnotationDto annotation) {
-    this.value = "@" + annotation.getAnnotationType().getClassName();
+    this.annotation = Objects.requireNonNull(annotation, "annotation cannot be null");
+    this.value = annotation.getAnnotationType().getClassName();
     this.referencedType = annotation.getAnnotationType();
     this.kind = Kind.ANNOTATION;
-    this.annotation = java.util.Objects.requireNonNull(annotation, "annotation cannot be null");
   }
 
   public String getValue() {

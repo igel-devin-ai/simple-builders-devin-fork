@@ -50,7 +50,15 @@ class ValueExpressionTest {
         AnnotationDtoBuilder.create().annotationType("test", "Marker").build();
     ValueExpression expression = new ValueExpression(annotation);
     assertEquals(annotation, expression.getAnnotation());
+    assertEquals("Marker", expression.getValue());
     assertEquals(ValueExpression.Kind.ANNOTATION, expression.getKind());
+  }
+
+  @Test
+  void annotationConstructorRejectsNullBeforeDereferencing() {
+    NullPointerException exception =
+        assertThrows(NullPointerException.class, () -> new ValueExpression((AnnotationDto) null));
+    assertEquals("annotation cannot be null", exception.getMessage());
   }
 
   @Test

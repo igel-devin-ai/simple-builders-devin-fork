@@ -1428,7 +1428,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     GenerationTargetClassDto result = new GenerationTargetClassDto();
     this.classAccessModifier.ifSet(result::setClassAccessModifier);
     this.classAnnotations.ifSet(
-        values -> result.getClassAnnotations().addAll(Objects.requireNonNull(values)));
+        values -> Objects.requireNonNull(values).forEach(result::addClassAnnotation));
     this.classFields.ifSet(
         values -> result.getClassFields().addAll(Objects.requireNonNull(values)));
     this.classJavadoc.ifSet(result::setClassJavadoc);

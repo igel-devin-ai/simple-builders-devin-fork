@@ -49,6 +49,24 @@ import org.junit.jupiter.api.Test;
 
 /** Tests for the generated {@link GenerationTargetClassDtoBuilder}. */
 class GenerationTargetClassDtoBuilderTest {
+  @Test
+  void classAnnotationsAreAnUnmodifiableView() {
+    var dto = GenerationTargetClassDtoBuilder.create().typeName("test", "Target").build();
+    var annotations = dto.getClassAnnotations();
+    assertThrows(
+        UnsupportedOperationException.class,
+        () ->
+            annotations.add(
+                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+                    .annotationType(Deprecated.class)
+                    .build()));
+    dto.addClassAnnotation(
+        org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+            .annotationType(Deprecated.class)
+            .build());
+    assertEquals(1, annotations.size());
+    assertEquals(annotations, dto.with(b -> {}).getClassAnnotations());
+  }
 
   @Test
   void collectionConsumersAppendWhileCollectionsAndSuppliersReplace() {
