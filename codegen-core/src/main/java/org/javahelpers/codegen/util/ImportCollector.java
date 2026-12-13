@@ -447,12 +447,6 @@ public class ImportCollector {
     }
 
     /**
-     * Returns whether the type may use its simple name despite the collision.
-     *
-     * @param type type to check
-     * @return true for the collision winner
-     */
-    /**
      * Whether the given type must be referenced by its full qualified name because its simple name
      * collides and the type does not win the collision.
      *
@@ -463,6 +457,12 @@ public class ImportCollector {
       return contains(innermostSimpleName(type)) && !canUseSimpleName(type);
     }
 
+    /**
+     * Returns whether the type may use its simple name despite the collision.
+     *
+     * @param type type to check
+     * @return true for the collision winner
+     */
     public boolean canUseSimpleName(TypeName type) {
       String winner = winningTypes.get(innermostSimpleName(type));
       return Objects.equals(winner, type.getRawQualifiedName());
