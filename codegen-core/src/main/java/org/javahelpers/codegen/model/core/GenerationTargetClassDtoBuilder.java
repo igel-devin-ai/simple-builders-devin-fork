@@ -30,6 +30,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -123,7 +124,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   private TrackedValue<AccessModifier> classAccessModifier = unsetValue();
 
   /** Tracked value for <code>classAnnotations</code>: the replacement collection (not null). */
-  private TrackedValue<Set<AnnotationDto>> classAnnotations = unsetValue();
+  private TrackedValue<List<AnnotationDto>> classAnnotations = unsetValue();
 
   /** Tracked value for <code>classFields</code>: the replacement collection (not null). */
   private TrackedValue<List<ClassFieldDto>> classFields = unsetValue();
@@ -297,11 +298,11 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   public GenerationTargetClassDtoBuilder classAnnotation(AnnotationDto element) {
-    Set<AnnotationDto> newCollection;
+    List<AnnotationDto> newCollection;
     if (this.classAnnotations.isSet()) {
-      newCollection = new LinkedHashSet<>(this.classAnnotations.value());
+      newCollection = new ArrayList<>(this.classAnnotations.value());
     } else {
-      newCollection = new LinkedHashSet<>();
+      newCollection = new ArrayList<>();
     }
     newCollection.add(element);
     this.classAnnotations = changedValue(newCollection);
@@ -373,8 +374,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   public GenerationTargetClassDtoBuilder classAnnotations(
-      Supplier<Set<AnnotationDto>> classAnnotationsSupplier) {
-    this.classAnnotations = changedValue(classAnnotationsSupplier.get());
+      Supplier<? extends Collection<AnnotationDto>> classAnnotationsSupplier) {
+    this.classAnnotations = changedValue(new ArrayList<>(classAnnotationsSupplier.get()));
     return this;
   }
 
@@ -392,8 +393,9 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @param classAnnotations the replacement collection (not null)
    * @return current instance of builder
    */
-  public GenerationTargetClassDtoBuilder classAnnotations(Set<AnnotationDto> classAnnotations) {
-    this.classAnnotations = changedValue(classAnnotations);
+  public GenerationTargetClassDtoBuilder classAnnotations(
+      Collection<AnnotationDto> classAnnotations) {
+    this.classAnnotations = changedValue(new ArrayList<>(classAnnotations));
     return this;
   }
 
@@ -1489,7 +1491,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     GenerationTargetClassDto result = new GenerationTargetClassDto();
     this.classAccessModifier.ifSet(result::setClassAccessModifier);
     this.classAnnotations.ifSet(
-        values -> result.getClassAnnotations().addAll(Objects.requireNonNull(values)));
+        values -> Objects.requireNonNull(values).forEach(result::addClassAnnotation));
     this.classFields.ifSet(
         values -> result.getClassFields().addAll(Objects.requireNonNull(values)));
     this.classJavadoc.ifSet(result::setClassJavadoc);
