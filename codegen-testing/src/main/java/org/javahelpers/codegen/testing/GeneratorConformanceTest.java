@@ -45,6 +45,7 @@ import javax.tools.JavaFileObject;
 import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 import org.javahelpers.codegen.ClassCodeGenerator;
+import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -120,7 +121,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void simpleClassWithFieldsMethodsAndConstructor_compiles(TestBackendProvider backend)
+  void simpleClassWithFieldsMethodsAndConstructorCompiles(TestBackendProvider backend)
       throws Exception {
     GenerationTargetClassDto classDef =
         baseClass("SimpleClass")
@@ -181,7 +182,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void genericClassAndMethodBounds_compile(TestBackendProvider backend) throws Exception {
+  void genericClassAndMethodBoundsCompile(TestBackendProvider backend) throws Exception {
     var generic =
         GenericParameterDtoBuilder.create()
             .name("T")
@@ -225,7 +226,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void collectionArrayAndOptionalTypes_compile(TestBackendProvider backend) throws Exception {
+  void collectionArrayAndOptionalTypesCompile(TestBackendProvider backend) throws Exception {
     GenerationTargetClassDto classDef =
         baseClass("ContainerClass")
             .classField(field("names", new TypeNameGeneric(List.class, String.class)))
@@ -265,7 +266,7 @@ public class GeneratorConformanceTest {
    */
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void collidingSimpleNames_areDisambiguated(TestBackendProvider backend) throws Exception {
+  void collidingSimpleNamesAreDisambiguated(TestBackendProvider backend) throws Exception {
     MethodDto method =
         MethodDtoBuilder.create()
             .methodName("touch")
@@ -305,7 +306,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void nestedTypesWithMembers_compile(TestBackendProvider backend) throws Exception {
+  void nestedTypesWithMembersCompile(TestBackendProvider backend) throws Exception {
     NestedTypeDto nested =
         NestedTypeDtoBuilder.create()
             .typeName("Helper")
@@ -366,7 +367,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void nestedInterfaceWithDefaultMethods_compiles(TestBackendProvider backend) throws Exception {
+  void nestedInterfaceWithDefaultMethodsCompiles(TestBackendProvider backend) throws Exception {
     NestedTypeDto view =
         NestedTypeDtoBuilder.create()
             .typeName("View")
@@ -416,7 +417,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void typedValueExpressionInitializers_compile(TestBackendProvider backend) throws Exception {
+  void typedValueExpressionInitializersCompile(TestBackendProvider backend) throws Exception {
     GenerationTargetClassDto classDef =
         baseClass("InitializedClass")
             .classField(
@@ -491,7 +492,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void annotationsOnClassMembersAndTypeUse_compile(TestBackendProvider backend) throws Exception {
+  void annotationsOnClassMembersAndTypeUseCompile(TestBackendProvider backend) throws Exception {
     AnnotationDto deprecated =
         AnnotationDtoBuilder.create()
             .annotationType(TypeName.of(Deprecated.class))
@@ -541,7 +542,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void codeTemplatePlaceholders_resolve(TestBackendProvider backend) throws Exception {
+  void codeTemplatePlaceholdersResolve(TestBackendProvider backend) throws Exception {
     MethodDto method =
         MethodDtoBuilder.create()
             .methodName("parse")
@@ -578,7 +579,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void superTypeAndInterfaces_compile(TestBackendProvider backend) throws Exception {
+  void superTypeAndInterfacesCompile(TestBackendProvider backend) throws Exception {
     GenerationTargetClassDto classDef =
         baseClass("DerivedClass")
             .superType(new TypeNameGeneric(java.util.ArrayList.class, String.class))
@@ -600,7 +601,7 @@ public class GeneratorConformanceTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
-  void staticImportsAndStaticFactory_compile(TestBackendProvider backend) throws Exception {
+  void staticImportsAndStaticFactoryCompile(TestBackendProvider backend) throws Exception {
     ClassFieldDto field =
         ClassFieldDtoBuilder.create()
             .fieldName("initial")
@@ -699,7 +700,7 @@ public class GeneratorConformanceTest {
 
   /** Generates {@code classDef} through {@code provider}'s backend and returns the source text. */
   private String generate(TestBackendProvider provider, GenerationTargetClassDto classDef)
-      throws Exception {
+      throws CodeGenerationException {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     CodegenBackend backend = provider.create(env, env.getLogger());
     backend.generator().generateClass(classDef, backend.formatterFor(FormattingMode.NONE));
