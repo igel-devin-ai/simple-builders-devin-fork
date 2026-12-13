@@ -63,18 +63,13 @@ public class JacksonModuleGenerator {
 
   private final ProcessingEnvironment processingEnv;
   private final ProcessingLogger logger;
-  private final BuilderConfiguration globalConfiguration;
   private final SetValuedMap<String, JacksonModuleEntryDto> entriesByPackage =
       new HashSetValuedHashMap<>();
   private final boolean jacksonAvailable;
 
-  public JacksonModuleGenerator(
-      ProcessingEnvironment processingEnv,
-      ProcessingLogger logger,
-      BuilderConfiguration globalConfiguration) {
+  public JacksonModuleGenerator(ProcessingEnvironment processingEnv, ProcessingLogger logger) {
     this.processingEnv = processingEnv;
     this.logger = logger;
-    this.globalConfiguration = globalConfiguration;
     this.jacksonAvailable =
         this.processingEnv
                 .getElementUtils()

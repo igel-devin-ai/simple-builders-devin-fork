@@ -75,9 +75,9 @@ class RoasterOptionsTest {
 
   @Test
   void invalidModeThrowsNamingAllowedValues() {
+    BackendOptions bogus = options("bogus", null);
     IllegalArgumentException ex =
-        assertThrows(
-            IllegalArgumentException.class, () -> RoasterOptions.parse(options("bogus", null)));
+        assertThrows(IllegalArgumentException.class, () -> RoasterOptions.parse(bogus));
     assertTrue(ex.getMessage().contains("'jdt', 'lightweight', 'none'"), ex.getMessage());
     assertTrue(ex.getMessage().contains("bogus"), ex.getMessage());
   }

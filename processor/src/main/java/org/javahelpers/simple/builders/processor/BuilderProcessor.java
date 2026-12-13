@@ -144,7 +144,7 @@ public class BuilderProcessor
         BuilderConfigurationReader.readCompilerConfiguration(reader, logger);
     logger.debug("Loaded global configuration from compiler arguments: %s", globalConfig);
     SimpleBuildersSpiIntegration.initCompilation(processingEnv.getElementUtils());
-    this.jacksonModuleGenerator = new JacksonModuleGenerator(processingEnv, logger, globalConfig);
+    this.jacksonModuleGenerator = new JacksonModuleGenerator(processingEnv, logger);
     BuilderProcessingContext ctx =
         new BuilderProcessingContext(logger, globalConfig, processingEnv);
 
