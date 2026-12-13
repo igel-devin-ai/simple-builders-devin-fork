@@ -41,6 +41,22 @@ class NestedTypeDtoBuilderTest {
         NestedTypeDtoBuilder.create().typeName("Member").build().getKind());
   }
 
+  /** Copied enum constants stay tracked, so additions append without changing the original. */
+  @Test
+  void copiedEnumConstantsRemainAppendable() {
+    NestedTypeDto original =
+        NestedTypeDtoBuilder.create().typeName("Mode").enumConstant("FIRST").build();
+
+    NestedTypeDto copy = new NestedTypeDtoBuilder(original).enumConstant("SECOND").build();
+
+    assertEquals(
+        List.of("FIRST"),
+        original.getEnumConstants().stream().map(EnumConstantDto::getName).toList());
+    assertEquals(
+        List.of("FIRST", "SECOND"),
+        copy.getEnumConstants().stream().map(EnumConstantDto::getName).toList());
+  }
+
   @Test
   void genericParameterSingularAddsElement() {
     GenericParameterDto param = GenericParameterDtoBuilder.create().name("T").build();

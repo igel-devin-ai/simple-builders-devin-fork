@@ -30,7 +30,6 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -120,8 +119,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /** Tracked value for <code>kind</code>: kind. */
   private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
 
-  /** Enum constant names for nested enums. */
-  private final List<EnumConstantDto> enumConstants = new LinkedList<>();
+  /** Tracked value for <code>enumConstants</code>: constants of a nested enum. */
+  private TrackedValue<List<EnumConstantDto>> enumConstants = unsetValue();
 
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
@@ -153,12 +152,14 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods = initialValue(instance.getMethods());
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
+    List<EnumConstantDto> copiedConstants = new ArrayList<>();
     for (EnumConstantDto constant : instance.getEnumConstants()) {
       EnumConstantDto copy = new EnumConstantDto();
       copy.setName(constant.getName());
       constant.getArguments().forEach(copy::addArgument);
-      this.enumConstants.add(copy);
+      copiedConstants.add(copy);
     }
+    this.enumConstants = initialValue(copiedConstants);
   }
 
   /**
@@ -872,6 +873,17 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     return this;
   }
 
+  private void appendEnumConstant(EnumConstantDto constant) {
+    List<EnumConstantDto> newCollection;
+    if (this.enumConstants.isSet()) {
+      newCollection = new ArrayList<>(this.enumConstants.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(constant);
+    this.enumConstants = changedValue(newCollection);
+  }
+
   /**
    * Adds an enum constant by name.
    *
@@ -881,7 +893,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   public NestedTypeDtoBuilder enumConstant(String name) {
     EnumConstantDto constant = new EnumConstantDto();
     constant.setName(name);
-    this.enumConstants.add(constant);
+    appendEnumConstant(constant);
     return this;
   }
 
@@ -898,7 +910,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     for (String argument : arguments) {
       constant.addArgument(argument);
     }
-    this.enumConstants.add(constant);
+    appendEnumConstant(constant);
     return this;
   }
 
@@ -916,7 +928,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     for (ValueExpression argument : arguments) {
       constant.addArgument(argument);
     }
-    this.enumConstants.add(constant);
+    appendEnumConstant(constant);
     return this;
   }
 
@@ -1020,7 +1032,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.visibility.ifSet(result::setVisibility);
     this.isStatic.ifSet(result::setStatic);
     this.isFinal.ifSet(result::setFinal);
-    enumConstants.forEach(result::addEnumConstant);
+    this.enumConstants.ifSet(values -> values.forEach(result::addEnumConstant));
     return result;
   }
 
@@ -1038,6 +1050,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
         .append("genericParameters", this.genericParameters)
         .append("javadoc", this.javadoc)
         .append("kind", this.kind)
+        .append("enumConstants", this.enumConstants)
         .append("methods", this.methods)
         .append("typeName", this.typeName)
         .append("visibility", this.visibility)
