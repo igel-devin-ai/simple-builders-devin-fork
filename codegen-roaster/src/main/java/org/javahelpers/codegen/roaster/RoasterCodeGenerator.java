@@ -433,7 +433,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyNestedModifiers(nestedSource, nestedType);
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
-    boolean isInterface = nestedSource instanceof JavaInterfaceSource;
     if (nestedSource instanceof JavaClassSource nestedClass) {
       for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
         appendClassField(nestedClass, fieldDto, collidingSimpleNames);
@@ -449,19 +448,17 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
     for (MethodDto methodDto : nestedType.getMethods()) {
-      appendNestedMethod(nestedSource, methodDto, isInterface, collidingSimpleNames);
+      appendNestedMethod(nestedSource, methodDto, collidingSimpleNames);
     }
   }
 
   private void appendNestedMethod(
-      JavaSource<?> source,
-      MethodDto methodDto,
-      boolean isInterface,
-      Set<String> collidingSimpleNames) {
+      JavaSource<?> source, MethodDto methodDto, Set<String> collidingSimpleNames) {
     org.jboss.forge.roaster.model.source.MethodHolderSource<?> methodHolder =
         (org.jboss.forge.roaster.model.source.MethodHolderSource<?>) source;
     MethodSource<?> method = createMethod(methodHolder, methodDto, collidingSimpleNames);
-    configureMethod(method, methodDto, true, isInterface, collidingSimpleNames);
+    configureMethod(
+        method, methodDto, true, source instanceof JavaInterfaceSource, collidingSimpleNames);
     if (methodDto.getMethodCodeDto() != null
         && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
       method.setBody(resolveCodeTemplate(methodDto.getMethodCodeDto(), collidingSimpleNames));
