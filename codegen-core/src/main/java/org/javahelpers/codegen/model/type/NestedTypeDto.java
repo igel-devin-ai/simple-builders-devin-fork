@@ -35,8 +35,7 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 
 /**
- * Rendering-side DTO for a nested type (interface or class) to be generated inside a generated
- * class.
+ * Rendering-side DTO for a nested type to be generated inside a generated class.
  *
  * <p>It holds {@link MethodDto} instances (rendering-side method DTOs) and is consumed by the code
  * generator.
@@ -48,8 +47,8 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
 
-  /** The kind of nested type (INTERFACE or CLASS). */
-  private NestedTypeKind kind;
+  /** The kind of nested type, defaulting to {@link NestedTypeKind#CLASS}. */
+  private NestedTypeKind kind = NestedTypeKind.CLASS;
 
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
@@ -67,14 +66,14 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   private final List<MethodDto> methods = new LinkedList<>();
 
   /**
-   * Fields to be generated in this nested type. Only rendered for nested classes — nested
-   * interfaces cannot declare instance fields in Java.
+   * Fields to be generated in this nested type. Interface fields must be complete constants; record
+   * fields are rendered as record components.
    */
   private final List<ClassFieldDto> classFields = new LinkedList<>();
 
   /**
-   * Constructors to be generated in this nested type. Only rendered for nested classes — nested
-   * interfaces cannot declare constructors in Java.
+   * Constructors to be generated in this nested type. Interfaces and annotation types cannot
+   * declare constructors in Java.
    */
   private final List<ConstructorDto> constructors = new LinkedList<>();
 

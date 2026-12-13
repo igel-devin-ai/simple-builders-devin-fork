@@ -148,10 +148,8 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /** Tracked value for <code>interfaces</code>: the replacement collection (not null). */
   private TrackedValue<Set<InterfaceName>> interfaces = unsetValue();
 
-  /** Kind of the generated type, defaults to CLASS on the DTO. */
-  private TypeKind kind;
-
-  /** Enum constant names — only meaningful for enum targets, exposed on the enum builder. */
+  /** Tracked value for <code>kind</code>: the kind of the generated type. */
+  private TrackedValue<TypeKind> kind = unsetValue();
 
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
@@ -191,7 +189,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     this.nestedTypes = initialValue(instance.getNestedTypes());
     this.superType = initialValue(instance.getSuperType());
     this.typeName = initialValue(instance.getTypeName());
-    this.kind = instance.getKind();
+    this.kind = initialValue(instance.getKind());
   }
 
   /**
@@ -1429,7 +1427,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * @return current instance of builder
    */
   GenerationTargetClassDtoBuilder kind(TypeKind kind) {
-    this.kind = kind;
+    this.kind = changedValue(kind);
     return this;
   }
 
@@ -1462,9 +1460,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
         values -> result.getNestedTypes().addAll(Objects.requireNonNull(values)));
     this.superType.ifSet(result::setSuperType);
     this.typeName.ifSet(result::setTypeName);
-    if (kind != null) {
-      result.setKind(kind);
-    }
+    this.kind.ifSet(result::setKind);
     return result;
   }
 
@@ -1485,6 +1481,7 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
         .append("generics", this.generics)
         .append("imports", this.imports)
         .append("interfaces", this.interfaces)
+        .append("kind", this.kind)
         .append("methods", this.methods)
         .append("nestedTypes", this.nestedTypes)
         .append("superType", this.superType)

@@ -33,6 +33,14 @@ import org.junit.jupiter.api.Test;
 /** Tests for the generic-parameter helpers of {@link NestedTypeDtoBuilder}. */
 class NestedTypeDtoBuilderTest {
 
+  /** Nested types are plain classes unless another kind is explicitly configured. */
+  @Test
+  void kindDefaultsToClass() {
+    assertEquals(
+        NestedTypeDto.NestedTypeKind.CLASS,
+        NestedTypeDtoBuilder.create().typeName("Member").build().getKind());
+  }
+
   @Test
   void genericParameterSingularAddsElement() {
     GenericParameterDto param = GenericParameterDtoBuilder.create().name("T").build();
