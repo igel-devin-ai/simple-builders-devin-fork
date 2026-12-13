@@ -25,13 +25,74 @@
 package org.javahelpers.codegen.model.expression;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.junit.jupiter.api.Test;
 
+/** Tests for {@link ValueExpression} construction invariants and equality. */
 class ValueExpressionTest {
+
+  @Test
+  void textConstructorRejectsAnnotationKindWithoutPayload() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new ValueExpression("@Marker", ValueExpression.Kind.ANNOTATION));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new ValueExpression("@Marker", null, ValueExpression.Kind.ANNOTATION));
+  }
+
+  @Test
+  void annotationConstructorCarriesPayload() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create().annotationType("test", "Marker").build();
+    ValueExpression expression = new ValueExpression(annotation);
+    assertEquals(annotation, expression.getAnnotation());
+    assertEquals("Marker", expression.getValue());
+    assertEquals(ValueExpression.Kind.ANNOTATION, expression.getKind());
+  }
+
+  @Test
+  void annotationConstructorRejectsNullBeforeDereferencing() {
+    NullPointerException exception =
+        assertThrows(NullPointerException.class, () -> new ValueExpression((AnnotationDto) null));
+    assertEquals("annotation cannot be null", exception.getMessage());
+  }
+
+  @Test
+  void differentNestedMemberValuesAreDistinguishable() {
+    AnnotationDto first =
+        AnnotationDtoBuilder.create()
+            .annotationType("test", "Marker")
+            .addMemberString("value", "a")
+            .build();
+    AnnotationDto second =
+        AnnotationDtoBuilder.create()
+            .annotationType("test", "Marker")
+            .addMemberString("value", "b")
+            .build();
+    assertNotEquals(new ValueExpression(first), new ValueExpression(second));
+  }
+
+  @Test
+  void equalNestedAnnotationsAreEqual() {
+    AnnotationDto first =
+        AnnotationDtoBuilder.create()
+            .annotationType("test", "Marker")
+            .addMemberString("value", "a")
+            .build();
+    AnnotationDto second =
+        AnnotationDtoBuilder.create()
+            .annotationType("test", "Marker")
+            .addMemberString("value", "a")
+            .build();
+    assertEquals(new ValueExpression(first), new ValueExpression(second));
+    assertEquals(new ValueExpression(first).hashCode(), new ValueExpression(second).hashCode());
+  }
 
   @Test
   void quotesAndEscapesStringValues() {

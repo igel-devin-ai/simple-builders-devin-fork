@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.processing;
 
 import java.io.IOException;
+import java.lang.annotation.Repeatable;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,7 @@ import javax.annotation.processing.RoundEnvironment;
 import javax.annotation.processing.SupportedAnnotationTypes;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.TypeElement;
 import javax.tools.StandardLocation;
 import org.javahelpers.codegen.CodeGenerationException;
@@ -320,6 +322,9 @@ public abstract class AbstractCodegenProcessor<
    * already exist. Also usable by the domain's {@link #onProcessingOver} implementation for
    * last-round outputs.
    *
+   * <p>Validation uses compiler Elements metadata to resolve annotation repeatability, including
+   * annotations declared in source or generated in earlier rounds.
+   *
    * <p>The engine leaves its generation-scope debug operation open so the caller can close it with
    * a summary line (see {@link #onTaskGenerated}); callers outside the task driver must close it
    * with {@code context.debugEndOperation()}.
@@ -330,8 +335,18 @@ public abstract class AbstractCodegenProcessor<
   protected final void generateTarget(GenerationTargetClassDto target)
       throws CodeGenerationException {
     assertTargetDoesNotExist(target);
-    GenerationTargetValidator.validate(target);
+    GenerationTargetValidator.validate(target, this::isRepeatableAnnotation);
     backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
+  }
+
+  private Optional<Boolean> isRepeatableAnnotation(String qualifiedName) {
+    var type = processingEnv.getElementUtils().getTypeElement(qualifiedName);
+    if (type == null || type.getKind() != ElementKind.ANNOTATION_TYPE) {
+      return Optional.empty();
+    }
+    return JavaLangAnalyser.findAnnotation(type, Repeatable.class)
+        .map(annotation -> Boolean.TRUE)
+        .or(() -> Optional.of(Boolean.FALSE));
   }
 
   /**

@@ -138,8 +138,8 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   /**
    * Sets whether the nested type is static. Static nested types do not capture the outer instance —
-   * inside interfaces and annotation types this has no effect because member types are
-   * implicitly static there.
+   * inside interfaces and annotation types this has no effect because member types are implicitly
+   * static there.
    *
    * @param isStatic true when static
    */
