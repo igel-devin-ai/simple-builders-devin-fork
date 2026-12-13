@@ -645,7 +645,8 @@ public class BuilderDefinitionCreator {
       return Optional.empty();
     }
     // Extract the original field name from the setter method (before any renaming)
-    String originalFieldName = explicitPropertyName(mth).orElseGet(() -> propertyNameFromAccessor(mth));
+    String originalFieldName =
+        explicitPropertyName(mth).orElseGet(() -> propertyNameFromAccessor(mth));
 
     // Skip if constructor already handles this field
     if (ctorFieldNames.contains(originalFieldName)) {
@@ -1097,7 +1098,8 @@ public class BuilderDefinitionCreator {
               return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
                   && explicitPropertyName(candidate).isEmpty()
                   && candidate.getParameters().isEmpty()
-                  && isOptionalOf(resolvedReturnType(dtoType, candidate, context), fieldType, context)
+                  && isOptionalOf(
+                      resolvedReturnType(dtoType, candidate, context), fieldType, context)
                   && context.isAccessibleFromGeneratedPackage(candidate);
             })
         .sorted(
@@ -1216,7 +1218,11 @@ public class BuilderDefinitionCreator {
                 GetterInfoDtoBuilder.create()
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
-                    .optional(isOptionalOf(resolvedReturnType(dtoTypeElement, g, context), fieldTypeMirror, context))
+                    .optional(
+                        isOptionalOf(
+                            resolvedReturnType(dtoTypeElement, g, context),
+                            fieldTypeMirror,
+                            context))
                     .build()));
 
     // Check if field has non-null constraint (annotation or primitive type)

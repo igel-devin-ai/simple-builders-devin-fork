@@ -361,9 +361,9 @@ public class AnnotationProcessingContext implements TypeMappingContext {
   }
 
   /**
-   * Returns the type of a method as a member of a declared type, substituting the receiver's
-   * actual type arguments (e.g. {@code Optional<T>} becomes {@code Optional<String>} when the
-   * receiver is {@code Child extends Base<String>}).
+   * Returns the type of a method as a member of a declared type, substituting the receiver's actual
+   * type arguments (e.g. {@code Optional<T>} becomes {@code Optional<String>} when the receiver is
+   * {@code Child extends Base<String>}).
    *
    * @param receiver the declared receiver type
    * @param method the method element, possibly inherited
