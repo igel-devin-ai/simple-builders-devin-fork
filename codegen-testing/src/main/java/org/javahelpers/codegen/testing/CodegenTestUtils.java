@@ -73,11 +73,16 @@ public final class CodegenTestUtils {
    * @param resultType expected result type
    * @param <T> example result type
    * @return the result built by the documented snippet
-   * @throws Exception if the source cannot be read or the compiled example cannot be executed
+   * @throws UncheckedIOException if the source cannot be read
+   * @throws IllegalStateException if the compiled example cannot be executed
    */
-  public static <T> T executeJavadocExample(Path builderSource, Class<T> resultType)
-      throws Exception {
-    String source = Files.readString(builderSource);
+  public static <T> T executeJavadocExample(Path builderSource, Class<T> resultType) {
+    String source;
+    try {
+      source = Files.readString(builderSource);
+    } catch (IOException exception) {
+      throw new UncheckedIOException("Builder source cannot be read: " + builderSource, exception);
+    }
     Matcher packageMatcher = PACKAGE_PATTERN.matcher(source);
     Assertions.assertTrue(packageMatcher.find(), "Builder source must declare a package");
     String packageName = packageMatcher.group(1);
@@ -123,7 +128,11 @@ public final class CodegenTestUtils {
             }
           }
         };
-    return resultType.cast(loader.loadClass(className).getMethod("build").invoke(null));
+    try {
+      return resultType.cast(loader.loadClass(className).getMethod("build").invoke(null));
+    } catch (ReflectiveOperationException exception) {
+      throw new IllegalStateException("Compiled javadoc example cannot be executed", exception);
+    }
   }
 
   /**
