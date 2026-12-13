@@ -168,6 +168,22 @@ class RoasterMapperTest {
   }
 
   @Test
+  void mapType_namesValueWhenTypeUseAnnotationHasOtherMembers() {
+    TypeName annotated = TypeName.of(String.class);
+    annotated.addAnnotation(
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberString("value", "x")
+            .addMemberInt("order", 3)
+            .build());
+
+    assertEquals(
+        """
+        @Meta(value = "x", order = 3) String""",
+        RoasterMapper.mapType(annotated, collisions()));
+  }
+
+  @Test
   void mapBoxedType_boxesAllPrimitives() {
     assertEquals("Boolean", RoasterMapper.mapBoxedType(TypeNamePrimitive.BOOLEAN, collisions()));
     assertEquals("Byte", RoasterMapper.mapBoxedType(TypeNamePrimitive.BYTE, collisions()));
@@ -193,14 +209,17 @@ class RoasterMapperTest {
   }
 
   @Test
-  void mapAnnotation_rendersValueMemberBareAndOthersNamed() {
+  void mapAnnotation_namesValueWhenOtherMembersExist() {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create()
             .annotationType("test.anno", "Meta")
             .member("value", "\"x\"")
             .member("order", "3")
             .build();
-    assertEquals("@Meta(\"x\", order = 3)", RoasterMapper.mapAnnotation(annotation, collisions()));
+    assertEquals(
+        """
+        @Meta(value = "x", order = 3)""",
+        RoasterMapper.mapAnnotation(annotation, collisions()));
   }
 
   @Test
@@ -216,7 +235,7 @@ class RoasterMapperTest {
         RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
     assertEquals(
         "@Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)",
-        RoasterMapper.mapAnnotation(annotation, colliding("RetentionPolicy")));
+        RoasterMapper.mapAnnotation(annotation, collisions("RetentionPolicy")));
   }
 
   @Test
@@ -344,11 +363,70 @@ class RoasterMapperTest {
     assertEquals("", RoasterMapper.packageNameOf("List"));
   }
 
-  private static CollidingSimpleNames colliding(String... names) {
-    CollidingSimpleNames result = new CollidingSimpleNames();
-    for (String name : names) {
-      result.add(name);
-    }
-    return result;
+  @Test
+  void mapAnnotation_rendersNestedAnnotationMember() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation(
+                "inner",
+                a -> a.annotationType("test.anno", "InnerMeta").addMemberString("value", "x"))
+            .build();
+
+    assertEquals(
+        """
+        @OuterMeta(inner = @InnerMeta("x"))""",
+        RoasterMapper.mapAnnotation(annotation, collisions()));
+  }
+
+  @Test
+  void mapAnnotation_namesNestedValueWhenOtherMembersExist() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation(
+                "inner",
+                a ->
+                    a.annotationType("test.anno", "InnerMeta")
+                        .addMemberString("value", "x")
+                        .addMemberInt("order", 3))
+            .build();
+
+    assertEquals(
+        """
+        @OuterMeta(inner = @InnerMeta(value = "x", order = 3))""",
+        RoasterMapper.mapAnnotation(annotation, collisions()));
+  }
+
+  @Test
+  void mapAnnotation_rendersNestedAnnotationMemberWithTypedMembers() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation(
+                "inner",
+                a ->
+                    a.annotationType("test.anno", "InnerMeta")
+                        .addMemberEnum("mode", RetentionPolicy.RUNTIME))
+            .build();
+
+    assertEquals(
+        """
+        @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME))""",
+        RoasterMapper.mapAnnotation(annotation, collisions()));
+  }
+
+  @Test
+  void mapAnnotation_qualifiesCollidingNestedAnnotationType() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation("inner", a -> a.annotationType("test.anno", "InnerMeta"))
+            .build();
+
+    assertEquals(
+        """
+        @OuterMeta(inner = @test.anno.InnerMeta)""",
+        RoasterMapper.mapAnnotation(annotation, collisions("InnerMeta")));
   }
 }

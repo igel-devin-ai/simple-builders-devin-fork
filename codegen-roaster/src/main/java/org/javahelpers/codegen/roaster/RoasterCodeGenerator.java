@@ -170,7 +170,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyClassAnnotations(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      GenerationTargetClassDto classDef,
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getClassAnnotations())) {
       // Adding class annotations
@@ -465,7 +467,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void applyLiteralInitializer(
       FieldSource<JavaClassSource> field,
       ValueExpression literalInitializer,
-      java.util.Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (literalInitializer != null) {
       field.setLiteralInitializer(
           RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
@@ -570,7 +572,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void applyAnnotations(
       org.jboss.forge.roaster.model.source.AnnotationTargetSource<?, ?> source,
       java.util.Collection<AnnotationDto> annotations,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (CollectionUtils.isEmpty(annotations)) {
       return;
     }

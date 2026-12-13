@@ -51,6 +51,33 @@ class CodegenTestUtilsTest {
   }
 
   @Test
+  void forSource_derivesNameWithTabsAndMixedWhitespace() {
+    JavaFileObject file = CodegenTestUtils.forSource("package test;\npublic\tclass\tTabbed {}\n");
+    assertTrue(file.getName().endsWith("Tabbed.java"));
+  }
+
+  @Test
+  void forSource_derivesFirstDeclarationWithMultipleTypes() {
+    JavaFileObject file =
+        CodegenTestUtils.forSource("package test;\nclass First {}\nclass Second {}\n");
+    assertTrue(file.getName().endsWith("First.java"));
+  }
+
+  @Test
+  void forSource_derivesAnnotationTypeDeclaration() {
+    JavaFileObject file =
+        CodegenTestUtils.forSource("package test;\npublic @interface Marker {}\n");
+    assertTrue(file.getName().endsWith("Marker.java"));
+  }
+
+  @Test
+  void forSource_ignoresTypeKeywordInComment() {
+    JavaFileObject file =
+        CodegenTestUtils.forSource("package test;\n// class Fake {}\nclass Real {}\n");
+    assertTrue(file.getName().endsWith("Real.java"));
+  }
+
+  @Test
   void forSource_rejectsSourceWithoutTypeDeclaration() {
     assertThrows(
         IllegalArgumentException.class,
