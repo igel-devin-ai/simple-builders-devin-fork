@@ -165,7 +165,7 @@ public final class GenerationTargetValidator {
       java.util.Collection<?> interfaces) {}
 
   /**
-   * Validates the restrictions Java places on the members of each type kind. The same rules apply
+   * Validates backend-independent type-model restrictions for each type kind. The same rules apply
    * to top-level and nested types; backend rendering limitations do not belong to this validation.
    */
   private void validateTypeKindRestrictions(KindValidationInput input) {
