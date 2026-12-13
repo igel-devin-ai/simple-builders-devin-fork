@@ -31,7 +31,6 @@ import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
@@ -217,7 +216,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "EmptyBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .build();
 
     assertEquals("mem:///com/example/EmptyBuilder.java", generate(empty).writtenUri().toString());
@@ -229,7 +227,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "DateBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .classFields(
                 f -> f.fieldName("utilDate").fieldType("java.util", "Date"),
                 f -> f.fieldName("sqlDate").fieldType("java.sql", "Date"))
@@ -252,7 +249,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "ListBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .classFields(
                 f -> f.fieldName("utilList").fieldTypeGeneric(java.util.List.class, String.class),
                 f -> f.fieldName("awtList").fieldType("java.awt", "List"))
@@ -275,7 +271,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "AmbiguousBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             // Two distinct NonNull annotations on different declaration sites: the one that wins
             // the import renders simple, the other stays qualified.
             .classAnnotation(a -> a.annotationType("org.a", "NonNull"))
@@ -322,7 +317,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "AmbiguousBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .method(
                 m ->
                     m.methodName("x")
@@ -354,7 +348,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "AnnotatedBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .classJavadoc("Builder for {@link Person}.")
             .superType("test", "AbstractBuilder")
             .classAnnotation(
@@ -384,7 +377,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "GenericBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .genericWithUpperBound("T", Number.class)
             .method(
                 m ->
@@ -414,7 +406,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "MiscBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .method(
                 m ->
                     m.methodName("close")
@@ -444,7 +435,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "DocBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .method(
                 m ->
                     m.methodName("apply")
@@ -481,7 +471,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "NestedBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .nestedType(
                 n ->
                     n.typeName("Callback")
@@ -507,7 +496,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "CtorBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .classField(
                 f ->
                     f.fieldName("DEFAULT_SIZE")
@@ -542,7 +530,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "OuterBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .nestedType(
                 n ->
                     n.typeName("Helper")
@@ -578,7 +565,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "RichBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .method(
                 m ->
                     m.methodName("items")
@@ -619,8 +605,9 @@ class RoasterCodeGeneratorTest {
   private static TestingGenerationEnvironment generate(GenerationTargetClassDto classDef)
       throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    new RoasterCodeGenerator(env)
-        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
+    new RoasterCodeGenerator(
+            env, new RoasterSourceFormatter(env.getLogger(), RoasterFormattingMode.NONE))
+        .generateClass(classDef);
     return env;
   }
 
@@ -641,7 +628,6 @@ class RoasterCodeGeneratorTest {
     return GenerationTargetClassDtoBuilder.create()
         .typeName(builderType)
         .classAccessModifier(AccessModifier.PUBLIC)
-        .formattingMode(FormattingMode.NONE)
         .classField(
             f ->
                 f.fieldName("target")
@@ -669,8 +655,7 @@ class RoasterCodeGeneratorTest {
   private static GenerationTargetClassDtoBuilder annotatedClassDefinition() {
     return GenerationTargetClassDtoBuilder.create()
         .typeName("test", "AnnotatedTypes")
-        .classAccessModifier(AccessModifier.PUBLIC)
-        .formattingMode(FormattingMode.NONE);
+        .classAccessModifier(AccessModifier.PUBLIC);
   }
 
   private static TypeName stringTypeNullableAnnotated() {
@@ -708,7 +693,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .classField(
                 f ->
                     f.fieldName("unbounded")
@@ -746,7 +730,6 @@ class RoasterCodeGeneratorTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .nestedType(
                 n ->
                     n.typeName("With")

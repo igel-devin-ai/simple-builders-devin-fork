@@ -32,7 +32,6 @@ import javax.lang.model.element.Element;
 import org.apache.commons.collections4.SetValuedMap;
 import org.apache.commons.collections4.multimap.HashSetValuedHashMap;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
@@ -144,7 +143,6 @@ public class JacksonModuleGenerator {
    * @return list of target class definitions, one per package
    */
   public List<GenerationTargetClassDto> getModuleDefinitions() {
-    FormattingMode formattingMode = globalConfiguration.formattingModeEnum();
     List<GenerationTargetClassDto> definitions = new ArrayList<>();
     if (!entriesByPackage.isEmpty()) {
       logger.info(
@@ -153,7 +151,7 @@ public class JacksonModuleGenerator {
 
       for (String packageName : entriesByPackage.keySet()) {
         Set<JacksonModuleEntryDto> moduleEntries = entriesByPackage.get(packageName);
-        definitions.add(buildTargetClass(packageName, moduleEntries, formattingMode));
+        definitions.add(buildTargetClass(packageName, moduleEntries));
       }
     }
     clear();
@@ -165,17 +163,15 @@ public class JacksonModuleGenerator {
    *
    * @param packageName target package of the generated module class
    * @param entries DTO/builder type pairs to register as mixins
-   * @param formattingMode the formatting mode to use for the generated module class
    * @return a fully populated class definition ready for code generation
    */
   private GenerationTargetClassDto buildTargetClass(
-      String packageName, Set<JacksonModuleEntryDto> entries, FormattingMode formattingMode) {
+      String packageName, Set<JacksonModuleEntryDto> entries) {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName(packageName, MODULE_CLASS_NAME)
             .classAccessModifier(AccessModifier.PUBLIC)
             .superType(SIMPLE_MODULE_TYPE)
-            .formattingMode(formattingMode)
             .build();
 
     // Each entry becomes a private nested mixin interface annotated with @JsonDeserialize.

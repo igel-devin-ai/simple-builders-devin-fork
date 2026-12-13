@@ -96,7 +96,6 @@ public class BuilderProcessor
       ProcessorOptionRegistry.builder()
           .options(List.of(CompilerArgumentsEnum.values()))
           .verboseOption(CompilerArgumentsEnum.VERBOSE)
-          .formatterProfileOption(CompilerArgumentsEnum.FORMATTER_PROFILE)
           .build();
 
   /**

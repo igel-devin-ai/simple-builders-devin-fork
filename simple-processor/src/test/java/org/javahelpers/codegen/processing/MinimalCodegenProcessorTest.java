@@ -51,7 +51,6 @@ import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
@@ -150,7 +149,6 @@ public class MinimalCodegenProcessorTest {
           GenerationTargetClassDtoBuilder.create()
               .typeName(definition.builderTypeName())
               .classAccessModifier(AccessModifier.PUBLIC)
-              .formattingMode(FormattingMode.NONE)
               .classField(
                   f ->
                       f.fieldName("target")

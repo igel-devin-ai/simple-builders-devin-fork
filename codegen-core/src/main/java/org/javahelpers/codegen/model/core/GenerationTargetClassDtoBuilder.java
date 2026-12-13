@@ -42,7 +42,6 @@ import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -131,12 +130,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /** Tracked value for <code>constructors</code>: the replacement collection (not null). */
   private TrackedValue<List<ConstructorDto>> constructors = unsetValue();
 
-  /**
-   * Tracked value for <code>formattingMode</code>: the formatting mode, or null to use the global
-   * default.
-   */
-  private TrackedValue<FormattingMode> formattingMode = unsetValue();
-
   /** Tracked value for <code>generics</code>: the replacement collection (not null). */
   private TrackedValue<List<GenericParameterDto>> generics = unsetValue();
 
@@ -176,7 +169,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     this.classFields = initialValue(instance.getClassFields());
     this.classJavadoc = initialValue(instance.getClassJavadoc());
     this.constructors = initialValue(instance.getConstructors());
-    this.formattingMode = initialValue(instance.getFormattingMode());
     this.generics = initialValue(instance.getGenerics());
     this.imports = initialValue(instance.getImports());
     this.interfaces = initialValue(instance.getInterfaces());
@@ -616,36 +608,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public GenerationTargetClassDtoBuilder constructors(List<ConstructorDto> constructors) {
     this.constructors = changedValue(constructors);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>formattingMode</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setFormattingMode(FormattingMode)
-   * setFormattingMode(FormattingMode formattingMode)}
-   *
-   * @param formattingModeSupplier supplier for the formatting mode, or null to use the global
-   *     default
-   * @return current instance of builder
-   */
-  public GenerationTargetClassDtoBuilder formattingMode(
-      Supplier<FormattingMode> formattingModeSupplier) {
-    this.formattingMode = changedValue(formattingModeSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>formattingMode</code>.
-   *
-   * <p>Generated from setter {@link GenerationTargetClassDto#setFormattingMode(FormattingMode)
-   * setFormattingMode(FormattingMode formattingMode)}
-   *
-   * @param formattingMode the formatting mode, or null to use the global default
-   * @return current instance of builder
-   */
-  public GenerationTargetClassDtoBuilder formattingMode(FormattingMode formattingMode) {
-    this.formattingMode = changedValue(formattingMode);
     return this;
   }
 
@@ -1432,7 +1394,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     this.classJavadoc.ifSet(result::setClassJavadoc);
     this.constructors.ifSet(
         values -> result.getConstructors().addAll(Objects.requireNonNull(values)));
-    this.formattingMode.ifSet(result::setFormattingMode);
     this.generics.ifSet(values -> result.getGenerics().addAll(Objects.requireNonNull(values)));
     this.imports.ifSet(values -> result.getImports().addAll(Objects.requireNonNull(values)));
     this.interfaces.ifSet(values -> result.getInterfaces().addAll(Objects.requireNonNull(values)));
@@ -1457,7 +1418,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
         .append("classFields", this.classFields)
         .append("classJavadoc", this.classJavadoc)
         .append("constructors", this.constructors)
-        .append("formattingMode", this.formattingMode)
         .append("generics", this.generics)
         .append("imports", this.imports)
         .append("interfaces", this.interfaces)

@@ -36,7 +36,6 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
@@ -78,7 +77,6 @@ class DtoBuilderCopyTest {
                 .classAnnotation(annotation())
                 .interfaceName(Runnable.class)
                 .classJavadoc(javadoc())
-                .formattingMode(FormattingMode.NONE)
                 .build(),
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")
