@@ -240,6 +240,19 @@ public class TypeName {
   }
 
   /**
+   * Parses a type from its Java source representation, e.g. {@code
+   * TypeName.parse("java.util.List<other.Outer<String>.Inner<Integer>>")}. Convenience delegate to
+   * {@link org.javahelpers.codegen.util.TypeNameParser#parse(String)} — see there for supported
+   * syntax and conventions.
+   *
+   * @param sourceRepresentation type in Java source syntax
+   * @return parsed type model
+   */
+  public static TypeName parse(String sourceRepresentation) {
+    return org.javahelpers.codegen.util.TypeNameParser.parse(sourceRepresentation);
+  }
+
+  /**
    * Creates a new instance of {@code TypeName} from an existing {@code Class}.
    *
    * @param clazz existing class to retrieve package and class-name from

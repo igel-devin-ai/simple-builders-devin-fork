@@ -251,7 +251,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
       method.addAnnotation(
           AnnotationDtoBuilder.create()
               .annotationType(TypeName.of(SuppressWarnings.class))
-              .member("value", "\"unchecked\"")
+              .addMemberString("value", "unchecked")
               .build());
     }
   }

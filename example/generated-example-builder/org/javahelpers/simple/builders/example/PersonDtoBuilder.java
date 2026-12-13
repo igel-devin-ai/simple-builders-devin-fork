@@ -46,7 +46,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .nickNames(t -> t.add("example nickNames"))
  *     .nickNames("example nickNames", "example nickNames")
  *     .nickNamesUpdate(list -> list.stream().sorted().toList())
- *     .add2NickNames("example nickNames")
+ *     .addToNickNames("example nickNames")
  *     .nickNames2(new String[]{"example nickNames2"})
  *     .nickNames2(() -> new String[]{"example nickNames2"})
  *     .nickNames2("example nickNames2")
@@ -371,13 +371,13 @@ public class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * <h4>Example:</h4>
    * 
    * <pre>{@code
-   * builder.add2NickNames("example nickNames");
+   * builder.addToNickNames("example nickNames");
    * }</pre>
    * 
    * @param element the element to add
    * @return current instance of builder
    */
-  public PersonDtoBuilder add2NickNames(String element) {
+  public PersonDtoBuilder addToNickNames(String element) {
     List<String> newCollection;
     if (this.nickNames.isSet()) {
       newCollection = new ArrayList<>(this.nickNames.value());

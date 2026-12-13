@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.processing;
 
 import java.io.IOException;
+import java.lang.annotation.Repeatable;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,7 @@ import javax.annotation.processing.RoundEnvironment;
 import javax.annotation.processing.SupportedAnnotationTypes;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.TypeElement;
 import javax.tools.StandardLocation;
 import org.javahelpers.codegen.CodeGenerationException;
@@ -47,6 +49,7 @@ import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.processing.logging.MessagerProcessingLogger;
+import org.javahelpers.codegen.validation.GenerationTargetValidator;
 
 /**
  * Driver of a generic annotation-processing pipeline: the framework owns the processing lifecycle,
@@ -321,6 +324,9 @@ public abstract class AbstractCodegenProcessor<
    * already exist. Also usable by the domain's {@link #onProcessingOver} implementation for
    * last-round outputs.
    *
+   * <p>Validation uses compiler Elements metadata to resolve annotation repeatability, including
+   * annotations declared in source or generated in earlier rounds.
+   *
    * <p>The engine leaves its generation-scope debug operation open so the caller can close it with
    * a summary line (see {@link #onTaskGenerated}); callers outside the task driver must close it
    * with {@code context.debugEndOperation()}.
@@ -331,8 +337,18 @@ public abstract class AbstractCodegenProcessor<
   protected final void generateTarget(GenerationTargetClassDto target)
       throws CodeGenerationException {
     assertTargetDoesNotExist(target);
-    GenerationTargetValidator.validate(target);
+    GenerationTargetValidator.validate(target, this::isRepeatableAnnotation);
     backend.generator().generateClass(target);
+  }
+
+  private Optional<Boolean> isRepeatableAnnotation(String qualifiedName) {
+    var type = processingEnv.getElementUtils().getTypeElement(qualifiedName);
+    if (type == null || type.getKind() != ElementKind.ANNOTATION_TYPE) {
+      return Optional.empty();
+    }
+    return JavaLangAnalyser.findAnnotation(type, Repeatable.class)
+        .map(annotation -> Boolean.TRUE)
+        .or(() -> Optional.of(Boolean.FALSE));
   }
 
   /**

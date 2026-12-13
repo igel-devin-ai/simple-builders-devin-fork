@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li>Builder field member variables (TrackedValue fields)
  *   <li>Method parameters in setter methods
- *   <li>Method parameters in helper methods (add2FieldName, etc.)
+ *   <li>Method parameters in helper methods (addToFieldName, etc.)
  *   <li>Return types where applicable
  * </ul>
  *
@@ -100,8 +100,8 @@ class TypeUseAnnotationTest {
         contains("nicknames(List<@NotNull String> nicknames)"),
         // VarArgs method parameter should have TYPE_USE annotation
         contains("nicknames(@NotNull String... nicknames)"),
-        // add2Nicknames method parameter should have TYPE_USE annotation
-        contains("add2Nicknames(@NotNull String element)"));
+        // addToNicknames method parameter should have TYPE_USE annotation
+        contains("addToNicknames(@NotNull String element)"));
   }
 
   @Test
@@ -145,8 +145,8 @@ class TypeUseAnnotationTest {
         contains("tags(Set<@NotNull String> tags)"),
         // VarArgs method parameter should have TYPE_USE annotation
         contains("tags(@NotNull String... tags)"),
-        // add2Tags method parameter should have TYPE_USE annotation
-        contains("add2Tags(@NotNull String element)"));
+        // addToTags method parameter should have TYPE_USE annotation
+        contains("addToTags(@NotNull String element)"));
   }
 
   @Test
@@ -233,7 +233,7 @@ class TypeUseAnnotationTest {
         contains("TrackedValue<List<@NotNull @Validated String>> values"),
         // Method parameters should have both annotations
         contains("values(@NotNull @Validated String... values)"),
-        contains("add2Values(@NotNull @Validated String element)"));
+        contains("addToValues(@NotNull @Validated String element)"));
   }
 
   @Test

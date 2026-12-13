@@ -29,7 +29,9 @@ import java.util.LinkedList;
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 
 /**
@@ -54,6 +56,18 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   /** Methods to be generated in this nested type. */
   private final List<MethodDto> methods = new LinkedList<>();
+
+  /**
+   * Fields to be generated in this nested type. Only rendered for nested classes — nested
+   * interfaces cannot declare instance fields in Java.
+   */
+  private final List<ClassFieldDto> classFields = new LinkedList<>();
+
+  /**
+   * Constructors to be generated in this nested type. Only rendered for nested classes — nested
+   * interfaces cannot declare constructors in Java.
+   */
+  private final List<ConstructorDto> constructors = new LinkedList<>();
 
   /** Javadoc comment for this nested type. */
   private JavadocDto javadoc;
@@ -110,6 +124,22 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   public void addMethod(MethodDto method) {
     this.methods.add(method);
+  }
+
+  public List<ClassFieldDto> getClassFields() {
+    return classFields;
+  }
+
+  public void addClassField(ClassFieldDto classField) {
+    this.classFields.add(classField);
+  }
+
+  public List<ConstructorDto> getConstructors() {
+    return constructors;
+  }
+
+  public void addConstructor(ConstructorDto constructor) {
+    this.constructors.add(constructor);
   }
 
   public JavadocDto getJavadoc() {

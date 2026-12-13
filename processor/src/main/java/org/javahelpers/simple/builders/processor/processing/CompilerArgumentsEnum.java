@@ -196,16 +196,6 @@ public enum CompilerArgumentsEnum implements CompilerOption {
   VERBOSE("verbose"),
 
   // === Performance Optimization ===
-  /**
-   * Option to control the formatting mode for generated source files. Accepts values {@code jdt},
-   * {@code lightweight}, or {@code none}. See {@link org.javahelpers.codegen.enums.FormattingMode}
-   * for details.
-   */
-  /**
-   * Option for an external Eclipse formatter profile XML (file system path or classpath resource).
-   * Processor-level only: it is read directly from compiler arguments and cannot be set per
-   * annotation.
-   */
   // === Performance Tracking ===
   /** Option for performance tracking during annotation processing. */
   PERFORMANCE_TRACKING("performanceTracking"),

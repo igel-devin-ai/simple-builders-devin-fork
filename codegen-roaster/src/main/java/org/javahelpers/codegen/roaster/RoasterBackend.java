@@ -35,7 +35,7 @@ import org.javahelpers.codegen.logging.ProcessingLogger;
  * {@link RoasterSourceFormatter} so they are always used as a matched pair.
  *
  * <p>The formatter is specifically designed for the output characteristics of the Roaster code
- * generator — in particular, its {@link FormattingMode#LIGHTWEIGHT LIGHTWEIGHT} mode repairs
+ * generator — in particular, its {@link RoasterFormattingMode#LIGHTWEIGHT LIGHTWEIGHT} mode repairs
  * Roaster-specific output quirks (concatenated imports, glued braces, malformed Javadoc). Using
  * this formatter with a different generator's output may produce incorrect results.
  *

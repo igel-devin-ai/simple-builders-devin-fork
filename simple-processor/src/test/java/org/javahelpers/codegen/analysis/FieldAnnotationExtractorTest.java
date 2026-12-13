@@ -141,7 +141,7 @@ class FieldAnnotationExtractorTest {
     assertEquals(1, result.get().size());
     AnnotationDto annotation = result.get().get(0);
     assertEquals("Default", annotation.getAnnotationType().getClassName());
-    assertEquals("\"GENERAL\"", annotation.getMembers().get("value"));
+    assertEquals("\"GENERAL\"", annotation.getMembers().get("value").getValue());
   }
 
   @Test
@@ -258,11 +258,11 @@ class FieldAnnotationExtractorTest {
         DTO_SOURCES);
     assertEquals(1, result.get().size());
     AnnotationDto rich = result.get().get(0);
-    assertEquals("test.ItemCondition.BAD", rich.getMembers().get("cond"));
+    assertEquals("test.ItemCondition.BAD", rich.getMembers().get("cond").getValue());
     assertTrue(
-        rich.getMembers().get("type").endsWith("String.class"),
-        () -> "type member: " + rich.getMembers().get("type"));
-    assertEquals("{\"alpha\", \"beta\"}", rich.getMembers().get("tags"));
+        rich.getMembers().get("type").getValue().endsWith("String.class"),
+        () -> "type member: " + rich.getMembers().get("type").getValue());
+    assertEquals("{\"alpha\", \"beta\"}", rich.getMembers().get("tags").getValue());
   }
 
   @Test
@@ -276,7 +276,7 @@ class FieldAnnotationExtractorTest {
                     context(processingEnv))),
         DTO_SOURCES);
     assertEquals(1, result.get().size());
-    assertEquals("{}", result.get().get(0).getMembers().get("tags"));
+    assertEquals("{}", result.get().get(0).getMembers().get("tags").getValue());
   }
 
   @Test

@@ -30,11 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -49,6 +49,16 @@ import org.junit.jupiter.api.Test;
 
 /** Tests for the generated {@link GenerationTargetClassDtoBuilder}. */
 class GenerationTargetClassDtoBuilderTest {
+  @Test
+  void classAnnotationsAreAnUnmodifiableView() {
+    var dto = GenerationTargetClassDtoBuilder.create().typeName("test", "Target").build();
+    var annotations = dto.getClassAnnotations();
+    var deprecated = AnnotationDtoBuilder.create().annotationType(Deprecated.class).build();
+    assertThrows(UnsupportedOperationException.class, () -> annotations.add(deprecated));
+    dto.addClassAnnotation(deprecated);
+    assertEquals(1, annotations.size());
+    assertEquals(annotations, dto.with(b -> {}).getClassAnnotations());
+  }
 
   @Test
   void collectionConsumersAppendWhileCollectionsAndSuppliersReplace() {
@@ -195,7 +205,7 @@ class GenerationTargetClassDtoBuilderTest {
                                     .returnType("test.Target", "Factory")
                                     .code("return new Factory();")))
             .classAnnotation(
-                a -> a.annotationType("java.lang", "Deprecated").members(Map.of("since", "\"1\"")))
+                a -> a.annotationType("java.lang", "Deprecated").member("since", "\"1\""))
             .importStatement(List.class)
             .build();
 
@@ -221,7 +231,7 @@ class GenerationTargetClassDtoBuilderTest {
     assertEquals("Factory", dto.getNestedTypes().get(0).getTypeName());
     assertEquals("create", dto.getNestedTypes().get(0).getMethods().get(0).getMethodName());
     assertEquals(
-        Map.of("since", "\"1\""), dto.getClassAnnotations().iterator().next().getMembers());
+        "\"1\"", dto.getClassAnnotations().iterator().next().getMembers().get("since").getValue());
     assertEquals(Set.of(new RegularImport(List.class)), dto.getImports());
 
     // The DTO implements its builder's With interface: copy-and-modify in one call.

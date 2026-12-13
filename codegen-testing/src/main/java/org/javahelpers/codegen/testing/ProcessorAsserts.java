@@ -192,6 +192,23 @@ public final class ProcessorAsserts {
   }
 
   /**
+   * Asserts that no diagnostic message contains the given text.
+   *
+   * @param compilation the compilation result
+   * @param text text that must not occur in any diagnostic message
+   */
+  public static void assertNoDiagnosticsContaining(Compilation compilation, String text) {
+    List<String> matching =
+        compilation.diagnostics().stream()
+            .map(d -> d.getMessage(null))
+            .filter(message -> message.contains(text))
+            .toList();
+    Assertions.assertTrue(
+        matching.isEmpty(),
+        "Expected no diagnostic containing '" + text + "', but found: " + matching);
+  }
+
+  /**
    * Asserts that no generated source file for the given type exists in the compilation.
    *
    * <p>The check is based on the simple type name: a file whose name ends with {@code

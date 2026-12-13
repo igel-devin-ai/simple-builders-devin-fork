@@ -29,7 +29,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
@@ -39,6 +38,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /**
  * BuilderMethodDto containing all information for generating a method in the builder class,
@@ -371,26 +371,15 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Returns a unique signature key for the method based on name and parameter types. Used for
-   * conflict resolution. The signature matches Java's method signature rules (name + parameter
-   * types, ignoring generics due to type erasure).
+   * Returns a signature key for the method based on name and erased parameter types. Used for
+   * conflict resolution. Type variables declared by this method are erased; type variables declared
+   * by the owning type require owner context and are resolved by validation/conflict-resolution
+   * callers through {@link JavaSignatures}.
    *
    * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
    */
   public String getSignatureKey() {
-    StringBuilder sb = new StringBuilder();
-    sb.append(methodName).append('(');
-    for (int i = 0; i < parameters.size(); i++) {
-      if (i > 0) sb.append(',');
-      TypeName tn = parameters.get(i).getParameterType();
-      // Handle null package names
-      if (StringUtils.isNoneBlank(tn.getPackageName())) {
-        sb.append(tn.getPackageName()).append('.');
-      }
-      sb.append(tn.getClassName());
-    }
-    sb.append(')');
-    return sb.toString();
+    return BuilderSignatures.methodSignature(this);
   }
 
   public JavadocDto getJavadoc() {

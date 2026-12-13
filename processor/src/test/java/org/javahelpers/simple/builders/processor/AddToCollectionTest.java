@@ -34,13 +34,13 @@ import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for add2FieldName helper methods that add single elements to List and Set fields. This
+ * Tests for addToFieldName helper methods that add single elements to List and Set fields. This
  * implements feature #86: Supporting addToField for Sets/Lists.
  */
 class AddToCollectionTest {
 
   @Test
-  void add2Method_generatedForListField() {
+  void addToMethod_generatedForListField() {
     JavaFileObject dto =
         ProcessorTestUtils.simpleBuilderClass(
             "test",
@@ -67,9 +67,9 @@ class AddToCollectionTest {
     String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
     assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
 
-    // Verify add2Nicknames method is generated
+    // Verify addToNicknames method is generated
     ProcessorAsserts.assertContaining(
-        generatedCode, "public PersonDtoBuilder add2Nicknames(String element)");
+        generatedCode, "public PersonDtoBuilder addToNicknames(String element)");
 
     // Verify javadoc is present
     ProcessorAsserts.assertContaining(
@@ -77,7 +77,7 @@ class AddToCollectionTest {
   }
 
   @Test
-  void add2Method_generatedForSetField() {
+  void addToMethod_generatedForSetField() {
     JavaFileObject dto =
         ProcessorTestUtils.simpleBuilderClass(
             "test",
@@ -104,13 +104,13 @@ class AddToCollectionTest {
     String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
     assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
 
-    // Verify add2Tags method is generated
+    // Verify addToTags method is generated
     ProcessorAsserts.assertContaining(
-        generatedCode, "public PersonDtoBuilder add2Tags(String element)");
+        generatedCode, "public PersonDtoBuilder addToTags(String element)");
   }
 
   @Test
-  void add2Method_worksWithComplexElementTypes() {
+  void addToMethod_worksWithComplexElementTypes() {
     JavaFileObject taskDto =
         ProcessorTestUtils.simpleBuilderClass(
             "test",
@@ -153,13 +153,13 @@ class AddToCollectionTest {
     String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
     assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
 
-    // Verify add2Tasks method is generated with correct element type
+    // Verify addToTasks method is generated with correct element type
     ProcessorAsserts.assertContaining(
-        generatedCode, "public ProjectDtoBuilder add2Tasks(TaskDto element)");
+        generatedCode, "public ProjectDtoBuilder addToTasks(TaskDto element)");
   }
 
   @Test
-  void add2Method_ignoresSetterPrefix() {
+  void addToMethod_ignoresSetterPrefix() {
     JavaFileObject dto =
         com.google.testing.compile.JavaFileObjects.forSourceLines(
             "test.PersonDto",
@@ -198,11 +198,11 @@ class AddToCollectionTest {
     ProcessorAsserts.assertContaining(
         generatedCode, "public PersonDtoBuilder withNicknames(List<String> nicknames)");
 
-    // Verify add2 method does NOT respect setterPrefix - always uses add2FieldName pattern
+    // Verify addTo method does NOT respect setterPrefix - always uses addToFieldName pattern
     ProcessorAsserts.assertContaining(
-        generatedCode, "public PersonDtoBuilder add2Nicknames(String element)");
+        generatedCode, "public PersonDtoBuilder addToNicknames(String element)");
 
-    // Verify it's NOT named add2withNicknames
-    ProcessorAsserts.assertNotContaining(generatedCode, "add2withNicknames");
+    // Verify no setter prefix is inserted into the fixed addTo prefix
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToWithNicknames", "addTowithNicknames");
   }
 }
