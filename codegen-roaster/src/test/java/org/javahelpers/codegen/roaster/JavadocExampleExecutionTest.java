@@ -24,99 +24,71 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.testing.compile.JavaFileObjects;
+import java.nio.file.Path;
 import java.util.Set;
-import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
-import org.javahelpers.codegen.enums.FormattingMode;
-import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.method.MethodCodeDto;
+import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
+import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
 
 /**
  * Executes the examples documented in the builder javadocs verbatim: the documented target of
- * {@link GenerationTargetClassDtoBuilder} is generated and compiled, and the
- * {@link CodeTemplateDtoBuilder} example is resolved to its final template text. Guards the
- * documentation against drifting away from the real API.
+ * {@link GenerationTargetClassDtoBuilder} is generated and compiled, and the {@link
+ * CodeTemplateDtoBuilder} example is resolved to its final template text. Guards the documentation
+ * against drifting away from the real API.
  */
 class JavadocExampleExecutionTest {
 
   @Test
   void generationTargetExampleBuildsGeneratesAndCompiles() throws Exception {
-    // verbatim example from the GenerationTargetClassDtoBuilder javadoc
     GenerationTargetClassDto result =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("org.example", "PersonDto")
-            .classAccessModifier(AccessModifier.PUBLIC)
-            .classField(field -> field.fieldName("name").fieldType(String.class))
-            .method(
-                method ->
-                    method
-                        .methodName("getName")
-                        .returnType(String.class)
-                        .code("return this.name;"))
-            .build();
+        executeExample(GenerationTargetClassDtoBuilder.class, GenerationTargetClassDto.class);
 
-    // the documented target must generate and compile
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     new RoasterCodeGenerator(env)
         .generateClass(result, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
     String source = env.generatedSource();
-    assertTrue(source.contains("class PersonDto"), () -> source);
-    compile(source, "PersonDto");
+    assertThat(
+            CodegenTestUtils.createCompiler()
+                .withOptions("-proc:none", "--release", "17")
+                .compile(JavaFileObjects.forSourceString("org.example.PersonDto", source)))
+        .succeeded();
   }
 
   @Test
-  void codeTemplateExampleResolvesToDocumentedOutput() {
-    // verbatim example from the CodeTemplateDtoBuilder javadoc
-    CodeTemplateDto result =
-        CodeTemplateDtoBuilder.create()
-            .codeFormat("return new $type:T($arg:N);")
-            .codeArgument("type", new TypeName("org.example", "PersonDto"))
-            .codeArgument("arg", "name")
-            .build();
+  void codeTemplateExampleResolvesToDocumentedOutput() throws Exception {
+    CodeTemplateDto result = executeExample(CodeTemplateDtoBuilder.class, CodeTemplateDto.class);
 
     String resolved = RoasterMapper.resolveCodeTemplate(result, Set.of());
-    assertEquals("return new PersonDto(name);", resolved);
+    assertEquals(
+        """
+        return new PersonDto(name);""",
+        resolved);
   }
 
-  private static void compile(String source, String className) throws Exception {
-    java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("example-compile");
-    java.nio.file.Path sourceFile = dir.resolve(className + ".java");
-    java.nio.file.Files.writeString(sourceFile, source);
-    javax.tools.JavaCompiler compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
-    javax.tools.DiagnosticCollector<javax.tools.JavaFileObject> diagnostics =
-        new javax.tools.DiagnosticCollector<>();
-    boolean ok;
-    try (javax.tools.StandardJavaFileManager fileManager =
-        compiler.getStandardFileManager(diagnostics, null, null)) {
-      ok =
-          compiler
-              .getTask(
-                  null,
-                  fileManager,
-                  diagnostics,
-                  null,
-                  null,
-                  fileManager.getJavaFileObjects(sourceFile.toFile()))
-              .call();
-    }
-    assertTrue(
-        ok,
-        () ->
-            """
-            %s
-            --- source ---
-            %s"""
-                .formatted(
-                    diagnostics.getDiagnostics().stream()
-                        .map(Object::toString)
-                        .collect(java.util.stream.Collectors.joining("\n")),
-                    source));
+  @Test
+  void methodCodeExampleResolvesToDocumentedOutput() throws Exception {
+    MethodCodeDto result = executeExample(MethodCodeDtoBuilder.class, MethodCodeDto.class);
+    assertEquals(
+        """
+        this.name = name;""",
+        RoasterMapper.resolveCodeTemplate(result, Set.of()));
+  }
+
+  private static <T> T executeExample(Class<?> builder, Class<T> resultType) throws Exception {
+    return CodegenTestUtils.executeJavadocExample(
+        Path.of("..", "codegen-core", "src", "main", "java")
+            .resolve("%s.java".formatted(builder.getName().replace('.', '/'))),
+        resultType);
   }
 }
