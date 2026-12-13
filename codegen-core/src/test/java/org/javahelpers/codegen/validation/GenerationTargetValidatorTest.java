@@ -73,7 +73,7 @@ class GenerationTargetValidatorTest {
   void validTargetPasses() {
     assertDoesNotThrow(
         () ->
-            GenerationTargetValidator.validate(
+            validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .classField(
@@ -86,8 +86,7 @@ class GenerationTargetValidatorTest {
                             m.methodName("run")
                                 .parameter(
                                     p -> p.parameterName("input").parameterTypeName(String.class)))
-                    .build(),
-                UNKNOWN_ANNOTATIONS));
+                    .build()));
   }
 
   @Test
@@ -96,7 +95,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -104,8 +103,7 @@ class GenerationTargetValidatorTest {
                                 m.methodName("run")
                                     .parameter(
                                         p -> p.parameterName(" ").parameterTypeName(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(
         thrown.getMessage().contains("Unnamed parameter in method 'run' of com.example.Target"));
   }
@@ -116,7 +114,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -130,8 +128,7 @@ class GenerationTargetValidatorTest {
                                         p ->
                                             p.parameterName("input")
                                                 .parameterTypeName(Integer.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate parameter name 'input'"));
   }
 
@@ -141,7 +138,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -154,8 +151,7 @@ class GenerationTargetValidatorTest {
                                 m.methodName("run")
                                     .parameter(
                                         p -> p.parameterName("b").parameterTypeName(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate method signature"));
   }
 
@@ -163,7 +159,7 @@ class GenerationTargetValidatorTest {
   void overloadsWithDifferentTypesPass() {
     assertDoesNotThrow(
         () ->
-            GenerationTargetValidator.validate(
+            validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .method(
@@ -176,8 +172,7 @@ class GenerationTargetValidatorTest {
                             m.methodName("run")
                                 .parameter(
                                     p -> p.parameterName("a").parameterTypeName(Integer.class)))
-                    .build(),
-                UNKNOWN_ANNOTATIONS));
+                    .build()));
   }
 
   @Test
@@ -186,13 +181,12 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .classField(f -> f.fieldName("value").fieldType(String.class))
                         .classField(f -> f.fieldName("value").fieldType(Integer.class))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate field name 'value'"));
   }
 
@@ -202,15 +196,14 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
                             n -> n.typeName("With").kind(NestedTypeDto.NestedTypeKind.INTERFACE))
                         .nestedType(
                             n -> n.typeName("With").kind(NestedTypeDto.NestedTypeKind.CLASS))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate nested type name 'With'"));
   }
 
@@ -220,13 +213,12 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
                             n -> n.typeName("Target").kind(NestedTypeDto.NestedTypeKind.CLASS))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("collides with the target class name"));
   }
 
@@ -236,12 +228,11 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .classField(f -> f.fieldName("class").fieldType(String.class))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("'class' is a Java reserved word"));
   }
 
@@ -251,7 +242,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -260,8 +251,7 @@ class GenerationTargetValidatorTest {
                                     .parameter(
                                         p ->
                                             p.parameterName("1st").parameterTypeName(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("'1st' is not a legal Java identifier"));
   }
 
@@ -270,13 +260,12 @@ class GenerationTargetValidatorTest {
   void simpleNameCollisionOfReferencedTypesPasses() {
     assertDoesNotThrow(
         () ->
-            GenerationTargetValidator.validate(
+            validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .classField(f -> f.fieldName("utilDate").fieldType("java.util", "Date"))
                     .classField(f -> f.fieldName("sqlDate").fieldType("java.sql", "Date"))
-                    .build(),
-                UNKNOWN_ANNOTATIONS));
+                    .build()));
   }
 
   @Test
@@ -285,14 +274,13 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .classField(f -> f.fieldName("value").fieldType(String.class))
                         .classField(f -> f.fieldName("value").fieldType(String.class))
                         .classField(f -> f.fieldName("class").fieldType(String.class))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate field name"));
     assertTrue(thrown.getMessage().contains("reserved word"));
   }
@@ -303,15 +291,14 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .constructor(
                             c ->
                                 c.parameter(
                                     p -> p.parameterName("").parameterTypeName(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(
         thrown.getMessage().contains("Unnamed parameter in constructor of com.example.Target"));
   }
@@ -322,7 +309,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -336,8 +323,7 @@ class GenerationTargetValidatorTest {
                                                     p ->
                                                         p.parameterName(" ")
                                                             .parameterTypeName(String.class))))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Unnamed parameter in method 'with'"));
   }
 
@@ -348,7 +334,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -356,8 +342,7 @@ class GenerationTargetValidatorTest {
                                 n.typeName("With")
                                     .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
                                     .constructor(c -> {}))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("cannot have constructors"));
   }
 
@@ -368,7 +353,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -376,8 +361,7 @@ class GenerationTargetValidatorTest {
                                 n.typeName("With")
                                     .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
                                     .classField(f -> f.fieldName("value").fieldType(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("implicit constants"));
   }
 
@@ -388,7 +372,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -396,8 +380,7 @@ class GenerationTargetValidatorTest {
                                 n.typeName("Holder")
                                     .kind(NestedTypeDto.NestedTypeKind.CLASS)
                                     .classField(f -> f.fieldName("class").fieldType(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("class"));
   }
 
@@ -406,7 +389,7 @@ class GenerationTargetValidatorTest {
   void validNestedClassMembersPass() {
     assertDoesNotThrow(
         () ->
-            GenerationTargetValidator.validate(
+            validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .nestedType(
@@ -420,8 +403,7 @@ class GenerationTargetValidatorTest {
                                             p ->
                                                 p.parameterName("value")
                                                     .parameterTypeName(String.class))))
-                    .build(),
-                UNKNOWN_ANNOTATIONS));
+                    .build()));
   }
 
   /** Return type and access modifier are not part of a Java method signature. */
@@ -431,7 +413,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -448,8 +430,7 @@ class GenerationTargetValidatorTest {
                                     .modifier(AccessModifier.PRIVATE)
                                     .parameter(
                                         p -> p.parameterName("b").parameterTypeName(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate method signature"));
   }
 
@@ -460,7 +441,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -479,8 +460,7 @@ class GenerationTargetValidatorTest {
                                             p.parameterName("b")
                                                 .parameterTypeNameGeneric(
                                                     java.util.List.class, Integer.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate method signature"));
   }
 
@@ -491,7 +471,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -508,13 +488,12 @@ class GenerationTargetValidatorTest {
                                         p ->
                                             p.parameterName("array")
                                                 .parameterTypeNameArray(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("java.lang.String[]"));
 
     assertDoesNotThrow(
         () ->
-            GenerationTargetValidator.validate(
+            validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .method(
@@ -529,8 +508,7 @@ class GenerationTargetValidatorTest {
                                     p ->
                                         p.parameterName("array")
                                             .parameterTypeNameArray(String.class)))
-                    .build(),
-                UNKNOWN_ANNOTATIONS));
+                    .build()));
   }
 
   /** Leading and trailing whitespace make an identifier illegal instead of being trimmed away. */
@@ -540,7 +518,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -550,8 +528,7 @@ class GenerationTargetValidatorTest {
                                         p ->
                                             p.parameterName(" input ")
                                                 .parameterTypeName(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("not a legal Java identifier"));
   }
 
@@ -562,13 +539,12 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .importStatement(new TypeName("java.util", "Date"))
                         .importStatement(new TypeName("java.sql", "Date"))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Simple name collision"));
   }
 
@@ -579,13 +555,12 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
                         .importStatement(new StaticImport(TypeName.of(Integer.class), "valueOf"))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Static import collision"));
   }
 
@@ -594,13 +569,12 @@ class GenerationTargetValidatorTest {
   void identicalStaticImportsPass() {
     assertDoesNotThrow(
         () ->
-            GenerationTargetValidator.validate(
+            validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
                     .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
-                    .build(),
-                UNKNOWN_ANNOTATIONS));
+                    .build()));
   }
 
   /** Method type variables are name-bearing and therefore validated as well. */
@@ -610,12 +584,11 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(m -> m.methodName("run").genericParameter(g -> g.name("class")))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("type variable 'class' is a Java reserved word"));
   }
 
@@ -626,7 +599,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -645,13 +618,12 @@ class GenerationTargetValidatorTest {
                                         p ->
                                             p.parameterName("b")
                                                 .parameterTypeName(new TypeNameVariable("S"))))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate method signature"));
 
     assertDoesNotThrow(
         () ->
-            GenerationTargetValidator.validate(
+            validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .method(
@@ -670,8 +642,7 @@ class GenerationTargetValidatorTest {
                                     p ->
                                         p.parameterName("b")
                                             .parameterTypeName(new TypeNameVariable("T"))))
-                    .build(),
-                UNKNOWN_ANNOTATIONS));
+                    .build()));
   }
 
   /** Class type variables are erased using their first bound in member signatures. */
@@ -681,7 +652,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .generic(g -> g.name("T").upperBound(Number.class))
@@ -698,8 +669,7 @@ class GenerationTargetValidatorTest {
                                     .parameter(
                                         p ->
                                             p.parameterName("raw").parameterTypeName(Number.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate method signature"));
   }
 
@@ -710,7 +680,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                GenerationTargetValidator.validate(
+                validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .constructor(
@@ -721,8 +691,7 @@ class GenerationTargetValidatorTest {
                             c ->
                                 c.parameter(
                                     p -> p.parameterName("second").parameterTypeName(String.class)))
-                        .build(),
-                    UNKNOWN_ANNOTATIONS));
+                        .build()));
     assertTrue(thrown.getMessage().contains("Duplicate constructor signature"));
   }
 
@@ -744,61 +713,18 @@ class GenerationTargetValidatorTest {
             .build();
 
     CodeGenerationException exception =
-        assertThrows(
-            CodeGenerationException.class,
-            () -> GenerationTargetValidator.validate(target, UNKNOWN_ANNOTATIONS));
+        assertThrows(CodeGenerationException.class, () -> validate(target));
     assertTrue(
         exception.getMessage().contains("marker"),
         "violation should name the field: " + exception.getMessage());
   }
 
+  private static void validate(GenerationTargetClassDto target) throws CodeGenerationException {
+    GenerationTargetValidator.validate(target, UNKNOWN_ANNOTATIONS);
+  }
+
   @Nested
   class DuplicateAnnotations {
-    private static final AnnotationTypeResolver ANNOTATION_TYPES =
-        name -> {
-          if (name.equals(Single.class.getCanonicalName())
-              || name.equals(Deprecated.class.getCanonicalName())) {
-            return Optional.of(false);
-          }
-          if (name.equals(Tag.class.getCanonicalName())) {
-            return Optional.of(true);
-          }
-          return Optional.empty();
-        };
-
-    @Target({
-      ElementType.TYPE,
-      ElementType.METHOD,
-      ElementType.CONSTRUCTOR,
-      ElementType.PARAMETER,
-      ElementType.TYPE_USE
-    })
-    @interface Single {
-      int value() default 0;
-    }
-
-    @Repeatable(Tags.class)
-    @interface Tag {
-      int value() default 0;
-    }
-
-    @interface Tags {
-      Tag[] value();
-    }
-
-    private static AnnotationDto annotation(Class<?> type) {
-      return AnnotationDtoBuilder.create()
-          .annotationType(TypeName.parse(type.getCanonicalName()))
-          .build();
-    }
-
-    private static TypeName duplicateType() {
-      TypeName type = TypeName.of(String.class);
-      type.addAnnotation(annotation(Single.class));
-      type.addAnnotation(annotation(Single.class));
-      return type;
-    }
-
     @TestFactory
     Stream<DynamicTest> rejectsDuplicatesOnEachElement() {
       var duplicate = annotation(Single.class);
@@ -852,9 +778,7 @@ class GenerationTargetValidatorTest {
                         var exception =
                             assertThrows(
                                 CodeGenerationException.class,
-                                () ->
-                                    GenerationTargetValidator.validate(
-                                        builder.build(), ANNOTATION_TYPES));
+                                () -> validate(builder.build(), ANNOTATION_TYPES));
                         assertTrue(
                             exception.getMessage().contains(f.element()), exception::getMessage);
                         assertTrue(
@@ -883,7 +807,7 @@ class GenerationTargetValidatorTest {
                                 .build();
                         assertThrows(
                             CodeGenerationException.class,
-                            () -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+                            () -> validate(target, ANNOTATION_TYPES));
                       }));
     }
 
@@ -898,7 +822,7 @@ class GenerationTargetValidatorTest {
       target.addClassAnnotation(annotation(Tag.class));
       assertEquals(3, target.getClassAnnotations().size());
       assertEquals(target.getClassAnnotations(), target.with(b -> {}).getClassAnnotations());
-      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -913,7 +837,7 @@ class GenerationTargetValidatorTest {
               .classAnnotation(first)
               .classAnnotation(second)
               .build();
-      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -928,9 +852,7 @@ class GenerationTargetValidatorTest {
               .classAnnotation(first)
               .classAnnotation(second)
               .build();
-      assertThrows(
-          CodeGenerationException.class,
-          () -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+      assertThrows(CodeGenerationException.class, () -> validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -942,7 +864,7 @@ class GenerationTargetValidatorTest {
               .classAnnotation(annotation(Deprecated.class))
               .method(m -> m.methodName("run").annotation(annotation(Single.class)))
               .build();
-      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -956,16 +878,61 @@ class GenerationTargetValidatorTest {
               .classAnnotation(annotation)
               .build();
       assertEquals(2, target.getClassAnnotations().size());
-      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
     }
 
     @Test
     void emptyAnnotationsAreAllowed() {
       assertDoesNotThrow(
           () ->
-              GenerationTargetValidator.validate(
+              validate(
                   GenerationTargetClassDtoBuilder.create().typeName("test", "Host").build(),
                   ANNOTATION_TYPES));
+    }
+
+    private static final AnnotationTypeResolver ANNOTATION_TYPES =
+        name -> {
+          if (name.equals(Single.class.getCanonicalName())
+              || name.equals(Deprecated.class.getCanonicalName())) {
+            return Optional.of(false);
+          }
+          if (name.equals(Tag.class.getCanonicalName())) {
+            return Optional.of(true);
+          }
+          return Optional.empty();
+        };
+
+    @Target({
+      ElementType.TYPE,
+      ElementType.METHOD,
+      ElementType.CONSTRUCTOR,
+      ElementType.PARAMETER,
+      ElementType.TYPE_USE
+    })
+    @interface Single {
+      int value() default 0;
+    }
+
+    @Repeatable(Tags.class)
+    @interface Tag {
+      int value() default 0;
+    }
+
+    @interface Tags {
+      Tag[] value();
+    }
+
+    private static AnnotationDto annotation(Class<?> type) {
+      return AnnotationDtoBuilder.create()
+          .annotationType(TypeName.parse(type.getCanonicalName()))
+          .build();
+    }
+
+    private static TypeName duplicateType() {
+      TypeName type = TypeName.of(String.class);
+      type.addAnnotation(annotation(Single.class));
+      type.addAnnotation(annotation(Single.class));
+      return type;
     }
   }
 }

@@ -312,21 +312,6 @@ public class MinimalCodegenProcessorTest {
     assertThat(compilation).succeeded();
   }
 
-  private static void generateSourceAnnotatedTarget(ProcessingEnvironment processingEnv)
-      throws CodeGenerationException {
-    MinimalProcessor processor = new MinimalProcessor();
-    processor.init(processingEnv);
-    var annotation = AnnotationDtoBuilder.create().annotationType("test", "SourceTag").build();
-    processor.generateTarget(
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("test", "Generated")
-            .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
-            .classAnnotation(annotation)
-            .classAnnotation(annotation)
-            .build());
-  }
-
   @Test
   void minimalProcessorGeneratesDelegatingBuilder() {
     // Given
@@ -611,5 +596,20 @@ public class MinimalCodegenProcessorTest {
       task.call();
     }
     return diagnostics.getDiagnostics().stream().map(d -> d.getMessage(null)).toList();
+  }
+
+  private static void generateSourceAnnotatedTarget(ProcessingEnvironment processingEnv)
+      throws CodeGenerationException {
+    MinimalProcessor processor = new MinimalProcessor();
+    processor.init(processingEnv);
+    var annotation = AnnotationDtoBuilder.create().annotationType("test", "SourceTag").build();
+    processor.generateTarget(
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Generated")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(annotation)
+            .classAnnotation(annotation)
+            .build());
   }
 }

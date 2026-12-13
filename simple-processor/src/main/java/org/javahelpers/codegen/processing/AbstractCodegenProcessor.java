@@ -344,7 +344,9 @@ public abstract class AbstractCodegenProcessor<
     if (type == null || type.getKind() != ElementKind.ANNOTATION_TYPE) {
       return Optional.empty();
     }
-    return Optional.of(JavaLangAnalyser.findAnnotation(type, Repeatable.class).isPresent());
+    return JavaLangAnalyser.findAnnotation(type, Repeatable.class)
+        .map(annotation -> Boolean.TRUE)
+        .or(() -> Optional.of(Boolean.FALSE));
   }
 
   /**
