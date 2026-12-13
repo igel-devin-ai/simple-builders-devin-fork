@@ -747,10 +747,16 @@ class BuilderProcessorTest {
     String generated = loadGeneratedSource(compilation, "CollisionDtoBuilder");
     ProcessorAsserts.assertContaining(
         generated,
-        "import other.Outer.Inner;",
-        "private TrackedValue<Inner> nested = unsetValue();",
-        "private TrackedValue<other2.Inner> topLevel = unsetValue();");
-    ProcessorAsserts.assertNotContaining(generated, "import other2.Inner;");
+        """
+        import other.Outer.Inner;""",
+        """
+        private TrackedValue<Inner> nested = unsetValue();""",
+        """
+        private TrackedValue<other2.Inner> topLevel = unsetValue();""");
+    ProcessorAsserts.assertNotContaining(
+        generated,
+        """
+        import other2.Inner;""");
   }
 
   /** Collision-winning nested types keep generic owner arguments: no rawtype/unchecked warnings. */
@@ -788,7 +794,10 @@ class BuilderProcessorTest {
     String generated = loadGeneratedSource(compilation, "GenericCollisionDtoBuilder");
     // the collision winner must keep its generic owner qualification — a raw `Inner` here would
     // mean the owner arguments were dropped, producing the rawtype warnings this test forbids
-    ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        Outer<String>.Inner""");
   }
 
   /** Generic member of a generic owner keeps both argument lists when winning the collision. */
@@ -827,7 +836,10 @@ class BuilderProcessorTest {
     // both argument lists must survive: owner <String> and member <Integer> — checking only
     // this one type usage proves the full nested qualification chain renders intact, because
     // every other usage of the type derives from the same mapping path
-    ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner<Integer>");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        Outer<String>.Inner<Integer>""");
   }
 
   /** An explicitly selected constructor does not cause a tie warning. */

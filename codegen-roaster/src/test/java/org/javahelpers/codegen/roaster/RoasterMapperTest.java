@@ -231,10 +231,12 @@ class RoasterMapperTest {
             .build();
 
     assertEquals(
-        "@Meta(mode = RetentionPolicy.RUNTIME)",
+        """
+        @Meta(mode = RetentionPolicy.RUNTIME)""",
         RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
     assertEquals(
-        "@Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)",
+        """
+        @Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)""",
         RoasterMapper.mapAnnotation(annotation, collisions("RetentionPolicy")));
   }
 
@@ -252,13 +254,9 @@ class RoasterMapperTest {
             .build();
 
     String expected =
-        "@Meta("
-            + "text = \"a\\\"b\\\\c\\n\", "
-            + "count = 42, "
-            + "active = true, "
-            + "type = String.class, "
-            + "mode = RetentionPolicy.RUNTIME, "
-            + "raw = {1, 2, 3})";
+        """
+        @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, \
+        type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})""";
     assertEquals(expected, RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
   }
 
