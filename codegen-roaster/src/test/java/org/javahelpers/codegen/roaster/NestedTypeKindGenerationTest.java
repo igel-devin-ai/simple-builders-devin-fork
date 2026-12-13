@@ -56,33 +56,6 @@ import org.junit.jupiter.api.Test;
 
 class NestedTypeKindGenerationTest {
 
-  private static String generate(GenerationTargetClassDto classDef) throws Exception {
-    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    new RoasterCodeGenerator(env)
-        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
-    return env.generatedSource();
-  }
-
-  /** Generates {@code classDef} and compares the complete emitted source with {@code expected}. */
-  private static void assertGeneratedSource(String expected, GenerationTargetClassDto classDef)
-      throws Exception {
-    assertNormalizedEquals(
-        expected,
-        generate(classDef),
-        "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
-  }
-
-  /** Compiles generated source and optional consumers with the shared compile-testing support. */
-  private static void assertCompiles(String source, String... consumers) {
-    List<JavaFileObject> files = new ArrayList<>();
-    files.add(JavaFileObjects.forSourceString("com.example.Dto", source));
-    for (String consumer : consumers) {
-      files.add(CodegenTestUtils.forSource(consumer));
-    }
-    Compilation compilation = CodegenTestUtils.createCompiler().compile(files);
-    assertThat(compilation).succeeded();
-  }
-
   @Test
   void rendersNestedEnumWithConstants() throws Exception {
     GenerationTargetClassDto classDef =
@@ -146,14 +119,12 @@ class NestedTypeKindGenerationTest {
                                         p ->
                                             p.parameterName("x")
                                                 .parameterTypeName(TypeNamePrimitive.INT))
-                                    .methodCodeDto(
-                                        code ->
-                                            code.codeFormat(
-                                                """
-                                                if (x < 0) {
-                                                  throw new IllegalArgumentException();
-                                                }
-                                                this.x = x;"""))))
+                                    .code(
+                                        """
+                                        if (x < 0) {
+                                          throw new IllegalArgumentException();
+                                        }
+                                        this.x = x;""")))
             .build();
 
     assertGeneratedSource(
@@ -253,12 +224,10 @@ class NestedTypeKindGenerationTest {
                         .classField(f -> f.fieldName("y").fieldType(TypeNamePrimitive.INT))
                         .constructor(
                             c ->
-                                c.methodCodeDto(
-                                    code ->
-                                        code.codeFormat(
-                                            """
-                                            int sum = x + y;
-                                            """))))
+                                c.code(
+                                    """
+                                    int sum = x + y;
+                                    """)))
             .build();
 
     assertGeneratedSource(
@@ -347,12 +316,10 @@ class NestedTypeKindGenerationTest {
                             m ->
                                 m.methodName("label")
                                     .returnType(String.class)
-                                    .methodCodeDto(
-                                        code ->
-                                            code.codeFormat(
-                                                """
-                                                return "record Box";
-                                                """))))
+                                    .code(
+                                        """
+                                        return "record Box";
+                                        """)))
             .build();
 
     GenerationTargetValidator.validate(classDef);
@@ -518,12 +485,10 @@ class NestedTypeKindGenerationTest {
                             m ->
                                 m.methodName("label")
                                     .returnType(String.class)
-                                    .methodCodeDto(
-                                        code ->
-                                            code.codeFormat(
-                                                """
-                                                return "helper";
-                                                """))))
+                                    .code(
+                                        """
+                                        return "helper";
+                                        """)))
             .build();
     GenerationTargetValidator.validate(target);
     assertEquals("value", target.getMethods().get(0).getMethodName());
@@ -572,6 +537,33 @@ class NestedTypeKindGenerationTest {
     assertCompiles(generate(classDef));
   }
 
+  private static String generate(GenerationTargetClassDto classDef) throws Exception {
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+    new RoasterCodeGenerator(env)
+        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
+    return env.generatedSource();
+  }
+
+  /** Generates {@code classDef} and compares the complete emitted source with {@code expected}. */
+  private static void assertGeneratedSource(String expected, GenerationTargetClassDto classDef)
+      throws Exception {
+    assertNormalizedEquals(
+        expected,
+        generate(classDef),
+        "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
+  }
+
+  /** Compiles generated source and optional consumers with the shared compile-testing support. */
+  private static void assertCompiles(String source, String... consumers) {
+    List<JavaFileObject> files = new ArrayList<>();
+    files.add(JavaFileObjects.forSourceString("com.example.Dto", source));
+    for (String consumer : consumers) {
+      files.add(CodegenTestUtils.forSource(consumer));
+    }
+    Compilation compilation = CodegenTestUtils.createCompiler().compile(files);
+    assertThat(compilation).succeeded();
+  }
+
   private static GenerationTargetClassDto speedEnumDefinition() {
     return GenerationTargetClassDtoBuilder.create()
         .typeName("com.example", "Dto")
@@ -588,12 +580,10 @@ class NestedTypeKindGenerationTest {
                                     p ->
                                         p.parameterName("velocity")
                                             .parameterTypeName(TypeNamePrimitive.INT))
-                                .methodCodeDto(
-                                    code ->
-                                        code.codeFormat(
-                                            """
-                                            this.velocity = velocity;
-                                            """))))
+                                .code(
+                                    """
+                                    this.velocity = velocity;
+                                    """)))
         .build();
   }
 }
