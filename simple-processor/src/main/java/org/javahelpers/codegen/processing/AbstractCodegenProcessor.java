@@ -38,6 +38,7 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.TypeElement;
 import javax.tools.StandardLocation;
+import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
@@ -102,6 +103,7 @@ public abstract class AbstractCodegenProcessor<
   private final CodegenProcessorConfiguration processorConfiguration;
   private CodegenBackend backend;
   private boolean supportedJdk = true;
+  private boolean skipped;
   private boolean processedOnce;
   private URI generatedOutputDir;
 
@@ -130,7 +132,28 @@ public abstract class AbstractCodegenProcessor<
             context::reportBasedOnStrictMode,
             formatterProfile);
 
+    this.skipped = evaluateSkip(reader);
     this.supportedJdk = verifySupportedJdk();
+  }
+
+  private boolean evaluateSkip(CompilerArgumentsReader reader) {
+    CompilerOption skipOption = processorConfiguration.skipOption();
+    if (skipOption == null) {
+      return false;
+    }
+    String value = reader.readValue(skipOption);
+    if (value == null || value.isEmpty() || Strings.CI.equals(value, "false")) {
+      return false;
+    }
+    if (Strings.CI.equals(value, "true")) {
+      // exactly one note per compilation: init runs once, the process rounds only check the flag
+      logger.info("skipped (%s=true)", skipOption.getCompilerArgument());
+      return true;
+    }
+    context.error(
+        "Invalid value '%s' for %s: allowed values are 'true' and 'false'",
+        value, skipOption.getCompilerArgument());
+    return false;
   }
 
   /**
@@ -163,6 +186,11 @@ public abstract class AbstractCodegenProcessor<
   @Override
   @SuppressWarnings("java:S3516")
   public final boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
+    if (skipped) {
+      // processor switched off for this compilation: generate nothing, emit no diagnostics and
+      // claim no annotations so other processors keep working on them (issue #512)
+      return false;
+    }
     if (!supportedJdk) {
       // Fail fast: init() already emitted the error; do not attempt any processing.
       return false;
