@@ -100,6 +100,19 @@ public final class GenerationTargetValidator {
     new GenerationTargetValidator(target, resolver).run();
   }
 
+  /**
+   * Validates a generation target without annotation metadata. Annotations whose types cannot be
+   * resolved are not rejected; duplicate detection applies only where repeatability is unknown in
+   * the same way for both occurrences. Use {@link #validate(GenerationTargetClassDto,
+   * AnnotationTypeResolver)} when compiler metadata is available.
+   *
+   * @param target target class definition
+   * @throws CodeGenerationException if the target is invalid
+   */
+  public static void validate(GenerationTargetClassDto target) throws CodeGenerationException {
+    validate(target, name -> java.util.Optional.empty());
+  }
+
   private void run() throws CodeGenerationException {
     validateClassSignature();
     validateFields(target.getClassFields());

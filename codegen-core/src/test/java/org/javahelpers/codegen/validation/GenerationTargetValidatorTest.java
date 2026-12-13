@@ -58,8 +58,6 @@ import org.junit.jupiter.api.TestFactory;
 
 /** Tests for backend-independent generation-target validation. */
 class GenerationTargetValidatorTest {
-  private static final AnnotationTypeResolver UNKNOWN_ANNOTATIONS = name -> Optional.empty();
-
   @Test
   void nullResolverIsRejected() {
     var target = GenerationTargetClassDtoBuilder.create().typeName("test", "Target").build();
@@ -73,7 +71,7 @@ class GenerationTargetValidatorTest {
   void validTargetPasses() {
     assertDoesNotThrow(
         () ->
-            validate(
+            GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .classField(
@@ -95,7 +93,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -114,7 +112,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -138,7 +136,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -159,7 +157,7 @@ class GenerationTargetValidatorTest {
   void overloadsWithDifferentTypesPass() {
     assertDoesNotThrow(
         () ->
-            validate(
+            GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .method(
@@ -181,7 +179,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .classField(f -> f.fieldName("value").fieldType(String.class))
@@ -196,7 +194,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -213,7 +211,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -228,7 +226,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .classField(f -> f.fieldName("class").fieldType(String.class))
@@ -242,7 +240,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -260,7 +258,7 @@ class GenerationTargetValidatorTest {
   void simpleNameCollisionOfReferencedTypesPasses() {
     assertDoesNotThrow(
         () ->
-            validate(
+            GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .classField(f -> f.fieldName("utilDate").fieldType("java.util", "Date"))
@@ -274,7 +272,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .classField(f -> f.fieldName("value").fieldType(String.class))
@@ -291,7 +289,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .constructor(
@@ -309,7 +307,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -334,7 +332,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -353,7 +351,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -372,7 +370,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .nestedType(
@@ -389,7 +387,7 @@ class GenerationTargetValidatorTest {
   void validNestedClassMembersPass() {
     assertDoesNotThrow(
         () ->
-            validate(
+            GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .nestedType(
@@ -413,7 +411,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -441,7 +439,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -471,7 +469,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -493,7 +491,7 @@ class GenerationTargetValidatorTest {
 
     assertDoesNotThrow(
         () ->
-            validate(
+            GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .method(
@@ -518,7 +516,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -539,7 +537,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .importStatement(new TypeName("java.util", "Date"))
@@ -555,7 +553,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
@@ -569,7 +567,7 @@ class GenerationTargetValidatorTest {
   void identicalStaticImportsPass() {
     assertDoesNotThrow(
         () ->
-            validate(
+            GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
@@ -584,7 +582,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(m -> m.methodName("run").genericParameter(g -> g.name("class")))
@@ -599,7 +597,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .method(
@@ -623,7 +621,7 @@ class GenerationTargetValidatorTest {
 
     assertDoesNotThrow(
         () ->
-            validate(
+            GenerationTargetValidator.validate(
                 GenerationTargetClassDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .method(
@@ -652,7 +650,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .generic(g -> g.name("T").upperBound(Number.class))
@@ -680,7 +678,7 @@ class GenerationTargetValidatorTest {
         assertThrows(
             CodeGenerationException.class,
             () ->
-                validate(
+                GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .constructor(
@@ -713,14 +711,11 @@ class GenerationTargetValidatorTest {
             .build();
 
     CodeGenerationException exception =
-        assertThrows(CodeGenerationException.class, () -> validate(target));
+        assertThrows(
+            CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
     assertTrue(
         exception.getMessage().contains("marker"),
         "violation should name the field: " + exception.getMessage());
-  }
-
-  private static void validate(GenerationTargetClassDto target) throws CodeGenerationException {
-    GenerationTargetValidator.validate(target, UNKNOWN_ANNOTATIONS);
   }
 
   @Nested
@@ -778,7 +773,9 @@ class GenerationTargetValidatorTest {
                         var exception =
                             assertThrows(
                                 CodeGenerationException.class,
-                                () -> validate(builder.build(), ANNOTATION_TYPES));
+                                () ->
+                                    GenerationTargetValidator.validate(
+                                        builder.build(), ANNOTATION_TYPES));
                         assertTrue(
                             exception.getMessage().contains(f.element()), exception::getMessage);
                         assertTrue(
@@ -807,7 +804,7 @@ class GenerationTargetValidatorTest {
                                 .build();
                         assertThrows(
                             CodeGenerationException.class,
-                            () -> validate(target, ANNOTATION_TYPES));
+                            () -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
                       }));
     }
 
@@ -822,7 +819,7 @@ class GenerationTargetValidatorTest {
       target.addClassAnnotation(annotation(Tag.class));
       assertEquals(3, target.getClassAnnotations().size());
       assertEquals(target.getClassAnnotations(), target.with(b -> {}).getClassAnnotations());
-      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -837,7 +834,7 @@ class GenerationTargetValidatorTest {
               .classAnnotation(first)
               .classAnnotation(second)
               .build();
-      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -852,7 +849,9 @@ class GenerationTargetValidatorTest {
               .classAnnotation(first)
               .classAnnotation(second)
               .build();
-      assertThrows(CodeGenerationException.class, () -> validate(target, ANNOTATION_TYPES));
+      assertThrows(
+          CodeGenerationException.class,
+          () -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -864,7 +863,7 @@ class GenerationTargetValidatorTest {
               .classAnnotation(annotation(Deprecated.class))
               .method(m -> m.methodName("run").annotation(annotation(Single.class)))
               .build();
-      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
     }
 
     @Test
@@ -878,14 +877,14 @@ class GenerationTargetValidatorTest {
               .classAnnotation(annotation)
               .build();
       assertEquals(2, target.getClassAnnotations().size());
-      assertDoesNotThrow(() -> validate(target, ANNOTATION_TYPES));
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
     }
 
     @Test
     void emptyAnnotationsAreAllowed() {
       assertDoesNotThrow(
           () ->
-              validate(
+              GenerationTargetValidator.validate(
                   GenerationTargetClassDtoBuilder.create().typeName("test", "Host").build(),
                   ANNOTATION_TYPES));
     }
