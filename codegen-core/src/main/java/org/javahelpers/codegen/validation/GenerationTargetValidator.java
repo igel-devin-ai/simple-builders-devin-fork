@@ -188,11 +188,10 @@ public final class GenerationTargetValidator {
             target.getInterfaces(),
             "Annotation type '%s' declares interfaces, but annotation types cannot implement interfaces");
       }
-      case CLASS -> {
-        rejectIfNotEmpty(
-            target.getEnumConstants(),
-            "Class '%s' declares enum constants, but only enums can declare enum constants");
-      }
+      case CLASS ->
+          rejectIfNotEmpty(
+              target.getEnumConstants(),
+              "Class '%s' declares enum constants, but only enums can declare enum constants");
     }
     validateMisplacedKindMembers();
   }
@@ -413,11 +412,10 @@ public final class GenerationTargetValidator {
                 + " cannot be generic",
             nestedName);
       }
-      case CLASS -> {
-        rejectIfNotEmpty(
-            target.getEnumConstants(),
-            "Class '%s' declares enum constants, but only enums can declare enum constants");
-      }
+      case CLASS ->
+          rejectIfNotEmpty(
+              target.getEnumConstants(),
+              "Class '%s' declares enum constants, but only enums can declare enum constants");
     }
     validateMisplacedNestedKindMembers(nestedType, nestedName);
   }
