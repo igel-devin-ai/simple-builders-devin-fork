@@ -34,6 +34,7 @@ import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
+import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -45,7 +46,6 @@ import org.javahelpers.codegen.processing.CodegenTask;
 import org.javahelpers.codegen.processing.CompilerArgumentsReader;
 import org.javahelpers.codegen.processing.ElementCollector;
 import org.javahelpers.codegen.processing.ElementGroups;
-import org.javahelpers.codegen.processing.ProcessingLogger;
 
 /**
  * A processor that generates a builder delegating to the target type's setters. Public so javac's
@@ -63,7 +63,7 @@ public class MinimalProcessor
             .build());
   }
 
-  MinimalProcessor(CodegenProcessorConfiguration configuration) {
+  public MinimalProcessor(CodegenProcessorConfiguration configuration) {
     super(configuration);
   }
 

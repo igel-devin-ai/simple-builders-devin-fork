@@ -51,6 +51,7 @@ import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.GenerateBuilder;
 import org.javahelpers.codegen.testing.MinimalProcessor;
+import org.javahelpers.codegen.testing.MinimalTargetDefinition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
