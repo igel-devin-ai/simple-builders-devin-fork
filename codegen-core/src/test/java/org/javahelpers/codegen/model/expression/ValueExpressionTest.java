@@ -21,12 +21,10 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-
 package org.javahelpers.codegen.model.expression;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -92,47 +90,5 @@ class ValueExpressionTest {
             .build();
     assertEquals(new ValueExpression(first), new ValueExpression(second));
     assertEquals(new ValueExpression(first).hashCode(), new ValueExpression(second).hashCode());
-  }
-
-  @Test
-  void quotesAndEscapesStringValues() {
-    String value =
-        """
-        "hello"\\path
-        next\t\b\f\r\u0001end\
-        """;
-    ValueExpression expression = ValueExpression.string(value);
-    assertEquals(ValueExpression.Kind.STRING, expression.getKind());
-    assertNull(expression.getReferencedType());
-    assertEquals(
-        """
-        "\\\"hello\\\"\\\\path\\nnext\\t\\b\\f\\r\\u0001end"\
-        """,
-        expression.getValue());
-    assertEquals(
-        expression,
-        AnnotationDtoBuilder.create()
-            .annotationType(SuppressWarnings.class)
-            .addMemberString("value", value)
-            .build()
-            .getMembers()
-            .get("value"));
-  }
-
-  @Test
-  void quotesEmptyString() {
-    assertEquals(
-        """
-        ""\
-        """,
-        ValueExpression.string(
-                """
-            """)
-            .getValue());
-  }
-
-  @Test
-  void rejectsNullString() {
-    assertThrows(NullPointerException.class, () -> ValueExpression.string(null));
   }
 }

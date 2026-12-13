@@ -43,7 +43,6 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -377,7 +376,11 @@ class GenerationTargetValidatorTest {
                                     .fieldType(String.class)
                                     .isStatic()
                                     .isFinal()
-                                    .literalInitializer(ValueExpression.string("hi"))))
+                                    .literalInitializer(
+                                        """
+                                        "hi"
+                                        """
+                                            .strip())))
             .build());
   }
 

@@ -37,7 +37,6 @@ import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -903,7 +902,11 @@ class RoasterCodeGeneratorTest {
                                     .fieldType(String.class)
                                     .isStatic()
                                     .isFinal()
-                                    .literalInitializer(ValueExpression.string("hello")))
+                                    .literalInitializer(
+                                        """
+                                        "hello"
+                                        """
+                                            .strip()))
                         .constructor(c -> c.visibility(AccessModifier.PUBLIC)))
             .build();
 
@@ -933,7 +936,11 @@ class RoasterCodeGeneratorTest {
                         .visibility(AccessModifier.PUBLIC)
                         .isStatic()
                         .isFinal()
-                        .literalInitializer(ValueExpression.string("example")))
+                        .literalInitializer(
+                            """
+                                "example"
+                                """
+                                .strip()))
             .build();
 
     assertGeneratedSource(
