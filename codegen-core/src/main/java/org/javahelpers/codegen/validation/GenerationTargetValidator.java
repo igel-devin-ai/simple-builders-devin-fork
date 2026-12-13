@@ -379,11 +379,17 @@ public final class GenerationTargetValidator {
             nestedType.getConstructors(),
             "Nested interface '%s' in %s declares constructors, but interfaces cannot have constructors",
             nestedName);
-        rejectNestedIfNotEmpty(
-            nestedType.getClassFields(),
-            "Nested interface '%s' in %s declares fields, but fields on interfaces are implicit"
-                + " constants and cannot be generated as declared",
-            nestedName);
+        for (ClassFieldDto field : nestedType.getClassFields()) {
+          boolean isConstant =
+              field.isStatic() && field.isFinal() && field.getLiteralInitializer() != null;
+          if (!isConstant) {
+            addViolation(
+                """
+                Nested interface '%s' in %s declares field '%s' which is not a constant: fields on interfaces must be static, final and initialized\
+                """,
+                nestedName, context, field.getFieldName());
+          }
+        }
       }
       case ENUM ->
           rejectNestedIfNotEmpty(
