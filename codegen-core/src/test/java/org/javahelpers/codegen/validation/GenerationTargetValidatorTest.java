@@ -695,7 +695,6 @@ class GenerationTargetValidatorTest {
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate constructor signature"));
   }
-<<<<<<< HEAD
 
   @Test
   void safeVarargsAcceptedOnFinalStaticAndPrivateMethods() {
@@ -738,8 +737,6 @@ class GenerationTargetValidatorTest {
     customizer.accept(builder);
     return builder.build();
   }
-||||||| a8e4b24a
-=======
 
   @Test
   void annotationKindLiteralInitializerIsRejected() {
@@ -982,5 +979,4 @@ class GenerationTargetValidatorTest {
       return type;
     }
   }
->>>>>>> upstream/main
 }
