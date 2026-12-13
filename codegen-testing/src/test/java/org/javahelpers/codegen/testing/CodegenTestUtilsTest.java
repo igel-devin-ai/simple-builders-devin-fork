@@ -220,6 +220,16 @@ class CodegenTestUtilsTest {
   }
 
   @Test
+  void executeJavadocExample_failsForUnreadableSource(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+    java.nio.file.Path missing = dir.resolve("DoesNotExist.java");
+
+    assertThrows(
+        java.io.UncheckedIOException.class,
+        () -> CodegenTestUtils.executeJavadocExample(missing, String.class));
+  }
+
+  @Test
   void executeJavadocExample_rejectsSourceWithoutPackage(
       @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
     java.nio.file.Path source =
