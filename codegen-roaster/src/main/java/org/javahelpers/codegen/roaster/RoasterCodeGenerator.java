@@ -433,7 +433,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyNestedModifiers(nestedSource, nestedType);
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
-    boolean isInterface = nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE;
+    boolean isInterface = nestedSource instanceof JavaInterfaceSource;
     if (nestedSource instanceof JavaClassSource nestedClass) {
       for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
         appendClassField(nestedClass, fieldDto, collidingSimpleNames);
@@ -441,12 +441,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       for (ConstructorDto constructor : nestedType.getConstructors()) {
         appendConstructor(nestedClass, constructor, collidingSimpleNames);
       }
-    } else if (isInterface) {
+    } else if (nestedSource instanceof JavaInterfaceSource interfaceSource) {
       // interfaces cannot declare constructors; their fields are implicit constants and only
       // validated constants reach this point
       for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
-        appendInterfaceConstant(
-            (FieldHolderSource<?>) nestedSource, fieldDto, collidingSimpleNames);
+        appendInterfaceConstant(interfaceSource, fieldDto, collidingSimpleNames);
       }
     }
     for (MethodDto methodDto : nestedType.getMethods()) {
