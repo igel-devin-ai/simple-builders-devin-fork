@@ -24,18 +24,21 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.util.List;
+import java.util.function.Consumer;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
+import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -46,6 +49,7 @@ import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
+import org.javahelpers.codegen.validation.GenerationTargetValidator;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -54,6 +58,38 @@ import org.junit.jupiter.api.Test;
  * ({@link TestingGenerationEnvironment}) and the emitted source is asserted as a whole text block.
  */
 class RoasterCodeGeneratorTest {
+
+  @Test
+  void safeVarargsFinalStaticAndPrivateMethodsCompile() throws Exception {
+    for (Consumer<MethodDtoBuilder> customizer :
+        List.<Consumer<MethodDtoBuilder>>of(
+            m -> m.isFinal(true), m -> m.isStatic(true), m -> m.modifier(AccessModifier.PRIVATE))) {
+      var method =
+          MethodDtoBuilder.create()
+              .methodName("safe")
+              .returnType(TypeNamePrimitive.VOID)
+              .modifier(AccessModifier.PUBLIC)
+              .annotation(SafeVarargs.class)
+              .parameter(
+                  p ->
+                      p.parameterName("values")
+                          .parameterTypeNameArray(new TypeNameGeneric(List.class, String.class)));
+      customizer.accept(method);
+      GenerationTargetClassDto target =
+          GenerationTargetClassDtoBuilder.create()
+              .typeName("test", "Host")
+              .classAccessModifier(AccessModifier.PUBLIC)
+              .method(method.build())
+              .build();
+      GenerationTargetValidator.validate(target);
+      String source = generate(target).generatedSource();
+      assertThat(
+              CodegenTestUtils.createCompiler()
+                  .withOptions("-proc:none", "-Xlint:unchecked", "-Werror")
+                  .compile(JavaFileObjects.forSourceString("test.Host", source)))
+          .succeededWithoutWarnings();
+    }
+  }
 
   @Test
   void preservesGenericOwnersAndEarlierAnnotationsWhenParsingParameters() throws Exception {

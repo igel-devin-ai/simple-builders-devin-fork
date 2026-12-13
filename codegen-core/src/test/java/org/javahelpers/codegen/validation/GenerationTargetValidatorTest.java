@@ -39,6 +39,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.junit.jupiter.api.Test;
@@ -709,7 +710,11 @@ class GenerationTargetValidatorTest {
             .methodName("safe")
             .returnType(TypeNamePrimitive.VOID)
             .modifier(AccessModifier.PUBLIC)
-            .annotation(AnnotationDtoBuilder.create().annotationType(SafeVarargs.class).build());
+            .annotation(AnnotationDtoBuilder.create().annotationType(SafeVarargs.class).build())
+            .parameter(
+                p ->
+                    p.parameterName("values")
+                        .parameterTypeNameArray(new TypeNameGeneric(List.class, String.class)));
     customizer.accept(builder);
     return builder.build();
   }
