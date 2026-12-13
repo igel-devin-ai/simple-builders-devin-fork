@@ -55,6 +55,8 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Tests for backend-independent generation-target validation. */
 class GenerationTargetValidatorTest {
@@ -356,6 +358,47 @@ class GenerationTargetValidatorTest {
                                 n.typeName("With")
                                     .kind(NestedTypeKind.INTERFACE)
                                     .classField(f -> f.fieldName("value").fieldType(String.class)))
+                        .build()));
+    assertTrue(thrown.getMessage().contains("must be static, final and initialized"));
+  }
+
+  /** Interface fields missing any constant property are rejected. */
+  @ParameterizedTest
+  @CsvSource({
+    "false,false,false",
+    "false,false,true",
+    "false,true,false",
+    "false,true,true",
+    "true,false,false",
+    "true,false,true",
+    "true,true,false"
+  })
+  void incompleteInterfaceConstantsFail(boolean isStatic, boolean isFinal, boolean initialized) {
+    CodeGenerationException thrown =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .nestedType(
+                            n ->
+                                n.typeName("With")
+                                    .kind(NestedTypeKind.INTERFACE)
+                                    .classField(
+                                        f -> {
+                                          f.fieldName("value")
+                                              .fieldType(String.class)
+                                              .isStatic(isStatic)
+                                              .isFinal(isFinal);
+                                          if (initialized) {
+                                            f.literalInitializer(
+                                                """
+                                                "hi"
+                                                """
+                                                    .strip());
+                                          }
+                                        }))
                         .build()));
     assertTrue(thrown.getMessage().contains("must be static, final and initialized"));
   }

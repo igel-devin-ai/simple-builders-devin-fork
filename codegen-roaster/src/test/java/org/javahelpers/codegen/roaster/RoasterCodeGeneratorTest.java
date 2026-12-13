@@ -46,6 +46,7 @@ import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
+import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
@@ -1003,6 +1004,41 @@ class RoasterCodeGeneratorTest {
         }
         """,
         classDef);
+  }
+
+  /** Unsupported final modifiers on nested interfaces are dropped with a warning. */
+  @Test
+  void warnsWhenFinalNestedInterfaceIsDropped() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isFinal())
+            .build();
+
+    CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create(capturing.logger());
+    new RoasterCodeGenerator(env)
+        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
+
+    capturing.assertMessage(
+        "WARNING: Nested type 'With' is declared final, but INTERFACE types cannot be final — modifier is not rendered");
+    assertNormalizedEquals(
+        """
+        package test;
+        public class Target {
+          public interface With {
+          }
+        }
+        """,
+        env.generatedSource(),
+        "generated Target must omit the unsupported final modifier");
   }
 
   @Test
