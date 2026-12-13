@@ -374,6 +374,21 @@ public class AnnotationProcessingContext implements TypeMappingContext {
   }
 
   /**
+   * Returns the parameter type of a method as a member of a declared type, substituting the
+   * receiver's actual type arguments (e.g. the parameter of {@code setValue(T)} becomes {@code
+   * String} when the receiver is {@code Child extends Base<String>}).
+   *
+   * @param receiver the declared receiver type
+   * @param method the method element, possibly inherited
+   * @param index the parameter index
+   * @return the parameter type with the receiver's type arguments substituted
+   */
+  public TypeMirror memberParameterType(
+      DeclaredType receiver, ExecutableElement method, int index) {
+    return ((ExecutableType) typeUtils.asMemberOf(receiver, method)).getParameterTypes().get(index);
+  }
+
+  /**
    * Check if one type is assignable to another.
    *
    * @param type1 the type to check

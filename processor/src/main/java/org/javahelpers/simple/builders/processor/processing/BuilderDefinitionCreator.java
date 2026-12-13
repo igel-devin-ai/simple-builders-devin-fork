@@ -606,7 +606,7 @@ public class BuilderDefinitionCreator {
       context.debugStartOperation("Analyzing method: %s", mth.toString());
       Optional<BuilderFieldDto> maybeField =
           extractFieldFromRelevantSetter(
-              mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+              mth, annotatedType, builderType, context, fieldNameRegistry, ctorFieldNames);
       if (!isMethodRelevantForBuilder(mth, context)) {
         skippedCount++;
       } else if (maybeField.isPresent()) {
@@ -637,6 +637,7 @@ public class BuilderDefinitionCreator {
    */
   private static Optional<BuilderFieldDto> extractFieldFromRelevantSetter(
       ExecutableElement mth,
+      TypeElement annotatedType,
       TypeName builderType,
       BuilderProcessingContext context,
       Map<String, BuilderFieldDto> fieldNameRegistry,
@@ -661,7 +662,8 @@ public class BuilderDefinitionCreator {
       }
       return Optional.empty();
     }
-    return createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+    return createFieldFromSetter(
+        mth, annotatedType, builderType, context, fieldNameRegistry, ctorFieldNames);
   }
 
   /** Logs the addition of a field with its type information. */
@@ -769,6 +771,7 @@ public class BuilderDefinitionCreator {
 
   private static Optional<BuilderFieldDto> createFieldFromSetter(
       ExecutableElement mth,
+      TypeElement annotatedType,
       TypeName builderType,
       BuilderProcessingContext context,
       Map<String, BuilderFieldDto> fieldNameRegistry,
@@ -796,8 +799,15 @@ public class BuilderDefinitionCreator {
     }
 
     VariableElement fieldParameter = parameters.get(0);
-    TypeElement dtoTypeElement = (TypeElement) mth.getEnclosingElement();
+    // inherited generic setters must have their parameter type resolved in the receiver's
+    // declared-type context, otherwise the type variable leaks uncompilable into the builder
+    // (issue #505); getters are likewise searched on the annotated type, not the declaring base
+    TypeElement dtoTypeElement = annotatedType;
     TypeName dtoType = JavaLangMapper.map2TypeName(dtoTypeElement, context);
+    TypeMirror parameterType = fieldParameter.asType();
+    if (annotatedType.asType() instanceof DeclaredType receiver) {
+      parameterType = context.memberParameterType(receiver, mth, 0);
+    }
 
     // Extract only the @param Javadoc for the single setter parameter (if present)
     String fullJavaDoc = context.getDocComment(mth);
@@ -841,6 +851,7 @@ public class BuilderDefinitionCreator {
             finalFieldName,
             javaDocDescription,
             fieldParameter,
+            parameterType,
             dtoType,
             builderType,
             context);
@@ -889,7 +900,14 @@ public class BuilderDefinitionCreator {
     // Pass both original field name (for methods) and final field name (for builder field)
     Optional<BuilderFieldDto> result =
         createFieldDto(
-            fieldName, finalFieldName, javaDocDescription, param, dtoType, builderType, context);
+            fieldName,
+            finalFieldName,
+            javaDocDescription,
+            param,
+            param.asType(),
+            dtoType,
+            builderType,
+            context);
 
     if (result.isPresent()) {
       BuilderFieldDto field = result.get();
@@ -1161,16 +1179,17 @@ public class BuilderDefinitionCreator {
       String fieldNameInBuilder,
       String javaDocDescription,
       VariableElement param,
+      TypeMirror parameterType,
       TypeName dtoType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    MethodParameterDto paramDto = map2MethodParameter(param, context);
+    MethodParameterDto paramDto = map2MethodParameter(param, parameterType, context);
     if (paramDto == null || dtoType == null) {
       return Optional.empty();
     }
 
     TypeName fieldType = paramDto.getParameterType();
-    TypeMirror fieldTypeMirror = param.asType();
+    TypeMirror fieldTypeMirror = parameterType;
 
     // Framework annotations configure generation and are not copied onto generated code.
     fieldType.getAnnotations().removeIf(BuilderDefinitionCreator::isSkippedCopiedAnnotation);

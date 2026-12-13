@@ -133,6 +133,48 @@ class BuilderPropertyTest {
     assertWithCopies(dto, "getValue", Optional.of("kept"));
   }
 
+  /**
+   * Regression for issue #505: an inherited generic setter must be scanned with the receiver's
+   * substituted type — before the fix the type variable leaked into the builder, which did not
+   * compile at all.
+   */
+  @Test
+  void inheritedGenericSetterCompilesWithSubstitutedType() throws Exception {
+    ClassLoader loader =
+        ProcessorTestUtils.compileToClassLoader(
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                public class SetterBase<T> {
+                  protected T value;
+                  public void setValueRaw(T value) { this.value = value; }
+                  public T getValueRaw() { return value; }
+                }
+                """),
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class SetterChildDto extends SetterBase<String> implements SetterChildDtoBuilder.With {
+                }
+                """));
+
+    Class<?> builderClass = loader.loadClass("test.SetterChildDtoBuilder");
+    // the builder method must take the substituted String, not the type variable T
+    builderClass.getMethod("valueRaw", String.class);
+    // and the copy constructor path must copy the inherited property end-to-end
+    Class<?> dtoClass = loader.loadClass("test.SetterChildDto");
+    Object dto = dtoClass.getConstructor().newInstance();
+    dtoClass.getMethod("setValueRaw", String.class).invoke(dto, "kept");
+    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
+    Object copy = builderClass.getMethod("build").invoke(builder);
+    assertEquals(
+        "kept",
+        dtoClass.getMethod("getValueRaw").invoke(copy),
+        "inherited generic setter property lost the value during copy");
+  }
+
   /** Runtime copy fidelity: an explicitly mapped getter feeds the constructor property. */
   @Test
   void explicitMappingCopyPreservesValueAtRuntime() throws Exception {
