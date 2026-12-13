@@ -151,8 +151,6 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /** Kind of the generated type, defaults to CLASS on the DTO. */
   private TypeKind kind;
 
-  /** Enum constant names — only meaningful for enum targets, exposed on the enum builder. */
-
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
 
