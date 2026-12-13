@@ -488,15 +488,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         yield enumSource;
       }
       case RECORD -> {
-        String genericHeader =
-            nestedType.getGenericParameters().isEmpty()
-                ? ""
-                : renderGenericHeader(nestedType.getGenericParameters(), collidingSimpleNames);
         JavaRecordSource recordSource =
-            source.addNestedType(
-                Roaster.parse(
-                    JavaRecordSource.class,
-                    "record %s%s() {}".formatted(nestedType.getTypeName(), genericHeader)));
+            createNestedRecordSource(source, nestedType, collidingSimpleNames);
         appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
         if (!nestedType.getConstructors().isEmpty()) {
           warnCompactConstructorWorkaround(nestedType.getTypeName());
@@ -506,6 +499,25 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       case ANNOTATION_TYPE -> source.addNestedType(JavaAnnotationSource.class);
       default -> source.addNestedType(JavaClassSource.class);
     };
+  }
+
+  /**
+   * Creates a nested record source. Roaster can add record components through {@link
+   * JavaRecordSource#addRecordComponent(String, String)}, but its record model has no type-variable
+   * API comparable to {@link JavaClassSource#addTypeVariable(String)}. The only Roaster-native way
+   * to declare a generic record is therefore to parse the record header into a record AST first and
+   * then continue through the typed component API.
+   */
+  private JavaRecordSource createNestedRecordSource(
+      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    String genericHeader =
+        nestedType.getGenericParameters().isEmpty()
+            ? ""
+            : renderGenericHeader(nestedType.getGenericParameters(), collidingSimpleNames);
+    return source.addNestedType(
+        Roaster.parse(
+            JavaRecordSource.class,
+            "record %s%s() {}".formatted(nestedType.getTypeName(), genericHeader)));
   }
 
   /** Adds fields, constructors and methods of a nested type appropriate to its kind. */
@@ -608,7 +620,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   /**
    * Renders a generic type-parameter header like {@code <T extends Comparable<T>, R>} for the
-   * emulated record declaration.
+   * parsed record declaration. This text is needed only because {@link JavaRecordSource} does not
+   * expose a type-variable mutation API; bounds are still mapped through {@link RoasterMapper}.
    */
   private String renderGenericHeader(
       List<GenericParameterDto> genericParameters, Set<String> collidingSimpleNames) {

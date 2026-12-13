@@ -24,19 +24,20 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.CLASS;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ENUM;
 import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.RECORD;
+import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.net.URL;
-import java.net.URLClassLoader;
-import java.nio.file.Path;
+import com.google.testing.compile.Compilation;
+import com.google.testing.compile.JavaFileObjects;
 import java.util.ArrayList;
 import java.util.List;
+import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -44,9 +45,11 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetAnnotationTypeDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.javahelpers.codegen.validation.GenerationTargetValidator;
 import org.junit.jupiter.api.Test;
@@ -60,6 +63,26 @@ class NestedTypeKindGenerationTest {
     return env.generatedSource();
   }
 
+  /** Generates {@code classDef} and compares the complete emitted source with {@code expected}. */
+  private static void assertGeneratedSource(String expected, GenerationTargetClassDto classDef)
+      throws Exception {
+    assertNormalizedEquals(
+        expected,
+        generate(classDef),
+        "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
+  }
+
+  /** Compiles generated source and optional consumers with the shared compile-testing support. */
+  private static void assertCompiles(String source, String... consumers) {
+    List<JavaFileObject> files = new ArrayList<>();
+    files.add(JavaFileObjects.forSourceString("com.example.Dto", source));
+    for (String consumer : consumers) {
+      files.add(CodegenTestUtils.forSource(consumer));
+    }
+    Compilation compilation = CodegenTestUtils.createCompiler().compile(files);
+    assertThat(compilation).succeeded();
+  }
+
   @Test
   void rendersNestedEnumWithConstants() throws Exception {
     GenerationTargetClassDto classDef =
@@ -69,22 +92,16 @@ class NestedTypeKindGenerationTest {
                 n -> n.typeName("Mode").kind(ENUM).enumConstant("FAST").enumConstant("SLOW"))
             .build();
 
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        enum Mode"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        FAST"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        SLOW"""),
-        () -> result);
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          public enum Mode {
+            FAST, SLOW
+          }
+        }
+        """,
+        classDef);
   }
 
   @Test
@@ -96,38 +113,24 @@ class NestedTypeKindGenerationTest {
                 n ->
                     n.typeName("Point")
                         .kind(RECORD)
-                        .classField(
-                            f ->
-                                f.fieldName("x")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
-                        .classField(
-                            f ->
-                                f.fieldName("y")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT)))
+                        .classField(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+                        .classField(f -> f.fieldName("y").fieldType(TypeNamePrimitive.INT)))
             .build();
 
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        record Point"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        int x"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        int y"""),
-        () -> result);
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          public record Point(int x, int y) {
+          }
+        }
+        """,
+        classDef);
   }
 
+  /** Record constructors render with exactly the parameters supplied by the model. */
   @Test
-  void rendersRecordConstructorAsCanonicalConstructor() throws Exception {
+  void rendersRecordConstructorAsDeclared() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
@@ -135,49 +138,40 @@ class NestedTypeKindGenerationTest {
                 n ->
                     n.typeName("Point")
                         .kind(RECORD)
-                        .classField(
-                            f ->
-                                f.fieldName("x")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
+                        .classField(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
                         .constructor(
                             c ->
-                                c.visibility(org.javahelpers.codegen.enums.AccessModifier.PUBLIC)
+                                c.visibility(AccessModifier.PUBLIC)
                                     .parameter(
                                         p ->
                                             p.parameterName("x")
-                                                .parameterTypeName(
-                                                    org.javahelpers.codegen.model.type
-                                                        .TypeNamePrimitive.INT))
+                                                .parameterTypeName(TypeNamePrimitive.INT))
                                     .methodCodeDto(
                                         code ->
                                             code.codeFormat(
                                                 """
                                                 if (x < 0) {
-                                                throw new IllegalArgumentException();
+                                                  throw new IllegalArgumentException();
                                                 }
                                                 this.x = x;"""))))
             .build();
 
-    String result = generate(classDef);
-    // constructors render exactly as declared - no parameter auto-completion, no synthetic
-    // component assignments (the compact form cannot be rendered by Roaster, forge/roaster#275)
-    assertTrue(
-        result.contains(
-            """
-        Point(int x)"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        throw new IllegalArgumentException()"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        this.x = x;"""),
-        () -> result);
-    assertCompiles(result, "Dto");
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          public record Point(int x) {
+            public Point(int x) {
+              if (x < 0) {
+                throw new IllegalArgumentException();
+              }
+              this.x = x;
+            }
+          }
+        }
+        """,
+        classDef);
+    assertCompiles(generate(classDef));
   }
 
   @Test
@@ -192,14 +186,19 @@ class NestedTypeKindGenerationTest {
                         .method(m -> m.methodName("value").returnType(String.class)))
             .build();
 
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        @interface Marker"""),
-        () -> result);
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          public @interface Marker {
+            String value();
+          }
+        }
+        """,
+        classDef);
   }
 
+  /** Element Javadoc and annotations are rendered on the annotation element. */
   @Test
   void annotationElementsPreserveJavadocAndAnnotations() throws Exception {
     GenerationTargetClassDto classDef =
@@ -218,32 +217,31 @@ class NestedTypeKindGenerationTest {
                                             j.description(
                                                 "the marker value, see the owning annotation"))
                                     .annotation(
-                                        org.javahelpers.codegen.model.annotation
-                                            .AnnotationDtoBuilder.create()
-                                            .annotationType(
-                                                org.javahelpers.codegen.model.type.TypeName.of(
-                                                    Deprecated.class))
+                                        AnnotationDtoBuilder.create()
+                                            .annotationType(TypeName.of(Deprecated.class))
                                             .build())))
             .build();
 
-    // element metadata must survive rendering: javadoc is attached to the element and element
-    // annotations are emitted instead of being silently dropped
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        the marker value"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        @Deprecated"""),
-        () -> result);
-    assertCompiles(result, "Dto");
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          public @interface Marker {
+            /**
+             * the marker value, see the owning annotation
+             */
+            @Deprecated
+            String value();
+          }
+        }
+        """,
+        classDef);
+    assertCompiles(generate(classDef));
   }
 
+  /** A constructor declared without parameters is not silently rewritten to the canonical form. */
   @Test
-  void autoCompletesRecordConstructorParametersFromComponents() throws Exception {
+  void rendersParameterlessRecordConstructorAsDeclared() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Dto")
@@ -251,94 +249,52 @@ class NestedTypeKindGenerationTest {
                 n ->
                     n.typeName("Point")
                         .kind(RECORD)
-                        .classField(
-                            f ->
-                                f.fieldName("x")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
-                        .classField(
-                            f ->
-                                f.fieldName("y")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
+                        .classField(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+                        .classField(f -> f.fieldName("y").fieldType(TypeNamePrimitive.INT))
                         .constructor(
                             c ->
                                 c.methodCodeDto(
                                     code ->
                                         code.codeFormat(
                                             """
-                                int sum = x + y;
-                                """))))
+                                            int sum = x + y;
+                                            """))))
             .build();
 
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        Point(int x, int y)"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        int sum = x + y;"""),
-        () -> result);
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          public record Point(int x, int y) {
+            Point() {
+              int sum = x + y;
+            }
+          }
+        }
+        """,
+        classDef);
   }
 
   @Test
   void rendersNestedEnumConstantsWithConstructorArguments() throws Exception {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("com.example", "Dto")
-            .nestedType(
-                n ->
-                    n.typeName("Speed")
-                        .kind(ENUM)
-                        .enumConstant("FAST", "100")
-                        .enumConstant("SLOW", "10")
-                        .classField(
-                            f ->
-                                f.fieldName("velocity")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
-                        .constructor(
-                            c ->
-                                c.parameter(
-                                        p ->
-                                            p.parameterName("velocity")
-                                                .parameterTypeName(
-                                                    org.javahelpers.codegen.model.type
-                                                        .TypeNamePrimitive.INT))
-                                    .methodCodeDto(
-                                        code ->
-                                            code.codeFormat(
-                                                """
-                                            this.velocity = velocity;
-                                            """))))
-            .build();
+    GenerationTargetClassDto classDef = speedEnumDefinition();
 
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        FAST(100)"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        SLOW(10)"""),
-        () -> result);
-    // constructor arguments bind to the rendered members: without field and constructor the
-    // constants are uncompilable
-    assertTrue(
-        result.contains(
-            """
-        int velocity"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        this.velocity = velocity;"""),
-        () -> result);
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          public enum Speed {
+            FAST(100), SLOW(10);
+
+            private int velocity;
+
+            Speed(int velocity) {
+              this.velocity = velocity;
+            }
+          }
+        }
+        """,
+        classDef);
   }
 
   @Test
@@ -352,27 +308,28 @@ class NestedTypeKindGenerationTest {
                         .kind(ENUM)
                         .enumConstant(
                             "FAST",
-                            new org.javahelpers.codegen.model.expression.ValueExpression(
+                            new ValueExpression(
                                 "RetentionPolicy.RUNTIME",
-                                org.javahelpers.codegen.model.type.TypeName.of(
-                                    java.lang.annotation.RetentionPolicy.class),
-                                org.javahelpers.codegen.model.expression.ValueExpression.Kind
-                                    .ENUM_CONSTANT)))
+                                TypeName.of(java.lang.annotation.RetentionPolicy.class),
+                                ValueExpression.Kind.ENUM_CONSTANT)))
             .build();
 
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        FAST(RetentionPolicy.RUNTIME)"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        import java.lang.annotation.RetentionPolicy;"""),
-        () -> result);
+    assertGeneratedSource(
+        """
+        package com.example;
+        import java.lang.annotation.RetentionPolicy;
+        class Dto {
+          public enum Mode {
+            FAST(RetentionPolicy.RUNTIME)
+          }
+        }
+        """,
+        classDef);
   }
 
+  /**
+   * Generic records compile as generic types while their Javadoc and literal body are preserved.
+   */
   @Test
   void genericNestedRecordPreservesLiteralAndJavadocText() throws Exception {
     GenerationTargetClassDto classDef =
@@ -394,40 +351,39 @@ class NestedTypeKindGenerationTest {
                                         code ->
                                             code.codeFormat(
                                                 """
-                                    return "record Box";
-                                    """))))
+                                                return "record Box";
+                                                """))))
             .build();
 
     GenerationTargetValidator.validate(classDef);
-    String result = generate(classDef);
-    assertTrue(
-        result.contains(
-            """
-        record Box<T>(T value)"""),
-        () -> result);
-    Path classes =
-        assertCompiles(
-            result,
-            "Dto",
-            """
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          /**
+           * A record Box holds a value.
+           */
+          public record Box<T>(T value) {
+            public String label() {
+              return "record Box";
+            }
+          }
+        }
+        """,
+        classDef);
+    assertCompiles(
+        generate(classDef),
+        """
         package consumer;
-        public class Usage0 {
+        public class Usage {
           public static String label() {
             return new com.example.Dto.Box<>("value").label();
           }
         }
         """);
-    try (URLClassLoader loader = new URLClassLoader(new URL[] {classes.toUri().toURL()})) {
-      assertEquals(
-          "record Box", loader.loadClass("consumer.Usage0").getMethod("label").invoke(null));
-    }
-    assertTrue(
-        result.contains(
-            """
-        A record Box holds a value."""),
-        () -> result);
   }
 
+  /** Type-variable bounds of sibling records do not leak into one another. */
   @Test
   void genericRecordBoundsAreScopedToTheirDeclaration() throws Exception {
     GenerationTargetClassDto target =
@@ -447,30 +403,31 @@ class NestedTypeKindGenerationTest {
                         .genericParameter(g -> g.name("T").upperBound(CharSequence.class))
                         .classField(f -> f.fieldName("value").fieldType(new TypeName(null, "T"))))
             .build();
+
     GenerationTargetValidator.validate(target);
-    String result = generate(target);
-    assertTrue(
-        result.contains(
-            """
-        record Box<T extends Number>(T value)"""),
-        () -> result);
-    assertTrue(
-        result.contains(
-            """
-        record Boxed<T extends CharSequence>(T value)"""),
-        () -> result);
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          public record Box<T extends Number>(T value) {
+          }
+          public record Boxed<T extends CharSequence>(T value) {
+          }
+        }
+        """,
+        target);
     assertCompiles(
-        result,
-        "Dto",
+        generate(target),
         """
         package consumer;
-        public class Usage0 {
+        public class Usage {
           com.example.Dto.Box<Integer> number = new com.example.Dto.Box<>(1);
           com.example.Dto.Boxed<String> text = new com.example.Dto.Boxed<>("value");
         }
         """);
   }
 
+  /** A consumer can use every supported annotation element type in an annotation instance. */
   @Test
   void nestedAnnotationCanAnnotateAConsumer() throws Exception {
     GenerationTargetClassDto target =
@@ -505,29 +462,44 @@ class NestedTypeKindGenerationTest {
                                 m.methodName("names")
                                     .returnType(new TypeNameArray(TypeName.of(String.class)))))
             .build();
+
     GenerationTargetValidator.validate(target);
-    Path classes =
-        assertCompiles(
-            generate(target),
-            "Dto",
-            """
+    assertGeneratedSource(
+        """
+        package com.example;
+        import java.lang.annotation.Retention;
+        import java.lang.annotation.RetentionPolicy;
+        public class Dto {
+          /**
+           * A usable marker.
+           */
+          @Retention(RetentionPolicy.RUNTIME)
+          public @interface Marker {
+            /**
+             * Marker text.
+             */
+            @Deprecated
+            String value();
+
+            int count();
+
+            Class type();
+
+            RetentionPolicy policy();
+
+            String[] names();
+          }
+        }
+        """,
+        target);
+    assertCompiles(
+        generate(target),
+        """
         package consumer;
         @com.example.Dto.Marker(value = "kept", count = 2, type = String.class,
             policy = java.lang.annotation.RetentionPolicy.CLASS, names = {"one", "two"})
-        public class Usage0 {}
+        public class Usage {}
         """);
-    try (URLClassLoader loader = new URLClassLoader(new URL[] {classes.toUri().toURL()})) {
-      var annotation = loader.loadClass("consumer.Usage0").getAnnotations()[0];
-      assertEquals("kept", annotation.annotationType().getMethod("value").invoke(annotation));
-      assertEquals(2, annotation.annotationType().getMethod("count").invoke(annotation));
-      assertEquals(String.class, annotation.annotationType().getMethod("type").invoke(annotation));
-      assertEquals(
-          java.lang.annotation.RetentionPolicy.CLASS,
-          annotation.annotationType().getMethod("policy").invoke(annotation));
-      assertEquals(
-          List.of("one", "two"),
-          List.of((String[]) annotation.annotationType().getMethod("names").invoke(annotation)));
-    }
   }
 
   @Test
@@ -550,8 +522,8 @@ class NestedTypeKindGenerationTest {
                                         code ->
                                             code.codeFormat(
                                                 """
-                    return "helper";
-                    """))))
+                                                return "helper";
+                                                """))))
             .build();
     GenerationTargetValidator.validate(target);
     assertEquals("value", target.getMethods().get(0).getMethodName());
@@ -582,37 +554,7 @@ class NestedTypeKindGenerationTest {
 
   @Test
   void generatedEnumCompiles() throws Exception {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("com.example", "Dto")
-            .nestedType(
-                n ->
-                    n.typeName("Speed")
-                        .kind(ENUM)
-                        .enumConstant("FAST", "100")
-                        .enumConstant("SLOW", "10")
-                        .classField(
-                            f ->
-                                f.fieldName("velocity")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
-                        .constructor(
-                            c ->
-                                c.parameter(
-                                        p ->
-                                            p.parameterName("velocity")
-                                                .parameterTypeName(
-                                                    org.javahelpers.codegen.model.type
-                                                        .TypeNamePrimitive.INT))
-                                    .methodCodeDto(
-                                        code ->
-                                            code.codeFormat(
-                                                """
-                                            this.velocity = velocity;
-                                            """))))
-            .build();
-
-    assertCompiles(generate(classDef), "Dto");
+    assertCompiles(generate(speedEnumDefinition()));
   }
 
   @Test
@@ -624,57 +566,34 @@ class NestedTypeKindGenerationTest {
                 n ->
                     n.typeName("Point")
                         .kind(RECORD)
-                        .classField(
-                            f ->
-                                f.fieldName("x")
-                                    .fieldType(
-                                        org.javahelpers.codegen.model.type.TypeNamePrimitive.INT)))
+                        .classField(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT)))
             .build();
 
-    assertCompiles(generate(classDef), "Dto");
+    assertCompiles(generate(classDef));
   }
 
-  private static Path assertCompiles(String source, String className, String... consumers)
-      throws Exception {
-    java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("compile-probe");
-    java.nio.file.Path sourceFile = dir.resolve("%s.java".formatted(className));
-    java.nio.file.Files.writeString(sourceFile, source);
-    List<java.io.File> files = new ArrayList<>();
-    files.add(sourceFile.toFile());
-    for (int i = 0; i < consumers.length; i++) {
-      Path consumer = dir.resolve("Usage%d.java".formatted(i));
-      java.nio.file.Files.writeString(consumer, consumers[i]);
-      files.add(consumer.toFile());
-    }
-    javax.tools.JavaCompiler compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
-    javax.tools.DiagnosticCollector<javax.tools.JavaFileObject> diagnostics =
-        new javax.tools.DiagnosticCollector<>();
-    boolean ok;
-    try (javax.tools.StandardJavaFileManager fileManager =
-        compiler.getStandardFileManager(diagnostics, null, null)) {
-      ok =
-          compiler
-              .getTask(
-                  null,
-                  fileManager,
-                  diagnostics,
-                  List.of("--release", "17", "-proc:none", "-d", dir.toString()),
-                  null,
-                  fileManager.getJavaFileObjectsFromFiles(files))
-              .call();
-    }
-    assertTrue(
-        ok,
-        () ->
-            """
-            %s
-            --- source ---
-            %s"""
-                .formatted(
-                    diagnostics.getDiagnostics().stream()
-                        .map(Object::toString)
-                        .collect(java.util.stream.Collectors.joining("\n")),
-                    source));
-    return dir;
+  private static GenerationTargetClassDto speedEnumDefinition() {
+    return GenerationTargetClassDtoBuilder.create()
+        .typeName("com.example", "Dto")
+        .nestedType(
+            n ->
+                n.typeName("Speed")
+                    .kind(ENUM)
+                    .enumConstant("FAST", "100")
+                    .enumConstant("SLOW", "10")
+                    .classField(f -> f.fieldName("velocity").fieldType(TypeNamePrimitive.INT))
+                    .constructor(
+                        c ->
+                            c.parameter(
+                                    p ->
+                                        p.parameterName("velocity")
+                                            .parameterTypeName(TypeNamePrimitive.INT))
+                                .methodCodeDto(
+                                    code ->
+                                        code.codeFormat(
+                                            """
+                                            this.velocity = velocity;
+                                            """))))
+        .build();
   }
 }
