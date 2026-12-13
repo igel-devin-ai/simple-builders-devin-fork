@@ -395,7 +395,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedTypes(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames)
+      throws CodeGenerationException {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getNestedTypes())) {
       logger.debugStartOperation("Generating %d nested type(s)", classDef.getNestedTypes().size());
@@ -409,7 +410,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedGenerics(
-      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames)
+      throws CodeGenerationException {
     for (var generic : nestedType.getGenericParameters()) {
       TypeVariableSource<?> variable;
       if (nestedSource instanceof JavaRecordSource) {
@@ -440,7 +442,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedType(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames)
+      throws CodeGenerationException {
     JavaSource<?> nestedSource = createNestedSource(source, nestedType, collidingSimpleNames);
     nestedSource.setName(nestedType.getTypeName());
     appendNestedGenerics(nestedSource, nestedType, collidingSimpleNames);
@@ -560,11 +563,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   /**
-   * Adds the constructors of a nested record. Constructors on records have compact-constructor
-   * semantics: their parameter list is predetermined by the record components — when the
-   * constructor declares no parameters, they are auto-completed from the fields; the result is
-   * rendered as a regular canonical constructor because Roaster cannot render the compact form, see
-   * <a href="https://github.com/forge/roaster/issues/275">forge/roaster#275</a>.
+   * Adds the constructors of a nested record exactly as declared. Roaster cannot render the compact
+   * constructor form, see <a href="https://github.com/forge/roaster/issues/275">
+   * forge/roaster#275</a> — the declaration is passed through as-is.
    *
    * @param recordSource roaster record source
    * @param nestedType nested type model
@@ -573,37 +574,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void appendRecordConstructors(
       JavaRecordSource recordSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (ConstructorDto constructor : nestedType.getConstructors()) {
-      boolean compactEmulation = constructor.getParameters().isEmpty();
-      List<MethodParameterDto> parameters =
-          compactEmulation
-              ? nestedType.getClassFields().stream()
-                  .map(
-                      field -> {
-                        MethodParameterDto param = new MethodParameterDto();
-                        param.setParameterName(field.getFieldName());
-                        param.setParameterTypeName(field.getFieldType());
-                        return param;
-                      })
-                  .toList()
-              : constructor.getParameters();
-      MethodSource<?> method =
-          appendConstructor(recordSource, constructor, parameters, collidingSimpleNames);
-      if (compactEmulation) {
-        // a compact constructor implicitly carries the record's access modifier — emulate that on
-        // the canonical rendering, or javac rejects it as stricter than the record
-        if (constructor.getVisibility() == null) {
-          method.setVisibility(
-              org.jboss.forge.roaster.model.Visibility.valueOf(nestedType.getVisibility().name()));
-        }
-        // a canonical constructor must assign the components explicitly — the compact form does
-        // that implicitly at the end of the body
-        String assignments =
-            nestedType.getClassFields().stream()
-                .map(field -> "this.%s = %s;".formatted(field.getFieldName(), field.getFieldName()))
-                .collect(java.util.stream.Collectors.joining("\n"));
-        String body = method.getBody();
-        method.setBody((body == null || body.isBlank() ? "" : body + "\n") + assignments);
-      }
+      appendConstructor(
+          recordSource, constructor, constructor.getParameters(), collidingSimpleNames);
     }
   }
 

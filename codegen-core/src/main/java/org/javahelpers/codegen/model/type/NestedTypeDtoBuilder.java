@@ -924,6 +924,9 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
         values -> result.getConstructors().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.kind.ifSet(result::setKind);
+    if (result.getKind() == null) {
+      result.setKind(NestedTypeDto.NestedTypeKind.CLASS);
+    }
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);

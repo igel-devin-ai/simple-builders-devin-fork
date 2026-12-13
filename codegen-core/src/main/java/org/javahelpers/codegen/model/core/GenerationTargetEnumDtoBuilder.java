@@ -73,6 +73,12 @@ public class GenerationTargetEnumDtoBuilder {
   public GenerationTargetEnumDtoBuilder(GenerationTargetClassDto instance) {
     this.delegate = new GenerationTargetClassDtoBuilder(instance);
     this.delegate.kind(TypeKind.ENUM);
+    for (EnumConstantDto constant : instance.getEnumConstants()) {
+      EnumConstantDto copy = new EnumConstantDto();
+      copy.setName(constant.getName());
+      constant.getArguments().forEach(copy::addArgument);
+      this.enumConstants.add(copy);
+    }
   }
 
   /**

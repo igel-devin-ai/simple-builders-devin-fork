@@ -42,8 +42,12 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetAnnotationTypeDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetEnumDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetInterfaceDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetRecordDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
@@ -600,7 +604,7 @@ class GenerationTargetValidatorTest {
             CodeGenerationException.class,
             () ->
                 GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createRecord()
+                    GenerationTargetRecordDtoBuilder.create()
                         .typeName("com.example", "Target")
                         .recordComponent(
                             f ->
@@ -616,7 +620,7 @@ class GenerationTargetValidatorTest {
     assertDoesNotThrow(
         () ->
             GenerationTargetValidator.validate(
-                GenerationTargetClassDtoBuilder.createRecord()
+                GenerationTargetRecordDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .build()));
@@ -631,7 +635,7 @@ class GenerationTargetValidatorTest {
             CodeGenerationException.class,
             () ->
                 GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createEnum()
+                    GenerationTargetEnumDtoBuilder.create()
                         .enumConstant("A")
                         .typeName("com.example", "Target")
                         .build()));
@@ -654,7 +658,7 @@ class GenerationTargetValidatorTest {
             CodeGenerationException.class,
             () ->
                 GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createAnnotationType()
+                    GenerationTargetAnnotationTypeDtoBuilder.create()
                         .typeName("com.example", "A")
                         .method(
                             m ->
@@ -673,7 +677,7 @@ class GenerationTargetValidatorTest {
             CodeGenerationException.class,
             () ->
                 GenerationTargetValidator.validate(
-                    GenerationTargetClassDtoBuilder.createAnnotationType()
+                    GenerationTargetAnnotationTypeDtoBuilder.create()
                         .typeName("com.example", "A")
                         .method(
                             m ->
@@ -717,13 +721,13 @@ class GenerationTargetValidatorTest {
     assertDoesNotThrow(
         () ->
             GenerationTargetValidator.validate(
-                GenerationTargetClassDtoBuilder.createEnum()
+                GenerationTargetEnumDtoBuilder.create()
                     .typeName("com.example", "SomeEnum")
                     .build()));
     assertDoesNotThrow(
         () ->
             GenerationTargetValidator.validate(
-                GenerationTargetClassDtoBuilder.createRecord()
+                GenerationTargetRecordDtoBuilder.create()
                     .typeName("com.example", "SomeRecord")
                     .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .build()));
@@ -731,17 +735,16 @@ class GenerationTargetValidatorTest {
 
   @Test
   void factoryMethodsPresetKind() {
-    var enumTarget =
-        GenerationTargetClassDtoBuilder.createEnum().typeName("com.example", "E").build();
+    var enumTarget = GenerationTargetEnumDtoBuilder.create().typeName("com.example", "E").build();
     Assertions.assertEquals(TypeKind.ENUM, enumTarget.getKind());
     var interfaceTarget =
-        GenerationTargetClassDtoBuilder.createInterface().typeName("com.example", "I").build();
+        GenerationTargetInterfaceDtoBuilder.create().typeName("com.example", "I").build();
     Assertions.assertEquals(TypeKind.INTERFACE, interfaceTarget.getKind());
     var recordTarget =
-        GenerationTargetClassDtoBuilder.createRecord().typeName("com.example", "R").build();
+        GenerationTargetRecordDtoBuilder.create().typeName("com.example", "R").build();
     Assertions.assertEquals(TypeKind.RECORD, recordTarget.getKind());
     var annotationTarget =
-        GenerationTargetClassDtoBuilder.createAnnotationType().typeName("com.example", "A").build();
+        GenerationTargetAnnotationTypeDtoBuilder.create().typeName("com.example", "A").build();
     Assertions.assertEquals(TypeKind.ANNOTATION_TYPE, annotationTarget.getKind());
   }
 
@@ -752,7 +755,7 @@ class GenerationTargetValidatorTest {
     assertDoesNotThrow(
         () ->
             GenerationTargetValidator.validate(
-                GenerationTargetClassDtoBuilder.createRecord()
+                GenerationTargetRecordDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .constructor(
@@ -767,7 +770,7 @@ class GenerationTargetValidatorTest {
     assertDoesNotThrow(
         () ->
             GenerationTargetValidator.validate(
-                GenerationTargetClassDtoBuilder.createRecord()
+                GenerationTargetRecordDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .constructor(c -> {})
@@ -779,7 +782,7 @@ class GenerationTargetValidatorTest {
     assertDoesNotThrow(
         () ->
             GenerationTargetValidator.validate(
-                GenerationTargetClassDtoBuilder.createRecord()
+                GenerationTargetRecordDtoBuilder.create()
                     .typeName("com.example", "Target")
                     .recordComponent(f -> f.fieldName("x").fieldType(String.class))
                     .constructor(
@@ -807,30 +810,28 @@ class GenerationTargetValidatorTest {
 
   private static GenerationTargetClassDto interfaceWithConstructor() {
     GenerationTargetClassDto dto =
-        GenerationTargetClassDtoBuilder.createInterface().typeName("com.example", "Target").build();
+        GenerationTargetInterfaceDtoBuilder.create().typeName("com.example", "Target").build();
     dto.addConstructor(ConstructorDtoBuilder.create().build());
     return dto;
   }
 
   private static GenerationTargetClassDto interfaceWithField() {
     GenerationTargetClassDto dto =
-        GenerationTargetClassDtoBuilder.createInterface().typeName("com.example", "Target").build();
+        GenerationTargetInterfaceDtoBuilder.create().typeName("com.example", "Target").build();
     dto.addClassField(ClassFieldDtoBuilder.create().fieldName("x").fieldType(String.class).build());
     return dto;
   }
 
   private static GenerationTargetClassDto enumWithGenerics() {
     GenerationTargetClassDto dto =
-        GenerationTargetClassDtoBuilder.createEnum().typeName("com.example", "Target").build();
+        GenerationTargetEnumDtoBuilder.create().typeName("com.example", "Target").build();
     dto.addGeneric(GenericParameterDtoBuilder.create().name("T").build());
     return dto;
   }
 
   private static GenerationTargetClassDto annotationTypeWithConstructor() {
     GenerationTargetClassDto dto =
-        GenerationTargetClassDtoBuilder.createAnnotationType()
-            .typeName("com.example", "Target")
-            .build();
+        GenerationTargetAnnotationTypeDtoBuilder.create().typeName("com.example", "Target").build();
     dto.addConstructor(ConstructorDtoBuilder.create().build());
     return dto;
   }

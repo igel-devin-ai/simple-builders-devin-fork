@@ -102,18 +102,26 @@ class NestedTypeKindGenerationTest {
                                         org.javahelpers.codegen.model.type.TypeNamePrimitive.INT))
                         .constructor(
                             c ->
-                                c.methodCodeDto(
-                                    code ->
-                                        code.codeFormat(
-                                            """
-                                            if (x < 0) {
-                                            throw new IllegalArgumentException();
-                                            }"""))))
+                                c.visibility(org.javahelpers.codegen.enums.AccessModifier.PUBLIC)
+                                    .parameter(
+                                        p ->
+                                            p.parameterName("x")
+                                                .parameterTypeName(
+                                                    org.javahelpers.codegen.model.type
+                                                        .TypeNamePrimitive.INT))
+                                    .methodCodeDto(
+                                        code ->
+                                            code.codeFormat(
+                                                """
+                                                if (x < 0) {
+                                                throw new IllegalArgumentException();
+                                                }
+                                                this.x = x;"""))))
             .build();
 
     String result = generate(classDef);
-    // compact constructors are unsupported upstream: rendered as regular canonical constructor,
-    // parameters auto-completed from the record components and assigned explicitly at the end
+    // constructors render exactly as declared - no parameter auto-completion, no synthetic
+    // component assignments (the compact form cannot be rendered by Roaster, forge/roaster#275)
     assertTrue(result.contains("Point(int x)"), () -> result);
     assertTrue(result.contains("throw new IllegalArgumentException()"), () -> result);
     assertTrue(result.contains("this.x = x;"), () -> result);

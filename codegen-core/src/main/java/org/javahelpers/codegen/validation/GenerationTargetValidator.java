@@ -364,6 +364,10 @@ public final class GenerationTargetValidator {
   }
 
   private void validateNestedTypeRestrictions(NestedTypeDto nestedType, String nestedName) {
+    if (nestedType.getKind() == null) {
+      // hand-built DTO without a kind: treated as a plain class, which carries no restrictions
+      return;
+    }
     if (nestedType.getKind() != NestedTypeDto.NestedTypeKind.ENUM
         && !nestedType.getEnumConstants().isEmpty()) {
       addViolation(
