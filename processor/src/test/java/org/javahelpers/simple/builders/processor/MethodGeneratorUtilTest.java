@@ -26,7 +26,9 @@ package org.javahelpers.simple.builders.processor;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
@@ -36,6 +38,9 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.element.TypeElement;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.processing.CodegenTask;
 import org.javahelpers.codegen.processing.logging.MessagerProcessingLogger;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
@@ -47,6 +52,18 @@ import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 
 class MethodGeneratorUtilTest {
+
+  @Test
+  void detectsNonReifiableArrayComponentsRecursively() {
+    assertFalse(MethodGeneratorUtil.requiresSafeVarargs(TypeName.of(String.class)));
+    assertFalse(
+        MethodGeneratorUtil.requiresSafeVarargs(new TypeNameArray(TypeName.of(String.class))));
+    assertTrue(
+        MethodGeneratorUtil.requiresSafeVarargs(new TypeNameArray(new TypeNameVariable("T"))));
+    assertTrue(
+        MethodGeneratorUtil.requiresSafeVarargs(
+            new TypeNameArray(new TypeNameArray(new TypeNameGeneric(List.class, String.class)))));
+  }
 
   @Test
   void createsSetterWhenParameterAnnotationsAreNull() {

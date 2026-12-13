@@ -102,6 +102,8 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sourceFieldName(sb -> sb.append("text"))
  *     .isStatic(true)
  *     .isStatic(() -> true)
+ *     .isFinal(true)
+ *     .isFinal(() -> true)
  *     .build();
  * }</pre>
  */
@@ -143,6 +145,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /** Tracked value for <code>isStatic</code>: isStatic. */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
+  private TrackedValue<Boolean> isFinal = unsetValue();
+
   private TrackedValue<List<MethodParameterDto>> parameters = unsetValue();
   private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
@@ -173,6 +177,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.sourceDescription = initialValue(instance.getSourceDescription());
     this.sourceFieldName = initialValue(instance.getSourceFieldName());
     this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
     this.parameters = initialValue(instance.getParameters());
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.annotations = initialValue(instance.getAnnotations());
@@ -440,6 +445,27 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   public BuilderMethodDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
     return this;
+  }
+
+  /**
+   * Sets whether the method is final.
+   *
+   * @param isFinal whether the method is final
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
+    return this;
+  }
+
+  /**
+   * Sets whether the method is final from a supplier.
+   *
+   * @param isFinalSupplier boolean supplier for finality
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder isFinal(BooleanSupplier isFinalSupplier) {
+    return isFinal(isFinalSupplier.getAsBoolean());
   }
 
   /**
@@ -1463,6 +1489,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.sourceDescription.ifSet(result::setSourceDescription);
     this.sourceFieldName.ifSet(result::setSourceFieldName);
     this.isStatic.ifSet(result::setStatic);
+    this.isFinal.ifSet(result::setFinal);
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.genericParameters.ifSet(
         values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
@@ -1491,6 +1518,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
         .append("sourceDescription", this.sourceDescription)
         .append("sourceFieldName", this.sourceFieldName)
         .append("isStatic", this.isStatic)
+        .append("isFinal", this.isFinal)
         .append("parameters", this.parameters)
         .append("genericParameters", this.genericParameters)
         .append("annotations", this.annotations)
