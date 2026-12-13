@@ -83,8 +83,12 @@
     <sonar.cpd.exclusions>**/codegen/model/**,**/processor/model/**,**/codegen/builders/**</sonar.cpd.exclusions>
     <!-- Coverage exclusion needs to match jacoco configuration in processor module.
          Only genuine boilerplate is excluded (DTO model, exception classes, constants
-         holders, generated sources); mapper logic is intentionally measured. -->
-    <sonar.coverage.exclusions>**/processor/model/**,**/codegen/model/**,**/exceptions/**,**/generated/**,**/JavadocConstants.java</sonar.coverage.exclusions>
+         holders, generated sources); mapper logic is intentionally measured.
+         GeneratorConformanceTest is test code shipped in codegen-testing's main sources so
+         backend modules can run it via surefire dependenciesToScan — it executes in their
+         JVMs, so line coverage is structurally unattributable to its own module and
+         coverage-of-a-test is not meaningful anyway. -->
+    <sonar.coverage.exclusions>**/processor/model/**,**/codegen/model/**,**/exceptions/**,**/generated/**,**/JavadocConstants.java,**/GeneratorConformanceTest.java</sonar.coverage.exclusions>
     
     <!-- Plugin Versions -->
     <plugin.maven.compiler.version>3.16.0</plugin.maven.compiler.version>
