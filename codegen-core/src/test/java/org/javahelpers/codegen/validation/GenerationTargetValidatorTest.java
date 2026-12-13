@@ -366,6 +366,17 @@ class GenerationTargetValidatorTest {
                     .build()));
   }
 
+  /** Enum constants on a nested class are rejected from the nested type's own members. */
+  @Test
+  void enumConstantsOnNestedClassFail() {
+    assertFailsValidationWithMessage(
+        "only enums can declare enum constants",
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Target")
+            .nestedType(n -> n.typeName("Holder").kind(NestedTypeKind.CLASS).enumConstant("A"))
+            .build());
+  }
+
   /** Nested classes may declare fields and constructors; their content is validated recursively. */
   @Test
   void nestedClassMemberViolationsAreReported() {
@@ -640,13 +651,25 @@ class GenerationTargetValidatorTest {
     assertTrue(exception.getMessage().contains("interfaces cannot have constructors"));
   }
 
+  /** Interface fields are legal Java only as complete constants. */
   @Test
-  void interfaceWithFieldsIsRejected() {
+  void nonConstantInterfaceFieldIsRejected() {
     CodeGenerationException exception =
         assertThrows(
             CodeGenerationException.class,
             () -> GenerationTargetValidator.validate(interfaceWithField()));
-    assertTrue(exception.getMessage().contains("implicit constants"));
+    assertTrue(exception.getMessage().contains("must be static, final and initialized"));
+  }
+
+  /** A complete constant on an interface is valid Java. */
+  @Test
+  void constantOnInterfacePasses() {
+    GenerationTargetClassDto dto = interfaceWithField();
+    dto.getClassFields().get(0).setStatic(true);
+    dto.getClassFields().get(0).setFinal(true);
+    dto.getClassFields().get(0).setLiteralInitializer("\"value\"");
+
+    assertDoesNotThrow(() -> GenerationTargetValidator.validate(dto));
   }
 
   @Test
@@ -687,20 +710,59 @@ class GenerationTargetValidatorTest {
                     .build()));
   }
 
+  /** Enum constants are legal enum members; rendering limitations are backend concerns. */
   @Test
-  void enumConstantsOnTargetAreRejected() {
-    // enum constants on the target are prohibited regardless of kind: top-level enum rendering
-    // is not implemented yet, constants would be silently dropped — nested enums are unaffected
-    CodeGenerationException exception =
-        assertThrows(
-            CodeGenerationException.class,
-            () ->
-                GenerationTargetValidator.validate(
-                    GenerationTargetEnumDtoBuilder.create()
-                        .enumConstant("A")
-                        .typeName("com.example", "Target")
-                        .build()));
-    assertTrue(exception.getMessage().contains("not supported yet"));
+  void enumConstantsOnEnumPass() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetEnumDtoBuilder.create()
+                    .enumConstant("A")
+                    .typeName("com.example", "Target")
+                    .build()));
+  }
+
+  /** Public enum constructors are illegal Java. */
+  @Test
+  void publicEnumConstructorIsRejected() {
+    assertFailsValidationWithMessage(
+        "enum constructors cannot be public or protected",
+        GenerationTargetEnumDtoBuilder.create()
+            .typeName("com.example", "Target")
+            .constructor(c -> c.visibility(AccessModifier.PUBLIC))
+            .build());
+  }
+
+  /** Protected constructors on nested enums are illegal Java. */
+  @Test
+  void protectedNestedEnumConstructorIsRejected() {
+    assertFailsValidationWithMessage(
+        "enum constructors cannot be public or protected",
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Target")
+            .nestedType(
+                n ->
+                    n.typeName("Mode")
+                        .kind(NestedTypeKind.ENUM)
+                        .constructor(c -> c.visibility(AccessModifier.PROTECTED)))
+            .build());
+  }
+
+  /** Private and package-private enum constructors are legal Java. */
+  @Test
+  void nonPublicEnumConstructorsPass() {
+    assertDoesNotThrow(
+        () ->
+            GenerationTargetValidator.validate(
+                GenerationTargetEnumDtoBuilder.create()
+                    .typeName("com.example", "Target")
+                    .constructor(c -> c.visibility(AccessModifier.PRIVATE))
+                    .constructor(
+                        c ->
+                            c.visibility(AccessModifier.PACKAGE_PRIVATE)
+                                .parameter(
+                                    p -> p.parameterName("value").parameterTypeName(String.class)))
+                    .build()));
   }
 
   @Test
