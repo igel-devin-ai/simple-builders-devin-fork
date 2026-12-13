@@ -33,35 +33,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.io.IOException;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import javax.annotation.processing.ProcessingEnvironment;
-import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.TypeElement;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaCompiler;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.CodeGenerationException;
-import org.javahelpers.codegen.analysis.JavaLangAnalyser;
-import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
-import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
-import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
+import org.javahelpers.codegen.testing.GenerateBuilder;
+import org.javahelpers.codegen.testing.MinimalProcessor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -71,132 +60,6 @@ import org.junit.jupiter.api.io.TempDir;
  * {@link AbstractCodegenProcessor}.
  */
 public class MinimalCodegenProcessorTest {
-
-  /** Marks a type for delegate-builder generation in this test. */
-  @Target(ElementType.TYPE)
-  @Retention(RetentionPolicy.SOURCE)
-  public @interface GenerateBuilder {}
-
-  /** Analysis result: target type, builder name and the setters to delegate to. */
-  record MinimalTargetDefinition(
-      TypeName sourceTypeName, TypeName builderTypeName, List<ExecutableElement> setters)
-      implements CodegenDefinition {
-    @Override
-    public TypeName getTypeName() {
-      return sourceTypeName;
-    }
-
-    @Override
-    public TypeName targetTypeName() {
-      return builderTypeName;
-    }
-  }
-
-  /**
-   * A processor that generates a builder delegating to the target type's setters. Public so javac's
-   * {@code -processor} mechanism can instantiate it.
-   */
-  public static class MinimalProcessor
-      extends AbstractCodegenProcessor<
-          AnnotationProcessingContext, CodegenConfiguration, MinimalTargetDefinition> {
-
-    public MinimalProcessor() {
-      this(
-          CodegenProcessorConfiguration.builder()
-              .elementCollector(ElementCollector.builder().selector(GenerateBuilder.class).build())
-              .loggerPrefix("minimal")
-              .build());
-    }
-
-    MinimalProcessor(CodegenProcessorConfiguration configuration) {
-      super(configuration);
-    }
-
-    @Override
-    protected AnnotationProcessingContext createContext(
-        ProcessingEnvironment processingEnv,
-        CompilerArgumentsReader reader,
-        ProcessingLogger logger) {
-      return new AnnotationProcessingContext(logger, processingEnv);
-    }
-
-    @Override
-    protected List<CodegenTask<CodegenConfiguration>> planTasks(
-        ElementGroups collected, AnnotationProcessingContext ctx) {
-      return collected.all().stream()
-          .map(
-              element ->
-                  CodegenTask.builder(CodegenConfiguration.class)
-                      .element(element)
-                      .outputPackage(ctx.getPackageName(element))
-                      .build())
-          .toList();
-    }
-
-    @Override
-    protected List<MinimalTargetDefinition> analyse(
-        CodegenTask<CodegenConfiguration> task, AnnotationProcessingContext ctx) {
-      if (!(task.element() instanceof TypeElement target)) {
-        return List.of();
-      }
-      return List.of(
-          new MinimalTargetDefinition(
-              JavaLangMapper.mapToTypeName(target, ctx),
-              builderName(target, ctx),
-              JavaLangAnalyser.findSetterMethods(target, ctx)));
-    }
-
-    @Override
-    protected GenerationTargetClassDto mapToTargetSpecification(
-        MinimalTargetDefinition definition,
-        CodegenConfiguration configuration,
-        AnnotationProcessingContext ctx) {
-      GenerationTargetClassDtoBuilder builder =
-          GenerationTargetClassDtoBuilder.create()
-              .typeName(definition.builderTypeName())
-              .classAccessModifier(AccessModifier.PUBLIC)
-              .formattingMode(FormattingMode.NONE)
-              .classField(
-                  f ->
-                      f.fieldName("target")
-                          .fieldType(definition.sourceTypeName())
-                          .visibility(AccessModifier.PRIVATE)
-                          .literalInitializer(
-                              "new " + definition.sourceTypeName().getClassName() + "()"));
-      for (ExecutableElement setter : definition.setters()) {
-        String setterName = setter.getSimpleName().toString();
-        String methodName = StringUtils.uncapitalize(Strings.CI.removeStart(setterName, "set"));
-        String paramName = setter.getParameters().get(0).getSimpleName().toString();
-        builder.method(
-            m ->
-                m.methodName(methodName)
-                    .returnType(definition.builderTypeName())
-                    .modifier(AccessModifier.PUBLIC)
-                    .methodCodeDto(
-                        code ->
-                            code.codeFormat(
-                                    """
-                            target.$setterName:N($paramName:N);
-                            return this;""")
-                                .codeArgument("setterName", setterName)
-                                .codeArgument("paramName", paramName))
-                    .parameter(
-                        JavaLangMapper.map2MethodParameter(setter.getParameters().get(0), ctx)));
-      }
-      return builder
-          .method(
-              m ->
-                  m.methodName("build")
-                      .returnType(definition.sourceTypeName())
-                      .modifier(AccessModifier.PUBLIC)
-                      .code("return target;"))
-          .build();
-    }
-
-    private static TypeName builderName(TypeElement target, AnnotationProcessingContext ctx) {
-      return new TypeName(ctx.getPackageName(target), target.getSimpleName() + "Builder");
-    }
-  }
 
   /** MinimalProcessor variant declaring an unreachable minimum source level. */
   static class StrictJdkProcessor extends MinimalProcessor {
@@ -319,7 +182,7 @@ public class MinimalCodegenProcessorTest {
         CodegenTestUtils.forSource(
             """
             package test;
-            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+            import org.javahelpers.codegen.testing.GenerateBuilder;
             @GenerateBuilder
             public class Person {
               private String name;
@@ -429,7 +292,7 @@ public class MinimalCodegenProcessorTest {
         CodegenTestUtils.forSource(
             """
             package test;
-            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+            import org.javahelpers.codegen.testing.GenerateBuilder;
             @GenerateBuilder
             public class Person {
               public void setName(String name) {}
@@ -457,7 +320,7 @@ public class MinimalCodegenProcessorTest {
         CodegenTestUtils.forSource(
             """
             package test;
-            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+            import org.javahelpers.codegen.testing.GenerateBuilder;
             @GenerateBuilder
             public class Person {
               public void setName(String name) {}
@@ -488,7 +351,7 @@ public class MinimalCodegenProcessorTest {
         CodegenTestUtils.forSource(
             """
             package test;
-            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+            import org.javahelpers.codegen.testing.GenerateBuilder;
             @GenerateBuilder
             public class Person {
               public void setName(String name) {}
@@ -508,7 +371,7 @@ public class MinimalCodegenProcessorTest {
         CodegenTestUtils.forSource(
             """
             package test;
-            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+            import org.javahelpers.codegen.testing.GenerateBuilder;
             @GenerateBuilder
             public class Person {
               public void setName(String name) {}
@@ -527,7 +390,7 @@ public class MinimalCodegenProcessorTest {
         CodegenTestUtils.forSource(
             """
             package test;
-            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+            import org.javahelpers.codegen.testing.GenerateBuilder;
             @GenerateBuilder
             public class Person {
               public void setName(String name) {}
@@ -556,7 +419,7 @@ public class MinimalCodegenProcessorTest {
         source,
         """
         package test;
-        import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+        import org.javahelpers.codegen.testing.GenerateBuilder;
 
         @GenerateBuilder
         public class Person {
