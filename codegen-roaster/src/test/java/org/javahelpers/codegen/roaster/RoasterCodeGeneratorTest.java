@@ -38,7 +38,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -70,10 +70,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("N")
-                        .kind(
-                            interfaceType
-                                ? NestedTypeDto.NestedTypeKind.INTERFACE
-                                : NestedTypeDto.NestedTypeKind.CLASS)
+                        .kind(interfaceType ? TypeKind.INTERFACE : TypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
                         .isStatic()
                         .method(
@@ -209,7 +206,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("Nested")
-                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .visibility(AccessModifier.PUBLIC)
                         .method(
                             m ->
@@ -557,7 +554,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("Callback")
-                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .method(m -> m.methodName("onDone").returnType(TypeNamePrimitive.VOID)))
             .build();
 
@@ -618,7 +615,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("Helper")
-                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .kind(TypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
                         .javadoc(j -> j.description("Nested helper."))
                         .method(
@@ -821,13 +818,13 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("With")
-                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .visibility(AccessModifier.PUBLIC)
                         .genericParameter("T", TypeName.of(Number.class)))
             .nestedType(
                 n ->
                     n.typeName("Holder")
-                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .kind(TypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
                         .genericParameter("U"))
             .build();
@@ -855,7 +852,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("Holder")
-                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .kind(TypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
                         .classField(
                             f ->
@@ -895,7 +892,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("With")
-                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .visibility(AccessModifier.PUBLIC)
                         .classField(
                             f ->
@@ -964,7 +961,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("Holder")
-                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .kind(TypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
                         .isStatic(true))
             .build();
@@ -990,7 +987,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("Holder")
-                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .kind(TypeKind.CLASS)
                         .visibility(AccessModifier.PUBLIC)
                         .isFinal(true))
             .build();
@@ -1017,7 +1014,7 @@ class RoasterCodeGeneratorTest {
             .nestedType(
                 n ->
                     n.typeName("With")
-                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .visibility(AccessModifier.PUBLIC)
                         .isFinal())
             .build();
@@ -1049,10 +1046,7 @@ class RoasterCodeGeneratorTest {
             .classAccessModifier(AccessModifier.PUBLIC)
             .formattingMode(FormattingMode.NONE)
             .nestedType(
-                n ->
-                    n.typeName("Holder")
-                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
-                        .visibility(AccessModifier.PUBLIC))
+                n -> n.typeName("Holder").kind(TypeKind.CLASS).visibility(AccessModifier.PUBLIC))
             .build();
 
     assertGeneratedSource(

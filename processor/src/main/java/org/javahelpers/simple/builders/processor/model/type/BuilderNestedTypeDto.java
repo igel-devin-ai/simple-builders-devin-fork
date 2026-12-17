@@ -32,6 +32,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 
 /**
@@ -51,7 +52,7 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
   private String typeName;
 
   /** The kind of nested type (INTERFACE or CLASS). */
-  private NestedTypeDto.NestedTypeKind kind;
+  private TypeKind kind;
 
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
@@ -83,11 +84,11 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
     this.typeName = typeName;
   }
 
-  public NestedTypeDto.NestedTypeKind getKind() {
+  public TypeKind getKind() {
     return kind;
   }
 
-  public void setKind(NestedTypeDto.NestedTypeKind kind) {
+  public void setKind(TypeKind kind) {
     this.kind = kind;
   }
 

@@ -42,6 +42,7 @@ import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.model.core.BuilderConfiguration;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -194,7 +195,7 @@ public class JacksonModuleGenerator {
   private static NestedTypeDto createMixinInterface(JacksonModuleEntryDto entry) {
     return NestedTypeDtoBuilder.create()
         .typeName(entry.dtoType().getClassName() + "Mixin")
-        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+        .kind(TypeKind.INTERFACE)
         .visibility(AccessModifier.PRIVATE)
         .annotation(
             a ->

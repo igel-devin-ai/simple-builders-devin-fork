@@ -42,7 +42,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
@@ -82,7 +82,7 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
   /** Tracked value for <code>kind</code>: kind. */
-  private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
+  private TrackedValue<TypeKind> kind = unsetValue();
 
   /** Tracked value for <code>typeName</code>: typeName. */
   private TrackedValue<String> typeName = unsetValue();
@@ -203,13 +203,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>kind</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(NestedTypeDto.NestedTypeKind)
-   * setKind(NestedTypeDto.NestedTypeKind kind)}
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(TypeKind) setKind(TypeKind kind)}
    *
    * @param kindSupplier supplier for kind
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder kind(Supplier<NestedTypeDto.NestedTypeKind> kindSupplier) {
+  public BuilderNestedTypeDtoBuilder kind(Supplier<TypeKind> kindSupplier) {
     this.kind = changedValue(kindSupplier.get());
     return this;
   }
@@ -217,13 +216,12 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>kind</code>.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(NestedTypeDto.NestedTypeKind)
-   * setKind(NestedTypeDto.NestedTypeKind kind)}
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(TypeKind) setKind(TypeKind kind)}
    *
    * @param kind kind
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder kind(NestedTypeDto.NestedTypeKind kind) {
+  public BuilderNestedTypeDtoBuilder kind(TypeKind kind) {
     this.kind = changedValue(kind);
     return this;
   }
