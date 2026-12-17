@@ -31,7 +31,7 @@
  * building blocks of the generation process:
  *
  * <ul>
- *   <li>{@link GenerationTargetClassDto} - Complete definition of a target class to be generated
+ *   <li>{@link GenerationTargetDto} - Compilation unit containing one type declaration and imports
  *   <li>{@link ClassFieldDto} - Field definition with metadata for generation
  *   <li>{@link DeprecationInfoDto} - Deprecation metadata propagated onto generated types
  *   <li>{@link PackageScopes} - Package scoping rules for generated types

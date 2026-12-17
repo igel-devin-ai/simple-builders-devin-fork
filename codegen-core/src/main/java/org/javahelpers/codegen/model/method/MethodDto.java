@@ -31,6 +31,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -44,6 +45,16 @@ import org.javahelpers.codegen.util.JavaSignatures;
  * information.
  */
 public class MethodDto implements MethodDtoBuilder.With {
+  /** Default expression for an annotation element, or null when no default is declared. */
+  private ValueExpression defaultValue;
+
+  public ValueExpression getDefaultValue() {
+    return defaultValue;
+  }
+
+  public void setDefaultValue(ValueExpression defaultValue) {
+    this.defaultValue = defaultValue;
+  }
 
   /** Access modifier for method. */
   private Optional<AccessModifier> modifier = Optional.empty();

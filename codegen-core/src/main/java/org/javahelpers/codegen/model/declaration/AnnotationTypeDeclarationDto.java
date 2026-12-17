@@ -22,18 +22,32 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.model.type;
+package org.javahelpers.codegen.model.declaration;
 
-/** Kind of a Java type that can be generated. */
-public enum TypeKind {
-  /** A plain class. */
-  CLASS,
-  /** An interface. */
-  INTERFACE,
-  /** An enum type with constants. */
-  ENUM,
-  /** A record type with components. */
-  RECORD,
-  /** An annotation type with elements. */
-  ANNOTATION_TYPE
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.method.MethodDto;
+
+/** A Java annotation type declaration. */
+public final class AnnotationTypeDeclarationDto extends TypeDeclarationDto
+    implements AnnotationTypeDeclarationDtoBuilder.With {
+  private final List<ClassFieldDto> constantFields = new ArrayList<>();
+
+  public List<ClassFieldDto> getConstantFields() {
+    return constantFields;
+  }
+
+  public void addConstantField(ClassFieldDto value) {
+    constantFields.add(Objects.requireNonNull(value));
+  }
+
+  public List<MethodDto> getElements() {
+    return getMethods();
+  }
+
+  public void addElement(MethodDto element) {
+    addMethod(element);
+  }
 }

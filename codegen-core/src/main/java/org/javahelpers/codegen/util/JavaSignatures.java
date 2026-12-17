@@ -24,10 +24,20 @@
 
 package org.javahelpers.codegen.util;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.EnumDeclarationDto;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
+import org.javahelpers.codegen.model.declaration.RecordDeclarationDto;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -113,8 +123,47 @@ public final class JavaSignatures {
    * @param target generation target class
    * @return upper bounds by type-variable name
    */
-  public static Map<String, TypeName> typeVariableUpperBounds(GenerationTargetClassDto target) {
-    return typeVariableUpperBounds(target.getGenerics());
+  public static Map<String, TypeName> typeVariableUpperBounds(GenerationTargetDto target) {
+    return typeVariableUpperBounds(generics(target.getDeclaration()));
+  }
+
+  public static Map<String, TypeName> typeVariableUpperBounds(TypeDeclarationDto declaration) {
+    return typeVariableUpperBounds(generics(declaration));
+  }
+
+  public static List<GenericParameterDto> generics(TypeDeclarationDto declaration) {
+    if (declaration instanceof ClassDeclarationDto value) return value.getGenerics();
+    if (declaration instanceof InterfaceDeclarationDto value) return value.getGenerics();
+    if (declaration instanceof RecordDeclarationDto value) return value.getGenerics();
+    return List.of();
+  }
+
+  public static List<InterfaceName> interfaces(TypeDeclarationDto declaration) {
+    if (declaration instanceof ClassDeclarationDto value) return value.getInterfaces();
+    if (declaration instanceof InterfaceDeclarationDto value) return value.getExtendedInterfaces();
+    if (declaration instanceof RecordDeclarationDto value) return value.getInterfaces();
+    if (declaration instanceof EnumDeclarationDto value) return value.getInterfaces();
+    return List.of();
+  }
+
+  public static List<ClassFieldDto> fields(TypeDeclarationDto declaration) {
+    if (declaration instanceof ClassDeclarationDto value) return value.getFields();
+    if (declaration instanceof InterfaceDeclarationDto value) return value.getConstantFields();
+    if (declaration instanceof AnnotationTypeDeclarationDto value) return value.getConstantFields();
+    if (declaration instanceof EnumDeclarationDto value) return value.getFields();
+    if (declaration instanceof RecordDeclarationDto value) {
+      List<ClassFieldDto> fields = new ArrayList<>(value.getComponents());
+      fields.addAll(value.getStaticFields());
+      return fields;
+    }
+    return List.of();
+  }
+
+  public static List<ConstructorDto> constructors(TypeDeclarationDto declaration) {
+    if (declaration instanceof ClassDeclarationDto value) return value.getConstructors();
+    if (declaration instanceof EnumDeclarationDto value) return value.getConstructors();
+    if (declaration instanceof RecordDeclarationDto value) return value.getConstructors();
+    return List.of();
   }
 
   /**

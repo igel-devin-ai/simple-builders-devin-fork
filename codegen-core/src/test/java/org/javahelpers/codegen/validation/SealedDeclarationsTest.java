@@ -1,0 +1,468 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025-2026 Andreas Igel
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package org.javahelpers.codegen.validation;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
+import org.javahelpers.codegen.CodeGenerationException;
+import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.core.*;
+import org.javahelpers.codegen.model.declaration.*;
+import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.method.*;
+import org.javahelpers.codegen.model.type.*;
+import org.javahelpers.codegen.util.ImportCollector;
+import org.javahelpers.codegen.util.JavaSignatures;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+
+class SealedDeclarationsTest {
+  @TestFactory
+  Stream<DynamicTest> allKindsSupportEmptyTopLevelAndArbitrarilyNestedDeclarations() {
+    return builders()
+        .map(
+            builder ->
+                DynamicTest.dynamicTest(
+                    builder.getClass().getSimpleName(),
+                    () -> {
+                      assertThrows(IllegalStateException.class, builder::build);
+                      TypeDeclarationDto declaration = builder.name("Declaration").build();
+                      assertTrue(declaration.getAnnotations().isEmpty());
+                      assertTrue(declaration.getMethods().isEmpty());
+                      assertTrue(declaration.getNestedTypes().isEmpty());
+                      assertDoesNotThrow(() -> validate(declaration));
+                      TypeDeclarationDto host =
+                          ClassDeclarationDtoBuilder.create()
+                              .name("Host")
+                              .nestedClass(c -> c.name("Container").nestedType(declaration))
+                              .build();
+                      assertDoesNotThrow(() -> validate(host));
+                      declaration.setName("");
+                      assertThrows(CodeGenerationException.class, () -> validate(host));
+                    }));
+  }
+
+  @Test
+  void hierarchyAndBuildersDoNotExposeIllegalKindMembers() {
+    assertTrue(TypeDeclarationDto.class.isSealed());
+    assertEquals(5, TypeDeclarationDto.class.getPermittedSubclasses().length);
+    for (Class<?> subtype : TypeDeclarationDto.class.getPermittedSubclasses())
+      assertTrue(Modifier.isFinal(subtype.getModifiers()));
+    assertFalse(methods(InterfaceDeclarationDtoBuilder.class).contains("field"));
+    assertFalse(methods(InterfaceDeclarationDtoBuilder.class).contains("fields"));
+    assertFalse(methods(InterfaceDeclarationDtoBuilder.class).contains("constructor"));
+    assertFalse(methods(EnumDeclarationDtoBuilder.class).contains("generics"));
+    assertFalse(methods(EnumDeclarationDtoBuilder.class).contains("superType"));
+    assertFalse(methods(RecordDeclarationDtoBuilder.class).contains("field"));
+    assertFalse(methods(RecordDeclarationDtoBuilder.class).contains("superType"));
+    assertFalse(methods(AnnotationTypeDeclarationDtoBuilder.class).contains("constructor"));
+    assertFalse(methods(AnnotationTypeDeclarationDtoBuilder.class).contains("generics"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "false,false,false",
+    "false,false,true",
+    "false,true,false",
+    "false,true,true",
+    "true,false,false",
+    "true,false,true",
+    "true,true,false",
+    "true,true,true"
+  })
+  void constantsOnInterfacesAndAnnotationsRequireAllThreeProperties(
+      boolean isStatic, boolean isFinal, boolean initialized) {
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create()
+            .fieldName("VALUE")
+            .fieldType(String.class)
+            .isStatic(isStatic)
+            .isFinal(isFinal)
+            .build();
+    if (initialized) field.setLiteralInitializer("\"value\"");
+    for (TypeDeclarationDto declaration :
+        List.of(
+            InterfaceDeclarationDtoBuilder.create().name("Contract").constantField(field).build(),
+            AnnotationTypeDeclarationDtoBuilder.create()
+                .name("Marker")
+                .constantField(field)
+                .build())) {
+      for (boolean nested : List.of(false, true)) {
+        TypeDeclarationDto input =
+            nested
+                ? ClassDeclarationDtoBuilder.create().name("Host").nestedType(declaration).build()
+                : declaration;
+        if (isStatic && isFinal && initialized) assertDoesNotThrow(() -> validate(input));
+        else fails("must be static, final and initialized", input);
+      }
+    }
+  }
+
+  @ParameterizedTest
+  @EnumSource(AccessModifier.class)
+  void enumConstructorVisibilityIsLanguageSpecific(AccessModifier visibility) {
+    EnumDeclarationDto declaration =
+        EnumDeclarationDtoBuilder.create()
+            .name("Mode")
+            .constant("FIRST")
+            .constructor(c -> c.visibility(visibility))
+            .build();
+    // DEFAULT renders as public, unlike PACKAGE_PRIVATE.
+    if (visibility == AccessModifier.PUBLIC
+        || visibility == AccessModifier.PROTECTED
+        || visibility == AccessModifier.DEFAULT) {
+      fails("constructors cannot be public or protected", declaration);
+      fails(
+          "constructors cannot be public or protected",
+          ClassDeclarationDtoBuilder.create().name("Host").nestedType(declaration).build());
+    } else assertDoesNotThrow(() -> validate(declaration));
+  }
+
+  @Test
+  void duplicateEnumConstantAndFieldNamesFailAtBothLevels() {
+    EnumDeclarationDto duplicate =
+        EnumDeclarationDtoBuilder.create().name("Mode").constant("FIRST").constant("FIRST").build();
+    fails("Duplicate enum constant", duplicate);
+    fails(
+        "Duplicate enum constant",
+        ClassDeclarationDtoBuilder.create().name("Host").nestedType(duplicate).build());
+    EnumDeclarationDto conflict =
+        EnumDeclarationDtoBuilder.create()
+            .name("Mode")
+            .constant("FIRST")
+            .field(f -> f.fieldName("FIRST").fieldType(String.class))
+            .build();
+    fails("Duplicate enum constant", conflict);
+  }
+
+  @Test
+  void staticClassIsLegalOnlyWhenNested() {
+    ClassDeclarationDto declaration =
+        ClassDeclarationDtoBuilder.create().name("Member").isStatic().isFinal().build();
+    fails("cannot be static", declaration);
+    assertDoesNotThrow(
+        () ->
+            validate(
+                ClassDeclarationDtoBuilder.create().name("Host").nestedType(declaration).build()));
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = AccessModifier.class,
+      names = {"PRIVATE", "PROTECTED"})
+  void visibilityRequiresAnEnclosingType(AccessModifier visibility) {
+    builders()
+        .forEach(
+            builder -> {
+              TypeDeclarationDto declaration =
+                  builder.name("Member").visibility(visibility).build();
+              fails("cannot be private or protected", declaration);
+              assertDoesNotThrow(
+                  () ->
+                      validate(
+                          ClassDeclarationDtoBuilder.create()
+                              .name("Host")
+                              .nestedType(declaration)
+                              .build()));
+            });
+  }
+
+  @Test
+  void recordComponentsCannotBeInitializedAndFieldsMustBeStatic() {
+    RecordDeclarationDto declaration =
+        RecordDeclarationDtoBuilder.create()
+            .name("Value")
+            .component(c -> c.fieldName("value").fieldType(String.class))
+            .staticField(f -> f.fieldName("COUNT").fieldType(Integer.class).isStatic())
+            .build();
+    assertDoesNotThrow(() -> validate(declaration));
+    declaration.getComponents().get(0).setLiteralInitializer("\"initial\"");
+    fails("cannot be static or initialized", declaration);
+    declaration.getComponents().get(0).setLiteralInitializer((ValueExpression) null);
+    declaration.getStaticFields().get(0).setStatic(false);
+    fails("must be static", declaration);
+    fails(
+        "must be static",
+        ClassDeclarationDtoBuilder.create().name("Host").nestedType(declaration).build());
+    declaration.getStaticFields().get(0).setStatic(true);
+    declaration.getComponents().get(0).setStatic(true);
+    fails("cannot be static or initialized", declaration);
+  }
+
+  @Test
+  void compactConstructorsCopyTheirStateAndCollideWithTheCanonicalSignature() {
+    ConstructorDto compact =
+        ConstructorDtoBuilder.create().compact().code("value = value.trim();").build();
+    for (ConstructorDto copy :
+        List.of(
+            new ConstructorDtoBuilder(compact).build(),
+            compact.with().build(),
+            compact.with(b -> {}))) assertTrue(copy.isCompact());
+    assertFalse(compact.with(b -> b.compact(false)).isCompact());
+    RecordDeclarationDto record =
+        RecordDeclarationDtoBuilder.create()
+            .name("Value")
+            .component(c -> c.fieldName("value").fieldType(String.class))
+            .constructor(compact)
+            .build();
+    assertDoesNotThrow(() -> validate(record));
+    record.addConstructor(ConstructorDtoBuilder.create().parameter(String.class, "value").build());
+    fails("Duplicate constructor signature", record);
+    record.getConstructors().clear();
+    record.addConstructor(compact.with(b -> b.parameter(String.class, "value")));
+    fails("cannot declare parameters", record);
+    fails(
+        "only legal in a record",
+        ClassDeclarationDtoBuilder.create().name("Value").constructor(compact).build());
+  }
+
+  @TestFactory
+  Stream<DynamicTest> annotationElementRestrictionsApplyAtBothLevels() {
+    return Stream.of(
+            MethodDtoBuilder.create()
+                .methodName("value")
+                .returnType(TypeNamePrimitive.VOID)
+                .build(),
+            MethodDtoBuilder.create()
+                .methodName("value")
+                .returnType(String.class)
+                .parameter(String.class, "input")
+                .build(),
+            MethodDtoBuilder.create()
+                .methodName("value")
+                .returnType(String.class)
+                .genericParameter(g -> g.name("T"))
+                .build(),
+            MethodDtoBuilder.create()
+                .methodName("value")
+                .returnType(String.class)
+                .code("return \"value\";")
+                .build(),
+            MethodDtoBuilder.create()
+                .methodName("value")
+                .returnType(String.class)
+                .isStatic()
+                .build())
+        .map(
+            element ->
+                DynamicTest.dynamicTest(
+                    element.toString(),
+                    () -> {
+                      AnnotationTypeDeclarationDto declaration =
+                          AnnotationTypeDeclarationDtoBuilder.create()
+                              .name("Marker")
+                              .element(element)
+                              .build();
+                      assertThrows(CodeGenerationException.class, () -> validate(declaration));
+                      assertThrows(
+                          CodeGenerationException.class,
+                          () ->
+                              validate(
+                                  ClassDeclarationDtoBuilder.create()
+                                      .name("Host")
+                                      .nestedType(declaration)
+                                      .build()));
+                    }));
+  }
+
+  @Test
+  void annotationDefaultsCopyClearAndContributeImports() {
+    MethodDto element =
+        MethodDtoBuilder.create()
+            .methodName("value")
+            .returnType(Class.class)
+            .defaultValue(new ValueExpression("Instant.class", TypeName.parse("java.time.Instant")))
+            .build();
+    for (MethodDto copy :
+        List.of(
+            new MethodDtoBuilder(element).build(), element.with().build(), element.with(b -> {})))
+      assertSame(element.getDefaultValue(), copy.getDefaultValue());
+    assertNull(element.with(b -> b.defaultValue((ValueExpression) null)).getDefaultValue());
+    MethodDto raw = element.with(b -> b.defaultValue("String.class"));
+    assertEquals("String.class", raw.getDefaultValue().getValue());
+    AnnotationTypeDeclarationDto declaration =
+        AnnotationTypeDeclarationDtoBuilder.create().name("Marker").element(element).build();
+    assertEquals(declaration.getMethods(), declaration.getElements());
+    assertDoesNotThrow(() -> validate(declaration));
+    GenerationTargetDto target = target(declaration);
+    assertTrue(
+        ImportCollector.collectAndSortImports(target).stream()
+            .anyMatch(i -> i.getFullyQualifiedName().equals("java.time.Instant")));
+    fails(
+        "only legal on an annotation element",
+        ClassDeclarationDtoBuilder.create().name("Host").method(element).build());
+  }
+
+  @Test
+  void importsTraverseAllKindsAndMultipleNestingLevels() {
+    ValueExpression argument =
+        new ValueExpression("Instant.EPOCH", TypeName.parse("java.time.Instant"));
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName("VALUE");
+    constant.addArgument(argument);
+    ClassDeclarationDto declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Host")
+            .nestedInterface(
+                i ->
+                    i.name("Contract")
+                        .genericParameter(
+                            g -> g.name("T").upperBound(TypeName.parse("bounds.Bound")))
+                        .constantField(
+                            f ->
+                                f.fieldName("VALUE")
+                                    .fieldType("fields", "ConstantType")
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer("null")))
+            .nestedEnum(
+                e ->
+                    e.name("Mode")
+                        .constant(constant)
+                        .field(f -> f.fieldName("data").fieldType("fields", "EnumField"))
+                        .constructor(
+                            c -> c.parameter(new TypeName("parameters", "Argument"), "arg")))
+            .nestedRecord(
+                r ->
+                    r.name("Value")
+                        .component(c -> c.fieldName("value").fieldType("components", "Component"))
+                        .staticField(
+                            f ->
+                                f.fieldName("shared").fieldType("fields", "RecordField").isStatic())
+                        .nestedAnnotationType(
+                            a ->
+                                a.name("Marker")
+                                    .element(
+                                        m ->
+                                            m.methodName("value")
+                                                .returnType("elements", "Element"))))
+            .build();
+    List<String> names =
+        ImportCollector.collectAndSortImports(target(declaration)).stream()
+            .map(i -> i.getFullyQualifiedName())
+            .toList();
+    assertTrue(
+        names.containsAll(
+            List.of(
+                "bounds.Bound",
+                "fields.ConstantType",
+                "java.time.Instant",
+                "fields.EnumField",
+                "parameters.Argument",
+                "components.Component",
+                "fields.RecordField",
+                "elements.Element")),
+        names::toString);
+    assertTrue(
+        ImportCollector.collectAndSortImports(
+                target(ClassDeclarationDtoBuilder.create().name("Empty").build()))
+            .isEmpty());
+  }
+
+  @Test
+  void signaturesUseDeclarationGenericsForEveryGenericKind() {
+    for (TypeDeclarationDto declaration :
+        List.of(
+            ClassDeclarationDtoBuilder.create()
+                .name("C")
+                .genericParameter("T", TypeName.of(Number.class))
+                .build(),
+            InterfaceDeclarationDtoBuilder.create()
+                .name("I")
+                .genericParameter("T", TypeName.of(Number.class))
+                .build(),
+            RecordDeclarationDtoBuilder.create()
+                .name("R")
+                .genericParameter("T", TypeName.of(Number.class))
+                .build())) {
+      assertEquals(
+          TypeName.of(Number.class), JavaSignatures.typeVariableUpperBounds(declaration).get("T"));
+      MethodDto method =
+          MethodDtoBuilder.create()
+              .methodName("apply")
+              .parameter(new TypeNameVariable("T"), "value")
+              .build();
+      assertEquals(
+          JavaSignatures.methodSignature(
+              MethodDtoBuilder.create()
+                  .methodName("apply")
+                  .parameter(Number.class, "value")
+                  .build()),
+          JavaSignatures.methodSignature(
+              method, JavaSignatures.typeVariableUpperBounds(target(declaration))));
+    }
+    assertTrue(
+        JavaSignatures.typeVariableUpperBounds(EnumDeclarationDtoBuilder.create().name("E").build())
+            .isEmpty());
+    assertTrue(
+        JavaSignatures.typeVariableUpperBounds(
+                AnnotationTypeDeclarationDtoBuilder.create().name("A").build())
+            .isEmpty());
+  }
+
+  @Test
+  void cyclicDeclarationsFailWithoutRecursingForever() {
+    ClassDeclarationDto declaration = ClassDeclarationDtoBuilder.create().name("Host").build();
+    declaration.addNestedType(declaration);
+    fails("Cyclic nested declaration", declaration);
+  }
+
+  private static Stream<AbstractTypeDeclarationDtoBuilder<?, ?>> builders() {
+    return Stream.of(
+        ClassDeclarationDtoBuilder.create(),
+        InterfaceDeclarationDtoBuilder.create(),
+        EnumDeclarationDtoBuilder.create(),
+        RecordDeclarationDtoBuilder.create(),
+        AnnotationTypeDeclarationDtoBuilder.create());
+  }
+
+  private static List<String> methods(Class<?> builder) {
+    return Arrays.stream(builder.getMethods()).map(m -> m.getName()).toList();
+  }
+
+  private static GenerationTargetDto target(TypeDeclarationDto declaration) {
+    return GenerationTargetDtoBuilder.create()
+        .packageName("example")
+        .declaration(declaration)
+        .build();
+  }
+
+  private static void validate(TypeDeclarationDto declaration) throws CodeGenerationException {
+    GenerationTargetValidator.validate(target(declaration));
+  }
+
+  private static void fails(String message, TypeDeclarationDto declaration) {
+    CodeGenerationException exception =
+        assertThrows(CodeGenerationException.class, () -> validate(declaration));
+    assertTrue(exception.getMessage().contains(message), exception::getMessage);
+  }
+}

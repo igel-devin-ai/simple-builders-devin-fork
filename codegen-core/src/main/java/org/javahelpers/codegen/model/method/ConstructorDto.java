@@ -39,6 +39,15 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
  * <p>This DTO contains all information needed to render a constructor in the generated class.
  */
 public class ConstructorDto implements ConstructorDtoBuilder.With {
+  private boolean compact;
+
+  public boolean isCompact() {
+    return compact;
+  }
+
+  public void setCompact(boolean compact) {
+    this.compact = compact;
+  }
 
   /** Constructor parameters. */
   private final LinkedList<MethodParameterDto> parameters = new LinkedList<>();

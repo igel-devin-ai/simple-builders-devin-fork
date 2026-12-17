@@ -76,6 +76,16 @@ import org.javahelpers.codegen.model.type.TypeName;
  * }</pre>
  */
 public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
+  private TrackedValue<Boolean> compact = unsetValue();
+
+  public ConstructorDtoBuilder compact(boolean value) {
+    compact = changedValue(value);
+    return this;
+  }
+
+  public ConstructorDtoBuilder compact() {
+    return compact(true);
+  }
 
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
@@ -104,6 +114,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param instance object instance for initialisiation
    */
   public ConstructorDtoBuilder(ConstructorDto instance) {
+    this.compact = initialValue(instance.isCompact());
     this.annotations = initialValue(instance.getAnnotations());
     this.javadoc = initialValue(instance.getJavadoc());
     this.methodCodeDto = initialValue(instance.getMethodCodeDto());
@@ -581,6 +592,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   @Override
   public ConstructorDto build() {
     ConstructorDto result = new ConstructorDto();
+    this.compact.ifSet(result::setCompact);
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);

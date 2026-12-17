@@ -42,6 +42,7 @@ import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -100,6 +101,16 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * }</pre>
  */
 public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
+  private TrackedValue<ValueExpression> defaultValue = unsetValue();
+
+  public MethodDtoBuilder defaultValue(ValueExpression value) {
+    defaultValue = changedValue(value);
+    return this;
+  }
+
+  public MethodDtoBuilder defaultValue(String value) {
+    return defaultValue(new ValueExpression(value));
+  }
 
   /** Tracked value for <code>methodName</code>: methodName. */
   private TrackedValue<String> methodName = unsetValue();
@@ -143,6 +154,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param instance object instance for initialisiation
    */
   public MethodDtoBuilder(MethodDto instance) {
+    this.defaultValue = initialValue(instance.getDefaultValue());
     this.methodName = initialValue(instance.getMethodName());
     this.returnType = initialValue(instance.getReturnType());
     this.annotations = initialValue(instance.getAnnotations());
@@ -1108,6 +1120,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.modifier.ifSet(result::setModifier);
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.isStatic.ifSet(result::setStatic);
+    this.defaultValue.ifSet(result::setDefaultValue);
     return result;
   }
 
