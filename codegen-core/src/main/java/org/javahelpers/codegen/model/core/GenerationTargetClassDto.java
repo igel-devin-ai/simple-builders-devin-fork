@@ -46,10 +46,11 @@ import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
- * Generic representation of a class to generate.
+ * Backend-independent representation of a Java type to generate.
  *
- * <p>This base class contains all information needed by the code generator to render a class,
- * independent of whether it's a builder, Jackson module, or other generated class type.
+ * <p>The historical class-oriented name also covers interfaces, enums, records and annotation
+ * types, as selected by {@link #getKind()}. Backends decide which kinds and members they can
+ * render.
  */
 public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder.With {
   /** Kind of the generated type, defaults to {@link TypeKind#CLASS}. */

@@ -46,11 +46,11 @@ import org.javahelpers.codegen.model.type.TypeName;
 /**
  * Builder for a generation target of kind {@link TypeKind#ANNOTATION_TYPE} (an annotation type).
  * Uses composition over the shared target builder: only helpers that are legal for an annotation
- * type are exposed. Annotation types cannot declare fields, constructors, generics, a super type or
- * interfaces, so this builder does not expose them. Their methods are the annotation elements.
+ * type are exposed. Annotation types cannot declare constructors, generics, a super type or
+ * interfaces. Their methods are the annotation elements. Constants can be added through the mutable
+ * target model.
  *
- * <p>This builder models top-level annotation metadata. Roaster currently renders annotation types
- * only as nested types; rendering this target directly is deferred to stage 2 of type-kind support.
+ * <p>This builder models top-level annotation metadata independently of backend rendering support.
  */
 public class GenerationTargetAnnotationTypeDtoBuilder {
 

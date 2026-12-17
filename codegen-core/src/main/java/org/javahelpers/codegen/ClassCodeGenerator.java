@@ -25,21 +25,27 @@
 package org.javahelpers.codegen;
 
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.type.TypeKind;
 
 /**
- * SPI for class code generators: turns a {@link GenerationTargetClassDto} into source code and
+ * SPI for type code generators: turns a {@link GenerationTargetClassDto} into source code and
  * writes it through the processing environment's filer.
  *
  * <p>Implementations are backend-specific (e.g. Roaster, JavaPoet) and are instantiated with a
  * {@link GenerationEnvironment} providing the processing environment, logger, and performance
  * tracker.
+ *
+ * <p>Despite the historical class-oriented names, the target represents every {@link TypeKind}.
+ * Implementations must reject unsupported kinds or members with a {@link CodeGenerationException}
+ * identifying the target and unsupported feature; backend limitations do not belong in
+ * backend-independent model validation.
  */
 public interface ClassCodeGenerator {
 
   /**
-   * Generates a class from the given class definition and writes the source file.
+   * Generates a type of the target's declared kind and writes the source file.
    *
-   * @param classDef DTO containing all information to create the class
+   * @param classDef DTO containing the kind and all information to create the type
    * @param formatter formats the generated source before it is written
    * @throws CodeGenerationException if there is an error in source code generation
    */

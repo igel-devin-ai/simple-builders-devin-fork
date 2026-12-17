@@ -38,6 +38,7 @@ import com.google.testing.compile.JavaFileObjects;
 import java.util.ArrayList;
 import java.util.List;
 import javax.tools.JavaFileObject;
+import org.javahelpers.codegen.ClassCodeGenerator;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -45,7 +46,9 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetAnnotationTypeDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetEnumDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
@@ -53,8 +56,84 @@ import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.javahelpers.codegen.validation.GenerationTargetValidator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class NestedTypeKindGenerationTest {
+
+  @ParameterizedTest
+  @EnumSource(value = TypeKind.class, names = "CLASS", mode = EnumSource.Mode.EXCLUDE)
+  void rejectsUnsupportedTopLevelKindsThroughPublicSpi(TypeKind kind) throws Exception {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create().typeName("com.example", "Target").build();
+    target.setKind(kind);
+    GenerationTargetValidator.validate(target);
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+    ClassCodeGenerator generator = new RoasterCodeGenerator(env);
+
+    CodeGenerationException error =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                generator.generateClass(
+                    target, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE)));
+
+    assertEquals(
+        """
+        Roaster cannot generate top-level %s 'com.example.Target': only CLASS is supported at the top level"""
+            .formatted(kind),
+        error.getMessage());
+  }
+
+  @Test
+  void rejectsTopLevelEnumConstantsInBackendNotCore() throws Exception {
+    GenerationTargetClassDto target =
+        GenerationTargetEnumDtoBuilder.create()
+            .typeName("com.example", "Mode")
+            .enumConstant("FAST")
+            .build();
+    GenerationTargetValidator.validate(target);
+
+    CodeGenerationException error =
+        assertThrows(CodeGenerationException.class, () -> generate(target));
+
+    assertEquals(
+        """
+        Roaster cannot generate top-level ENUM 'com.example.Mode': only CLASS is supported at the top level""",
+        error.getMessage());
+  }
+
+  @Test
+  void rejectsNestedAnnotationConstantsInsteadOfDroppingThem() throws Exception {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Host")
+            .nestedType(
+                n ->
+                    n.typeName("Marker")
+                        .kind(ANNOTATION_TYPE)
+                        .classField(
+                            f ->
+                                f.fieldName("VALUE")
+                                    .fieldType(String.class)
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer(
+                                        """
+                                        "value"
+                                        """
+                                            .strip())))
+            .build();
+    GenerationTargetValidator.validate(target);
+
+    CodeGenerationException error =
+        assertThrows(CodeGenerationException.class, () -> generate(target));
+
+    assertEquals(
+        """
+        Roaster cannot generate annotation constants for nested annotation type 'com.example.Host.Marker'""",
+        error.getMessage());
+  }
 
   @Test
   void rendersNestedEnumWithConstants() throws Exception {
@@ -498,7 +577,7 @@ class NestedTypeKindGenerationTest {
         assertThrows(CodeGenerationException.class, () -> generate(target));
     assertEquals(
         """
-        Top-level ANNOTATION_TYPE generation is not supported yet (deferred to stage 2 of type kinds); only CLASS is supported at the top level""",
+        Roaster cannot generate top-level ANNOTATION_TYPE 'com.example.Marker': only CLASS is supported at the top level""",
         error.getMessage());
   }
 

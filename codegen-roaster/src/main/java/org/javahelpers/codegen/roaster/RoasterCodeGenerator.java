@@ -170,9 +170,17 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       throws CodeGenerationException {
     if (classDef.getKind() != TypeKind.CLASS) {
       throw new CodeGenerationException(
-          ("Top-level %s generation is not supported yet (deferred to stage 2 of type kinds); "
-                  + "only CLASS is supported at the top level")
-              .formatted(classDef.getKind()));
+          "Roaster cannot generate top-level %s '%s': only CLASS is supported at the top level"
+              .formatted(classDef.getKind(), classDef.getTypeName().getFullQualifiedName()));
+    }
+    for (NestedTypeDto nestedType : classDef.getNestedTypes()) {
+      if (nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE
+          && !nestedType.getClassFields().isEmpty()) {
+        throw new CodeGenerationException(
+            "Roaster cannot generate annotation constants for nested annotation type '%s.%s'"
+                .formatted(
+                    classDef.getTypeName().getFullQualifiedName(), nestedType.getTypeName()));
+      }
     }
     performanceTracker.startPhase();
     ImportCollector importCollector =

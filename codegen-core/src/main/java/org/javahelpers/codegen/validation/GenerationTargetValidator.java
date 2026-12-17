@@ -176,7 +176,7 @@ public final class GenerationTargetValidator {
             input.constructors(),
             input,
             "%s declares constructors, but interfaces cannot have constructors");
-        validateInterfaceConstants(input);
+        validateImplicitConstants(input);
         rejectKindIfNotNull(
             input.superType(),
             input,
@@ -210,10 +210,7 @@ public final class GenerationTargetValidator {
             input.constructors(),
             input,
             "%s declares constructors, but annotation types cannot have constructors");
-        rejectKindIfNotEmpty(
-            input.classFields(),
-            input,
-            "%s declares fields, but fields are not supported on annotation types");
+        validateImplicitConstants(input);
         rejectKindIfNotEmpty(
             input.genericParameters(),
             input,
@@ -242,17 +239,19 @@ public final class GenerationTargetValidator {
     }
   }
 
-  /** Interface fields are compile-time constants and therefore must be complete constants. */
-  private void validateInterfaceConstants(KindValidationInput input) {
+  /** Interface and annotation fields must be static, final and initialized in the model. */
+  private void validateImplicitConstants(KindValidationInput input) {
     for (ClassFieldDto field : input.classFields()) {
       boolean isConstant =
           field.isStatic() && field.isFinal() && field.getLiteralInitializer() != null;
       if (!isConstant) {
         addViolation(
             """
-            %s declares field '%s' which is not a constant: fields on interfaces must be static, final and initialized\
+            %s declares field '%s' which is not a constant: fields on %s must be static, final and initialized\
             """,
-            describeKind(input), field.getFieldName());
+            describeKind(input),
+            field.getFieldName(),
+            input.kind() == TypeKind.INTERFACE ? "interfaces" : "annotation types");
       }
     }
   }

@@ -41,6 +41,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetAnnotationTypeDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
@@ -52,6 +53,7 @@ import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind;
+import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -66,9 +68,48 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Tests for backend-independent generation-target validation. */
 class GenerationTargetValidatorTest {
+  @ParameterizedTest
+  @EnumSource(TypeKind.class)
+  void emptyTargetOfEveryKindPassesValidation(TypeKind kind) {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create().typeName("com.example", "Target").build();
+    target.setKind(kind);
+
+    assertDoesNotThrow(() -> GenerationTargetValidator.validate(target));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void annotationConstantsPassValidation(boolean nested) {
+    GenerationTargetClassDto target = annotationWithField(nested, true, true, true);
+
+    assertDoesNotThrow(() -> GenerationTargetValidator.validate(target));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "false,false,false",
+    "false,false,true",
+    "false,true,false",
+    "false,true,true",
+    "true,false,false",
+    "true,false,true",
+    "true,true,false"
+  })
+  void incompleteAnnotationConstantsAreRejected(
+      boolean isStatic, boolean isFinal, boolean initialized) {
+    for (boolean nested : List.of(false, true)) {
+      assertFailsValidationWithMessage(
+          "fields on annotation types must be static, final and initialized",
+          annotationWithField(nested, isStatic, isFinal, initialized));
+    }
+  }
+
   @Test
   void nullResolverIsRejected() {
     var target = GenerationTargetClassDtoBuilder.create().typeName("test", "Target").build();
@@ -1197,5 +1238,37 @@ class GenerationTargetValidatorTest {
       type.addAnnotation(annotation(Single.class));
       return type;
     }
+  }
+
+  private static GenerationTargetClassDto annotationWithField(
+      boolean nested, boolean isStatic, boolean isFinal, boolean initialized) {
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create()
+            .fieldName("VALUE")
+            .fieldType(String.class)
+            .isStatic(isStatic)
+            .isFinal(isFinal)
+            .build();
+    if (initialized) {
+      field.setLiteralInitializer(
+          """
+          "value"
+          """
+              .strip());
+    }
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create().typeName("com.example", "Host").build();
+    if (nested) {
+      target.addNestedType(
+          NestedTypeDtoBuilder.create()
+              .typeName("Marker")
+              .kind(NestedTypeKind.ANNOTATION_TYPE)
+              .classField(field)
+              .build());
+    } else {
+      target.setKind(TypeKind.ANNOTATION_TYPE);
+      target.addClassField(field);
+    }
+    return target;
   }
 }
