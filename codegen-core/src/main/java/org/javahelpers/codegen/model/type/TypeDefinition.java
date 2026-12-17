@@ -60,7 +60,15 @@ public interface TypeDefinition {
    *
    * @return enum constants of this type
    */
-  List<EnumConstantDto> getEnumConstants();
+  /**
+   * Enum constants of this type. Only enum types can declare constants, so non-enum implementations
+   * use the empty default and never carry them.
+   *
+   * @return enum constants or an empty list for non-enum types
+   */
+  default List<EnumConstantDto> getEnumConstants() {
+    return java.util.Collections.emptyList();
+  }
 
   /**
    * Constructors of this type.

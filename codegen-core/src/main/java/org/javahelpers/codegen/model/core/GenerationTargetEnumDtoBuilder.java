@@ -61,8 +61,27 @@ public class GenerationTargetEnumDtoBuilder {
 
   /** Creates a builder with kind preset to {@link TypeKind#ENUM}. */
   public GenerationTargetEnumDtoBuilder() {
-    this.delegate = new GenerationTargetClassDtoBuilder();
+    this.delegate = enumTargetDelegate();
     this.delegate.kind(TypeKind.ENUM);
+  }
+
+  private static GenerationTargetClassDtoBuilder enumTargetDelegate() {
+    return new GenerationTargetClassDtoBuilder() {
+      @Override
+      protected GenerationTargetClassDto createTarget() {
+        return new GenerationTargetEnumDto();
+      }
+    };
+  }
+
+  private static GenerationTargetClassDtoBuilder enumTargetDelegate(
+      GenerationTargetEnumDto instance) {
+    return new GenerationTargetClassDtoBuilder(instance) {
+      @Override
+      protected GenerationTargetClassDto createTarget() {
+        return new GenerationTargetEnumDto();
+      }
+    };
   }
 
   /**
@@ -70,8 +89,8 @@ public class GenerationTargetEnumDtoBuilder {
    *
    * @param instance instance to copy
    */
-  public GenerationTargetEnumDtoBuilder(GenerationTargetClassDto instance) {
-    this.delegate = new GenerationTargetClassDtoBuilder(instance);
+  public GenerationTargetEnumDtoBuilder(GenerationTargetEnumDto instance) {
+    this.delegate = enumTargetDelegate(instance);
     this.delegate.kind(TypeKind.ENUM);
     for (EnumConstantDto constant : instance.getEnumConstants()) {
       EnumConstantDto copy = new EnumConstantDto();
@@ -690,8 +709,8 @@ public class GenerationTargetEnumDtoBuilder {
    *
    * @return new instance
    */
-  public GenerationTargetClassDto build() {
-    GenerationTargetClassDto dto = delegate.build();
+  public GenerationTargetEnumDto build() {
+    GenerationTargetEnumDto dto = (GenerationTargetEnumDto) delegate.build();
     for (EnumConstantDto constant : enumConstants) {
       dto.addEnumConstant(constant);
     }

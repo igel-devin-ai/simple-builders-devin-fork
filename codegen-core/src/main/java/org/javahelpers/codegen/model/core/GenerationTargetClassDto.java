@@ -39,7 +39,6 @@ import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
-import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeDefinition;
@@ -62,7 +61,6 @@ public class GenerationTargetClassDto
    * Enum constant names — only meaningful when kind is {@link TypeKind#ENUM}; rejected by
    * validation for all other kinds.
    */
-  private final List<EnumConstantDto> enumConstants = new LinkedList<>();
 
   /** Generated class FQN. */
   private TypeName typeName;
@@ -327,35 +325,6 @@ public class GenerationTargetClassDto
    */
   public void setFormattingMode(FormattingMode formattingMode) {
     this.formattingMode = formattingMode;
-  }
-
-  /**
-   * Gets the enum constant names.
-   *
-   * @return list of enum constant names
-   */
-  public List<EnumConstantDto> getEnumConstants() {
-    return java.util.Collections.unmodifiableList(enumConstants);
-  }
-
-  /**
-   * Adds an enum constant by name without constructor arguments.
-   *
-   * @param name constant name
-   */
-  public void addEnumConstant(String name) {
-    EnumConstantDto constant = new EnumConstantDto();
-    constant.setName(name);
-    addEnumConstant(constant);
-  }
-
-  /**
-   * Adds an enum constant.
-   *
-   * @param constant constant model
-   */
-  public void addEnumConstant(EnumConstantDto constant) {
-    this.enumConstants.add(java.util.Objects.requireNonNull(constant, "constant cannot be null"));
   }
 
   /**

@@ -1440,9 +1440,19 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    * GenerationTargetClassDto result = builder.build();
    * }</pre>
    */
+  /**
+   * Creates the target instance populated by {@link #build()}. Kind-specific builders override this
+   * factory to produce specialized target types.
+   *
+   * @return new empty target instance
+   */
+  protected GenerationTargetClassDto createTarget() {
+    return new GenerationTargetClassDto();
+  }
+
   @Override
   public GenerationTargetClassDto build() {
-    GenerationTargetClassDto result = new GenerationTargetClassDto();
+    GenerationTargetClassDto result = createTarget();
     this.classAccessModifier.ifSet(result::setClassAccessModifier);
     this.classAnnotations.ifSet(
         values -> Objects.requireNonNull(values).forEach(result::addClassAnnotation));

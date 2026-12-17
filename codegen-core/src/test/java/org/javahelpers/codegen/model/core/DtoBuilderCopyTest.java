@@ -295,6 +295,37 @@ class DtoBuilderCopyTest {
         .build();
   }
 
+  /**
+   * Enum constants are deep-copied by the enum builder copy constructor and the kind stays ENUM.
+   */
+  @Test
+  void enumTargetCopyKeepsConstantsAndKind() {
+    org.javahelpers.codegen.model.core.GenerationTargetEnumDto source =
+        org.javahelpers.codegen.model.core.GenerationTargetEnumDtoBuilder.create()
+            .typeName("com.example", "Mode")
+            .enumConstant("FAST", "100")
+            .build();
+    org.javahelpers.codegen.model.core.GenerationTargetEnumDto copy =
+        new org.javahelpers.codegen.model.core.GenerationTargetEnumDtoBuilder(source).build();
+    assertEquals(org.javahelpers.codegen.model.type.TypeKind.ENUM, copy.getKind());
+    assertEquals(1, copy.getEnumConstants().size());
+    assertEquals("FAST", copy.getEnumConstants().get(0).getName());
+    assertNotSame(
+        source.getEnumConstants().get(0),
+        copy.getEnumConstants().get(0),
+        "constants must be deep-copied");
+  }
+
+  /** The kind of an enum target is fixed; changing it would strand the constants. */
+  @Test
+  void enumTargetRejectsNonEnumKind() {
+    org.javahelpers.codegen.model.core.GenerationTargetEnumDto target =
+        new org.javahelpers.codegen.model.core.GenerationTargetEnumDto();
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> target.setKind(org.javahelpers.codegen.model.type.TypeKind.CLASS));
+  }
+
   private static List<Field> fields(Object dto) {
     List<Field> fields = new ArrayList<>();
     for (Class<?> type = dto.getClass(); type != Object.class; type = type.getSuperclass()) {
