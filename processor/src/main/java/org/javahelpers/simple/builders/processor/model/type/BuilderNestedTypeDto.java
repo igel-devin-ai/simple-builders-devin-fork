@@ -51,11 +51,6 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
  */
 public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
-  public enum BuilderNestedKind {
-    CLASS,
-    INTERFACE
-  }
-
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
 
@@ -76,60 +71,60 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
   private final List<GenericParameterDto> genericParameters = new ArrayList<>();
 
-  public List<GenericParameterDto> getGenericParameters() {
-    return genericParameters;
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   public void addGenericParameter(GenericParameterDto parameter) {
     genericParameters.add(parameter);
   }
 
-  public String getTypeName() {
-    return typeName;
-  }
-
-  public void setTypeName(String typeName) {
-    this.typeName = typeName;
-  }
-
-  public BuilderNestedKind getKind() {
-    return kind;
-  }
-
-  public void setKind(BuilderNestedKind kind) {
-    this.kind = kind;
-  }
-
-  public AccessModifier getVisibility() {
-    return visibility;
-  }
-
-  public void setVisibility(AccessModifier visibility) {
-    this.visibility = visibility;
-  }
-
-  public List<BuilderMethodDto> getMethods() {
-    return methods;
-  }
-
   public void addMethod(BuilderMethodDto method) {
     this.methods.add(method);
-  }
-
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
-  public void setJavadoc(JavadocDto javadoc) {
-    this.javadoc = javadoc;
   }
 
   public List<AnnotationDto> getAnnotations() {
     return annotations;
   }
 
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
+  public List<GenericParameterDto> getGenericParameters() {
+    return genericParameters;
+  }
+
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  public BuilderNestedKind getKind() {
+    return kind;
+  }
+
+  public List<BuilderMethodDto> getMethods() {
+    return methods;
+  }
+
+  public String getTypeName() {
+    return typeName;
+  }
+
+  public AccessModifier getVisibility() {
+    return visibility;
+  }
+
+  public void setJavadoc(JavadocDto javadoc) {
+    this.javadoc = javadoc;
+  }
+
+  public void setKind(BuilderNestedKind kind) {
+    this.kind = kind;
+  }
+
+  public void setTypeName(String typeName) {
+    this.typeName = typeName;
+  }
+
+  public void setVisibility(AccessModifier visibility) {
+    this.visibility = visibility;
   }
 
   @Override
@@ -176,5 +171,10 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
         .append("annotations", annotations)
         .append("genericParameters", genericParameters)
         .toString();
+  }
+
+  public enum BuilderNestedKind {
+    CLASS,
+    INTERFACE
   }
 }

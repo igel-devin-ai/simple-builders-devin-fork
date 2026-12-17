@@ -47,16 +47,9 @@ import org.javahelpers.codegen.util.JavaSignatures;
  * information.
  */
 public class MethodDto implements MethodDtoBuilder.With {
+
   /** Default expression for an annotation element, or null when no default is declared. */
   private ValueExpression defaultValue;
-
-  public ValueExpression getDefaultValue() {
-    return defaultValue;
-  }
-
-  public void setDefaultValue(ValueExpression defaultValue) {
-    this.defaultValue = defaultValue;
-  }
 
   /** Access modifier for method. */
   private Optional<AccessModifier> modifier = Optional.empty();
@@ -102,13 +95,12 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Setting the inner implementation of a method. Supports placeholders which has to be set by
-   * addArgument.
+   * Adds an annotation to this method.
    *
-   * @param codeFormat Codeformat with placeholders
+   * @param annotation the annotation to add
    */
-  public void setCode(String codeFormat) {
-    methodCodeDto.setCodeFormat(codeFormat);
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   /**
@@ -132,39 +124,12 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Getter for inner implementation of method.
+   * Adds a generic type parameter to this method.
    *
-   * @return {@code MethodCodeDto} containing definition of implementation
+   * @param genericParameter the generic parameter to add
    */
-  public MethodCodeDto getMethodCodeDto() {
-    return methodCodeDto;
-  }
-
-  /**
-   * Checks if the method has a code block.
-   *
-   * @return true if the method has a code block, false otherwise
-   */
-  public boolean hasCode() {
-    return methodCodeDto.hasCode();
-  }
-
-  /**
-   * Getting name of method.
-   *
-   * @return name with type {@code java.lang.String}
-   */
-  public String getMethodName() {
-    return methodName;
-  }
-
-  /**
-   * Setting name of method.
-   *
-   * @param methodName name with type {@code java.lang.String}
-   */
-  public void setMethodName(String methodName) {
-    this.methodName = methodName;
+  public void addGenericParameter(GenericParameterDto genericParameter) {
+    this.genericParameters.add(genericParameter);
   }
 
   /**
@@ -177,21 +142,16 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Getting a list of parameters of method.
+   * Returns the list of annotations on this method.
    *
-   * @return List of parameters
+   * @return list of annotations
    */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
   }
 
-  /**
-   * Adds a generic type parameter to this method.
-   *
-   * @param genericParameter the generic parameter to add
-   */
-  public void addGenericParameter(GenericParameterDto genericParameter) {
-    this.genericParameters.add(genericParameter);
+  public ValueExpression getDefaultValue() {
+    return defaultValue;
   }
 
   /**
@@ -201,6 +161,28 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public List<GenericParameterDto> getGenericParameters() {
     return genericParameters;
+  }
+
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  /**
+   * Getter for inner implementation of method.
+   *
+   * @return {@code MethodCodeDto} containing definition of implementation
+   */
+  public MethodCodeDto getMethodCodeDto() {
+    return methodCodeDto;
+  }
+
+  /**
+   * Getting name of method.
+   *
+   * @return name with type {@code java.lang.String}
+   */
+  public String getMethodName() {
+    return methodName;
   }
 
   /**
@@ -213,30 +195,12 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Sets the access modifier for method.
+   * Getting a list of parameters of method.
    *
-   * @param modifier access modifier of type {@code AccessModifier}
+   * @return List of parameters
    */
-  public void setModifier(AccessModifier modifier) {
-    this.modifier = Optional.ofNullable(modifier);
-  }
-
-  /**
-   * Returns whether this method is static.
-   *
-   * @return true if the method is static, false otherwise
-   */
-  public boolean isStatic() {
-    return isStatic;
-  }
-
-  /**
-   * Sets whether this method is static.
-   *
-   * @param isStatic true if the method should be static, false otherwise
-   */
-  public void setStatic(boolean isStatic) {
-    this.isStatic = isStatic;
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
   }
 
   /**
@@ -246,15 +210,6 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public TypeName getReturnType() {
     return returnType;
-  }
-
-  /**
-   * Sets the return type of the method.
-   *
-   * @param returnType the return type as TypeName
-   */
-  public void setReturnType(TypeName returnType) {
-    this.returnType = returnType;
   }
 
   /**
@@ -269,8 +224,36 @@ public class MethodDto implements MethodDtoBuilder.With {
     return JavaSignatures.methodSignature(this);
   }
 
-  public JavadocDto getJavadoc() {
-    return javadoc;
+  /**
+   * Checks if the method has a code block.
+   *
+   * @return true if the method has a code block, false otherwise
+   */
+  public boolean hasCode() {
+    return methodCodeDto.hasCode();
+  }
+
+  /**
+   * Returns whether this method is static.
+   *
+   * @return true if the method is static, false otherwise
+   */
+  public boolean isStatic() {
+    return isStatic;
+  }
+
+  /**
+   * Setting the inner implementation of a method. Supports placeholders which has to be set by
+   * addArgument.
+   *
+   * @param codeFormat Codeformat with placeholders
+   */
+  public void setCode(String codeFormat) {
+    methodCodeDto.setCodeFormat(codeFormat);
+  }
+
+  public void setDefaultValue(ValueExpression defaultValue) {
+    this.defaultValue = defaultValue;
   }
 
   /**
@@ -283,21 +266,78 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Returns the list of annotations on this method.
+   * Setting name of method.
    *
-   * @return list of annotations
+   * @param methodName name with type {@code java.lang.String}
    */
-  public List<AnnotationDto> getAnnotations() {
-    return annotations;
+  public void setMethodName(String methodName) {
+    this.methodName = methodName;
   }
 
   /**
-   * Adds an annotation to this method.
+   * Sets the access modifier for method.
    *
-   * @param annotation the annotation to add
+   * @param modifier access modifier of type {@code AccessModifier}
    */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
+  public void setModifier(AccessModifier modifier) {
+    this.modifier = Optional.ofNullable(modifier);
+  }
+
+  /**
+   * Sets the return type of the method.
+   *
+   * @param returnType the return type as TypeName
+   */
+  public void setReturnType(TypeName returnType) {
+    this.returnType = returnType;
+  }
+
+  /**
+   * Sets whether this method is static.
+   *
+   * @param isStatic true if the method should be static, false otherwise
+   */
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    MethodDto that = (MethodDto) o;
+    return new EqualsBuilder()
+        .append(defaultValue, that.defaultValue)
+        .append(modifier, that.modifier)
+        .append(isStatic, that.isStatic)
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(parameters, that.parameters)
+        .append(genericParameters, that.genericParameters)
+        .append(methodCodeDto, that.methodCodeDto)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(defaultValue)
+        .append(modifier)
+        .append(isStatic)
+        .append(methodName)
+        .append(returnType)
+        .append(javadoc)
+        .append(annotations)
+        .append(parameters)
+        .append(genericParameters)
+        .append(methodCodeDto)
+        .toHashCode();
   }
 
   /**
@@ -338,44 +378,5 @@ public class MethodDto implements MethodDtoBuilder.With {
     sb.append(methodName).append("(").append(parameterList).append(")");
 
     return sb.toString();
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    MethodDto that = (MethodDto) o;
-    return new EqualsBuilder()
-        .append(defaultValue, that.defaultValue)
-        .append(modifier, that.modifier)
-        .append(isStatic, that.isStatic)
-        .append(methodName, that.methodName)
-        .append(returnType, that.returnType)
-        .append(javadoc, that.javadoc)
-        .append(annotations, that.annotations)
-        .append(parameters, that.parameters)
-        .append(genericParameters, that.genericParameters)
-        .append(methodCodeDto, that.methodCodeDto)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .append(defaultValue)
-        .append(modifier)
-        .append(isStatic)
-        .append(methodName)
-        .append(returnType)
-        .append(javadoc)
-        .append(annotations)
-        .append(parameters)
-        .append(genericParameters)
-        .append(methodCodeDto)
-        .toHashCode();
   }
 }

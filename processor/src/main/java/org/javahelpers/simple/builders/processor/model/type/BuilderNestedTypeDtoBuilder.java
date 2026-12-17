@@ -121,6 +121,176 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   }
 
   /**
+   * Adds a single element to <code>annotations</code>.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder annotation(AnnotationDto element) {
+    List<AnnotationDto> newCollection;
+    if (this.annotations.isSet()) {
+      newCollection = new ArrayList<>(this.annotations.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.annotations = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * @param annotationType the annotation type (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  }
+
+  /**
+   * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * @param packageName package of the annotation type
+   * @param className simple name of the annotation type
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  }
+
+  /**
+   * Appends one element to <code>annotations</code>, configured through its builder.
+   *
+   * @param annotationBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder annotation(
+      Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
+    AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
+    annotationBuilderConsumer.accept(elementBuilder);
+    return annotation(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>annotations</code>, each configured through its builder.
+   *
+   * @param annotationBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderNestedTypeDtoBuilder annotations(
+      Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
+    for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
+      annotation(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>annotations</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * }</pre>
+   *
+   * @param annotationsSupplier supplier for annotations
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder annotations(
+      Supplier<List<AnnotationDto>> annotationsSupplier) {
+    this.annotations = changedValue(annotationsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>annotations</code>.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * }</pre>
+   *
+   * @param annotations annotations
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder annotations(List<AnnotationDto> annotations) {
+    this.annotations = changedValue(annotations);
+    return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedTypeDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public BuilderNestedTypeDto build() {
+    BuilderNestedTypeDto result = new BuilderNestedTypeDto();
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
+    this.javadoc.ifSet(result::setJavadoc);
+    this.kind.ifSet(result::setKind);
+    this.typeName.ifSet(result::setTypeName);
+    this.visibility.ifSet(result::setVisibility);
+    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    return result;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public BuilderNestedTypeDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<BuilderNestedTypeDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public BuilderNestedTypeDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<BuilderNestedTypeDtoBuilder> trueCase,
+      Consumer<BuilderNestedTypeDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
    * Creating a new builder for {@code
    * org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
    *
@@ -135,6 +305,122 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    */
   public static BuilderNestedTypeDtoBuilder create() {
     return new BuilderNestedTypeDtoBuilder();
+  }
+
+  /**
+   * Adds a generic parameter element to <code>genericParameters</code>.
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(GenericParameterDto element) {
+    List<GenericParameterDto> newCollection;
+    if (this.genericParameters.isSet()) {
+      newCollection = new ArrayList<>(this.genericParameters.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.genericParameters = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Adds a generic parameter configured through its builder.
+   *
+   * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(
+      Consumer<GenericParameterDtoBuilder> genericParameterBuilderConsumer) {
+    GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
+    genericParameterBuilderConsumer.accept(elementBuilder);
+    return genericParameter(elementBuilder.build());
+  }
+
+  /**
+   * Adds all elements to <code>genericParameters</code>.
+   *
+   * @param elements the elements to add
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(GenericParameterDto... elements) {
+    for (GenericParameterDto element : elements) {
+      genericParameter(element);
+    }
+    return this;
+  }
+
+  /**
+   * Adds a generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameterWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
+   * Sets the value for <code>genericParameters</code>.
+   *
+   * @param parameters the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
+    this.genericParameters = changedValue(parameters);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
+   *
+   * @param parameters supplier for the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder genericParameters(
+      Supplier<List<GenericParameterDto>> parameters) {
+    return genericParameters(parameters.get());
+  }
+
+  /**
+   * Adds generic parameters, each configured through its builder.
+   *
+   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderNestedTypeDtoBuilder genericParameters(
+      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
+      genericParameter(consumer);
+    }
+    return this;
   }
 
   /**
@@ -227,6 +513,98 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    */
   public BuilderNestedTypeDtoBuilder kind(BuilderNestedKind kind) {
     this.kind = changedValue(kind);
+    return this;
+  }
+
+  /**
+   * Adds a single element to <code>methods</code>.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder method(BuilderMethodDto element) {
+    List<BuilderMethodDto> newCollection;
+    if (this.methods.isSet()) {
+      newCollection = new ArrayList<>(this.methods.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.methods = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>methods</code>, configured through its builder.
+   *
+   * @param methodBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder method(
+      Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
+    BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
+    methodBuilderConsumer.accept(elementBuilder);
+    return method(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>methods</code>, each configured through its builder.
+   *
+   * @param methodBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderNestedTypeDtoBuilder methods(
+      Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
+    for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
+      method(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methods</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * }</pre>
+   *
+   * @param methodsSupplier supplier for methods
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder methods(Supplier<List<BuilderMethodDto>> methodsSupplier) {
+    this.methods = changedValue(methodsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methods</code>.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * }</pre>
+   *
+   * @param methods methods
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder methods(List<BuilderMethodDto> methods) {
+    this.methods = changedValue(methods);
     return this;
   }
 
@@ -343,382 +721,37 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     return this;
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public BuilderNestedTypeDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<BuilderNestedTypeDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public BuilderNestedTypeDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<BuilderNestedTypeDtoBuilder> trueCase,
-      Consumer<BuilderNestedTypeDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a single element to <code>methods</code>.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder method(BuilderMethodDto element) {
-    List<BuilderMethodDto> newCollection;
-    if (this.methods.isSet()) {
-      newCollection = new ArrayList<>(this.methods.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.methods = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Appends one element to <code>methods</code>, configured through its builder.
-   *
-   * @param methodBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder method(
-      Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
-    BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
-    methodBuilderConsumer.accept(elementBuilder);
-    return method(elementBuilder.build());
-  }
-
-  /**
-   * Appends elements to <code>methods</code>, each configured through its builder.
-   *
-   * @param methodBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder methods(
-      Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
-    for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
-      method(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>methods</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
-   * }</pre>
-   *
-   * @param methodsSupplier supplier for methods
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder methods(Supplier<List<BuilderMethodDto>> methodsSupplier) {
-    this.methods = changedValue(methodsSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>methods</code>.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
-   * }</pre>
-   *
-   * @param methods methods
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder methods(List<BuilderMethodDto> methods) {
-    this.methods = changedValue(methods);
-    return this;
-  }
-
-  /**
-   * Adds a single element to <code>annotations</code>.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder annotation(AnnotationDto element) {
-    List<AnnotationDto> newCollection;
-    if (this.annotations.isSet()) {
-      newCollection = new ArrayList<>(this.annotations.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.annotations = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Adds one annotation of the given type to <code>annotations</code>.
-   *
-   * @param annotationType the annotation type (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder annotation(Class<?> annotationType) {
-    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
-  }
-
-  /**
-   * Adds one annotation of the given type to <code>annotations</code>.
-   *
-   * @param packageName package of the annotation type
-   * @param className simple name of the annotation type
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder annotation(String packageName, String className) {
-    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
-  }
-
-  /**
-   * Appends one element to <code>annotations</code>, configured through its builder.
-   *
-   * @param annotationBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder annotation(
-      Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
-    AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
-    annotationBuilderConsumer.accept(elementBuilder);
-    return annotation(elementBuilder.build());
-  }
-
-  /**
-   * Appends elements to <code>annotations</code>, each configured through its builder.
-   *
-   * @param annotationBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder annotations(
-      Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
-    for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
-      annotation(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>annotations</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
-   * }</pre>
-   *
-   * @param annotationsSupplier supplier for annotations
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder annotations(
-      Supplier<List<AnnotationDto>> annotationsSupplier) {
-    this.annotations = changedValue(annotationsSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>annotations</code>.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getAnnotations()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
-   * }</pre>
-   *
-   * @param annotations annotations
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder annotations(List<AnnotationDto> annotations) {
-    this.annotations = changedValue(annotations);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>genericParameters</code>.
-   *
-   * @param parameters the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
-    this.genericParameters = changedValue(parameters);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
-   *
-   * @param parameters supplier for the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameters(
-      Supplier<List<GenericParameterDto>> parameters) {
-    return genericParameters(parameters.get());
-  }
-
-  /**
-   * Adds a generic parameter element to <code>genericParameters</code>.
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameter(GenericParameterDto element) {
-    List<GenericParameterDto> newCollection;
-    if (this.genericParameters.isSet()) {
-      newCollection = new ArrayList<>(this.genericParameters.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.genericParameters = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Adds a generic parameter configured through its builder.
-   *
-   * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameter(
-      Consumer<GenericParameterDtoBuilder> genericParameterBuilderConsumer) {
-    GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
-    genericParameterBuilderConsumer.accept(elementBuilder);
-    return genericParameter(elementBuilder.build());
-  }
-
-  /**
-   * Adds generic parameters, each configured through its builder.
-   *
-   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder genericParameters(
-      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
-    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
-      genericParameter(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Adds all elements to <code>genericParameters</code>.
-   *
-   * @param elements the elements to add
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameter(GenericParameterDto... elements) {
-    for (GenericParameterDto element : elements) {
-      genericParameter(element);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a generic parameter with the given name.
-   *
-   * @param name the name of the generic parameter
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameter(String name) {
-    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bounds.
-   *
-   * @param name the name of the generic parameter
-   * @param upperBounds the upper bounds of the generic parameter
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameter(String name, TypeName... upperBounds) {
-    return genericParameter(
-        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bound classes.
-   *
-   * @param name the name of the generic parameter
-   * @param upperBounds upper bound classes of the generic parameter
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameterWithUpperBound(
-      String name, Class<?>... upperBounds) {
-    return genericParameter(
-        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderNestedTypeDto result = builder.build();
-   * }</pre>
-   */
   @Override
-  public BuilderNestedTypeDto build() {
-    BuilderNestedTypeDto result = new BuilderNestedTypeDto();
-    this.genericParameters.ifSet(
-        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
-    this.javadoc.ifSet(result::setJavadoc);
-    this.kind.ifSet(result::setKind);
-    this.typeName.ifSet(result::setTypeName);
-    this.visibility.ifSet(result::setVisibility);
-    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    return result;
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderNestedTypeDtoBuilder that = (BuilderNestedTypeDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(genericParameters, that.genericParameters)
+        .append(javadoc, that.javadoc)
+        .append(kind, that.kind)
+        .append(typeName, that.typeName)
+        .append(visibility, that.visibility)
+        .append(methods, that.methods)
+        .append(annotations, that.annotations)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(genericParameters)
+        .append(javadoc)
+        .append(kind)
+        .append(typeName)
+        .append(visibility)
+        .append(methods)
+        .append(annotations)
+        .toHashCode();
   }
 
   /**
@@ -775,38 +808,5 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
             ex);
       }
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    BuilderNestedTypeDtoBuilder that = (BuilderNestedTypeDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(genericParameters, that.genericParameters)
-        .append(javadoc, that.javadoc)
-        .append(kind, that.kind)
-        .append(typeName, that.typeName)
-        .append(visibility, that.visibility)
-        .append(methods, that.methods)
-        .append(annotations, that.annotations)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .append(genericParameters)
-        .append(javadoc)
-        .append(kind)
-        .append(typeName)
-        .append(visibility)
-        .append(methods)
-        .append(annotations)
-        .toHashCode();
   }
 }

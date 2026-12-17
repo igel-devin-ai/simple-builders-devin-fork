@@ -103,16 +103,8 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * }</pre>
  */
 public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
+
   private TrackedValue<ValueExpression> defaultValue = unsetValue();
-
-  public MethodDtoBuilder defaultValue(ValueExpression value) {
-    defaultValue = changedValue(value);
-    return this;
-  }
-
-  public MethodDtoBuilder defaultValue(String value) {
-    return defaultValue(new ValueExpression(value));
-  }
 
   /** Tracked value for <code>methodName</code>: methodName. */
   private TrackedValue<String> methodName = unsetValue();
@@ -166,21 +158,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.modifier = initialValueOf(instance.getModifier());
     this.parameters = initialValue(instance.getParameters());
     this.isStatic = initialValue(instance.isStatic());
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodDtoBuilder builder = MethodDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.MethodDto}
-   */
-  public static MethodDtoBuilder create() {
-    return new MethodDtoBuilder();
   }
 
   /**
@@ -296,6 +273,50 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public MethodDto build() {
+    if (!this.methodName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'methodName' must be set before calling build()");
+    }
+    if (this.methodName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'methodName' is marked as non-null but null value was provided");
+    }
+    if (this.isStatic.isSet() && this.isStatic.value() == null) {
+      throw new IllegalStateException(
+          "Field 'isStatic' is marked as non-null but null value was provided");
+    }
+    MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    this.code.ifSet(result::setCode);
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
+    this.javadoc.ifSet(result::setJavadoc);
+    this.methodCodeDto.ifSet(
+        methodCode -> {
+          Objects.requireNonNull(methodCode, "methodCode");
+          result.getMethodCodeDto().setCodeFormat(methodCode.getCodeFormat());
+          methodCode.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
+          result.getMethodCodeDto().getCodeBlockImports().addAll(methodCode.getCodeBlockImports());
+        });
+    this.modifier.ifSet(result::setModifier);
+    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
+    this.isStatic.ifSet(result::setStatic);
+    this.defaultValue.ifSet(result::setDefaultValue);
+    return result;
+  }
+
+  /**
    * Sets the value for <code>code</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link MethodDto#setCode(String) setCode(String code)}
@@ -376,6 +397,62 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public MethodDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<MethodDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public MethodDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<MethodDtoBuilder> trueCase,
+      Consumer<MethodDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDtoBuilder builder = MethodDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.MethodDto}
+   */
+  public static MethodDtoBuilder create() {
+    return new MethodDtoBuilder();
+  }
+
+  public MethodDtoBuilder defaultValue(ValueExpression value) {
+    defaultValue = changedValue(value);
+    return this;
+  }
+
+  public MethodDtoBuilder defaultValue(String value) {
+    return defaultValue(new ValueExpression(value));
+  }
+
+  /**
    * Adds a single element to <code>genericParameters</code>.
    *
    * <p>Configures {@link MethodDto#getGenericParameters()}.
@@ -412,6 +489,40 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
     genericParameterBuilderConsumer.accept(elementBuilder);
     return genericParameter(elementBuilder.build());
+  }
+
+  /**
+   * Adds an unbounded generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return this builder instance
+   */
+  public MethodDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**
@@ -785,6 +896,30 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(Class<?> type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(TypeName type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
    * Appends elements to <code>parameters</code>, each configured through its builder.
    *
    * @param parameterBuilderConsumers consumers configuring the new elements (not null)
@@ -866,43 +1001,24 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   * Sets <code>returnType</code> by class.
    *
-   * @param elementClass the list element type
+   * @param returnType the class to set as <code>returnType</code>
    * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnTypeList(Class<?> elementClass) {
-    return returnType(TypeNameList.of(elementClass));
+  public MethodDtoBuilder returnType(Class<?> returnType) {
+    return returnType(TypeName.of(returnType));
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   * Sets the value for <code>returnType</code> from package and class name.
    *
-   * @param elementType the list element type
-   * @return fluent {@code builder} instance
+   * @param packageName the package of the type
+   * @param className the simple name of the type
+   * @return current instance of builder
    */
-  public MethodDtoBuilder returnTypeList(TypeName elementType) {
-    return returnType(TypeNameList.of(elementType));
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementClass the set element type
-   * @return fluent {@code builder} instance
-   */
-  public MethodDtoBuilder returnTypeSet(Class<?> elementClass) {
-    return returnType(TypeNameSet.of(elementClass));
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
-   */
-  public MethodDtoBuilder returnTypeSet(TypeName elementType) {
-    return returnType(TypeNameSet.of(elementType));
+  public MethodDtoBuilder returnType(String packageName, String className) {
+    return returnType(new TypeName(packageName, className));
   }
 
   /**
@@ -950,6 +1066,26 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementClass the list element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeList(Class<?> elementClass) {
+    return returnType(TypeNameList.of(elementClass));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeList(TypeName elementType) {
+    return returnType(TypeNameList.of(elementType));
+  }
+
+  /**
    * Sets <code>returnType</code> to a TypeNameMap built from the given map key and value types.
    *
    * @param keyClass the map key and value types
@@ -972,158 +1108,64 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> by class.
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
    *
-   * @param returnType the class to set as <code>returnType</code>
+   * @param elementClass the set element type
    * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnType(Class<?> returnType) {
-    return returnType(TypeName.of(returnType));
+  public MethodDtoBuilder returnTypeSet(Class<?> elementClass) {
+    return returnType(TypeNameSet.of(elementClass));
   }
 
   /**
-   * Sets the value for <code>returnType</code> from package and class name.
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
    *
-   * @param packageName the package of the type
-   * @param className the simple name of the type
-   * @return current instance of builder
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnType(String packageName, String className) {
-    return returnType(new TypeName(packageName, className));
+  public MethodDtoBuilder returnTypeSet(TypeName elementType) {
+    return returnType(TypeNameSet.of(elementType));
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public MethodDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<MethodDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public MethodDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<MethodDtoBuilder> trueCase,
-      Consumer<MethodDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(Class<?> type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(TypeName type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
-   * Adds an unbounded generic parameter with the given name.
-   *
-   * @param name the name of the generic parameter
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder genericParameter(String name) {
-    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bounds.
-   *
-   * @param name the name of the generic parameter
-   * @param upperBounds the upper bounds of the generic parameter
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
-    return genericParameter(
-        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bound classes.
-   *
-   * @param name name of the generic parameter
-   * @param upperBounds upper bound classes of the generic parameter
-   * @return this builder instance
-   */
-  public MethodDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
-    return genericParameter(
-        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodDto result = builder.build();
-   * }</pre>
-   */
   @Override
-  public MethodDto build() {
-    if (!this.methodName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'methodName' must be set before calling build()");
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
     }
-    if (this.methodName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'methodName' is marked as non-null but null value was provided");
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
-    if (this.isStatic.isSet() && this.isStatic.value() == null) {
-      throw new IllegalStateException(
-          "Field 'isStatic' is marked as non-null but null value was provided");
-    }
-    MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    this.code.ifSet(result::setCode);
-    this.genericParameters.ifSet(
-        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
-    this.javadoc.ifSet(result::setJavadoc);
-    this.methodCodeDto.ifSet(
-        methodCode -> {
-          Objects.requireNonNull(methodCode, "methodCode");
-          result.getMethodCodeDto().setCodeFormat(methodCode.getCodeFormat());
-          methodCode.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
-          result.getMethodCodeDto().getCodeBlockImports().addAll(methodCode.getCodeBlockImports());
-        });
-    this.modifier.ifSet(result::setModifier);
-    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
-    this.isStatic.ifSet(result::setStatic);
-    this.defaultValue.ifSet(result::setDefaultValue);
-    return result;
+    MethodDtoBuilder that = (MethodDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(defaultValue, that.defaultValue)
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(annotations, that.annotations)
+        .append(code, that.code)
+        .append(genericParameters, that.genericParameters)
+        .append(javadoc, that.javadoc)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(modifier, that.modifier)
+        .append(parameters, that.parameters)
+        .append(isStatic, that.isStatic)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(defaultValue)
+        .append(methodName)
+        .append(returnType)
+        .append(annotations)
+        .append(code)
+        .append(genericParameters)
+        .append(javadoc)
+        .append(methodCodeDto)
+        .append(modifier)
+        .append(parameters)
+        .append(isStatic)
+        .toHashCode();
   }
 
   /**
@@ -1183,46 +1225,5 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
             ex);
       }
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    MethodDtoBuilder that = (MethodDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(defaultValue, that.defaultValue)
-        .append(methodName, that.methodName)
-        .append(returnType, that.returnType)
-        .append(annotations, that.annotations)
-        .append(code, that.code)
-        .append(genericParameters, that.genericParameters)
-        .append(javadoc, that.javadoc)
-        .append(methodCodeDto, that.methodCodeDto)
-        .append(modifier, that.modifier)
-        .append(parameters, that.parameters)
-        .append(isStatic, that.isStatic)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .append(defaultValue)
-        .append(methodName)
-        .append(returnType)
-        .append(annotations)
-        .append(code)
-        .append(genericParameters)
-        .append(javadoc)
-        .append(methodCodeDto)
-        .append(modifier)
-        .append(parameters)
-        .append(isStatic)
-        .toHashCode();
   }
 }

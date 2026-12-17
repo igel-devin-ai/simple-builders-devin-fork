@@ -111,43 +111,50 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
   private static final int PRIORITY = 95;
 
   @Override
-  public int getPriority() {
-    return PRIORITY;
-  }
-
-  @Override
   public boolean appliesTo(
       BuilderDefinitionDto builderDto, TypeName dtoType, BuilderProcessingContext context) {
     return context.getConfiguration().shouldGenerateWithInterface();
   }
 
-  @Override
-  public void enhanceBuilder(BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
-    BuilderNestedTypeDto withInterface = createWithInterface(builderDto);
-    builderDto.addNestedType(withInterface);
-  }
-
   /**
-   * Creates the "With" interface for the builder.
+   * Creates the `BuilderType with()` method definition.
    *
-   * @param builderDto the builder definition
-   * @return the nested type DTO for the With interface
+   * @param builderDef the builder definition
+   * @return the method definition
    */
-  private BuilderNestedTypeDto createWithInterface(BuilderDefinitionDto builderDto) {
-    return BuilderNestedTypeDtoBuilder.create()
-        .typeName("With")
-        .genericParameters(builderDto.getGenerics())
-        .kind(BuilderNestedKind.INTERFACE)
-        .visibility(AccessModifier.PUBLIC)
-        .javadoc(
-            j ->
-                j.description(
-                    "Interface that can be implemented by the DTO to provide fluent modification methods."))
-        // First method: DtoType with(Consumer<BuilderType> b)
-        .method(createWithConsumerMethod(builderDto))
-        // Second method: BuilderType with()
-        .method(createWithBuilderMethod(builderDto))
-        .build();
+  private BuilderMethodDto createWithBuilderMethod(BuilderDefinitionDto builderDef) {
+    // Return type is the Builder type
+    BuilderMethodDto method =
+        BuilderMethodDtoBuilder.create()
+            .methodName("with")
+            .returnType(
+                MethodGeneratorUtil.createGenericTypeName(
+                    builderDef.getBuilderTypeName(), builderDef.getGenerics()))
+            .methodCodeDto(
+                code ->
+                    code.codeFormat(withCodeFormat(WITH_BUILDER_CODE_FORMAT, builderDef))
+                        .codeArgument(
+                            "builderType",
+                            MethodGeneratorUtil.createGenericTypeName(
+                                builderDef.getBuilderTypeName(), builderDef.getGenerics()))
+                        .codeArgument(
+                            "parameterizedDto",
+                            MethodGeneratorUtil.createGenericTypeName(
+                                builderDef.getBuildingTargetTypeName(), builderDef.getGenerics()))
+                        .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
+                        .codeArgument(
+                            "classcastexception",
+                            JavaLangMapper.map2TypeName(ClassCastException.class))
+                        .codeArgument(
+                            "illegalargumentexception",
+                            JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
+            .javadoc(
+                j ->
+                    j.description("Creates a builder initialized from this instance.")
+                        .returns("a builder initialized with this instance's values"))
+            .build();
+    suppressGenericCast(method, builderDef);
+    return method;
   }
 
   /**
@@ -199,51 +206,37 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
   }
 
   /**
-   * Creates the `BuilderType with()` method definition.
+   * Creates the "With" interface for the builder.
    *
-   * @param builderDef the builder definition
-   * @return the method definition
+   * @param builderDto the builder definition
+   * @return the nested type DTO for the With interface
    */
-  private BuilderMethodDto createWithBuilderMethod(BuilderDefinitionDto builderDef) {
-    // Return type is the Builder type
-    BuilderMethodDto method =
-        BuilderMethodDtoBuilder.create()
-            .methodName("with")
-            .returnType(
-                MethodGeneratorUtil.createGenericTypeName(
-                    builderDef.getBuilderTypeName(), builderDef.getGenerics()))
-            .methodCodeDto(
-                code ->
-                    code.codeFormat(withCodeFormat(WITH_BUILDER_CODE_FORMAT, builderDef))
-                        .codeArgument(
-                            "builderType",
-                            MethodGeneratorUtil.createGenericTypeName(
-                                builderDef.getBuilderTypeName(), builderDef.getGenerics()))
-                        .codeArgument(
-                            "parameterizedDto",
-                            MethodGeneratorUtil.createGenericTypeName(
-                                builderDef.getBuildingTargetTypeName(), builderDef.getGenerics()))
-                        .codeArgument("dtoType", builderDef.getBuildingTargetTypeName())
-                        .codeArgument(
-                            "classcastexception",
-                            JavaLangMapper.map2TypeName(ClassCastException.class))
-                        .codeArgument(
-                            "illegalargumentexception",
-                            JavaLangMapper.map2TypeName(IllegalArgumentException.class)))
-            .javadoc(
-                j ->
-                    j.description("Creates a builder initialized from this instance.")
-                        .returns("a builder initialized with this instance's values"))
-            .build();
-    suppressGenericCast(method, builderDef);
-    return method;
+  private BuilderNestedTypeDto createWithInterface(BuilderDefinitionDto builderDto) {
+    return BuilderNestedTypeDtoBuilder.create()
+        .typeName("With")
+        .genericParameters(builderDto.getGenerics())
+        .kind(BuilderNestedKind.INTERFACE)
+        .visibility(AccessModifier.PUBLIC)
+        .javadoc(
+            j ->
+                j.description(
+                    "Interface that can be implemented by the DTO to provide fluent modification methods."))
+        // First method: DtoType with(Consumer<BuilderType> b)
+        .method(createWithConsumerMethod(builderDto))
+        // Second method: BuilderType with()
+        .method(createWithBuilderMethod(builderDto))
+        .build();
   }
 
-  private String withCodeFormat(String format, BuilderDefinitionDto builderDef) {
-    return builderDef.getGenerics().isEmpty()
-        ? format
-        : format.replace(
-            "$dtoType:T.class.cast(this)", "($parameterizedDto:T) $dtoType:T.class.cast(this)");
+  @Override
+  public void enhanceBuilder(BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
+    BuilderNestedTypeDto withInterface = createWithInterface(builderDto);
+    builderDto.addNestedType(withInterface);
+  }
+
+  @Override
+  public int getPriority() {
+    return PRIORITY;
   }
 
   private void suppressGenericCast(BuilderMethodDto method, BuilderDefinitionDto builderDef) {
@@ -254,5 +247,12 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
               .addMemberString("value", "unchecked")
               .build());
     }
+  }
+
+  private String withCodeFormat(String format, BuilderDefinitionDto builderDef) {
+    return builderDef.getGenerics().isEmpty()
+        ? format
+        : format.replace(
+            "$dtoType:T.class.cast(this)", "($parameterizedDto:T) $dtoType:T.class.cast(this)");
   }
 }

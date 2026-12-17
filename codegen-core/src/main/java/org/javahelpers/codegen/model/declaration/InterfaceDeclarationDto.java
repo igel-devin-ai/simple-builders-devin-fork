@@ -38,39 +38,40 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 /** A Java interface declaration. */
 public final class InterfaceDeclarationDto extends TypeDeclarationDto
     implements InterfaceDeclarationDtoBuilder.With {
+
+  private final List<GenericParameterDto> generics = new ArrayList<>();
+
+  private final List<InterfaceName> extendedInterfaces = new ArrayList<>();
+
+  private final List<ClassFieldDto> constantFields = new ArrayList<>();
+
   @Override
   public <R> R accept(TypeDeclarationVisitor<R> visitor) {
     return visitor.visitInterface(this);
   }
 
-  private final List<GenericParameterDto> generics = new ArrayList<>();
-
-  public List<GenericParameterDto> getGenerics() {
-    return generics;
-  }
-
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
-  }
-
-  private final List<InterfaceName> extendedInterfaces = new ArrayList<>();
-
-  public List<InterfaceName> getExtendedInterfaces() {
-    return extendedInterfaces;
+  public void addConstantField(ClassFieldDto value) {
+    constantFields.add(Objects.requireNonNull(value));
   }
 
   public void addExtendedInterface(InterfaceName value) {
     extendedInterfaces.add(Objects.requireNonNull(value));
   }
 
-  private final List<ClassFieldDto> constantFields = new ArrayList<>();
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
+  }
 
   public List<ClassFieldDto> getConstantFields() {
     return constantFields;
   }
 
-  public void addConstantField(ClassFieldDto value) {
-    constantFields.add(Objects.requireNonNull(value));
+  public List<InterfaceName> getExtendedInterfaces() {
+    return extendedInterfaces;
+  }
+
+  public List<GenericParameterDto> getGenerics() {
+    return generics;
   }
 
   @Override

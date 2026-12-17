@@ -67,9 +67,13 @@ import org.javahelpers.codegen.model.type.TypeName;
  * }</pre>
  */
 public final class GenerationTargetDtoBuilder implements IBuilderBase<GenerationTargetDto> {
+
   private TrackedValue<String> packageName = unsetValue();
+
   private TrackedValue<Set<ImportStatement>> imports = unsetValue();
+
   private TrackedValue<TypeDeclarationDto> declaration = unsetValue();
+
   private TrackedValue<FormattingMode> formattingMode = unsetValue();
 
   /**
@@ -100,235 +104,6 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
     imports = initialValue(new LinkedHashSet<>(instance.getImports()));
     declaration = initialValue(instance.getDeclaration());
     formattingMode = initialValue(instance.getFormattingMode());
-  }
-
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static GenerationTargetDtoBuilder create() {
-    return new GenerationTargetDtoBuilder();
-  }
-
-  /**
-   * Sets the package name; an empty string selects the default package.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).packageName("com.example");
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder packageName(String value) {
-    packageName = changedValue(Objects.requireNonNull(value));
-    return this;
-  }
-
-  /**
-   * Replaces imports, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).imports(Set.of(new StaticImport(TypeName.of(Math.class), "PI")));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder imports(Set<ImportStatement> values) {
-    imports = changedValue(new LinkedHashSet<>(Objects.requireNonNull(values)));
-    return this;
-  }
-
-  /**
-   * Appends one entry to imports.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importStatement(new StaticImport(TypeName.of(Math.class), "PI"));
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder importStatement(ImportStatement value) {
-    Set<ImportStatement> values = new LinkedHashSet<>(imports.valueOr(Set.of()));
-    values.add(value);
-    imports = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Adds the imports required by the supplied type.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importType(TypeName.of(java.util.List.class));
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder importType(TypeName value) {
-    Set<ImportStatement> values = new LinkedHashSet<>(imports.valueOr(Set.of()));
-    values.addAll(ImportStatement.forType(value));
-    imports = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Adds the imports required by the supplied type.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importType(java.util.List.class);
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder importType(Class<?> value) {
-    return importType(TypeName.of(value));
-  }
-
-  /**
-   * Adds a static import for the named member.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importStatic(TypeName.of(Math.class), "PI");
-   * }</pre>
-   *
-   * @param type the Java type
-   * @param member the static member name
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder importStatic(TypeName type, String member) {
-    return importStatement(new StaticImport(type, member));
-  }
-
-  /**
-   * Sets the single top-level declaration, replacing any previous declaration.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).declaration(ClassDeclarationDtoBuilder.create().name("Person").build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder declaration(TypeDeclarationDto value) {
-    declaration = changedValue(Objects.requireNonNull(value));
-    return this;
-  }
-
-  /**
-   * Sets the source formatting mode requested from the backend.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).formattingMode(FormattingMode.NONE);
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder formattingMode(FormattingMode value) {
-    formattingMode = changedValue(value);
-    return this;
-  }
-
-  /**
-   * Replaces the top-level class declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).classDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder classDeclaration(
-      Consumer<ClassDeclarationDtoBuilder> consumer) {
-    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
-   * Replaces the top-level interface declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).interfaceDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder interfaceDeclaration(
-      Consumer<InterfaceDeclarationDtoBuilder> consumer) {
-    InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
-   * Replaces the top-level enum declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).enumDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder enumDeclaration(Consumer<EnumDeclarationDtoBuilder> consumer) {
-    EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
-   * Replaces the top-level record declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).recordDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder recordDeclaration(
-      Consumer<RecordDeclarationDtoBuilder> consumer) {
-    RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
   }
 
   /**
@@ -373,6 +148,25 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
     declaration.ifSet(result::setDeclaration);
     formattingMode.ifSet(result::setFormattingMode);
     return result;
+  }
+
+  /**
+   * Replaces the top-level class declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).classDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder classDeclaration(
+      Consumer<ClassDeclarationDtoBuilder> consumer) {
+    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
   }
 
   /**
@@ -422,19 +216,106 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   }
 
   /**
-   * Replaces imports, copying the collection container.
+   * Creates a new empty builder.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).imports(new StaticImport(TypeName.of(Math.class), "PI"));
+   * GenerationTargetDtoBuilder.create();
    * }</pre>
    *
-   * @param values the values to use
+   * @return a new builder
+   */
+  public static GenerationTargetDtoBuilder create() {
+    return new GenerationTargetDtoBuilder();
+  }
+
+  /**
+   * Sets the single top-level declaration, replacing any previous declaration.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).declaration(ClassDeclarationDtoBuilder.create().name("Person").build());
+   * }</pre>
+   *
+   * @param value the value to use
    * @return this builder
    */
-  public GenerationTargetDtoBuilder imports(ImportStatement... values) {
-    return imports(new LinkedHashSet<>(Arrays.asList(values)));
+  public GenerationTargetDtoBuilder declaration(TypeDeclarationDto value) {
+    declaration = changedValue(Objects.requireNonNull(value));
+    return this;
+  }
+
+  /**
+   * Replaces the top-level enum declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).enumDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder enumDeclaration(Consumer<EnumDeclarationDtoBuilder> consumer) {
+    EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
+   * Sets the source formatting mode requested from the backend.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).formattingMode(FormattingMode.NONE);
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder formattingMode(FormattingMode value) {
+    formattingMode = changedValue(value);
+    return this;
+  }
+
+  /**
+   * Appends one entry to imports.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importStatement(new StaticImport(TypeName.of(Math.class), "PI"));
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder importStatement(ImportStatement value) {
+    Set<ImportStatement> values = new LinkedHashSet<>(imports.valueOr(Set.of()));
+    values.add(value);
+    imports = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Adds a static import for the named member.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importStatic(TypeName.of(Math.class), "PI");
+   * }</pre>
+   *
+   * @param type the Java type
+   * @param member the static member name
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder importStatic(TypeName type, String member) {
+    return importStatement(new StaticImport(type, member));
   }
 
   /**
@@ -452,6 +333,156 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
    */
   public GenerationTargetDtoBuilder importStatic(Class<?> type, String member) {
     return importStatic(TypeName.of(type), member);
+  }
+
+  /**
+   * Adds the imports required by the supplied type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importType(TypeName.of(java.util.List.class));
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder importType(TypeName value) {
+    Set<ImportStatement> values = new LinkedHashSet<>(imports.valueOr(Set.of()));
+    values.addAll(ImportStatement.forType(value));
+    imports = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Adds the imports required by the supplied type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).importType(java.util.List.class);
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder importType(Class<?> value) {
+    return importType(TypeName.of(value));
+  }
+
+  /**
+   * Replaces imports, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).imports(Set.of(new StaticImport(TypeName.of(Math.class), "PI")));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder imports(Set<ImportStatement> values) {
+    imports = changedValue(new LinkedHashSet<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
+   * Replaces imports, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).imports(new StaticImport(TypeName.of(Math.class), "PI"));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder imports(ImportStatement... values) {
+    return imports(new LinkedHashSet<>(Arrays.asList(values)));
+  }
+
+  /**
+   * Replaces the top-level interface declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).interfaceDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder interfaceDeclaration(
+      Consumer<InterfaceDeclarationDtoBuilder> consumer) {
+    InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
+   * Sets the package name; an empty string selects the default package.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).packageName("com.example");
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder packageName(String value) {
+    packageName = changedValue(Objects.requireNonNull(value));
+    return this;
+  }
+
+  /**
+   * Replaces the top-level record declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).recordDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder recordDeclaration(
+      Consumer<RecordDeclarationDtoBuilder> consumer) {
+    RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    GenerationTargetDtoBuilder that = (GenerationTargetDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(packageName, that.packageName)
+        .append(imports, that.imports)
+        .append(declaration, that.declaration)
+        .append(formattingMode, that.formattingMode)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(packageName)
+        .append(imports)
+        .append(declaration)
+        .append(formattingMode)
+        .toHashCode();
   }
 
   /**
@@ -519,32 +550,5 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
       consumer.accept(builder);
       return builder.build();
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    GenerationTargetDtoBuilder that = (GenerationTargetDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(packageName, that.packageName)
-        .append(imports, that.imports)
-        .append(declaration, that.declaration)
-        .append(formattingMode, that.formattingMode)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .append(packageName)
-        .append(imports)
-        .append(declaration)
-        .append(formattingMode)
-        .toHashCode();
   }
 }

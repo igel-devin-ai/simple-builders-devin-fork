@@ -87,6 +87,56 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   }
 
   /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenericParameterDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public GenericParameterDto build() {
+    GenericParameterDto result = new GenericParameterDto();
+    this.name.ifSet(result::setName);
+    this.upperBounds.ifSet(
+        values -> result.getUpperBounds().addAll(Objects.requireNonNull(values)));
+    return result;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public GenericParameterDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<GenericParameterDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public GenericParameterDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<GenericParameterDtoBuilder> trueCase,
+      Consumer<GenericParameterDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
    * Creating a new builder for {@code org.javahelpers.codegen.model.type.GenericParameterDto}.
    *
    * <h4>Example:</h4>
@@ -281,54 +331,24 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
     return this;
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public GenericParameterDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<GenericParameterDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public GenericParameterDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<GenericParameterDtoBuilder> trueCase,
-      Consumer<GenericParameterDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenericParameterDto result = builder.build();
-   * }</pre>
-   */
   @Override
-  public GenericParameterDto build() {
-    GenericParameterDto result = new GenericParameterDto();
-    this.name.ifSet(result::setName);
-    this.upperBounds.ifSet(
-        values -> result.getUpperBounds().addAll(Objects.requireNonNull(values)));
-    return result;
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    GenericParameterDtoBuilder that = (GenericParameterDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(name, that.name)
+        .append(upperBounds, that.upperBounds)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(name).append(upperBounds).toHashCode();
   }
 
   /**
@@ -380,25 +400,5 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
             ex);
       }
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    GenericParameterDtoBuilder that = (GenericParameterDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(name, that.name)
-        .append(upperBounds, that.upperBounds)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(name).append(upperBounds).toHashCode();
   }
 }

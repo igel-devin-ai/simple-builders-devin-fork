@@ -38,34 +38,8 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 public class EnumConstantDto {
 
   private String name;
+
   private final List<ValueExpression> arguments = new ArrayList<>();
-
-  /**
-   * Gets the constant name.
-   *
-   * @return constant name
-   */
-  public String getName() {
-    return name;
-  }
-
-  /**
-   * Sets the constant name.
-   *
-   * @param name constant name
-   */
-  public void setName(String name) {
-    this.name = Objects.requireNonNull(name, "name cannot be null");
-  }
-
-  /**
-   * Gets the constructor argument expressions.
-   *
-   * @return mutable list of argument expressions in source syntax
-   */
-  public List<ValueExpression> getArguments() {
-    return arguments;
-  }
 
   /**
    * Adds a constructor argument expression.
@@ -83,6 +57,33 @@ public class EnumConstantDto {
    */
   public void addArgument(String expression) {
     addArgument(new ValueExpression(expression, ValueExpression.Kind.RAW));
+  }
+
+  /**
+   * Gets the constructor argument expressions.
+   *
+   * @return mutable list of argument expressions in source syntax
+   */
+  public List<ValueExpression> getArguments() {
+    return arguments;
+  }
+
+  /**
+   * Gets the constant name.
+   *
+   * @return constant name
+   */
+  public String getName() {
+    return name;
+  }
+
+  /**
+   * Sets the constant name.
+   *
+   * @param name constant name
+   */
+  public void setName(String name) {
+    this.name = Objects.requireNonNull(name, "name cannot be null");
   }
 
   @Override

@@ -63,11 +63,6 @@ public class TypeNameNested extends TypeName {
     this.simpleName = simpleName;
   }
 
-  @Override
-  public String getSimpleName() {
-    return simpleName;
-  }
-
   /**
    * Returns the enclosing type of this nested class.
    *
@@ -80,6 +75,11 @@ public class TypeNameNested extends TypeName {
   @Override
   public String getFullQualifiedName() {
     return enclosingType.getFullQualifiedName() + "." + simpleName;
+  }
+
+  @Override
+  public String getSimpleName() {
+    return simpleName;
   }
 
   @Override

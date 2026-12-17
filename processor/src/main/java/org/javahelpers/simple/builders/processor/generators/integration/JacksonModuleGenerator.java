@@ -61,14 +61,19 @@ public class JacksonModuleGenerator {
 
   private static final TypeName SIMPLE_MODULE_TYPE =
       new TypeName("com.fasterxml.jackson.databind.module", "SimpleModule");
+
   private static final TypeName JSON_DESERIALIZE_TYPE =
       new TypeName("com.fasterxml.jackson.databind.annotation", "JsonDeserialize");
 
   private final ProcessingEnvironment processingEnv;
+
   private final ProcessingLogger logger;
+
   private final BuilderConfiguration globalConfiguration;
+
   private final SetValuedMap<String, JacksonModuleEntryDto> entriesByPackage =
       new HashSetValuedHashMap<>();
+
   private final boolean jacksonAvailable;
 
   public JacksonModuleGenerator(
@@ -101,65 +106,6 @@ public class JacksonModuleGenerator {
     logger.debug(
         "Registered %s for Jackson module in package '%s'",
         builderDef.getBuilderTypeName().getClassName(), targetPackage);
-  }
-
-  private String getTargetPackage(BuilderConfiguration config, BuilderDefinitionDto builderDef) {
-    String targetPackage = config.getJacksonModulePackage();
-    if (targetPackage == null) {
-      targetPackage = builderDef.getBuilderTypeName().getPackageName();
-    }
-    return targetPackage;
-  }
-
-  private boolean validateForModuleGeneration(BuilderConfiguration config, Element sourceElement) {
-    if (!config.shouldGenerateJacksonModule()) {
-      return false;
-    }
-
-    if (!jacksonAvailable) {
-      logger.warning(
-          sourceElement,
-          "generateJacksonModule is enabled for %s, but Jackson dependencies (com.fasterxml.jackson.databind.module.SimpleModule) are not found on the classpath. Module generation skipped.",
-          sourceElement.getSimpleName());
-      return false;
-    }
-
-    if (!config.shouldUseJacksonDeserializerAnnotation()) {
-      logger.warning(
-          sourceElement,
-          "generateJacksonModule is enabled but usingJacksonDeserializerAnnotation is disabled. "
-              + "This is a misconfiguration. Jackson Module will NOT be generated for %s.",
-          sourceElement.getSimpleName());
-      return false;
-    }
-    return true;
-  }
-
-  /**
-   * Returns the fully-built target class definitions for the Jackson Modules to be generated.
-   *
-   * <p>Collected entries are assembled into generic {@link GenerationTargetDto} instances ready to
-   * be rendered by the shared {@code RoasterCodeGenerator.generateClass} pipeline.
-   *
-   * <p>Logs status and clears state after retrieval.
-   *
-   * @return list of target class definitions, one per package
-   */
-  public List<GenerationTargetDto> getModuleDefinitions() {
-    FormattingMode formattingMode = globalConfiguration.formattingModeEnum();
-    List<GenerationTargetDto> definitions = new ArrayList<>();
-    if (!entriesByPackage.isEmpty()) {
-      logger.info(
-          "Processing OVER. JacksonModuleEnabled: true, Packages: %d",
-          entriesByPackage.keySet().size());
-
-      for (String packageName : entriesByPackage.keySet()) {
-        Set<JacksonModuleEntryDto> moduleEntries = entriesByPackage.get(packageName);
-        definitions.add(buildTargetClass(packageName, moduleEntries, formattingMode));
-      }
-    }
-    clear();
-    return definitions;
   }
 
   /**
@@ -198,15 +144,8 @@ public class JacksonModuleGenerator {
     return classDef;
   }
 
-  private static InterfaceDeclarationDto createMixinInterface(JacksonModuleEntryDto entry) {
-    return InterfaceDeclarationDtoBuilder.create()
-        .name(entry.dtoType().getClassName() + "Mixin")
-        .visibility(AccessModifier.PRIVATE)
-        .annotation(
-            a ->
-                a.annotationType(JSON_DESERIALIZE_TYPE)
-                    .addMemberClass("builder", entry.generatedType()))
-        .build();
+  private void clear() {
+    entriesByPackage.clear();
   }
 
   private static ConstructorDto createConstructor(Set<JacksonModuleEntryDto> entries) {
@@ -228,7 +167,73 @@ public class JacksonModuleGenerator {
     return constructor;
   }
 
-  private void clear() {
-    entriesByPackage.clear();
+  private static InterfaceDeclarationDto createMixinInterface(JacksonModuleEntryDto entry) {
+    return InterfaceDeclarationDtoBuilder.create()
+        .name(entry.dtoType().getClassName() + "Mixin")
+        .visibility(AccessModifier.PRIVATE)
+        .annotation(
+            a ->
+                a.annotationType(JSON_DESERIALIZE_TYPE)
+                    .addMemberClass("builder", entry.generatedType()))
+        .build();
+  }
+
+  /**
+   * Returns the fully-built target class definitions for the Jackson Modules to be generated.
+   *
+   * <p>Collected entries are assembled into generic {@link GenerationTargetDto} instances ready to
+   * be rendered by the shared {@code RoasterCodeGenerator.generateClass} pipeline.
+   *
+   * <p>Logs status and clears state after retrieval.
+   *
+   * @return list of target class definitions, one per package
+   */
+  public List<GenerationTargetDto> getModuleDefinitions() {
+    FormattingMode formattingMode = globalConfiguration.formattingModeEnum();
+    List<GenerationTargetDto> definitions = new ArrayList<>();
+    if (!entriesByPackage.isEmpty()) {
+      logger.info(
+          "Processing OVER. JacksonModuleEnabled: true, Packages: %d",
+          entriesByPackage.keySet().size());
+
+      for (String packageName : entriesByPackage.keySet()) {
+        Set<JacksonModuleEntryDto> moduleEntries = entriesByPackage.get(packageName);
+        definitions.add(buildTargetClass(packageName, moduleEntries, formattingMode));
+      }
+    }
+    clear();
+    return definitions;
+  }
+
+  private String getTargetPackage(BuilderConfiguration config, BuilderDefinitionDto builderDef) {
+    String targetPackage = config.getJacksonModulePackage();
+    if (targetPackage == null) {
+      targetPackage = builderDef.getBuilderTypeName().getPackageName();
+    }
+    return targetPackage;
+  }
+
+  private boolean validateForModuleGeneration(BuilderConfiguration config, Element sourceElement) {
+    if (!config.shouldGenerateJacksonModule()) {
+      return false;
+    }
+
+    if (!jacksonAvailable) {
+      logger.warning(
+          sourceElement,
+          "generateJacksonModule is enabled for %s, but Jackson dependencies (com.fasterxml.jackson.databind.module.SimpleModule) are not found on the classpath. Module generation skipped.",
+          sourceElement.getSimpleName());
+      return false;
+    }
+
+    if (!config.shouldUseJacksonDeserializerAnnotation()) {
+      logger.warning(
+          sourceElement,
+          "generateJacksonModule is enabled but usingJacksonDeserializerAnnotation is disabled. "
+              + "This is a misconfiguration. Jackson Module will NOT be generated for %s.",
+          sourceElement.getSimpleName());
+      return false;
+    }
+    return true;
   }
 }

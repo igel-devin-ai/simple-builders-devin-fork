@@ -35,7 +35,9 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  * @param <T> Generic type for the dynamic value
  */
 public abstract class MethodCodePlaceholder<T> {
+
   private final String label;
+
   private final T value;
 
   /**

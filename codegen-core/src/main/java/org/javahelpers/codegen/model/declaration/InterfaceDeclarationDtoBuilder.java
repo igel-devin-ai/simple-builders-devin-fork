@@ -64,8 +64,11 @@ import org.javahelpers.codegen.model.type.TypeName;
 public final class InterfaceDeclarationDtoBuilder
     extends AbstractTypeDeclarationDtoBuilder<
         InterfaceDeclarationDto, InterfaceDeclarationDtoBuilder> {
+
   private TrackedValue<List<GenericParameterDto>> generics = unsetValue();
+
   private TrackedValue<List<InterfaceName>> extendedInterfaces = unsetValue();
+
   private TrackedValue<List<ClassFieldDto>> constantFields = unsetValue();
 
   /**
@@ -98,6 +101,87 @@ public final class InterfaceDeclarationDtoBuilder
     this.constantFields = initialValue(new ArrayList<>(instance.getConstantFields()));
   }
 
+  /** {@inheritDoc} */
+  @Override
+  protected void applyKindMembers(InterfaceDeclarationDto result) {
+    generics.ifSet(values -> result.getGenerics().addAll(values));
+    extendedInterfaces.ifSet(values -> result.getExtendedInterfaces().addAll(values));
+    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
+  }
+
+  /**
+   * Appends one entry to constant fields.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantField(ClassFieldDtoBuilder.create().fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1").build());
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder constantField(ClassFieldDto value) {
+    List<ClassFieldDto> values = new ArrayList<>(constantFields.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.constantFields = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Appends constant fields configured by the consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantField(f -> f.fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder constantField(Consumer<ClassFieldDtoBuilder> consumer) {
+    ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
+    consumer.accept(builder);
+    return constantField(builder.build());
+  }
+
+  /**
+   * Replaces constant fields, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantFields(List.of(ClassFieldDtoBuilder.create().fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1").build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder constantFields(List<ClassFieldDto> values) {
+    this.constantFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
+   * Appends constant fields configured by each consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantFields(f -> f.fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1"));
+   * }</pre>
+   *
+   * @param consumers configure the appended values
+   * @return this builder
+   */
+  @SafeVarargs
+  public final InterfaceDeclarationDtoBuilder constantFields(
+      Consumer<ClassFieldDtoBuilder>... consumers) {
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
+    return this;
+  }
+
   /**
    * Creates a new empty builder.
    *
@@ -113,33 +197,89 @@ public final class InterfaceDeclarationDtoBuilder
     return new InterfaceDeclarationDtoBuilder();
   }
 
-  /** {@inheritDoc} */
-  @Override
-  protected InterfaceDeclarationDtoBuilder self() {
-    return this;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected InterfaceDeclarationDto newDeclaration() {
-    return new InterfaceDeclarationDto();
-  }
-
   /**
-   * Replaces generic parameters, copying the collection container.
+   * Appends one entry to extended interfaces.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").generics(List.of(GenericParameterDtoBuilder.create().name("T").build()));
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterface(new InterfaceName("java.io", "Serializable"));
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder extendedInterface(InterfaceName value) {
+    List<InterfaceName> values = new ArrayList<>(extendedInterfaces.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.extendedInterfaces = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Appends an interface identified by its Java class.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterface(java.io.Serializable.class);
+   * }</pre>
+   *
+   * @param type the Java type
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder extendedInterface(Class<?> type) {
+    return extendedInterface(new InterfaceName(type.getPackageName(), type.getSimpleName()));
+  }
+
+  /**
+   * Appends an interface identified by its package and simple name.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterface("java.io", "Serializable");
+   * }</pre>
+   *
+   * @param packageName the package name
+   * @param simpleName the simple interface name
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder extendedInterface(String packageName, String simpleName) {
+    return extendedInterface(new InterfaceName(packageName, simpleName));
+  }
+
+  /**
+   * Replaces extended interfaces, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")));
    * }</pre>
    *
    * @param values the values to use
    * @return this builder
    */
-  public InterfaceDeclarationDtoBuilder generics(List<GenericParameterDto> values) {
-    this.generics = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+  public InterfaceDeclarationDtoBuilder extendedInterfaces(List<InterfaceName> values) {
+    this.extendedInterfaces = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
     return this;
+  }
+
+  /**
+   * Replaces extended interfaces, removing duplicates in encounter order.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterfaces(new InterfaceName("java.io", "Serializable"));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder extendedInterfaces(InterfaceName... values) {
+    return extendedInterfaces(new ArrayList<>(new LinkedHashSet<>(Arrays.asList(values))));
   }
 
   /**
@@ -198,150 +338,6 @@ public final class InterfaceDeclarationDtoBuilder
   }
 
   /**
-   * Replaces extended interfaces, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder extendedInterfaces(List<InterfaceName> values) {
-    this.extendedInterfaces = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return this;
-  }
-
-  /**
-   * Appends one entry to extended interfaces.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterface(new InterfaceName("java.io", "Serializable"));
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder extendedInterface(InterfaceName value) {
-    List<InterfaceName> values = new ArrayList<>(extendedInterfaces.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.extendedInterfaces = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Replaces constant fields, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantFields(List.of(ClassFieldDtoBuilder.create().fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1").build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder constantFields(List<ClassFieldDto> values) {
-    this.constantFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return this;
-  }
-
-  /**
-   * Appends one entry to constant fields.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantField(ClassFieldDtoBuilder.create().fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1").build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder constantField(ClassFieldDto value) {
-    List<ClassFieldDto> values = new ArrayList<>(constantFields.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.constantFields = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Appends constant fields configured by the consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantField(f -> f.fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder constantField(Consumer<ClassFieldDtoBuilder> consumer) {
-    ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
-    consumer.accept(builder);
-    return constantField(builder.build());
-  }
-
-  /**
-   * Appends an interface identified by its Java class.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterface(java.io.Serializable.class);
-   * }</pre>
-   *
-   * @param type the Java type
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder extendedInterface(Class<?> type) {
-    return extendedInterface(new InterfaceName(type.getPackageName(), type.getSimpleName()));
-  }
-
-  /**
-   * Appends generic parameters configured by each consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").generics(g -> g.name("T"));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
-   */
-  @SafeVarargs
-  public final InterfaceDeclarationDtoBuilder generics(
-      Consumer<GenericParameterDtoBuilder>... consumers) {
-    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) genericParameter(consumer);
-    return this;
-  }
-
-  /**
-   * Appends constant fields configured by each consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantFields(f -> f.fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1"));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
-   */
-  @SafeVarargs
-  public final InterfaceDeclarationDtoBuilder constantFields(
-      Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
-    return this;
-  }
-
-  /**
    * Appends a named generic parameter with zero or more upper bounds. Passing just the name creates
    * an unbounded parameter.
    *
@@ -377,45 +373,79 @@ public final class InterfaceDeclarationDtoBuilder
     return genericParameter(name, Arrays.stream(bounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
-  /** {@inheritDoc} */
-  @Override
-  protected void applyKindMembers(InterfaceDeclarationDto result) {
-    generics.ifSet(values -> result.getGenerics().addAll(values));
-    extendedInterfaces.ifSet(values -> result.getExtendedInterfaces().addAll(values));
-    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
-  }
-
   /**
-   * Appends an interface identified by its package and simple name.
+   * Replaces generic parameters, copying the collection container.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterface("java.io", "Serializable");
-   * }</pre>
-   *
-   * @param packageName the package name
-   * @param simpleName the simple interface name
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder extendedInterface(String packageName, String simpleName) {
-    return extendedInterface(new InterfaceName(packageName, simpleName));
-  }
-
-  /**
-   * Replaces extended interfaces, removing duplicates in encounter order.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").extendedInterfaces(new InterfaceName("java.io", "Serializable"));
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").generics(List.of(GenericParameterDtoBuilder.create().name("T").build()));
    * }</pre>
    *
    * @param values the values to use
    * @return this builder
    */
-  public InterfaceDeclarationDtoBuilder extendedInterfaces(InterfaceName... values) {
-    return extendedInterfaces(new ArrayList<>(new LinkedHashSet<>(Arrays.asList(values))));
+  public InterfaceDeclarationDtoBuilder generics(List<GenericParameterDto> values) {
+    this.generics = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
+   * Appends generic parameters configured by each consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").generics(g -> g.name("T"));
+   * }</pre>
+   *
+   * @param consumers configure the appended values
+   * @return this builder
+   */
+  @SafeVarargs
+  public final InterfaceDeclarationDtoBuilder generics(
+      Consumer<GenericParameterDtoBuilder>... consumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) genericParameter(consumer);
+    return this;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected InterfaceDeclarationDto newDeclaration() {
+    return new InterfaceDeclarationDto();
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected InterfaceDeclarationDtoBuilder self() {
+    return this;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    InterfaceDeclarationDtoBuilder that = (InterfaceDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(extendedInterfaces, that.extendedInterfaces)
+        .append(constantFields, that.constantFields)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(extendedInterfaces)
+        .append(constantFields)
+        .toHashCode();
   }
 
   /**
@@ -483,32 +513,5 @@ public final class InterfaceDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    InterfaceDeclarationDtoBuilder that = (InterfaceDeclarationDtoBuilder) o;
-    return new EqualsBuilder()
-        .appendSuper(super.equals(o))
-        .append(generics, that.generics)
-        .append(extendedInterfaces, that.extendedInterfaces)
-        .append(constantFields, that.constantFields)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .appendSuper(super.hashCode())
-        .append(generics)
-        .append(extendedInterfaces)
-        .append(constantFields)
-        .toHashCode();
   }
 }

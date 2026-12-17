@@ -66,10 +66,15 @@ import org.javahelpers.codegen.model.type.TypeName;
  */
 public final class RecordDeclarationDtoBuilder
     extends AbstractTypeDeclarationDtoBuilder<RecordDeclarationDto, RecordDeclarationDtoBuilder> {
+
   private TrackedValue<List<GenericParameterDto>> generics = unsetValue();
+
   private TrackedValue<List<ClassFieldDto>> components = unsetValue();
+
   private TrackedValue<List<InterfaceName>> interfaces = unsetValue();
+
   private TrackedValue<List<ConstructorDto>> constructors = unsetValue();
+
   private TrackedValue<List<ClassFieldDto>> staticFields = unsetValue();
 
   /**
@@ -104,6 +109,161 @@ public final class RecordDeclarationDtoBuilder
     this.staticFields = initialValue(new ArrayList<>(instance.getStaticFields()));
   }
 
+  /** {@inheritDoc} */
+  @Override
+  protected void applyKindMembers(RecordDeclarationDto result) {
+    generics.ifSet(values -> result.getGenerics().addAll(values));
+    components.ifSet(values -> result.getComponents().addAll(values));
+    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
+    constructors.ifSet(values -> result.getConstructors().addAll(values));
+    staticFields.ifSet(values -> result.getStaticFields().addAll(values));
+  }
+
+  /**
+   * Appends one entry to record components.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").component(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build());
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder component(ClassFieldDto value) {
+    List<ClassFieldDto> values = new ArrayList<>(components.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.components = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Appends record components configured by the consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").component(c -> c.fieldName("name").fieldType(String.class));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder component(Consumer<ClassFieldDtoBuilder> consumer) {
+    ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
+    consumer.accept(builder);
+    return component(builder.build());
+  }
+
+  /**
+   * Replaces record components, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").components(List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder components(List<ClassFieldDto> values) {
+    this.components = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
+   * Appends record components configured by each consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").components(c -> c.fieldName("name").fieldType(String.class));
+   * }</pre>
+   *
+   * @param consumers configure the appended values
+   * @return this builder
+   */
+  @SafeVarargs
+  public final RecordDeclarationDtoBuilder components(Consumer<ClassFieldDtoBuilder>... consumers) {
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) component(consumer);
+    return this;
+  }
+
+  /**
+   * Appends one entry to constructors.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build());
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder constructor(ConstructorDto value) {
+    List<ConstructorDto> values = new ArrayList<>(constructors.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.constructors = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Appends constructors configured by the consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").constructor(c -> c.visibility(AccessModifier.PRIVATE));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder constructor(Consumer<ConstructorDtoBuilder> consumer) {
+    ConstructorDtoBuilder builder = ConstructorDtoBuilder.create();
+    consumer.accept(builder);
+    return constructor(builder.build());
+  }
+
+  /**
+   * Replaces constructors, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").constructors(List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder constructors(List<ConstructorDto> values) {
+    this.constructors = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
+   * Appends constructors configured by each consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").constructors(c -> c.visibility(AccessModifier.PRIVATE));
+   * }</pre>
+   *
+   * @param consumers configure the appended values
+   * @return this builder
+   */
+  @SafeVarargs
+  public final RecordDeclarationDtoBuilder constructors(
+      Consumer<ConstructorDtoBuilder>... consumers) {
+    for (Consumer<ConstructorDtoBuilder> consumer : consumers) constructor(consumer);
+    return this;
+  }
+
   /**
    * Creates a new empty builder.
    *
@@ -117,35 +277,6 @@ public final class RecordDeclarationDtoBuilder
    */
   public static RecordDeclarationDtoBuilder create() {
     return new RecordDeclarationDtoBuilder();
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected RecordDeclarationDtoBuilder self() {
-    return this;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected RecordDeclarationDto newDeclaration() {
-    return new RecordDeclarationDto();
-  }
-
-  /**
-   * Replaces generic parameters, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").generics(List.of(GenericParameterDtoBuilder.create().name("T").build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder generics(List<GenericParameterDto> values) {
-    this.generics = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return this;
   }
 
   /**
@@ -204,73 +335,74 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Replaces record components, copying the collection container.
+   * Appends a named generic parameter with zero or more upper bounds. Passing just the name creates
+   * an unbounded parameter.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").components(List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()));
+   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameter("T");
+   * }</pre>
+   *
+   * @param name the simple name
+   * @param bounds the upper bounds
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder genericParameter(String name, TypeName... bounds) {
+    return genericParameter(g -> g.name(name).upperBounds(Arrays.asList(bounds)));
+  }
+
+  /**
+   * Appends a named generic parameter with class upper bounds.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBound("T", Number.class);
+   * }</pre>
+   *
+   * @param name the simple name
+   * @param bounds the upper bounds
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder genericParameterWithUpperBound(
+      String name, Class<?>... bounds) {
+    return genericParameter(name, Arrays.stream(bounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
+   * Replaces generic parameters, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").generics(List.of(GenericParameterDtoBuilder.create().name("T").build()));
    * }</pre>
    *
    * @param values the values to use
    * @return this builder
    */
-  public RecordDeclarationDtoBuilder components(List<ClassFieldDto> values) {
-    this.components = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+  public RecordDeclarationDtoBuilder generics(List<GenericParameterDto> values) {
+    this.generics = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
     return this;
   }
 
   /**
-   * Appends one entry to record components.
+   * Appends generic parameters configured by each consumer.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").component(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build());
+   * RecordDeclarationDtoBuilder.create().name("Sample").generics(g -> g.name("T"));
    * }</pre>
    *
-   * @param value the value to use
+   * @param consumers configure the appended values
    * @return this builder
    */
-  public RecordDeclarationDtoBuilder component(ClassFieldDto value) {
-    List<ClassFieldDto> values = new ArrayList<>(components.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.components = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Appends record components configured by the consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").component(c -> c.fieldName("name").fieldType(String.class));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder component(Consumer<ClassFieldDtoBuilder> consumer) {
-    ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
-    consumer.accept(builder);
-    return component(builder.build());
-  }
-
-  /**
-   * Replaces implemented interfaces, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaces(List.of(new InterfaceName("java.io", "Serializable")));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder interfaces(List<InterfaceName> values) {
-    this.interfaces = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+  @SafeVarargs
+  public final RecordDeclarationDtoBuilder generics(
+      Consumer<GenericParameterDtoBuilder>... consumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) genericParameter(consumer);
     return this;
   }
 
@@ -294,73 +426,80 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Replaces constructors, copying the collection container.
+   * Appends an interface identified by its Java class.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructors(List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build()));
+   * RecordDeclarationDtoBuilder.create().name("Sample").interfaceType(java.io.Serializable.class);
+   * }</pre>
+   *
+   * @param type the Java type
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder interfaceType(Class<?> type) {
+    return interfaceType(new InterfaceName(type.getPackageName(), type.getSimpleName()));
+  }
+
+  /**
+   * Appends an interface identified by its package and simple name.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").interfaceType("java.io", "Serializable");
+   * }</pre>
+   *
+   * @param packageName the package name
+   * @param simpleName the simple interface name
+   * @return this builder
+   */
+  public RecordDeclarationDtoBuilder interfaceType(String packageName, String simpleName) {
+    return interfaceType(new InterfaceName(packageName, simpleName));
+  }
+
+  /**
+   * Replaces implemented interfaces, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create().name("Sample").interfaces(List.of(new InterfaceName("java.io", "Serializable")));
    * }</pre>
    *
    * @param values the values to use
    * @return this builder
    */
-  public RecordDeclarationDtoBuilder constructors(List<ConstructorDto> values) {
-    this.constructors = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+  public RecordDeclarationDtoBuilder interfaces(List<InterfaceName> values) {
+    this.interfaces = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
     return this;
   }
 
   /**
-   * Appends one entry to constructors.
+   * Replaces implemented interfaces, removing duplicates in encounter order.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder constructor(ConstructorDto value) {
-    List<ConstructorDto> values = new ArrayList<>(constructors.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.constructors = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Appends constructors configured by the consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructor(c -> c.visibility(AccessModifier.PRIVATE));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder constructor(Consumer<ConstructorDtoBuilder> consumer) {
-    ConstructorDtoBuilder builder = ConstructorDtoBuilder.create();
-    consumer.accept(builder);
-    return constructor(builder.build());
-  }
-
-  /**
-   * Replaces static fields, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").staticFields(List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).isStatic().build()));
+   * RecordDeclarationDtoBuilder.create().name("Sample").interfaces(new InterfaceName("java.io", "Serializable"));
    * }</pre>
    *
    * @param values the values to use
    * @return this builder
    */
-  public RecordDeclarationDtoBuilder staticFields(List<ClassFieldDto> values) {
-    this.staticFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+  public RecordDeclarationDtoBuilder interfaces(InterfaceName... values) {
+    return interfaces(new ArrayList<>(new LinkedHashSet<>(Arrays.asList(values))));
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected RecordDeclarationDto newDeclaration() {
+    return new RecordDeclarationDto();
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected RecordDeclarationDtoBuilder self() {
     return this;
   }
 
@@ -402,74 +541,19 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Appends an interface identified by its Java class.
+   * Replaces static fields, copying the collection container.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaceType(java.io.Serializable.class);
+   * RecordDeclarationDtoBuilder.create().name("Sample").staticFields(List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).isStatic().build()));
    * }</pre>
    *
-   * @param type the Java type
+   * @param values the values to use
    * @return this builder
    */
-  public RecordDeclarationDtoBuilder interfaceType(Class<?> type) {
-    return interfaceType(new InterfaceName(type.getPackageName(), type.getSimpleName()));
-  }
-
-  /**
-   * Appends generic parameters configured by each consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").generics(g -> g.name("T"));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
-   */
-  @SafeVarargs
-  public final RecordDeclarationDtoBuilder generics(
-      Consumer<GenericParameterDtoBuilder>... consumers) {
-    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) genericParameter(consumer);
-    return this;
-  }
-
-  /**
-   * Appends record components configured by each consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").components(c -> c.fieldName("name").fieldType(String.class));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
-   */
-  @SafeVarargs
-  public final RecordDeclarationDtoBuilder components(Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) component(consumer);
-    return this;
-  }
-
-  /**
-   * Appends constructors configured by each consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructors(c -> c.visibility(AccessModifier.PRIVATE));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
-   */
-  @SafeVarargs
-  public final RecordDeclarationDtoBuilder constructors(
-      Consumer<ConstructorDtoBuilder>... consumers) {
-    for (Consumer<ConstructorDtoBuilder> consumer : consumers) constructor(consumer);
+  public RecordDeclarationDtoBuilder staticFields(List<ClassFieldDto> values) {
+    this.staticFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
     return this;
   }
 
@@ -492,83 +576,35 @@ public final class RecordDeclarationDtoBuilder
     return this;
   }
 
-  /**
-   * Appends a named generic parameter with zero or more upper bounds. Passing just the name creates
-   * an unbounded parameter.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameter("T");
-   * }</pre>
-   *
-   * @param name the simple name
-   * @param bounds the upper bounds
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder genericParameter(String name, TypeName... bounds) {
-    return genericParameter(g -> g.name(name).upperBounds(Arrays.asList(bounds)));
-  }
-
-  /**
-   * Appends a named generic parameter with class upper bounds.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBound("T", Number.class);
-   * }</pre>
-   *
-   * @param name the simple name
-   * @param bounds the upper bounds
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder genericParameterWithUpperBound(
-      String name, Class<?>... bounds) {
-    return genericParameter(name, Arrays.stream(bounds).map(TypeName::of).toArray(TypeName[]::new));
-  }
-
-  /** {@inheritDoc} */
   @Override
-  protected void applyKindMembers(RecordDeclarationDto result) {
-    generics.ifSet(values -> result.getGenerics().addAll(values));
-    components.ifSet(values -> result.getComponents().addAll(values));
-    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
-    constructors.ifSet(values -> result.getConstructors().addAll(values));
-    staticFields.ifSet(values -> result.getStaticFields().addAll(values));
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    RecordDeclarationDtoBuilder that = (RecordDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(components, that.components)
+        .append(interfaces, that.interfaces)
+        .append(constructors, that.constructors)
+        .append(staticFields, that.staticFields)
+        .isEquals();
   }
 
-  /**
-   * Appends an interface identified by its package and simple name.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaceType("java.io", "Serializable");
-   * }</pre>
-   *
-   * @param packageName the package name
-   * @param simpleName the simple interface name
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder interfaceType(String packageName, String simpleName) {
-    return interfaceType(new InterfaceName(packageName, simpleName));
-  }
-
-  /**
-   * Replaces implemented interfaces, removing duplicates in encounter order.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaces(new InterfaceName("java.io", "Serializable"));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public RecordDeclarationDtoBuilder interfaces(InterfaceName... values) {
-    return interfaces(new ArrayList<>(new LinkedHashSet<>(Arrays.asList(values))));
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(components)
+        .append(interfaces)
+        .append(constructors)
+        .append(staticFields)
+        .toHashCode();
   }
 
   /**
@@ -638,36 +674,5 @@ public final class RecordDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    RecordDeclarationDtoBuilder that = (RecordDeclarationDtoBuilder) o;
-    return new EqualsBuilder()
-        .appendSuper(super.equals(o))
-        .append(generics, that.generics)
-        .append(components, that.components)
-        .append(interfaces, that.interfaces)
-        .append(constructors, that.constructors)
-        .append(staticFields, that.staticFields)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .appendSuper(super.hashCode())
-        .append(generics)
-        .append(components)
-        .append(interfaces)
-        .append(constructors)
-        .append(staticFields)
-        .toHashCode();
   }
 }

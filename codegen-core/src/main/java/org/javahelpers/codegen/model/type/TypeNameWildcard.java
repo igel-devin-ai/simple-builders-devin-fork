@@ -33,13 +33,9 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** A wildcard type argument, optionally bounded above or below by another type. */
 public final class TypeNameWildcard extends TypeName {
-  public enum BoundKind {
-    UNBOUNDED,
-    EXTENDS,
-    SUPER
-  }
 
   private final BoundKind boundKind;
+
   private final TypeName bound;
 
   /** Creates an unbounded wildcard. */
@@ -75,22 +71,12 @@ public final class TypeNameWildcard extends TypeName {
     return extendsBound(TypeName.of(bound));
   }
 
-  /**
-   * Creates a lower-bounded wildcard.
-   *
-   * @param bound the non-null lower bound
-   * @return the wildcard
-   */
-  public static TypeNameWildcard superBound(TypeName bound) {
-    return new TypeNameWildcard(BoundKind.SUPER, bound);
+  public Optional<TypeName> getBound() {
+    return Optional.ofNullable(bound);
   }
 
   public BoundKind getBoundKind() {
     return boundKind;
-  }
-
-  public Optional<TypeName> getBound() {
-    return Optional.ofNullable(bound);
   }
 
   @Override
@@ -100,6 +86,16 @@ public final class TypeNameWildcard extends TypeName {
       case EXTENDS -> "? extends " + bound.getFullQualifiedName();
       case SUPER -> "? super " + bound.getFullQualifiedName();
     };
+  }
+
+  /**
+   * Creates a lower-bounded wildcard.
+   *
+   * @param bound the non-null lower bound
+   * @return the wildcard
+   */
+  public static TypeNameWildcard superBound(TypeName bound) {
+    return new TypeNameWildcard(BoundKind.SUPER, bound);
   }
 
   @Override
@@ -136,5 +132,11 @@ public final class TypeNameWildcard extends TypeName {
         .append("boundKind", boundKind)
         .append("bound", bound)
         .toString();
+  }
+
+  public enum BoundKind {
+    UNBOUNDED,
+    EXTENDS,
+    SUPER
   }
 }

@@ -64,9 +64,13 @@ import org.javahelpers.codegen.model.type.EnumConstantDto;
  */
 public final class EnumDeclarationDtoBuilder
     extends AbstractTypeDeclarationDtoBuilder<EnumDeclarationDto, EnumDeclarationDtoBuilder> {
+
   private TrackedValue<List<EnumConstantDto>> constants = unsetValue();
+
   private TrackedValue<List<InterfaceName>> interfaces = unsetValue();
+
   private TrackedValue<List<ClassFieldDto>> fields = unsetValue();
+
   private TrackedValue<List<ConstructorDto>> constructors = unsetValue();
 
   /**
@@ -100,48 +104,13 @@ public final class EnumDeclarationDtoBuilder
     this.constructors = initialValue(new ArrayList<>(instance.getConstructors()));
   }
 
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static EnumDeclarationDtoBuilder create() {
-    return new EnumDeclarationDtoBuilder();
-  }
-
   /** {@inheritDoc} */
   @Override
-  protected EnumDeclarationDtoBuilder self() {
-    return this;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected EnumDeclarationDto newDeclaration() {
-    return new EnumDeclarationDto();
-  }
-
-  /**
-   * Replaces enum constants, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").constants(List.of(EnumDeclarationDtoBuilder.create().name("State").constant("READY").build().getConstants().get(0)));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder constants(List<EnumConstantDto> values) {
-    this.constants = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return this;
+  protected void applyKindMembers(EnumDeclarationDto result) {
+    constants.ifSet(values -> result.getConstants().addAll(values));
+    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
+    fields.ifSet(values -> result.getFields().addAll(values));
+    constructors.ifSet(values -> result.getConstructors().addAll(values));
   }
 
   /**
@@ -164,109 +133,77 @@ public final class EnumDeclarationDtoBuilder
   }
 
   /**
-   * Replaces implemented interfaces, copying the collection container.
+   * Appends an enum constant without constructor arguments.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").interfaces(List.of(new InterfaceName("java.io", "Serializable")));
+   * EnumDeclarationDtoBuilder.create().name("Sample").constant("READY");
+   * }</pre>
+   *
+   * @param name the simple name
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder constant(String name) {
+    EnumConstantDto value = new EnumConstantDto();
+    value.setName(name);
+    return constant(value);
+  }
+
+  /**
+   * Appends an enum constant with raw Java constructor argument expressions.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").constant("READY", "1");
+   * }</pre>
+   *
+   * @param name the simple name
+   * @param arguments the type or constructor arguments
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder constant(String name, String... arguments) {
+    EnumConstantDto value = new EnumConstantDto();
+    value.setName(name);
+    for (String argument : arguments) value.addArgument(argument);
+    return constant(value);
+  }
+
+  /**
+   * Appends an enum constant with structured constructor argument expressions.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").constant("READY", new ValueExpression("1", ValueExpression.Kind.RAW));
+   * }</pre>
+   *
+   * @param name the simple name
+   * @param arguments the type or constructor arguments
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder constant(String name, ValueExpression... arguments) {
+    EnumConstantDto value = new EnumConstantDto();
+    value.setName(name);
+    for (ValueExpression argument : arguments) value.addArgument(argument);
+    return constant(value);
+  }
+
+  /**
+   * Replaces enum constants, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").constants(List.of(EnumDeclarationDtoBuilder.create().name("State").constant("READY").build().getConstants().get(0)));
    * }</pre>
    *
    * @param values the values to use
    * @return this builder
    */
-  public EnumDeclarationDtoBuilder interfaces(List<InterfaceName> values) {
-    this.interfaces = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return this;
-  }
-
-  /**
-   * Appends one entry to implemented interfaces.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").interfaceType(new InterfaceName("java.io", "Serializable"));
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder interfaceType(InterfaceName value) {
-    List<InterfaceName> values = new ArrayList<>(interfaces.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.interfaces = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Replaces fields, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").fields(List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder fields(List<ClassFieldDto> values) {
-    this.fields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return this;
-  }
-
-  /**
-   * Appends one entry to fields.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").field(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder field(ClassFieldDto value) {
-    List<ClassFieldDto> values = new ArrayList<>(fields.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.fields = changedValue(values);
-    return this;
-  }
-
-  /**
-   * Appends fields configured by the consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").field(f -> f.fieldName("count").fieldType(int.class));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder field(Consumer<ClassFieldDtoBuilder> consumer) {
-    ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
-    consumer.accept(builder);
-    return field(builder.build());
-  }
-
-  /**
-   * Replaces constructors, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").constructors(List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder constructors(List<ConstructorDto> values) {
-    this.constructors = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+  public EnumDeclarationDtoBuilder constants(List<EnumConstantDto> values) {
+    this.constants = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
     return this;
   }
 
@@ -308,54 +245,19 @@ public final class EnumDeclarationDtoBuilder
   }
 
   /**
-   * Appends an enum constant without constructor arguments.
+   * Replaces constructors, copying the collection container.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").constant("READY");
+   * EnumDeclarationDtoBuilder.create().name("Sample").constructors(List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build()));
    * }</pre>
    *
-   * @param name the simple name
+   * @param values the values to use
    * @return this builder
    */
-  public EnumDeclarationDtoBuilder constant(String name) {
-    EnumConstantDto value = new EnumConstantDto();
-    value.setName(name);
-    return constant(value);
-  }
-
-  /**
-   * Appends an interface identified by its Java class.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").interfaceType(java.io.Serializable.class);
-   * }</pre>
-   *
-   * @param type the Java type
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder interfaceType(Class<?> type) {
-    return interfaceType(new InterfaceName(type.getPackageName(), type.getSimpleName()));
-  }
-
-  /**
-   * Appends fields configured by each consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").fields(f -> f.fieldName("count").fieldType(int.class));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
-   */
-  @SafeVarargs
-  public final EnumDeclarationDtoBuilder fields(Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) field(consumer);
+  public EnumDeclarationDtoBuilder constructors(List<ConstructorDto> values) {
+    this.constructors = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
     return this;
   }
 
@@ -378,13 +280,126 @@ public final class EnumDeclarationDtoBuilder
     return this;
   }
 
-  /** {@inheritDoc} */
-  @Override
-  protected void applyKindMembers(EnumDeclarationDto result) {
-    constants.ifSet(values -> result.getConstants().addAll(values));
-    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
-    fields.ifSet(values -> result.getFields().addAll(values));
-    constructors.ifSet(values -> result.getConstructors().addAll(values));
+  /**
+   * Creates a new empty builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create();
+   * }</pre>
+   *
+   * @return a new builder
+   */
+  public static EnumDeclarationDtoBuilder create() {
+    return new EnumDeclarationDtoBuilder();
+  }
+
+  /**
+   * Appends one entry to fields.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").field(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).build());
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder field(ClassFieldDto value) {
+    List<ClassFieldDto> values = new ArrayList<>(fields.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.fields = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Appends fields configured by the consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").field(f -> f.fieldName("count").fieldType(int.class));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder field(Consumer<ClassFieldDtoBuilder> consumer) {
+    ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
+    consumer.accept(builder);
+    return field(builder.build());
+  }
+
+  /**
+   * Replaces fields, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").fields(List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder fields(List<ClassFieldDto> values) {
+    this.fields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
+   * Appends fields configured by each consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").fields(f -> f.fieldName("count").fieldType(int.class));
+   * }</pre>
+   *
+   * @param consumers configure the appended values
+   * @return this builder
+   */
+  @SafeVarargs
+  public final EnumDeclarationDtoBuilder fields(Consumer<ClassFieldDtoBuilder>... consumers) {
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) field(consumer);
+    return this;
+  }
+
+  /**
+   * Appends one entry to implemented interfaces.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").interfaceType(new InterfaceName("java.io", "Serializable"));
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder interfaceType(InterfaceName value) {
+    List<InterfaceName> values = new ArrayList<>(interfaces.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.interfaces = changedValue(values);
+    return this;
+  }
+
+  /**
+   * Appends an interface identified by its Java class.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").interfaceType(java.io.Serializable.class);
+   * }</pre>
+   *
+   * @param type the Java type
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder interfaceType(Class<?> type) {
+    return interfaceType(new InterfaceName(type.getPackageName(), type.getSimpleName()));
   }
 
   /**
@@ -405,6 +420,23 @@ public final class EnumDeclarationDtoBuilder
   }
 
   /**
+   * Replaces implemented interfaces, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Sample").interfaces(List.of(new InterfaceName("java.io", "Serializable")));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder interfaces(List<InterfaceName> values) {
+    this.interfaces = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
    * Replaces implemented interfaces, removing duplicates in encounter order.
    *
    * <h4>Example:</h4>
@@ -420,44 +452,45 @@ public final class EnumDeclarationDtoBuilder
     return interfaces(new ArrayList<>(new LinkedHashSet<>(Arrays.asList(values))));
   }
 
-  /**
-   * Appends an enum constant with raw Java constructor argument expressions.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").constant("READY", "1");
-   * }</pre>
-   *
-   * @param name the simple name
-   * @param arguments the type or constructor arguments
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder constant(String name, String... arguments) {
-    EnumConstantDto value = new EnumConstantDto();
-    value.setName(name);
-    for (String argument : arguments) value.addArgument(argument);
-    return constant(value);
+  /** {@inheritDoc} */
+  @Override
+  protected EnumDeclarationDto newDeclaration() {
+    return new EnumDeclarationDto();
   }
 
-  /**
-   * Appends an enum constant with structured constructor argument expressions.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Sample").constant("READY", new ValueExpression("1", ValueExpression.Kind.RAW));
-   * }</pre>
-   *
-   * @param name the simple name
-   * @param arguments the type or constructor arguments
-   * @return this builder
-   */
-  public EnumDeclarationDtoBuilder constant(String name, ValueExpression... arguments) {
-    EnumConstantDto value = new EnumConstantDto();
-    value.setName(name);
-    for (ValueExpression argument : arguments) value.addArgument(argument);
-    return constant(value);
+  /** {@inheritDoc} */
+  @Override
+  protected EnumDeclarationDtoBuilder self() {
+    return this;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    EnumDeclarationDtoBuilder that = (EnumDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(constants, that.constants)
+        .append(interfaces, that.interfaces)
+        .append(fields, that.fields)
+        .append(constructors, that.constructors)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(constants)
+        .append(interfaces)
+        .append(fields)
+        .append(constructors)
+        .toHashCode();
   }
 
   /**
@@ -526,34 +559,5 @@ public final class EnumDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    EnumDeclarationDtoBuilder that = (EnumDeclarationDtoBuilder) o;
-    return new EqualsBuilder()
-        .appendSuper(super.equals(o))
-        .append(constants, that.constants)
-        .append(interfaces, that.interfaces)
-        .append(fields, that.fields)
-        .append(constructors, that.constructors)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .appendSuper(super.hashCode())
-        .append(constants)
-        .append(interfaces)
-        .append(fields)
-        .append(constructors)
-        .toHashCode();
   }
 }

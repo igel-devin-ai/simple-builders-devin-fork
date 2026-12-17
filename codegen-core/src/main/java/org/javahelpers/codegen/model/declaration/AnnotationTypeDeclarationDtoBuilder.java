@@ -61,6 +61,7 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 public final class AnnotationTypeDeclarationDtoBuilder
     extends AbstractTypeDeclarationDtoBuilder<
         AnnotationTypeDeclarationDto, AnnotationTypeDeclarationDtoBuilder> {
+
   private TrackedValue<List<ClassFieldDto>> constantFields = unsetValue();
 
   /**
@@ -91,48 +92,10 @@ public final class AnnotationTypeDeclarationDtoBuilder
     this.constantFields = initialValue(new ArrayList<>(instance.getConstantFields()));
   }
 
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * AnnotationTypeDeclarationDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static AnnotationTypeDeclarationDtoBuilder create() {
-    return new AnnotationTypeDeclarationDtoBuilder();
-  }
-
   /** {@inheritDoc} */
   @Override
-  protected AnnotationTypeDeclarationDtoBuilder self() {
-    return this;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected AnnotationTypeDeclarationDto newDeclaration() {
-    return new AnnotationTypeDeclarationDto();
-  }
-
-  /**
-   * Replaces constant fields, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").constantFields(List.of(ClassFieldDtoBuilder.create().fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1").build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public AnnotationTypeDeclarationDtoBuilder constantFields(List<ClassFieldDto> values) {
-    this.constantFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return this;
+  protected void applyKindMembers(AnnotationTypeDeclarationDto result) {
+    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
   }
 
   /**
@@ -171,6 +134,57 @@ public final class AnnotationTypeDeclarationDtoBuilder
     ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
     consumer.accept(builder);
     return constantField(builder.build());
+  }
+
+  /**
+   * Replaces constant fields, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").constantFields(List.of(ClassFieldDtoBuilder.create().fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1").build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public AnnotationTypeDeclarationDtoBuilder constantFields(List<ClassFieldDto> values) {
+    this.constantFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return this;
+  }
+
+  /**
+   * Appends constant fields configured by each consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").constantFields(f -> f.fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1"));
+   * }</pre>
+   *
+   * @param consumers configure the appended values
+   * @return this builder
+   */
+  @SafeVarargs
+  public final AnnotationTypeDeclarationDtoBuilder constantFields(
+      Consumer<ClassFieldDtoBuilder>... consumers) {
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
+    return this;
+  }
+
+  /**
+   * Creates a new empty builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationTypeDeclarationDtoBuilder.create();
+   * }</pre>
+   *
+   * @return a new builder
+   */
+  public static AnnotationTypeDeclarationDtoBuilder create() {
+    return new AnnotationTypeDeclarationDtoBuilder();
   }
 
   /**
@@ -221,29 +235,39 @@ public final class AnnotationTypeDeclarationDtoBuilder
     return methods(values);
   }
 
-  /**
-   * Appends constant fields configured by each consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").constantFields(f -> f.fieldName("COUNT").fieldType(int.class).isStatic().isFinal().literalInitializer("1"));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
-   */
-  @SafeVarargs
-  public final AnnotationTypeDeclarationDtoBuilder constantFields(
-      Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
-    return this;
+  /** {@inheritDoc} */
+  @Override
+  protected AnnotationTypeDeclarationDto newDeclaration() {
+    return new AnnotationTypeDeclarationDto();
   }
 
   /** {@inheritDoc} */
   @Override
-  protected void applyKindMembers(AnnotationTypeDeclarationDto result) {
-    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
+  protected AnnotationTypeDeclarationDtoBuilder self() {
+    return this;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    AnnotationTypeDeclarationDtoBuilder that = (AnnotationTypeDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(constantFields, that.constantFields)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(constantFields)
+        .toHashCode();
   }
 
   /**
@@ -310,28 +334,5 @@ public final class AnnotationTypeDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    AnnotationTypeDeclarationDtoBuilder that = (AnnotationTypeDeclarationDtoBuilder) o;
-    return new EqualsBuilder()
-        .appendSuper(super.equals(o))
-        .append(constantFields, that.constantFields)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .appendSuper(super.hashCode())
-        .append(constantFields)
-        .toHashCode();
   }
 }

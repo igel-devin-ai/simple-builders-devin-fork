@@ -51,19 +51,10 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 public class TypeNameMap extends TypeNameGeneric {
 
   private final boolean isConcreteImplementation;
-  private final TypeName keyType;
-  private final TypeName valueType;
 
-  /**
-   * Checks if the given package and class name represent the {@code java.util.Map} interface.
-   *
-   * @param packageName the package name
-   * @param className the class name
-   * @return {@code true} if this is {@code java.util.Map}
-   */
-  private static boolean isMapInterface(String packageName, String className) {
-    return Strings.CI.equals(packageName, "java.util") && Strings.CI.equals(className, "Map");
-  }
+  private final TypeName keyType;
+
+  private final TypeName valueType;
 
   /**
    * Creates a {@code TypeNameMap} based on another {@code TypeName} as outer type and a list of
@@ -81,52 +72,6 @@ public class TypeNameMap extends TypeNameGeneric {
     this.isConcreteImplementation = !isMapInterface(getPackageName(), getClassName());
     this.keyType = keyType;
     this.valueType = valueType;
-  }
-
-  /**
-   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
-   * given key and value types.
-   *
-   * @param keyType the map key type
-   * @param valueType the map value type
-   * @return a {@code TypeNameMap} representing {@code Map<keyType, valueType>}
-   */
-  public static TypeNameMap of(TypeName keyType, TypeName valueType) {
-    return new TypeNameMap(TypeName.of(Map.class), List.of(keyType, valueType), keyType, valueType);
-  }
-
-  /**
-   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
-   * given key and value classes.
-   *
-   * @param keyClass the map key class
-   * @param valueClass the map value class
-   * @return a {@code TypeNameMap} representing {@code Map<keyClass, valueClass>}
-   */
-  public static TypeNameMap of(Class<?> keyClass, Class<?> valueClass) {
-    return of(TypeName.of(keyClass), TypeName.of(valueClass));
-  }
-
-  /**
-   * Checks if this is a concrete Map implementation (not the interface itself).
-   *
-   * @return {@code true} for concrete implementations like HashMap, TreeMap, etc., {@code false} if
-   *     this is {@code java.util.Map}
-   */
-  public boolean isConcreteImplementation() {
-    return isConcreteImplementation;
-  }
-
-  /**
-   * Checks if this Map type is properly parameterized (not a raw type).
-   *
-   * <p>A parameterized Map has exactly 2 type arguments (key and value types). A raw Map has 0 type
-   * arguments.
-   *
-   * @return {@code true} if this Map has exactly 2 type arguments
-   */
-  public boolean isParameterized() {
-    return keyType != null && valueType != null;
   }
 
   /**
@@ -157,6 +102,63 @@ public class TypeNameMap extends TypeNameGeneric {
       throw new IllegalStateException("Cannot get value type from raw Map type: " + getClassName());
     }
     return valueType;
+  }
+
+  /**
+   * Checks if this is a concrete Map implementation (not the interface itself).
+   *
+   * @return {@code true} for concrete implementations like HashMap, TreeMap, etc., {@code false} if
+   *     this is {@code java.util.Map}
+   */
+  public boolean isConcreteImplementation() {
+    return isConcreteImplementation;
+  }
+
+  /**
+   * Checks if the given package and class name represent the {@code java.util.Map} interface.
+   *
+   * @param packageName the package name
+   * @param className the class name
+   * @return {@code true} if this is {@code java.util.Map}
+   */
+  private static boolean isMapInterface(String packageName, String className) {
+    return Strings.CI.equals(packageName, "java.util") && Strings.CI.equals(className, "Map");
+  }
+
+  /**
+   * Checks if this Map type is properly parameterized (not a raw type).
+   *
+   * <p>A parameterized Map has exactly 2 type arguments (key and value types). A raw Map has 0 type
+   * arguments.
+   *
+   * @return {@code true} if this Map has exactly 2 type arguments
+   */
+  public boolean isParameterized() {
+    return keyType != null && valueType != null;
+  }
+
+  /**
+   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
+   * given key and value types.
+   *
+   * @param keyType the map key type
+   * @param valueType the map value type
+   * @return a {@code TypeNameMap} representing {@code Map<keyType, valueType>}
+   */
+  public static TypeNameMap of(TypeName keyType, TypeName valueType) {
+    return new TypeNameMap(TypeName.of(Map.class), List.of(keyType, valueType), keyType, valueType);
+  }
+
+  /**
+   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
+   * given key and value classes.
+   *
+   * @param keyClass the map key class
+   * @param valueClass the map value class
+   * @return a {@code TypeNameMap} representing {@code Map<keyClass, valueClass>}
+   */
+  public static TypeNameMap of(Class<?> keyClass, Class<?> valueClass) {
+    return of(TypeName.of(keyClass), TypeName.of(valueClass));
   }
 
   @Override

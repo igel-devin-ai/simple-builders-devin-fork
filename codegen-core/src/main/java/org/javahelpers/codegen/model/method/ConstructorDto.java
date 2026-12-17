@@ -41,15 +41,8 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
  * <p>This DTO contains all information needed to render a constructor in the generated class.
  */
 public class ConstructorDto implements ConstructorDtoBuilder.With {
+
   private boolean compact;
-
-  public boolean isCompact() {
-    return compact;
-  }
-
-  public void setCompact(boolean compact) {
-    this.compact = compact;
-  }
 
   /** Constructor parameters. */
   private final LinkedList<MethodParameterDto> parameters = new LinkedList<>();
@@ -66,12 +59,20 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
   /** Constructor annotations. */
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   public void addParameter(MethodParameterDto parameter) {
     this.parameters.add(parameter);
+  }
+
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
+  }
+
+  public JavadocDto getJavadoc() {
+    return javadoc;
   }
 
   /**
@@ -83,13 +84,12 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
     return methodCodeDto;
   }
 
-  /**
-   * Sets the constructor body using MethodCodeDto.
-   *
-   * @param methodCodeDto the method code DTO
-   */
-  public void setMethodCodeDto(MethodCodeDto methodCodeDto) {
-    this.methodCodeDto = methodCodeDto;
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  public AccessModifier getVisibility() {
+    return visibility;
   }
 
   /**
@@ -101,45 +101,29 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
     return methodCodeDto.hasCode();
   }
 
-  public AccessModifier getVisibility() {
-    return visibility;
+  public boolean isCompact() {
+    return compact;
   }
 
-  public void setVisibility(AccessModifier visibility) {
-    this.visibility = visibility;
-  }
-
-  public JavadocDto getJavadoc() {
-    return javadoc;
+  public void setCompact(boolean compact) {
+    this.compact = compact;
   }
 
   public void setJavadoc(JavadocDto javadoc) {
     this.javadoc = javadoc;
   }
 
-  public List<AnnotationDto> getAnnotations() {
-    return annotations;
-  }
-
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
   /**
-   * Returns a string representation of this constructor using Apache Commons ToStringBuilder.
+   * Sets the constructor body using MethodCodeDto.
    *
-   * <p>This provides a comprehensive view of the constructor including visibility, parameters,
-   * annotations, javadoc, and code block information for debugging and logging purposes.
-   *
-   * @return detailed string representation of the constructor
+   * @param methodCodeDto the method code DTO
    */
-  @Override
-  public String toString() {
-    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
-        .append("parameters", parameters)
-        .append("annotations", annotations)
-        .append("hasCodeBlock", hasCode())
-        .toString();
+  public void setMethodCodeDto(MethodCodeDto methodCodeDto) {
+    this.methodCodeDto = methodCodeDto;
+  }
+
+  public void setVisibility(AccessModifier visibility) {
+    this.visibility = visibility;
   }
 
   @Override
@@ -171,5 +155,22 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
         .append(javadoc)
         .append(annotations)
         .toHashCode();
+  }
+
+  /**
+   * Returns a string representation of this constructor using Apache Commons ToStringBuilder.
+   *
+   * <p>This provides a comprehensive view of the constructor including visibility, parameters,
+   * annotations, javadoc, and code block information for debugging and logging purposes.
+   *
+   * @return detailed string representation of the constructor
+   */
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("parameters", parameters)
+        .append("annotations", annotations)
+        .append("hasCodeBlock", hasCode())
+        .toString();
   }
 }

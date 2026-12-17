@@ -88,18 +88,89 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   }
 
   /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.annotation.AnnotationDto}.
+   * Adds a nested annotation as member value, configured through its builder.
    *
-   * <h4>Example:</h4>
+   * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
+   * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
+   * text is passed through verbatim and cannot contain nested ANNOTATION values.
    *
-   * <pre>{@code
-   * AnnotationDtoBuilder builder = AnnotationDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.annotation.AnnotationDto}
+   * @param key member name
+   * @param annotationConsumer consumer configuring the nested annotation
+   * @return current instance of builder
    */
-  public static AnnotationDtoBuilder create() {
-    return new AnnotationDtoBuilder();
+  public AnnotationDtoBuilder addMemberAnnotation(
+      String key, Consumer<AnnotationDtoBuilder> annotationConsumer) {
+    AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
+    annotationConsumer.accept(nested);
+    return member(key, new ValueExpression(nested.build()));
+  }
+
+  /**
+   * Adds a boolean member, rendered as {@code true} or {@code false}.
+   *
+   * @param key member name
+   * @param value member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberBoolean(String key, boolean value) {
+    return typedMember(key, Boolean.toString(value), null, ValueExpression.Kind.BOOLEAN);
+  }
+
+  /**
+   * Adds a class literal member and records the referenced type for import handling.
+   *
+   * @param key member name
+   * @param type referenced class
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberClass(String key, Class<?> type) {
+    return addMemberClass(key, TypeName.of(type));
+  }
+
+  /**
+   * Adds a class literal member and records the referenced type for import handling.
+   *
+   * @param key member name
+   * @param type referenced type
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
+    return typedMember(key, type.getClassName() + ".class", type, ValueExpression.Kind.CLASS);
+  }
+
+  /**
+   * Adds an enum constant member and records the enum type for import handling.
+   *
+   * @param key member name
+   * @param constant referenced enum constant
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
+    TypeName type = TypeName.of(constant.getDeclaringClass());
+    return typedMember(
+        key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
+  }
+
+  /**
+   * Adds an int member, rendered as plain integer literal.
+   *
+   * @param key member name
+   * @param value member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberInt(String key, int value) {
+    return typedMember(key, Integer.toString(value), null, ValueExpression.Kind.NUMBER);
+  }
+
+  /**
+   * Adds a string member with Java string escaping applied.
+   *
+   * @param key member name
+   * @param value member value without source-code quoting
+   * @return this builder
+   */
+  public AnnotationDtoBuilder addMemberString(String key, String value) {
+    return typedMember(key, quote(value), null, ValueExpression.Kind.STRING);
   }
 
   /**
@@ -152,22 +223,75 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   }
 
   /**
-   * Sets the value for <code>members</code>.
-   *
-   * <p>Configures {@link AnnotationDto#getMembers()}.
+   * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(Map.entry("key", "example members"));
+   * AnnotationDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public AnnotationDto build() {
+    if (!this.annotationType.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'annotationType' must be set before calling build()");
+    }
+    if (this.annotationType.value() == null) {
+      throw new IllegalStateException(
+          "Field 'annotationType' is marked as non-null but null value was provided");
+    }
+    AnnotationDto result = new AnnotationDto();
+    this.annotationType.ifSet(result::setAnnotationType);
+    this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
+    return result;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public AnnotationDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<AnnotationDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public AnnotationDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<AnnotationDtoBuilder> trueCase,
+      Consumer<AnnotationDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.annotation.AnnotationDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDtoBuilder builder = AnnotationDtoBuilder.create();
    * }</pre>
    *
-   * @param members the replacement collection (not null)
-   * @return current instance of builder
+   * @return builder for {@code org.javahelpers.codegen.model.annotation.AnnotationDto}
    */
-  public AnnotationDtoBuilder members(Entry<String, ValueExpression>... members) {
-    this.members = changedValue(Map.ofEntries(members));
-    return this;
+  public static AnnotationDtoBuilder create() {
+    return new AnnotationDtoBuilder();
   }
 
   /**
@@ -201,130 +325,22 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   }
 
   /**
-   * Adds a nested annotation as member value, configured through its builder.
+   * Sets the value for <code>members</code>.
    *
-   * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
-   * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
-   * text is passed through verbatim and cannot contain nested ANNOTATION values.
+   * <p>Configures {@link AnnotationDto#getMembers()}.
    *
-   * @param key member name
-   * @param annotationConsumer consumer configuring the nested annotation
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.members(Map.entry("key", "example members"));
+   * }</pre>
+   *
+   * @param members the replacement collection (not null)
    * @return current instance of builder
    */
-  public AnnotationDtoBuilder addMemberAnnotation(
-      String key, Consumer<AnnotationDtoBuilder> annotationConsumer) {
-    AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
-    annotationConsumer.accept(nested);
-    return member(key, new ValueExpression(nested.build()));
-  }
-
-  private AnnotationDtoBuilder typedMember(
-      String key, String value, TypeName referencedType, ValueExpression.Kind kind) {
-    Map<String, ValueExpression> newMap =
-        this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
-    newMap.put(key, new ValueExpression(value, referencedType, kind));
-    this.members = changedValue(newMap);
+  public AnnotationDtoBuilder members(Entry<String, ValueExpression>... members) {
+    this.members = changedValue(Map.ofEntries(members));
     return this;
-  }
-
-  /**
-   * Adds a string member with Java string escaping applied.
-   *
-   * @param key member name
-   * @param value member value without source-code quoting
-   * @return this builder
-   */
-  public AnnotationDtoBuilder addMemberString(String key, String value) {
-    return typedMember(key, quote(value), null, ValueExpression.Kind.STRING);
-  }
-
-  /**
-   * Adds an int member, rendered as plain integer literal.
-   *
-   * @param key member name
-   * @param value member value
-   * @return this builder
-   */
-  public AnnotationDtoBuilder addMemberInt(String key, int value) {
-    return typedMember(key, Integer.toString(value), null, ValueExpression.Kind.NUMBER);
-  }
-
-  /**
-   * Adds a boolean member, rendered as {@code true} or {@code false}.
-   *
-   * @param key member name
-   * @param value member value
-   * @return this builder
-   */
-  public AnnotationDtoBuilder addMemberBoolean(String key, boolean value) {
-    return typedMember(key, Boolean.toString(value), null, ValueExpression.Kind.BOOLEAN);
-  }
-
-  /**
-   * Adds a class literal member and records the referenced type for import handling.
-   *
-   * @param key member name
-   * @param type referenced class
-   * @return this builder
-   */
-  public AnnotationDtoBuilder addMemberClass(String key, Class<?> type) {
-    return addMemberClass(key, TypeName.of(type));
-  }
-
-  /**
-   * Adds a class literal member and records the referenced type for import handling.
-   *
-   * @param key member name
-   * @param type referenced type
-   * @return this builder
-   */
-  public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
-    return typedMember(key, type.getClassName() + ".class", type, ValueExpression.Kind.CLASS);
-  }
-
-  /**
-   * Adds an enum constant member and records the enum type for import handling.
-   *
-   * @param key member name
-   * @param constant referenced enum constant
-   * @return this builder
-   */
-  public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
-    TypeName type = TypeName.of(constant.getDeclaringClass());
-    return typedMember(
-        key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
-  }
-
-  private static String quote(String value) {
-    StringBuilder result = new StringBuilder("\"");
-    for (int i = 0; i < value.length(); i++) {
-      char c = value.charAt(i);
-      switch (c) {
-        // backslash itself must be escaped, otherwise it would start a new escape sequence
-        case '\\' -> result.append("\\\\");
-        // double quote would terminate the string literal
-        case '\"' -> result.append("\\\"");
-        // backspace
-        case '\b' -> result.append("\\b");
-        // form feed
-        case '\f' -> result.append("\\f");
-        // newline would terminate the string literal in a single-line source
-        case '\n' -> result.append("\\n");
-        // carriage return
-        case '\r' -> result.append("\\r");
-        // tab is escaped for predictable formatting of the generated source
-        case '\t' -> result.append("\\t");
-        default -> {
-          if (c < 0x20) {
-            // remaining control characters have no shorthand escape: use unicode escape
-            result.append("\\u%04x".formatted((int) c));
-          } else {
-            result.append(c);
-          }
-        }
-      }
-    }
-    return result.append('\"').toString();
   }
 
   /**
@@ -385,61 +401,65 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     return this;
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public AnnotationDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<AnnotationDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
+  private static String quote(String value) {
+    StringBuilder result = new StringBuilder("\"");
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      switch (c) {
+        // backslash itself must be escaped, otherwise it would start a new escape sequence
+        case '\\' -> result.append("\\\\");
+        // double quote would terminate the string literal
+        case '\"' -> result.append("\\\"");
+        // backspace
+        case '\b' -> result.append("\\b");
+        // form feed
+        case '\f' -> result.append("\\f");
+        // newline would terminate the string literal in a single-line source
+        case '\n' -> result.append("\\n");
+        // carriage return
+        case '\r' -> result.append("\\r");
+        // tab is escaped for predictable formatting of the generated source
+        case '\t' -> result.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            // remaining control characters have no shorthand escape: use unicode escape
+            result.append("\\u%04x".formatted((int) c));
+          } else {
+            result.append(c);
+          }
+        }
+      }
+    }
+    return result.append('\"').toString();
   }
 
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public AnnotationDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<AnnotationDtoBuilder> trueCase,
-      Consumer<AnnotationDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
+  private AnnotationDtoBuilder typedMember(
+      String key, String value, TypeName referencedType, ValueExpression.Kind kind) {
+    Map<String, ValueExpression> newMap =
+        this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
+    newMap.put(key, new ValueExpression(value, referencedType, kind));
+    this.members = changedValue(newMap);
     return this;
   }
 
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * AnnotationDto result = builder.build();
-   * }</pre>
-   */
   @Override
-  public AnnotationDto build() {
-    if (!this.annotationType.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'annotationType' must be set before calling build()");
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
     }
-    if (this.annotationType.value() == null) {
-      throw new IllegalStateException(
-          "Field 'annotationType' is marked as non-null but null value was provided");
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
-    AnnotationDto result = new AnnotationDto();
-    this.annotationType.ifSet(result::setAnnotationType);
-    this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
-    return result;
+    AnnotationDtoBuilder that = (AnnotationDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(annotationType, that.annotationType)
+        .append(members, that.members)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(annotationType).append(members).toHashCode();
   }
 
   /**
@@ -491,25 +511,5 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
             ex);
       }
     }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    AnnotationDtoBuilder that = (AnnotationDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(annotationType, that.annotationType)
-        .append(members, that.members)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(annotationType).append(members).toHashCode();
   }
 }

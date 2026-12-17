@@ -66,11 +66,17 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 public abstract class AbstractTypeDeclarationDtoBuilder<
         T extends TypeDeclarationDto, B extends AbstractTypeDeclarationDtoBuilder<T, B>>
     implements IBuilderBase<T> {
+
   private TrackedValue<String> name = unsetValue();
+
   private TrackedValue<AccessModifier> visibility = unsetValue();
+
   private TrackedValue<JavadocDto> javadoc = unsetValue();
+
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
+
   private TrackedValue<List<MethodDto>> methods = unsetValue();
+
   private TrackedValue<List<TypeDeclarationDto>> nestedTypes = unsetValue();
 
   /**
@@ -103,95 +109,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
     this.annotations = initialValue(new ArrayList<>(instance.getAnnotations()));
     this.methods = initialValue(new ArrayList<>(instance.getMethods()));
     this.nestedTypes = initialValue(new ArrayList<>(instance.getNestedTypes()));
-  }
-
-  /**
-   * Returns the concrete builder for fluent chaining.
-   *
-   * @return this builder
-   */
-  protected abstract B self();
-
-  /**
-   * Creates an empty declaration of the concrete kind.
-   *
-   * @return a new declaration
-   */
-  protected abstract T newDeclaration();
-
-  /**
-   * Copies configured kind-specific members into the destination declaration.
-   *
-   * @param result the destination declaration
-   */
-  protected void applyKindMembers(T result) {}
-
-  /**
-   * Sets the simple declaration name, without a package qualifier.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").name("Person");
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public B name(String value) {
-    this.name = changedValue(value);
-    return self();
-  }
-
-  /**
-   * Sets declaration visibility; Java nesting rules are validated separately.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").visibility(AccessModifier.PUBLIC);
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public B visibility(AccessModifier value) {
-    this.visibility = changedValue(value);
-    return self();
-  }
-
-  /**
-   * Sets the declaration Javadoc.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc(JavadocDtoBuilder.create().description("A person.").build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public B javadoc(JavadocDto value) {
-    this.javadoc = changedValue(value);
-    return self();
-  }
-
-  /**
-   * Replaces annotations, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public B annotations(List<AnnotationDto> values) {
-    this.annotations = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return self();
   }
 
   /**
@@ -232,96 +149,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Replaces methods, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").methods(List.of(MethodDtoBuilder.create().methodName("value").returnType(String.class).build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public B methods(List<MethodDto> values) {
-    this.methods = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return self();
-  }
-
-  /**
-   * Appends one entry to methods.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").method(MethodDtoBuilder.create().methodName("value").returnType(String.class).build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public B method(MethodDto value) {
-    List<MethodDto> values = new ArrayList<>(methods.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.methods = changedValue(values);
-    return self();
-  }
-
-  /**
-   * Appends methods configured by the consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").method(m -> m.methodName("value").returnType(String.class));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public B method(Consumer<MethodDtoBuilder> consumer) {
-    MethodDtoBuilder builder = MethodDtoBuilder.create();
-    consumer.accept(builder);
-    return method(builder.build());
-  }
-
-  /**
-   * Replaces nested declarations, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Nested").build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public B nestedTypes(List<TypeDeclarationDto> values) {
-    this.nestedTypes = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return self();
-  }
-
-  /**
-   * Appends one entry to nested declarations.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedType(ClassDeclarationDtoBuilder.create().name("Nested").build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public B nestedType(TypeDeclarationDto value) {
-    List<TypeDeclarationDto> values = new ArrayList<>(nestedTypes.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.nestedTypes = changedValue(values);
-    return self();
-  }
-
-  /**
    * Appends an annotation identified by its Java class.
    *
    * <h4>Example:</h4>
@@ -338,111 +165,37 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Sets the declaration Javadoc.
+   * Appends an annotation identified by its package and simple class name.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc(j -> j.description("A person."));
+   * ClassDeclarationDtoBuilder.create().name("Sample").annotation("java.lang", "Deprecated");
    * }</pre>
    *
-   * @param consumer configures the new value
+   * @param packageName the package name
+   * @param className the simple class name
    * @return this builder
    */
-  public B javadoc(Consumer<JavadocDtoBuilder> consumer) {
-    JavadocDtoBuilder builder = JavadocDtoBuilder.create();
-    consumer.accept(builder);
-    return javadoc(builder.build());
+  public B annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
   }
 
   /**
-   * Appends a nested class declaration configured by a consumer.
+   * Replaces annotations, copying the collection container.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedClass(b -> b.name("Nested"));
+   * ClassDeclarationDtoBuilder.create().name("Sample").annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
    * }</pre>
    *
-   * @param consumer configures the new value
+   * @param values the values to use
    * @return this builder
    */
-  public B nestedClass(Consumer<ClassDeclarationDtoBuilder> consumer) {
-    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return nestedType(builder.build());
-  }
-
-  /**
-   * Appends a nested interface declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedInterface(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public B nestedInterface(Consumer<InterfaceDeclarationDtoBuilder> consumer) {
-    InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return nestedType(builder.build());
-  }
-
-  /**
-   * Appends a nested enum declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedEnum(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public B nestedEnum(Consumer<EnumDeclarationDtoBuilder> consumer) {
-    EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return nestedType(builder.build());
-  }
-
-  /**
-   * Appends a nested record declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedRecord(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public B nestedRecord(Consumer<RecordDeclarationDtoBuilder> consumer) {
-    RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return nestedType(builder.build());
-  }
-
-  /**
-   * Appends a nested annotation type declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedAnnotationType(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public B nestedAnnotationType(Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
-    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return nestedType(builder.build());
+  public B annotations(List<AnnotationDto> values) {
+    this.annotations = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return self();
   }
 
   /**
@@ -464,37 +217,37 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Appends methods configured by each consumer.
+   * Copies configured kind-specific members into the destination declaration.
    *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").methods(m -> m.methodName("value").returnType(String.class));
-   * }</pre>
-   *
-   * @param consumers configure the appended values
-   * @return this builder
+   * @param result the destination declaration
    */
-  @SafeVarargs
-  public final B methods(Consumer<MethodDtoBuilder>... consumers) {
-    for (Consumer<MethodDtoBuilder> consumer : consumers) method(consumer);
-    return self();
-  }
+  protected void applyKindMembers(T result) {}
 
   /**
-   * Sets the declaration Javadoc.
+   * Builds a new DTO from the configured values without changing the builder.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc("A person.");
+   * ClassDeclarationDtoBuilder.create().name("Sample").build();
    * }</pre>
    *
-   * @param description the description
-   * @return this builder
+   * @return the newly built DTO
+   * @throws IllegalStateException if the name is missing or blank
    */
-  public B javadoc(String description) {
-    return javadoc(j -> j.description(description));
+  @Override
+  public T build() {
+    if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank())
+      throw new IllegalStateException("Required field 'name' must be set before calling build()");
+    T result = newDeclaration();
+    name.ifSet(result::setName);
+    visibility.ifSet(result::setVisibility);
+    javadoc.ifSet(result::setJavadoc);
+    annotations.ifSet(values -> result.getAnnotations().addAll(values));
+    methods.ifSet(values -> result.getMethods().addAll(values));
+    nestedTypes.ifSet(values -> result.getNestedTypes().addAll(values));
+    applyKindMembers(result);
+    return result;
   }
 
   /**
@@ -540,20 +293,54 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Appends an annotation identified by its package and simple class name.
+   * Sets the declaration Javadoc.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotation("java.lang", "Deprecated");
+   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc(JavadocDtoBuilder.create().description("A person.").build());
    * }</pre>
    *
-   * @param packageName the package name
-   * @param className the simple class name
+   * @param value the value to use
    * @return this builder
    */
-  public B annotation(String packageName, String className) {
-    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  public B javadoc(JavadocDto value) {
+    this.javadoc = changedValue(value);
+    return self();
+  }
+
+  /**
+   * Sets the declaration Javadoc.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc(j -> j.description("A person."));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public B javadoc(Consumer<JavadocDtoBuilder> consumer) {
+    JavadocDtoBuilder builder = JavadocDtoBuilder.create();
+    consumer.accept(builder);
+    return javadoc(builder.build());
+  }
+
+  /**
+   * Sets the declaration Javadoc.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc("A person.");
+   * }</pre>
+   *
+   * @param description the description
+   * @return this builder
+   */
+  public B javadoc(String description) {
+    return javadoc(j -> j.description(description));
   }
 
   /**
@@ -574,54 +361,249 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Returns a diagnostic representation of the tracked builder state using the default
-   * ToStringBuilder style.
+   * Appends one entry to methods.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").toString();
+   * ClassDeclarationDtoBuilder.create().name("Sample").method(MethodDtoBuilder.create().methodName("value").returnType(String.class).build());
    * }</pre>
    *
-   * @return the diagnostic representation
+   * @param value the value to use
+   * @return this builder
    */
-  @Override
-  public String toString() {
-    return new ToStringBuilder(this)
-        .append("name", name)
-        .append("visibility", visibility)
-        .append("javadoc", javadoc)
-        .append("annotations", annotations)
-        .append("methods", methods)
-        .append("nestedTypes", nestedTypes)
-        .toString();
+  public B method(MethodDto value) {
+    List<MethodDto> values = new ArrayList<>(methods.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.methods = changedValue(values);
+    return self();
   }
 
   /**
-   * Builds a new DTO from the configured values without changing the builder.
+   * Appends methods configured by the consumer.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").build();
+   * ClassDeclarationDtoBuilder.create().name("Sample").method(m -> m.methodName("value").returnType(String.class));
    * }</pre>
    *
-   * @return the newly built DTO
-   * @throws IllegalStateException if the name is missing or blank
+   * @param consumer configures the new value
+   * @return this builder
    */
-  @Override
-  public T build() {
-    if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank())
-      throw new IllegalStateException("Required field 'name' must be set before calling build()");
-    T result = newDeclaration();
-    name.ifSet(result::setName);
-    visibility.ifSet(result::setVisibility);
-    javadoc.ifSet(result::setJavadoc);
-    annotations.ifSet(values -> result.getAnnotations().addAll(values));
-    methods.ifSet(values -> result.getMethods().addAll(values));
-    nestedTypes.ifSet(values -> result.getNestedTypes().addAll(values));
-    applyKindMembers(result);
-    return result;
+  public B method(Consumer<MethodDtoBuilder> consumer) {
+    MethodDtoBuilder builder = MethodDtoBuilder.create();
+    consumer.accept(builder);
+    return method(builder.build());
+  }
+
+  /**
+   * Replaces methods, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").methods(List.of(MethodDtoBuilder.create().methodName("value").returnType(String.class).build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public B methods(List<MethodDto> values) {
+    this.methods = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return self();
+  }
+
+  /**
+   * Appends methods configured by each consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").methods(m -> m.methodName("value").returnType(String.class));
+   * }</pre>
+   *
+   * @param consumers configure the appended values
+   * @return this builder
+   */
+  @SafeVarargs
+  public final B methods(Consumer<MethodDtoBuilder>... consumers) {
+    for (Consumer<MethodDtoBuilder> consumer : consumers) method(consumer);
+    return self();
+  }
+
+  /**
+   * Sets the simple declaration name, without a package qualifier.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").name("Person");
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public B name(String value) {
+    this.name = changedValue(value);
+    return self();
+  }
+
+  /**
+   * Appends a nested annotation type declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedAnnotationType(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public B nestedAnnotationType(Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
+    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return nestedType(builder.build());
+  }
+
+  /**
+   * Appends a nested class declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedClass(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public B nestedClass(Consumer<ClassDeclarationDtoBuilder> consumer) {
+    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return nestedType(builder.build());
+  }
+
+  /**
+   * Appends a nested enum declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedEnum(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public B nestedEnum(Consumer<EnumDeclarationDtoBuilder> consumer) {
+    EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return nestedType(builder.build());
+  }
+
+  /**
+   * Appends a nested interface declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedInterface(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public B nestedInterface(Consumer<InterfaceDeclarationDtoBuilder> consumer) {
+    InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return nestedType(builder.build());
+  }
+
+  /**
+   * Appends a nested record declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedRecord(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public B nestedRecord(Consumer<RecordDeclarationDtoBuilder> consumer) {
+    RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return nestedType(builder.build());
+  }
+
+  /**
+   * Appends one entry to nested declarations.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedType(ClassDeclarationDtoBuilder.create().name("Nested").build());
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public B nestedType(TypeDeclarationDto value) {
+    List<TypeDeclarationDto> values = new ArrayList<>(nestedTypes.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.nestedTypes = changedValue(values);
+    return self();
+  }
+
+  /**
+   * Replaces nested declarations, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Nested").build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public B nestedTypes(List<TypeDeclarationDto> values) {
+    this.nestedTypes = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return self();
+  }
+
+  /**
+   * Creates an empty declaration of the concrete kind.
+   *
+   * @return a new declaration
+   */
+  protected abstract T newDeclaration();
+
+  /**
+   * Returns the concrete builder for fluent chaining.
+   *
+   * @return this builder
+   */
+  protected abstract B self();
+
+  /**
+   * Sets declaration visibility; Java nesting rules are validated separately.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").visibility(AccessModifier.PUBLIC);
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public B visibility(AccessModifier value) {
+    this.visibility = changedValue(value);
+    return self();
   }
 
   @Override
@@ -653,5 +635,29 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
         .append(methods)
         .append(nestedTypes)
         .toHashCode();
+  }
+
+  /**
+   * Returns a diagnostic representation of the tracked builder state using the default
+   * ToStringBuilder style.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").toString();
+   * }</pre>
+   *
+   * @return the diagnostic representation
+   */
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this)
+        .append("name", name)
+        .append("visibility", visibility)
+        .append("javadoc", javadoc)
+        .append("annotations", annotations)
+        .append("methods", methods)
+        .append("nestedTypes", nestedTypes)
+        .toString();
   }
 }

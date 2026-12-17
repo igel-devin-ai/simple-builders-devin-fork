@@ -46,15 +46,6 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  * way.
  */
 public class TypeNameGeneric extends TypeName {
-  /**
-   * Checks whether any immediate type argument is a wildcard, rather than a writable element type.
-   *
-   * @return true if an immediate argument is a wildcard
-   */
-  @Override
-  public boolean hasWildcardArguments() {
-    return innerTypeArguments.stream().anyMatch(TypeNameWildcard.class::isInstance);
-  }
 
   private final List<TypeName> innerTypeArguments;
 
@@ -116,28 +107,6 @@ public class TypeNameGeneric extends TypeName {
   }
 
   /**
-   * Creates a {@code TypeNameGeneric} for the given outer class and inner type classes.
-   *
-   * @param outerType the outer class (the raw generic type)
-   * @param innerTypeArguments the generic type argument classes
-   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
-   */
-  public static TypeNameGeneric of(Class<?> outerType, Class<?>... innerTypeArguments) {
-    return new TypeNameGeneric(outerType, innerTypeArguments);
-  }
-
-  /**
-   * Creates a {@code TypeNameGeneric} for the given outer type and inner type arguments.
-   *
-   * @param outerType the outer type (the raw generic type)
-   * @param innerTypeArguments the generic type arguments
-   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
-   */
-  public static TypeNameGeneric of(TypeName outerType, TypeName... innerTypeArguments) {
-    return new TypeNameGeneric(outerType, innerTypeArguments);
-  }
-
-  /**
    * Varargs convenience constructor taking {@link Class} references directly.
    *
    * @param outerType the outer type
@@ -147,46 +116,6 @@ public class TypeNameGeneric extends TypeName {
     this(
         TypeName.of(outerType),
         Arrays.stream(innerTypeArguments).map(TypeName::of).toArray(TypeName[]::new));
-  }
-
-  /**
-   * Returns the raw type (without type parameters).
-   *
-   * @return the raw type
-   */
-  public TypeName getRawType() {
-    return outerType;
-  }
-
-  @Override
-  public boolean isNestedType() {
-    return outerType.isNestedType();
-  }
-
-  /**
-   * Returns the list of inner generic type arguments.
-   *
-   * @return an unmodifiable list of inner type arguments
-   */
-  public List<TypeName> getInnerTypeArguments() {
-    return innerTypeArguments;
-  }
-
-  /**
-   * Checks if this generic type has multiple inner type arguments.
-   *
-   * @return true if there is more than one inner type argument, false otherwise
-   */
-  public boolean hasMultipleInnerTypes() {
-    return innerTypeArguments.size() > 1;
-  }
-
-  @Override
-  public Optional<TypeName> getInnerType() {
-    // Backward compatibility: expose the first type arg when exactly one is present
-    return innerTypeArguments.size() == 1
-        ? Optional.of(innerTypeArguments.get(0))
-        : Optional.empty();
   }
 
   @Override
@@ -206,6 +135,32 @@ public class TypeNameGeneric extends TypeName {
   }
 
   @Override
+  public Optional<TypeName> getInnerType() {
+    // Backward compatibility: expose the first type arg when exactly one is present
+    return innerTypeArguments.size() == 1
+        ? Optional.of(innerTypeArguments.get(0))
+        : Optional.empty();
+  }
+
+  /**
+   * Returns the list of inner generic type arguments.
+   *
+   * @return an unmodifiable list of inner type arguments
+   */
+  public List<TypeName> getInnerTypeArguments() {
+    return innerTypeArguments;
+  }
+
+  /**
+   * Returns the raw type (without type parameters).
+   *
+   * @return the raw type
+   */
+  public TypeName getRawType() {
+    return outerType;
+  }
+
+  @Override
   public String getSimpleNameWithGenerics() {
     String baseName = outerType.getSimpleNameWithGenerics();
     if (innerTypeArguments.isEmpty()) {
@@ -219,6 +174,52 @@ public class TypeNameGeneric extends TypeName {
             .orElse("");
 
     return baseName + "<" + typeArgs + ">";
+  }
+
+  /**
+   * Checks if this generic type has multiple inner type arguments.
+   *
+   * @return true if there is more than one inner type argument, false otherwise
+   */
+  public boolean hasMultipleInnerTypes() {
+    return innerTypeArguments.size() > 1;
+  }
+
+  /**
+   * Checks whether any immediate type argument is a wildcard, rather than a writable element type.
+   *
+   * @return true if an immediate argument is a wildcard
+   */
+  @Override
+  public boolean hasWildcardArguments() {
+    return innerTypeArguments.stream().anyMatch(TypeNameWildcard.class::isInstance);
+  }
+
+  @Override
+  public boolean isNestedType() {
+    return outerType.isNestedType();
+  }
+
+  /**
+   * Creates a {@code TypeNameGeneric} for the given outer class and inner type classes.
+   *
+   * @param outerType the outer class (the raw generic type)
+   * @param innerTypeArguments the generic type argument classes
+   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
+   */
+  public static TypeNameGeneric of(Class<?> outerType, Class<?>... innerTypeArguments) {
+    return new TypeNameGeneric(outerType, innerTypeArguments);
+  }
+
+  /**
+   * Creates a {@code TypeNameGeneric} for the given outer type and inner type arguments.
+   *
+   * @param outerType the outer type (the raw generic type)
+   * @param innerTypeArguments the generic type arguments
+   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
+   */
+  public static TypeNameGeneric of(TypeName outerType, TypeName... innerTypeArguments) {
+    return new TypeNameGeneric(outerType, innerTypeArguments);
   }
 
   @Override

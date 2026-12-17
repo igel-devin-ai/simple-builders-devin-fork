@@ -47,6 +47,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 public abstract class TypeNameCollection extends TypeNameGeneric {
 
   private final boolean isConcreteImplementation;
+
   private final TypeName elementType;
 
   /**
@@ -69,6 +70,22 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
     this.isConcreteImplementation =
         !isCollectionInterface(getPackageName(), getClassName(), interfaceClassName);
     this.elementType = elementType;
+  }
+
+  /**
+   * Gets the element type of this collection.
+   *
+   * <p>For a parameterized collection like {@code List<String>}, this returns the String type.
+   *
+   * @return the element type (extracted from the collection interface)
+   * @throws IllegalStateException if this is a raw collection with no type arguments
+   */
+  public TypeName getElementType() {
+    if (elementType == null) {
+      throw new IllegalStateException(
+          "Cannot get element type from raw collection type: " + getClassName());
+    }
+    return elementType;
   }
 
   /**
@@ -104,22 +121,6 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
    */
   public boolean isParameterized() {
     return elementType != null;
-  }
-
-  /**
-   * Gets the element type of this collection.
-   *
-   * <p>For a parameterized collection like {@code List<String>}, this returns the String type.
-   *
-   * @return the element type (extracted from the collection interface)
-   * @throws IllegalStateException if this is a raw collection with no type arguments
-   */
-  public TypeName getElementType() {
-    if (elementType == null) {
-      throw new IllegalStateException(
-          "Cannot get element type from raw collection type: " + getClassName());
-    }
-    return elementType;
   }
 
   @Override

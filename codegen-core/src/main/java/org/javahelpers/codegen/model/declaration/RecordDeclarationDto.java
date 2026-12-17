@@ -39,59 +39,60 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 /** A Java record declaration. */
 public final class RecordDeclarationDto extends TypeDeclarationDto
     implements RecordDeclarationDtoBuilder.With {
-  @Override
-  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
-    return visitor.visitRecord(this);
-  }
 
   private final List<GenericParameterDto> generics = new ArrayList<>();
 
-  public List<GenericParameterDto> getGenerics() {
-    return generics;
-  }
-
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
-  }
-
   private final List<ClassFieldDto> components = new ArrayList<>();
 
-  public List<ClassFieldDto> getComponents() {
-    return components;
+  private final List<InterfaceName> interfaces = new ArrayList<>();
+
+  private final List<ConstructorDto> constructors = new ArrayList<>();
+
+  private final List<ClassFieldDto> staticFields = new ArrayList<>();
+
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitRecord(this);
   }
 
   public void addComponent(ClassFieldDto value) {
     components.add(Objects.requireNonNull(value));
   }
 
-  private final List<InterfaceName> interfaces = new ArrayList<>();
+  public void addConstructor(ConstructorDto value) {
+    constructors.add(Objects.requireNonNull(value));
+  }
 
-  public List<InterfaceName> getInterfaces() {
-    return interfaces;
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
   }
 
   public void addInterfaceType(InterfaceName value) {
     interfaces.add(Objects.requireNonNull(value));
   }
 
-  private final List<ConstructorDto> constructors = new ArrayList<>();
+  public void addStaticField(ClassFieldDto value) {
+    staticFields.add(Objects.requireNonNull(value));
+  }
+
+  public List<ClassFieldDto> getComponents() {
+    return components;
+  }
 
   public List<ConstructorDto> getConstructors() {
     return constructors;
   }
 
-  public void addConstructor(ConstructorDto value) {
-    constructors.add(Objects.requireNonNull(value));
+  public List<GenericParameterDto> getGenerics() {
+    return generics;
   }
 
-  private final List<ClassFieldDto> staticFields = new ArrayList<>();
+  public List<InterfaceName> getInterfaces() {
+    return interfaces;
+  }
 
   public List<ClassFieldDto> getStaticFields() {
     return staticFields;
-  }
-
-  public void addStaticField(ClassFieldDto value) {
-    staticFields.add(Objects.requireNonNull(value));
   }
 
   @Override

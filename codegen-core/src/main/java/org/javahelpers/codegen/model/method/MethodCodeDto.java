@@ -31,7 +31,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** DTO for holding information of code implementation. */
 public class MethodCodeDto extends CodeTemplateDto implements MethodCodeDtoBuilder.With {
-  // All functionality inherited from CodeTemplateDto
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {

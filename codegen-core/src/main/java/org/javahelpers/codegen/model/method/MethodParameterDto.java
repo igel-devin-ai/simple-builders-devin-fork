@@ -46,39 +46,12 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
   /**
-   * Getting name of parameter
+   * Adds an annotation to be applied to this parameter.
    *
-   * @return name of parameter
+   * @param annotation the annotation to add
    */
-  public String getParameterName() {
-    return parameterName;
-  }
-
-  /**
-   * Setting name of parameter
-   *
-   * @param parameterName parameter name
-   */
-  public void setParameterName(String parameterName) {
-    this.parameterName = parameterName;
-  }
-
-  /**
-   * Getting type of parameter
-   *
-   * @return type of parameter
-   */
-  public TypeName getParameterType() {
-    return parameterType;
-  }
-
-  /**
-   * Setting type of parameter
-   *
-   * @param parameterType type of parameter
-   */
-  public void setParameterTypeName(TypeName parameterType) {
-    this.parameterType = parameterType;
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   /**
@@ -91,12 +64,39 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   }
 
   /**
-   * Adds an annotation to be applied to this parameter.
+   * Getting name of parameter
    *
-   * @param annotation the annotation to add
+   * @return name of parameter
    */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
+  public String getParameterName() {
+    return parameterName;
+  }
+
+  /**
+   * Getting type of parameter
+   *
+   * @return type of parameter
+   */
+  public TypeName getParameterType() {
+    return parameterType;
+  }
+
+  /**
+   * Setting name of parameter
+   *
+   * @param parameterName parameter name
+   */
+  public void setParameterName(String parameterName) {
+    this.parameterName = parameterName;
+  }
+
+  /**
+   * Setting type of parameter
+   *
+   * @param parameterType type of parameter
+   */
+  public void setParameterTypeName(TypeName parameterType) {
+    this.parameterType = parameterType;
   }
 
   @Override

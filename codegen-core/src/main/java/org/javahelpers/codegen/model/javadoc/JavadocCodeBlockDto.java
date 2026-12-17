@@ -39,7 +39,7 @@ import org.javahelpers.codegen.model.method.CodeTemplateDto;
  */
 public class JavadocCodeBlockDto extends CodeTemplateDto
     implements JavadocCodeBlockDtoBuilder.With {
-  // All functionality inherited from CodeTemplateDto
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {

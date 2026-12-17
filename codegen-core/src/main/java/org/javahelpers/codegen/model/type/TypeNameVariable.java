@@ -30,6 +30,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** Represents a type variable usage like T, K, V in a generic signature. */
 public class TypeNameVariable extends TypeName {
+
   /**
    * Creates a TypeName representing a type variable (no package). The variable name is stored as
    * className for simplicity across the existing TypeName API.

@@ -40,79 +40,80 @@ import org.javahelpers.codegen.model.type.TypeName;
 /** A Java class declaration. */
 public final class ClassDeclarationDto extends TypeDeclarationDto
     implements ClassDeclarationDtoBuilder.With {
-  @Override
-  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
-    return visitor.visitClass(this);
-  }
 
   private final List<GenericParameterDto> generics = new ArrayList<>();
 
-  public List<GenericParameterDto> getGenerics() {
-    return generics;
-  }
-
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
-  }
-
   private TypeName superType;
-
-  public TypeName getSuperType() {
-    return superType;
-  }
-
-  public void setSuperType(TypeName value) {
-    this.superType = value;
-  }
 
   private final List<InterfaceName> interfaces = new ArrayList<>();
 
-  public List<InterfaceName> getInterfaces() {
-    return interfaces;
-  }
-
-  public void addInterfaceType(InterfaceName value) {
-    interfaces.add(Objects.requireNonNull(value));
-  }
-
   private final List<ClassFieldDto> fields = new ArrayList<>();
-
-  public List<ClassFieldDto> getFields() {
-    return fields;
-  }
-
-  public void addField(ClassFieldDto value) {
-    fields.add(Objects.requireNonNull(value));
-  }
 
   private final List<ConstructorDto> constructors = new ArrayList<>();
 
-  public List<ConstructorDto> getConstructors() {
-    return constructors;
+  private boolean isStatic;
+
+  private boolean isFinal;
+
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitClass(this);
   }
 
   public void addConstructor(ConstructorDto value) {
     constructors.add(Objects.requireNonNull(value));
   }
 
-  private boolean isStatic;
+  public void addField(ClassFieldDto value) {
+    fields.add(Objects.requireNonNull(value));
+  }
+
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
+  }
+
+  public void addInterfaceType(InterfaceName value) {
+    interfaces.add(Objects.requireNonNull(value));
+  }
+
+  public List<ConstructorDto> getConstructors() {
+    return constructors;
+  }
+
+  public List<ClassFieldDto> getFields() {
+    return fields;
+  }
+
+  public List<GenericParameterDto> getGenerics() {
+    return generics;
+  }
+
+  public List<InterfaceName> getInterfaces() {
+    return interfaces;
+  }
+
+  public TypeName getSuperType() {
+    return superType;
+  }
+
+  public boolean isFinal() {
+    return isFinal;
+  }
 
   public boolean isStatic() {
     return isStatic;
+  }
+
+  public void setFinal(boolean value) {
+    this.isFinal = value;
   }
 
   public void setStatic(boolean value) {
     this.isStatic = value;
   }
 
-  private boolean isFinal;
-
-  public boolean isFinal() {
-    return isFinal;
-  }
-
-  public void setFinal(boolean value) {
-    this.isFinal = value;
+  public void setSuperType(TypeName value) {
+    this.superType = value;
   }
 
   @Override

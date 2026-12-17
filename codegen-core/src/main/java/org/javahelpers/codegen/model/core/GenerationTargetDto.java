@@ -38,22 +38,14 @@ import org.javahelpers.codegen.model.type.TypeName;
 
 /** A compilation unit containing one top-level declaration. */
 public final class GenerationTargetDto implements GenerationTargetDtoBuilder.With {
+
   private String packageName = "";
+
   private final Set<ImportStatement> imports = new LinkedHashSet<>();
+
   private TypeDeclarationDto declaration;
+
   private FormattingMode formattingMode;
-
-  public String getPackageName() {
-    return packageName;
-  }
-
-  public void setPackageName(String packageName) {
-    this.packageName = Objects.requireNonNull(packageName);
-  }
-
-  public Set<ImportStatement> getImports() {
-    return imports;
-  }
 
   public void addImport(ImportStatement value) {
     imports.add(value);
@@ -71,20 +63,32 @@ public final class GenerationTargetDto implements GenerationTargetDtoBuilder.Wit
     return declaration;
   }
 
-  public void setDeclaration(TypeDeclarationDto declaration) {
-    this.declaration = Objects.requireNonNull(declaration);
-  }
-
   public FormattingMode getFormattingMode() {
     return formattingMode;
+  }
+
+  public Set<ImportStatement> getImports() {
+    return imports;
+  }
+
+  public String getPackageName() {
+    return packageName;
+  }
+
+  public TypeName getTypeName() {
+    return new TypeName(packageName, declaration.getName());
+  }
+
+  public void setDeclaration(TypeDeclarationDto declaration) {
+    this.declaration = Objects.requireNonNull(declaration);
   }
 
   public void setFormattingMode(FormattingMode formattingMode) {
     this.formattingMode = formattingMode;
   }
 
-  public TypeName getTypeName() {
-    return new TypeName(packageName, declaration.getName());
+  public void setPackageName(String packageName) {
+    this.packageName = Objects.requireNonNull(packageName);
   }
 
   @Override

@@ -58,15 +58,6 @@ public class CodeTemplateDto {
   private final Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
 
   /**
-   * Setting format of code.
-   *
-   * @param codeFormat Codeformat
-   */
-  public void setCodeFormat(String codeFormat) {
-    this.codeFormat = codeFormat;
-  }
-
-  /**
    * Adding an argument for Codeformat. Helperfunction to set text value.
    *
    * @param name name in codeformat
@@ -87,45 +78,8 @@ public class CodeTemplateDto {
     addCodeBlockImport(value);
   }
 
-  /**
-   * Getter for Codeformat.
-   *
-   * @return codeformat
-   */
-  public String getCodeFormat() {
-    return codeFormat;
-  }
-
-  /**
-   * Getter for arguments in Codeformat.
-   *
-   * @return argument values
-   */
-  @SuppressWarnings("java:S1452")
-  public List<MethodCodePlaceholder<?>> getCodeArguments() {
-    return Collections.unmodifiableList(codeArguments);
-  }
-
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
-  }
-
-  /**
-   * Checks if this code DTO has code content.
-   *
-   * @return true if code format is not null and not blank
-   */
-  public boolean hasCode() {
-    return !StringUtils.isBlank(codeFormat);
-  }
-
-  /**
-   * Returns the set of imports used in the code body that aren't covered by arguments.
-   *
-   * @return set of imports used in code body
-   */
-  public Set<ImportStatement> getCodeBlockImports() {
-    return codeBlockImports;
   }
 
   /**
@@ -196,6 +150,52 @@ public class CodeTemplateDto {
     } else {
       codeFormat += "\n" + formattedCode;
     }
+  }
+
+  /**
+   * Getter for arguments in Codeformat.
+   *
+   * @return argument values
+   */
+  @SuppressWarnings("java:S1452")
+  public List<MethodCodePlaceholder<?>> getCodeArguments() {
+    return Collections.unmodifiableList(codeArguments);
+  }
+
+  /**
+   * Returns the set of imports used in the code body that aren't covered by arguments.
+   *
+   * @return set of imports used in code body
+   */
+  public Set<ImportStatement> getCodeBlockImports() {
+    return codeBlockImports;
+  }
+
+  /**
+   * Getter for Codeformat.
+   *
+   * @return codeformat
+   */
+  public String getCodeFormat() {
+    return codeFormat;
+  }
+
+  /**
+   * Checks if this code DTO has code content.
+   *
+   * @return true if code format is not null and not blank
+   */
+  public boolean hasCode() {
+    return !StringUtils.isBlank(codeFormat);
+  }
+
+  /**
+   * Setting format of code.
+   *
+   * @param codeFormat Codeformat
+   */
+  public void setCodeFormat(String codeFormat) {
+    this.codeFormat = codeFormat;
   }
 
   @Override

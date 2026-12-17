@@ -39,49 +39,50 @@ import org.javahelpers.codegen.model.type.EnumConstantDto;
 /** A Java enum declaration. */
 public final class EnumDeclarationDto extends TypeDeclarationDto
     implements EnumDeclarationDtoBuilder.With {
-  @Override
-  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
-    return visitor.visitEnum(this);
-  }
 
   private final List<EnumConstantDto> constants = new ArrayList<>();
 
-  public List<EnumConstantDto> getConstants() {
-    return constants;
+  private final List<InterfaceName> interfaces = new ArrayList<>();
+
+  private final List<ClassFieldDto> fields = new ArrayList<>();
+
+  private final List<ConstructorDto> constructors = new ArrayList<>();
+
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitEnum(this);
   }
 
   public void addConstant(EnumConstantDto value) {
     constants.add(Objects.requireNonNull(value));
   }
 
-  private final List<InterfaceName> interfaces = new ArrayList<>();
-
-  public List<InterfaceName> getInterfaces() {
-    return interfaces;
-  }
-
-  public void addInterfaceType(InterfaceName value) {
-    interfaces.add(Objects.requireNonNull(value));
-  }
-
-  private final List<ClassFieldDto> fields = new ArrayList<>();
-
-  public List<ClassFieldDto> getFields() {
-    return fields;
+  public void addConstructor(ConstructorDto value) {
+    constructors.add(Objects.requireNonNull(value));
   }
 
   public void addField(ClassFieldDto value) {
     fields.add(Objects.requireNonNull(value));
   }
 
-  private final List<ConstructorDto> constructors = new ArrayList<>();
+  public void addInterfaceType(InterfaceName value) {
+    interfaces.add(Objects.requireNonNull(value));
+  }
+
+  public List<EnumConstantDto> getConstants() {
+    return constants;
+  }
 
   public List<ConstructorDto> getConstructors() {
     return constructors;
   }
 
-  public void addConstructor(ConstructorDto value) {
-    constructors.add(Objects.requireNonNull(value));
+  public List<ClassFieldDto> getFields() {
+    return fields;
+  }
+
+  public List<InterfaceName> getInterfaces() {
+    return interfaces;
   }
 
   @Override
