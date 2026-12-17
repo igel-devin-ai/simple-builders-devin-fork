@@ -26,6 +26,8 @@ package org.javahelpers.codegen.model.type;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Represents a primitive type in the Java language. This class provides type-safe constants for all
@@ -33,6 +35,7 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
  * annotation processing.
  */
 public class TypeNamePrimitive extends TypeName {
+
   /** Represents the {@code void} primitive type. */
   public static final TypeNamePrimitive VOID = type(PrimitiveTypeEnum.VOID);
 
@@ -73,6 +76,11 @@ public class TypeNamePrimitive extends TypeName {
     this.type = primitiveType;
   }
 
+  @Override
+  public String getFullQualifiedName() {
+    return type.name().toLowerCase();
+  }
+
   /**
    * Getter for type of primitive.
    *
@@ -90,6 +98,33 @@ public class TypeNamePrimitive extends TypeName {
    */
   protected static TypeNamePrimitive type(PrimitiveTypeEnum typeEnum) {
     return new TypeNamePrimitive(typeEnum);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+
+    TypeNamePrimitive that = (TypeNamePrimitive) o;
+
+    return new EqualsBuilder().appendSuper(super.equals(o)).append(type, that.type).isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).appendSuper(super.hashCode()).append(type).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("type", type)
+        .toString();
   }
 
   /**
@@ -115,30 +150,5 @@ public class TypeNamePrimitive extends TypeName {
     FLOAT,
     /** The double primitive type. */
     DOUBLE;
-  }
-
-  @Override
-  public String getFullQualifiedName() {
-    return type.name().toLowerCase();
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-
-    TypeNamePrimitive that = (TypeNamePrimitive) o;
-
-    return new EqualsBuilder().appendSuper(super.equals(o)).append(type, that.type).isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37).appendSuper(super.hashCode()).append(type).toHashCode();
   }
 }

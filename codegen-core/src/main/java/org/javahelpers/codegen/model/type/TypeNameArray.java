@@ -27,9 +27,12 @@ package org.javahelpers.codegen.model.type;
 import java.util.Optional;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** TypeName is a specific array type. Holding name of class and package of inner type. */
 public class TypeNameArray extends TypeName {
+
   private final TypeName typeOfArray;
 
   /**
@@ -41,6 +44,47 @@ public class TypeNameArray extends TypeName {
   public TypeNameArray(String packageName, String className) {
     super(packageName, className);
     this.typeOfArray = new TypeName(packageName, className);
+  }
+
+  /**
+   * Constructor with innerType.
+   *
+   * @param innerType name of package
+   */
+  public TypeNameArray(TypeName innerType) {
+    super(innerType.getPackageName(), innerType.getClassName());
+    this.typeOfArray = innerType;
+  }
+
+  @Override
+  public String getFullQualifiedName() {
+    return typeOfArray.getFullQualifiedName() + "[]";
+  }
+
+  /**
+   * Helper function to hold a specific inner type.Is empty if this is a class without generic parts
+   * or a class has multiple generics.
+   *
+   * @return {@code java.util.Optional<TypeName>} if there is a single inner generic type, otherwise
+   *     {@code java.util.Optional.EMPTY}
+   */
+  @Override
+  public Optional<TypeName> getInnerType() {
+    return Optional.of(typeOfArray);
+  }
+
+  @Override
+  public String getRawQualifiedName() {
+    return typeOfArray.getRawQualifiedName() + "[]";
+  }
+
+  /**
+   * Helper function to return the type of objects in array.
+   *
+   * @return the TypeName of the array element type
+   */
+  public TypeName getTypeOfArray() {
+    return typeOfArray;
   }
 
   /**
@@ -61,47 +105,6 @@ public class TypeNameArray extends TypeName {
    */
   public static TypeNameArray of(Class<?> innerClass) {
     return new TypeNameArray(TypeName.of(innerClass));
-  }
-
-  /**
-   * Constructor with innerType.
-   *
-   * @param innerType name of package
-   */
-  public TypeNameArray(TypeName innerType) {
-    super(innerType.getPackageName(), innerType.getClassName());
-    this.typeOfArray = innerType;
-  }
-
-  /**
-   * Helper function to hold a specific inner type.Is empty if this is a class without generic parts
-   * or a class has multiple generics.
-   *
-   * @return {@code java.util.Optional<TypeName>} if there is a single inner generic type, otherwise
-   *     {@code java.util.Optional.EMPTY}
-   */
-  @Override
-  public Optional<TypeName> getInnerType() {
-    return Optional.of(typeOfArray);
-  }
-
-  /**
-   * Helper function to return the type of objects in array.
-   *
-   * @return the TypeName of the array element type
-   */
-  public TypeName getTypeOfArray() {
-    return typeOfArray;
-  }
-
-  @Override
-  public String getFullQualifiedName() {
-    return typeOfArray.getFullQualifiedName() + "[]";
-  }
-
-  @Override
-  public String getRawQualifiedName() {
-    return typeOfArray.getRawQualifiedName() + "[]";
   }
 
   @Override
@@ -128,5 +131,12 @@ public class TypeNameArray extends TypeName {
         .appendSuper(super.hashCode())
         .append(typeOfArray)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("typeOfArray", typeOfArray)
+        .toString();
   }
 }

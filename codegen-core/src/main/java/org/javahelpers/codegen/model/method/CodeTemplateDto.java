@@ -30,6 +30,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -54,15 +58,6 @@ public class CodeTemplateDto {
   private final Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
 
   /**
-   * Setting format of code.
-   *
-   * @param codeFormat Codeformat
-   */
-  public void setCodeFormat(String codeFormat) {
-    this.codeFormat = codeFormat;
-  }
-
-  /**
    * Adding an argument for Codeformat. Helperfunction to set text value.
    *
    * @param name name in codeformat
@@ -83,45 +78,8 @@ public class CodeTemplateDto {
     addCodeBlockImport(value);
   }
 
-  /**
-   * Getter for Codeformat.
-   *
-   * @return codeformat
-   */
-  public String getCodeFormat() {
-    return codeFormat;
-  }
-
-  /**
-   * Getter for arguments in Codeformat.
-   *
-   * @return argument values
-   */
-  @SuppressWarnings("java:S1452")
-  public List<MethodCodePlaceholder<?>> getCodeArguments() {
-    return Collections.unmodifiableList(codeArguments);
-  }
-
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
-  }
-
-  /**
-   * Checks if this code DTO has code content.
-   *
-   * @return true if code format is not null and not blank
-   */
-  public boolean hasCode() {
-    return !StringUtils.isBlank(codeFormat);
-  }
-
-  /**
-   * Returns the set of imports used in the code body that aren't covered by arguments.
-   *
-   * @return set of imports used in code body
-   */
-  public Set<ImportStatement> getCodeBlockImports() {
-    return codeBlockImports;
   }
 
   /**
@@ -192,5 +150,85 @@ public class CodeTemplateDto {
     } else {
       codeFormat += "\n" + formattedCode;
     }
+  }
+
+  /**
+   * Getter for arguments in Codeformat.
+   *
+   * @return argument values
+   */
+  @SuppressWarnings("java:S1452")
+  public List<MethodCodePlaceholder<?>> getCodeArguments() {
+    return Collections.unmodifiableList(codeArguments);
+  }
+
+  /**
+   * Returns the set of imports used in the code body that aren't covered by arguments.
+   *
+   * @return set of imports used in code body
+   */
+  public Set<ImportStatement> getCodeBlockImports() {
+    return codeBlockImports;
+  }
+
+  /**
+   * Getter for Codeformat.
+   *
+   * @return codeformat
+   */
+  public String getCodeFormat() {
+    return codeFormat;
+  }
+
+  /**
+   * Checks if this code DTO has code content.
+   *
+   * @return true if code format is not null and not blank
+   */
+  public boolean hasCode() {
+    return !StringUtils.isBlank(codeFormat);
+  }
+
+  /**
+   * Setting format of code.
+   *
+   * @param codeFormat Codeformat
+   */
+  public void setCodeFormat(String codeFormat) {
+    this.codeFormat = codeFormat;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    CodeTemplateDto that = (CodeTemplateDto) o;
+    return new EqualsBuilder()
+        .append(codeFormat, that.codeFormat)
+        .append(codeArguments, that.codeArguments)
+        .append(codeBlockImports, that.codeBlockImports)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(codeFormat)
+        .append(codeArguments)
+        .append(codeBlockImports)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("codeFormat", codeFormat)
+        .append("codeArguments", codeArguments)
+        .append("codeBlockImports", codeBlockImports)
+        .toString();
   }
 }

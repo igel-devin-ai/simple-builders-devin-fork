@@ -31,6 +31,8 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
@@ -81,6 +83,60 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   public GetterInfoDtoBuilder(GetterInfoDto instance) {
     this.getterName = initialValue(instance.getGetterName());
     this.deprecated = initialValue(instance.deprecated());
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public GetterInfoDto build() {
+    if (!this.deprecated.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'deprecated' must be set before calling build()");
+    }
+    if (this.deprecated.value() == null) {
+      throw new IllegalStateException(
+          "Field 'deprecated' is marked as non-null but null value was provided");
+    }
+    return new GetterInfoDto(this.getterName.value(), this.deprecated.value());
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public GetterInfoDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<GetterInfoDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public GetterInfoDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<GetterInfoDtoBuilder> trueCase,
+      Consumer<GetterInfoDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
   }
 
   /**
@@ -223,58 +279,24 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
     return this;
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public GetterInfoDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<GetterInfoDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public GetterInfoDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<GetterInfoDtoBuilder> trueCase,
-      Consumer<GetterInfoDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GetterInfoDto result = builder.build();
-   * }</pre>
-   */
   @Override
-  public GetterInfoDto build() {
-    if (!this.deprecated.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'deprecated' must be set before calling build()");
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
     }
-    if (this.deprecated.value() == null) {
-      throw new IllegalStateException(
-          "Field 'deprecated' is marked as non-null but null value was provided");
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
-    return new GetterInfoDto(this.getterName.value(), this.deprecated.value());
+    GetterInfoDtoBuilder that = (GetterInfoDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(getterName, that.getterName)
+        .append(deprecated, that.deprecated)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(getterName).append(deprecated).toHashCode();
   }
 
   /**

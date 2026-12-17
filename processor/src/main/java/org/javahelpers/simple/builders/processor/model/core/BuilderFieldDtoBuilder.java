@@ -35,6 +35,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -175,6 +177,70 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     this.parameterAnnotations = initialValue(instance.getParameterAnnotations());
     this.methods = initialValue(instance.getMethods());
     this.setterName = initialValueOf(instance.getSetterName());
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public BuilderFieldDto build() {
+    if (this.nonNullable.isSet() && this.nonNullable.value() == null) {
+      throw new IllegalStateException(
+          "Field 'nonNullable' is marked as non-null but null value was provided");
+    }
+    BuilderFieldDto result = new BuilderFieldDto();
+    this.defaultValue.ifSet(result::setDefaultValue);
+    this.deprecationInfo.ifSet(result::setDeprecationInfo);
+    this.fieldGenerics.ifSet(result::setFieldGenerics);
+    this.fieldNameInBuilder.ifSet(result::setFieldNameInBuilder);
+    this.fieldType.ifSet(result::setFieldType);
+    this.getterInfo.ifSet(result::setGetterInfo);
+    this.javaDoc.ifSet(result::setJavaDoc);
+    this.nonNullable.ifSet(result::setNonNullable);
+    this.originalFieldName.ifSet(result::setOriginalFieldName);
+    this.originalJavaDocDescription.ifSet(result::setOriginalJavaDocDescription);
+    this.parameterAnnotations.ifSet(result::setParameterAnnotations);
+    this.setterName.ifSet(result::setSetterName);
+    this.methods.ifSet(values -> Objects.requireNonNull(values).forEach(result::addMethod));
+    return result;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public BuilderFieldDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<BuilderFieldDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public BuilderFieldDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<BuilderFieldDtoBuilder> trueCase,
+      Consumer<BuilderFieldDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
   }
 
   /**
@@ -519,43 +585,24 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   * Sets <code>fieldType</code> by class.
    *
-   * @param elementClass the list element type
+   * @param fieldType the class to set as <code>fieldType</code>
    * @return fluent {@code builder} instance
    */
-  public BuilderFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
-    return fieldType(TypeNameList.of(elementClass));
+  public BuilderFieldDtoBuilder fieldType(Class<?> fieldType) {
+    return fieldType(TypeName.of(fieldType));
   }
 
   /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   * Sets the value for <code>fieldType</code> from a package and simple class name.
    *
-   * @param elementType the list element type
-   * @return fluent {@code builder} instance
+   * @param packageName package of the type
+   * @param className simple name of the type
+   * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder fieldTypeList(TypeName elementType) {
-    return fieldType(TypeNameList.of(elementType));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementClass the set element type
-   * @return fluent {@code builder} instance
-   */
-  public BuilderFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
-    return fieldType(TypeNameSet.of(elementClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
-   */
-  public BuilderFieldDtoBuilder fieldTypeSet(TypeName elementType) {
-    return fieldType(TypeNameSet.of(elementType));
+  public BuilderFieldDtoBuilder fieldType(String packageName, String className) {
+    return fieldType(new TypeName(packageName, className));
   }
 
   /**
@@ -605,6 +652,26 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementClass the list element type
+   * @return fluent {@code builder} instance
+   */
+  public BuilderFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
+    return fieldType(TypeNameList.of(elementClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
+   */
+  public BuilderFieldDtoBuilder fieldTypeList(TypeName elementType) {
+    return fieldType(TypeNameList.of(elementType));
+  }
+
+  /**
    * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
    *
    * @param keyClass the map key and value types
@@ -627,24 +694,23 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   /**
-   * Sets <code>fieldType</code> by class.
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
    *
-   * @param fieldType the class to set as <code>fieldType</code>
+   * @param elementClass the set element type
    * @return fluent {@code builder} instance
    */
-  public BuilderFieldDtoBuilder fieldType(Class<?> fieldType) {
-    return fieldType(TypeName.of(fieldType));
+  public BuilderFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
+    return fieldType(TypeNameSet.of(elementClass));
   }
 
   /**
-   * Sets the value for <code>fieldType</code> from a package and simple class name.
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
    *
-   * @param packageName package of the type
-   * @param className simple name of the type
-   * @return current instance of builder
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
    */
-  public BuilderFieldDtoBuilder fieldType(String packageName, String className) {
-    return fieldType(new TypeName(packageName, className));
+  public BuilderFieldDtoBuilder fieldTypeSet(TypeName elementType) {
+    return fieldType(TypeNameSet.of(elementType));
   }
 
   /**
@@ -775,6 +841,97 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    */
   public BuilderFieldDtoBuilder javaDoc(JavadocDto javaDoc) {
     this.javaDoc = changedValue(javaDoc);
+    return this;
+  }
+
+  /**
+   * Adds a single element to <code>methods</code>.
+   *
+   * <p>Configures {@link BuilderFieldDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public BuilderFieldDtoBuilder method(BuilderMethodDto element) {
+    List<BuilderMethodDto> newCollection;
+    if (this.methods.isSet()) {
+      newCollection = new ArrayList<>(this.methods.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.methods = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>methods</code>, configured through its builder.
+   *
+   * @param methodBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderFieldDtoBuilder method(Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
+    BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
+    methodBuilderConsumer.accept(elementBuilder);
+    return method(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>methods</code>, each configured through its builder.
+   *
+   * @param methodBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderFieldDtoBuilder methods(
+      Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
+    for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
+      method(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methods</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link BuilderFieldDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * }</pre>
+   *
+   * @param methodsSupplier supplier for methods
+   * @return current instance of builder
+   */
+  public BuilderFieldDtoBuilder methods(Supplier<List<BuilderMethodDto>> methodsSupplier) {
+    this.methods = changedValue(methodsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methods</code>.
+   *
+   * <p>Configures {@link BuilderFieldDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * }</pre>
+   *
+   * @param methods methods
+   * @return current instance of builder
+   */
+  public BuilderFieldDtoBuilder methods(List<BuilderMethodDto> methods) {
+    this.methods = changedValue(methods);
     return this;
   }
 
@@ -1195,159 +1352,49 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     return this;
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public BuilderFieldDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<BuilderFieldDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public BuilderFieldDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<BuilderFieldDtoBuilder> trueCase,
-      Consumer<BuilderFieldDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a single element to <code>methods</code>.
-   *
-   * <p>Configures {@link BuilderFieldDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder method(BuilderMethodDto element) {
-    List<BuilderMethodDto> newCollection;
-    if (this.methods.isSet()) {
-      newCollection = new ArrayList<>(this.methods.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.methods = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Appends one element to <code>methods</code>, configured through its builder.
-   *
-   * @param methodBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder method(Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
-    BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
-    methodBuilderConsumer.accept(elementBuilder);
-    return method(elementBuilder.build());
-  }
-
-  /**
-   * Appends elements to <code>methods</code>, each configured through its builder.
-   *
-   * @param methodBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderFieldDtoBuilder methods(
-      Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
-    for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
-      method(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>methods</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link BuilderFieldDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
-   * }</pre>
-   *
-   * @param methodsSupplier supplier for methods
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder methods(Supplier<List<BuilderMethodDto>> methodsSupplier) {
-    this.methods = changedValue(methodsSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>methods</code>.
-   *
-   * <p>Configures {@link BuilderFieldDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
-   * }</pre>
-   *
-   * @param methods methods
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder methods(List<BuilderMethodDto> methods) {
-    this.methods = changedValue(methods);
-    return this;
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderFieldDto result = builder.build();
-   * }</pre>
-   */
   @Override
-  public BuilderFieldDto build() {
-    if (this.nonNullable.isSet() && this.nonNullable.value() == null) {
-      throw new IllegalStateException(
-          "Field 'nonNullable' is marked as non-null but null value was provided");
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
     }
-    BuilderFieldDto result = new BuilderFieldDto();
-    this.defaultValue.ifSet(result::setDefaultValue);
-    this.deprecationInfo.ifSet(result::setDeprecationInfo);
-    this.fieldGenerics.ifSet(result::setFieldGenerics);
-    this.fieldNameInBuilder.ifSet(result::setFieldNameInBuilder);
-    this.fieldType.ifSet(result::setFieldType);
-    this.getterInfo.ifSet(result::setGetterInfo);
-    this.javaDoc.ifSet(result::setJavaDoc);
-    this.nonNullable.ifSet(result::setNonNullable);
-    this.originalFieldName.ifSet(result::setOriginalFieldName);
-    this.originalJavaDocDescription.ifSet(result::setOriginalJavaDocDescription);
-    this.parameterAnnotations.ifSet(result::setParameterAnnotations);
-    this.setterName.ifSet(result::setSetterName);
-    this.methods.ifSet(values -> Objects.requireNonNull(values).forEach(result::addMethod));
-    return result;
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderFieldDtoBuilder that = (BuilderFieldDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(defaultValue, that.defaultValue)
+        .append(deprecationInfo, that.deprecationInfo)
+        .append(fieldGenerics, that.fieldGenerics)
+        .append(fieldNameInBuilder, that.fieldNameInBuilder)
+        .append(fieldType, that.fieldType)
+        .append(getterInfo, that.getterInfo)
+        .append(javaDoc, that.javaDoc)
+        .append(nonNullable, that.nonNullable)
+        .append(originalFieldName, that.originalFieldName)
+        .append(originalJavaDocDescription, that.originalJavaDocDescription)
+        .append(parameterAnnotations, that.parameterAnnotations)
+        .append(setterName, that.setterName)
+        .append(methods, that.methods)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(defaultValue)
+        .append(deprecationInfo)
+        .append(fieldGenerics)
+        .append(fieldNameInBuilder)
+        .append(fieldType)
+        .append(getterInfo)
+        .append(javaDoc)
+        .append(nonNullable)
+        .append(originalFieldName)
+        .append(originalJavaDocDescription)
+        .append(parameterAnnotations)
+        .append(setterName)
+        .append(methods)
+        .toHashCode();
   }
 
   /**
