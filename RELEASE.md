@@ -40,7 +40,7 @@ The workflow generates the notes via `releases/generate-notes`, which classifies
 |---|---|
 | ⚠️ Breaking Changes | `breaking-change` |
 | 🔒 Security | `security` |
-| 🚀 Features | `enhancement`, `improvement` |
+| 🚀 Features | `enhancement` |
 | 🐛 Bug Fixes | `bug` |
 | 📚 Documentation | `documentation` |
 | ⬆️ Dependencies | `dependencies`, `java` |
