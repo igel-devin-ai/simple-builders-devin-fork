@@ -23,7 +23,6 @@ changelog:
     - title: 🚀 Features
       labels:
         - enhancement
-        - improvement
 
     - title: 🐛 Bug Fixes
       labels:
