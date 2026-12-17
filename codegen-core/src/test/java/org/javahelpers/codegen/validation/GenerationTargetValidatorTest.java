@@ -25,20 +25,49 @@
 package org.javahelpers.codegen.validation;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Repeatable;
+import java.lang.annotation.Target;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Tests for backend-independent generation-target validation. */
 class GenerationTargetValidatorTest {
+  @Test
+  void nullResolverIsRejected() {
+    var target = GenerationTargetClassDtoBuilder.create().typeName("test", "Target").build();
+    var exception =
+        assertThrows(
+            NullPointerException.class, () -> GenerationTargetValidator.validate(target, null));
+    assertEquals("resolver cannot be null", exception.getMessage());
+  }
 
   @Test
   void validTargetPasses() {
@@ -170,10 +199,8 @@ class GenerationTargetValidatorTest {
                 GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
-                        .nestedType(
-                            n -> n.typeName("With").kind(NestedTypeDto.NestedTypeKind.INTERFACE))
-                        .nestedType(
-                            n -> n.typeName("With").kind(NestedTypeDto.NestedTypeKind.CLASS))
+                        .nestedType(n -> n.typeName("With").kind(NestedTypeKind.INTERFACE))
+                        .nestedType(n -> n.typeName("With").kind(NestedTypeKind.CLASS))
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate nested type name 'With'"));
   }
@@ -187,8 +214,7 @@ class GenerationTargetValidatorTest {
                 GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
-                        .nestedType(
-                            n -> n.typeName("Target").kind(NestedTypeDto.NestedTypeKind.CLASS))
+                        .nestedType(n -> n.typeName("Target").kind(NestedTypeKind.CLASS))
                         .build()));
     assertTrue(thrown.getMessage().contains("collides with the target class name"));
   }
@@ -286,7 +312,7 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("With")
-                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .kind(NestedTypeKind.INTERFACE)
                                     .method(
                                         m ->
                                             m.methodName("with")
@@ -311,7 +337,7 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("With")
-                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .kind(NestedTypeKind.INTERFACE)
                                     .constructor(c -> {}))
                         .build()));
     assertTrue(thrown.getMessage().contains("cannot have constructors"));
@@ -330,10 +356,75 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("With")
-                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .kind(NestedTypeKind.INTERFACE)
                                     .classField(f -> f.fieldName("value").fieldType(String.class)))
                         .build()));
-    assertTrue(thrown.getMessage().contains("implicit constants"));
+    assertTrue(thrown.getMessage().contains("must be static, final and initialized"));
+  }
+
+  /** Interface fields missing any constant property are rejected. */
+  @ParameterizedTest
+  @CsvSource({
+    "false,false,false",
+    "false,false,true",
+    "false,true,false",
+    "false,true,true",
+    "true,false,false",
+    "true,false,true",
+    "true,true,false"
+  })
+  void incompleteInterfaceConstantsFail(boolean isStatic, boolean isFinal, boolean initialized) {
+    CodeGenerationException thrown =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Target")
+                        .nestedType(
+                            n ->
+                                n.typeName("With")
+                                    .kind(NestedTypeKind.INTERFACE)
+                                    .classField(
+                                        f -> {
+                                          f.fieldName("value")
+                                              .fieldType(String.class)
+                                              .isStatic(isStatic)
+                                              .isFinal(isFinal);
+                                          if (initialized) {
+                                            f.literalInitializer(
+                                                """
+                                                "hi"
+                                                """
+                                                    .strip());
+                                          }
+                                        }))
+                        .build()));
+    assertTrue(thrown.getMessage().contains("must be static, final and initialized"));
+  }
+
+  /** Constants (static, final, initialized) are legal on nested interfaces. */
+  @Test
+  void constantOnNestedInterfacePasses() throws Exception {
+    GenerationTargetValidator.validate(
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Target")
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeKind.INTERFACE)
+                        .classField(
+                            f ->
+                                f.fieldName("GREETING")
+                                    .fieldType(String.class)
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer(
+                                        """
+                                        "hi"
+                                        """
+                                            .strip())))
+            .build());
   }
 
   /** Nested classes may declare fields and constructors; their content is validated recursively. */
@@ -349,7 +440,7 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("Holder")
-                                    .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                                    .kind(NestedTypeKind.CLASS)
                                     .classField(f -> f.fieldName("class").fieldType(String.class)))
                         .build()));
     assertTrue(thrown.getMessage().contains("class"));
@@ -366,7 +457,7 @@ class GenerationTargetValidatorTest {
                     .nestedType(
                         n ->
                             n.typeName("Holder")
-                                .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                                .kind(NestedTypeKind.CLASS)
                                 .classField(f -> f.fieldName("value").fieldType(String.class))
                                 .constructor(
                                     c ->
@@ -664,5 +755,247 @@ class GenerationTargetValidatorTest {
                                     p -> p.parameterName("second").parameterTypeName(String.class)))
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate constructor signature"));
+  }
+
+  @Test
+  void annotationKindLiteralInitializerIsRejected() {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classField(
+                f ->
+                    f.fieldName("marker")
+                        .fieldType(org.javahelpers.codegen.model.type.TypeName.of(String.class))
+                        .literalInitializer(
+                            new org.javahelpers.codegen.model.expression.ValueExpression(
+                                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder
+                                    .create()
+                                    .annotationType("test.anno", "Marker")
+                                    .build())))
+            .build();
+
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
+    assertTrue(
+        exception.getMessage().contains("marker"),
+        "violation should name the field: " + exception.getMessage());
+  }
+
+  @Nested
+  class DuplicateAnnotations {
+    @TestFactory
+    Stream<DynamicTest> rejectsDuplicatesOnEachElement() {
+      var duplicate = annotation(Single.class);
+      record Fixture(String element, Consumer<GenerationTargetClassDtoBuilder> configure) {}
+      return Stream.of(
+              new Fixture("class", b -> b.classAnnotation(duplicate).classAnnotation(duplicate)),
+              new Fixture(
+                  "method 'run'",
+                  b ->
+                      b.method(
+                          m -> m.methodName("run").annotation(duplicate).annotation(duplicate))),
+              new Fixture(
+                  "constructor",
+                  b -> b.constructor(c -> c.annotation(duplicate).annotation(duplicate))),
+              new Fixture(
+                  "parameter 'input'",
+                  b ->
+                      b.method(
+                          m ->
+                              m.methodName("run")
+                                  .parameter(
+                                      p ->
+                                          p.parameterName("input")
+                                              .parameterTypeName(String.class)
+                                              .annotation(duplicate)
+                                              .annotation(duplicate)))),
+              new Fixture(
+                  "nested type 'N'",
+                  b ->
+                      b.nestedType(
+                          n -> n.typeName("N").annotation(duplicate).annotation(duplicate))),
+              new Fixture(
+                  "type-use on field 'data'",
+                  b -> b.classField(f -> f.fieldName("data").fieldType(duplicateType()))),
+              new Fixture(
+                  "interface 'Runnable'",
+                  b -> {
+                    var type = new InterfaceName("java.lang", "Runnable");
+                    type.addAnnotation(duplicate);
+                    type.addAnnotation(duplicate);
+                    b.interfaceName(type);
+                  }))
+          .map(
+              f ->
+                  DynamicTest.dynamicTest(
+                      f.element(),
+                      () -> {
+                        var builder =
+                            GenerationTargetClassDtoBuilder.create().typeName("test", "Host");
+                        f.configure().accept(builder);
+                        var exception =
+                            assertThrows(
+                                CodeGenerationException.class,
+                                () ->
+                                    GenerationTargetValidator.validate(
+                                        builder.build(), ANNOTATION_TYPES));
+                        assertTrue(
+                            exception.getMessage().contains(f.element()), exception::getMessage);
+                        assertTrue(
+                            exception.getMessage().contains(Single.class.getCanonicalName()),
+                            exception::getMessage);
+                      }));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> rejectsDuplicatesInsideCompositeTypes() {
+      return Stream.<TypeName>of(
+              TypeNameArray.of(duplicateType()),
+              new TypeNameGeneric(TypeName.of(List.class), duplicateType()),
+              new TypeNameNested(duplicateType(), "N"),
+              new TypeNameGeneric(
+                  TypeName.of(List.class), TypeNameWildcard.extendsBound(duplicateType())))
+          .map(
+              type ->
+                  DynamicTest.dynamicTest(
+                      type.getClass().getSimpleName(),
+                      () -> {
+                        var target =
+                            GenerationTargetClassDtoBuilder.create()
+                                .typeName("test", "Host")
+                                .classField(f -> f.fieldName("data").fieldType(type))
+                                .build();
+                        assertThrows(
+                            CodeGenerationException.class,
+                            () -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+                      }));
+    }
+
+    @Test
+    void classAdderAndCopyRetainIdenticalAnnotations() {
+      var target =
+          GenerationTargetClassDtoBuilder.create()
+              .typeName("test", "Host")
+              .classAnnotation(annotation(Tag.class))
+              .classAnnotation(annotation(Tag.class))
+              .build();
+      target.addClassAnnotation(annotation(Tag.class));
+      assertEquals(3, target.getClassAnnotations().size());
+      assertEquals(target.getClassAnnotations(), target.with(b -> {}).getClassAnnotations());
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+    }
+
+    @Test
+    void repeatableAnnotationsWithDifferentMembersAreAllowed() {
+      var first = annotation(Tag.class);
+      var second = annotation(Tag.class);
+      first.addMember("value", "1");
+      second.addMember("value", "2");
+      var target =
+          GenerationTargetClassDtoBuilder.create()
+              .typeName("test", "Host")
+              .classAnnotation(first)
+              .classAnnotation(second)
+              .build();
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+    }
+
+    @Test
+    void nonRepeatableAnnotationsWithDifferentMembersAreRejected() {
+      var first = annotation(Single.class);
+      var second = annotation(Single.class);
+      first.addMember("value", "1");
+      second.addMember("value", "2");
+      var target =
+          GenerationTargetClassDtoBuilder.create()
+              .typeName("test", "Host")
+              .classAnnotation(first)
+              .classAnnotation(second)
+              .build();
+      assertThrows(
+          CodeGenerationException.class,
+          () -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+    }
+
+    @Test
+    void differentAnnotationTypesAndSeparateElementsAreAllowed() {
+      var target =
+          GenerationTargetClassDtoBuilder.create()
+              .typeName("test", "Host")
+              .classAnnotation(annotation(Single.class))
+              .classAnnotation(annotation(Deprecated.class))
+              .method(m -> m.methodName("run").annotation(annotation(Single.class)))
+              .build();
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+    }
+
+    @Test
+    void unresolvedAnnotationTypesAreNotRejected() {
+      var annotation =
+          AnnotationDtoBuilder.create().annotationType("not.loadable", "Unknown").build();
+      var target =
+          GenerationTargetClassDtoBuilder.create()
+              .typeName("test", "Host")
+              .classAnnotation(annotation)
+              .classAnnotation(annotation)
+              .build();
+      assertEquals(2, target.getClassAnnotations().size());
+      assertDoesNotThrow(() -> GenerationTargetValidator.validate(target, ANNOTATION_TYPES));
+    }
+
+    @Test
+    void emptyAnnotationsAreAllowed() {
+      assertDoesNotThrow(
+          () ->
+              GenerationTargetValidator.validate(
+                  GenerationTargetClassDtoBuilder.create().typeName("test", "Host").build(),
+                  ANNOTATION_TYPES));
+    }
+
+    private static final AnnotationTypeResolver ANNOTATION_TYPES =
+        name -> {
+          if (name.equals(Single.class.getCanonicalName())
+              || name.equals(Deprecated.class.getCanonicalName())) {
+            return Optional.of(false);
+          }
+          if (name.equals(Tag.class.getCanonicalName())) {
+            return Optional.of(true);
+          }
+          return Optional.empty();
+        };
+
+    @Target({
+      ElementType.TYPE,
+      ElementType.METHOD,
+      ElementType.CONSTRUCTOR,
+      ElementType.PARAMETER,
+      ElementType.TYPE_USE
+    })
+    @interface Single {
+      int value() default 0;
+    }
+
+    @Repeatable(Tags.class)
+    @interface Tag {
+      int value() default 0;
+    }
+
+    @interface Tags {
+      Tag[] value();
+    }
+
+    private static AnnotationDto annotation(Class<?> type) {
+      return AnnotationDtoBuilder.create()
+          .annotationType(TypeName.parse(type.getCanonicalName()))
+          .build();
+    }
+
+    private static TypeName duplicateType() {
+      TypeName type = TypeName.of(String.class);
+      type.addAnnotation(annotation(Single.class));
+      type.addAnnotation(annotation(Single.class));
+      return type;
+    }
   }
 }

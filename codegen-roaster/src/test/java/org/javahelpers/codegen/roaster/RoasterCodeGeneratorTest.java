@@ -24,11 +24,13 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -44,9 +46,12 @@ import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
+import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests for {@link RoasterCodeGenerator} driving {@link GenerationTargetClassDto}s directly — no
@@ -54,6 +59,51 @@ import org.junit.jupiter.api.Test;
  * ({@link TestingGenerationEnvironment}) and the emitted source is asserted as a whole text block.
  */
 class RoasterCodeGeneratorTest {
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void nestedStaticMethodsCanBeCalledStatically(boolean interfaceType) throws Exception {
+    GenerationTargetClassDto target =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .nestedType(
+                n ->
+                    n.typeName("N")
+                        .kind(
+                            interfaceType
+                                ? NestedTypeDto.NestedTypeKind.INTERFACE
+                                : NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isStatic()
+                        .method(
+                            m ->
+                                m.methodName("flag")
+                                    .returnType(TypeNamePrimitive.BOOLEAN)
+                                    .isStatic()
+                                    .code(
+                                        """
+                        return true;
+                        """)))
+            .build();
+    String source = generate(target).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.Caller",
+                    """
+            package test;
+            public class Caller {
+              public boolean call() {
+                return Target.N.flag();
+              }
+            }
+            """));
+    assertEquals(
+        Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+  }
 
   @Test
   void preservesGenericOwnersAndEarlierAnnotationsWhenParsingParameters() throws Exception {
@@ -720,8 +770,7 @@ class RoasterCodeGeneratorTest {
                     public @interface Nullable {
                     }
                     """));
-    assertEquals(
-        Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+    assertThat(compilation).succeeded();
   }
 
   @Test
@@ -837,7 +886,7 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
-  void doesNotRenderFieldsOrConstructorsInNestedInterfaces() throws Exception {
+  void rendersConstantsButNoConstructorsInNestedInterfaces() throws Exception {
     GenerationTargetClassDto classDef =
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "Target")
@@ -850,9 +899,15 @@ class RoasterCodeGeneratorTest {
                         .visibility(AccessModifier.PUBLIC)
                         .classField(
                             f ->
-                                f.fieldName("value")
+                                f.fieldName("GREETING")
                                     .fieldType(String.class)
-                                    .visibility(AccessModifier.PRIVATE))
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer(
+                                        """
+                                        "hello"
+                                        """
+                                            .strip()))
                         .constructor(c -> c.visibility(AccessModifier.PUBLIC)))
             .build();
 
@@ -861,9 +916,288 @@ class RoasterCodeGeneratorTest {
         package test;
         public class Target {
           public interface With {
+            String GREETING = "hello";
           }
         }
         """,
         classDef);
+  }
+
+  @Test
+  void rendersStaticFinalFieldAsConstant() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classField(
+                f ->
+                    f.fieldName("DEFAULT_NAME")
+                        .fieldType(String.class)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isStatic()
+                        .isFinal()
+                        .literalInitializer(
+                            """
+                                "example"
+                                """
+                                .strip()))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public static final String DEFAULT_NAME = "example";
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersStaticNestedType() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isStatic(true))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public static class Holder {
+          }
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersFinalNestedType() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isFinal(true))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public final class Holder {
+          }
+        }
+        """,
+        classDef);
+  }
+
+  /** Unsupported final modifiers on nested interfaces are dropped with a warning. */
+  @Test
+  void warnsWhenFinalNestedInterfaceIsDropped() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isFinal())
+            .build();
+
+    CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create(capturing.logger());
+    new RoasterCodeGenerator(env)
+        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
+
+    capturing.assertMessage(
+        "WARNING: Nested type 'With' is declared final, but INTERFACE types cannot be final — modifier is not rendered");
+    assertNormalizedEquals(
+        """
+        package test;
+        public class Target {
+          public interface With {
+          }
+        }
+        """,
+        env.generatedSource(),
+        "generated Target must omit the unsupported final modifier");
+  }
+
+  @Test
+  void rendersNonStaticNestedTypeWithoutStaticModifier() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public class Holder {
+          }
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersNestedAnnotationMembersWithCollectedImports() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "OuterMeta")
+                        .addMemberString("value", "outer")
+                        .addMemberInt("other", 1)
+                        .addMemberAnnotation(
+                            "inner",
+                            inner ->
+                                inner
+                                    .annotationType("test.anno", "InnerMeta")
+                                    .addMemberString("value", "inner")
+                                    .addMemberInt("other", 2)
+                                    .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+                                    .addMemberAnnotation(
+                                        "deep",
+                                        deep ->
+                                            deep.annotationType("test.anno", "DeepMeta")
+                                                .addMemberClass("type", String.class))))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.lang.annotation.RetentionPolicy;
+        import test.anno.DeepMeta;
+        import test.anno.InnerMeta;
+        import test.anno.OuterMeta;
+        @OuterMeta(value = "outer", other = 1, inner = @InnerMeta(value = "inner", other = 2, mode = RetentionPolicy.RUNTIME, deep = @DeepMeta(type = String.class)))
+        public class Target {
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void topLevelAnnotationWithValueAndOtherMemberCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "Meta")
+                        .addMemberString("value", "x")
+                        .addMemberInt("other", 1))
+            .build();
+
+    String source = generate(classDef).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Meta",
+                    """
+                    package test.anno;
+                    public @interface Meta {
+                      String value();
+                      int other();
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void nestedAnnotationOutputCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "OuterMeta")
+                        .addMemberString("value", "outer")
+                        .addMemberInt("other", 1)
+                        .addMemberAnnotation(
+                            "inner",
+                            inner ->
+                                inner
+                                    .annotationType("test.anno", "InnerMeta")
+                                    .addMemberString("value", "inner")
+                                    .addMemberInt("other", 2)
+                                    .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+                                    .addMemberAnnotation(
+                                        "deep",
+                                        deep ->
+                                            deep.annotationType("test.anno", "DeepMeta")
+                                                .addMemberClass("type", String.class))))
+            .build();
+
+    String source = generate(classDef).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.OuterMeta",
+                    """
+                    package test.anno;
+                    public @interface OuterMeta {
+                      String value();
+                      int other();
+                      InnerMeta inner();
+                    }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "test.anno.InnerMeta",
+                    """
+                    package test.anno;
+                    public @interface InnerMeta {
+                      String value();
+                      int other();
+                      java.lang.annotation.RetentionPolicy mode();
+                      DeepMeta deep();
+                    }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "test.anno.DeepMeta",
+                    """
+                    package test.anno;
+                    public @interface DeepMeta {
+                      Class<?> type();
+                    }
+                    """));
+    assertThat(compilation).succeeded();
   }
 }
