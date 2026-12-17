@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.SourceVersion;
@@ -50,8 +51,33 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class MethodGeneratorUtilTest {
+
+  @ParameterizedTest
+  @MethodSource("safeVarargsCases")
+  void appliesSafeVarargsAndFinalityForNonReifiableVarargs(
+      TypeName parameterType,
+      boolean staticMethod,
+      boolean expectedAnnotation,
+      boolean expectedFinal) {
+    BuilderMethodDto method = new BuilderMethodDto();
+    method.setStatic(staticMethod);
+
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(method, parameterType);
+
+    assertEquals(
+        expectedAnnotation,
+        method.getAnnotations().stream()
+            .anyMatch(
+                annotation ->
+                    annotation.getAnnotationType().equals(TypeName.of(SafeVarargs.class))));
+    assertEquals(expectedFinal, method.isFinal());
+    assertEquals(staticMethod, method.isStatic());
+  }
 
   @Test
   void detectsNonReifiableArrayComponentsRecursively() {
@@ -84,6 +110,22 @@ class MethodGeneratorUtilTest {
     assertEquals("value", processor.method.getParameters().get(0).getParameterName());
     assertEquals(
         TypeName.of(String.class), processor.method.getParameters().get(0).getParameterType());
+  }
+
+  private static Stream<Arguments> safeVarargsCases() {
+    return Stream.of(
+        Arguments.of(new TypeNameArray(new TypeNameVariable("T")), false, true, true),
+        Arguments.of(
+            new TypeNameArray(new TypeNameGeneric(List.class, String.class)), false, true, true),
+        Arguments.of(
+            new TypeNameArray(new TypeNameArray(new TypeNameVariable("T"))), false, true, true),
+        Arguments.of(new TypeNameArray(TypeName.of(String.class)), false, false, false),
+        Arguments.of(new TypeNameVariable("T"), false, false, false),
+        Arguments.of(new TypeNameGeneric(List.class, String.class), false, false, false),
+        Arguments.of(new TypeNameArray(new TypeNameVariable("T")), true, true, false),
+        Arguments.of(
+            new TypeNameArray(new TypeNameGeneric(List.class, String.class)), true, true, false),
+        Arguments.of(new TypeNameArray(TypeName.of(String.class)), true, false, false));
   }
 
   private static class SetterProbe extends AbstractProcessor {
