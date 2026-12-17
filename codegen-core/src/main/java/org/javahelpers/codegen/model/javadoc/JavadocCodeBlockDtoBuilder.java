@@ -37,8 +37,6 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import org.apache.commons.lang3.builder.EqualsBuilder;
-import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.HashSetBuilder;
@@ -101,23 +99,18 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   }
 
   /**
-   * Builds the configured DTO instance.
+   * Creating a new builder for {@code org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * JavadocCodeBlockDto result = builder.build();
+   * JavadocCodeBlockDtoBuilder builder = JavadocCodeBlockDtoBuilder.create();
    * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto}
    */
-  @Override
-  public JavadocCodeBlockDto build() {
-    JavadocCodeBlockDto result = new JavadocCodeBlockDto();
-    this.codeArguments.ifSet(
-        values -> Objects.requireNonNull(values).forEach(result::addCodeArgument));
-    this.codeBlockImports.ifSet(
-        values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
-    this.codeFormat.ifSet(result::setCodeFormat);
-    return result;
+  public static JavadocCodeBlockDtoBuilder create() {
+    return new JavadocCodeBlockDtoBuilder();
   }
 
   /**
@@ -138,31 +131,6 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
     newCollection.add(element);
     this.codeArguments = changedValue(newCollection);
     return this;
-  }
-
-  /**
-   * Adds a text placeholder argument for the code format (shortcut mirroring {@link
-   * CodeTemplateDto#addArgument(String, String)}).
-   *
-   * @param name name in codeformat
-   * @param value value to fill in codeformat
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder codeArgument(String name, String value) {
-    return codeArgument(new MethodCodeStringPlaceholder(name, value));
-  }
-
-  /**
-   * Adds a type placeholder argument for the code format; the type is registered as code-block
-   * import (shortcut mirroring {@link CodeTemplateDto#addArgument(String, TypeName)}).
-   *
-   * @param name name in codeformat
-   * @param value type value to fill in codeformat
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder codeArgument(String name, TypeName value) {
-    codeBlockImport(value);
-    return codeArgument(new MethodCodeTypePlaceholder(name, value));
   }
 
   /**
@@ -441,18 +409,28 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   }
 
   /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto}.
+   * Adds a text placeholder argument for the code format (shortcut mirroring {@link
+   * CodeTemplateDto#addArgument(String, String)}).
    *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDtoBuilder builder = JavadocCodeBlockDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto}
+   * @param name name in codeformat
+   * @param value value to fill in codeformat
+   * @return current instance of builder
    */
-  public static JavadocCodeBlockDtoBuilder create() {
-    return new JavadocCodeBlockDtoBuilder();
+  public JavadocCodeBlockDtoBuilder codeArgument(String name, String value) {
+    return codeArgument(new MethodCodeStringPlaceholder(name, value));
+  }
+
+  /**
+   * Adds a type placeholder argument for the code format; the type is registered as code-block
+   * import (shortcut mirroring {@link CodeTemplateDto#addArgument(String, TypeName)}).
+   *
+   * @param name name in codeformat
+   * @param value type value to fill in codeformat
+   * @return current instance of builder
+   */
+  public JavadocCodeBlockDtoBuilder codeArgument(String name, TypeName value) {
+    codeBlockImport(value);
+    return codeArgument(new MethodCodeTypePlaceholder(name, value));
   }
 
   /**
@@ -467,24 +445,24 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
     return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
   }
 
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * JavadocCodeBlockDto result = builder.build();
+   * }</pre>
+   */
   @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    JavadocCodeBlockDtoBuilder that = (JavadocCodeBlockDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(codeBlockImports, that.codeBlockImports)
-        .append(codeFormat, that.codeFormat)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(codeBlockImports).append(codeFormat).toHashCode();
+  public JavadocCodeBlockDto build() {
+    JavadocCodeBlockDto result = new JavadocCodeBlockDto();
+    this.codeArguments.ifSet(
+        values -> Objects.requireNonNull(values).forEach(result::addCodeArgument));
+    this.codeBlockImports.ifSet(
+        values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
+    this.codeFormat.ifSet(result::setCodeFormat);
+    return result;
   }
 
   /**

@@ -34,8 +34,6 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import org.apache.commons.lang3.builder.EqualsBuilder;
-import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -99,6 +97,21 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
     this.annotations = initialValue(instance.getAnnotations());
     this.parameterName = initialValue(instance.getParameterName());
     this.parameterTypeName = initialValue(instance.getParameterType());
+  }
+
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodParameterDtoBuilder builder = MethodParameterDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}
+   */
+  public static MethodParameterDtoBuilder create() {
+    return new MethodParameterDtoBuilder();
   }
 
   /**
@@ -215,88 +228,6 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   }
 
   /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodParameterDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public MethodParameterDto build() {
-    if (!this.parameterName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'parameterName' must be set before calling build()");
-    }
-    if (this.parameterName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'parameterName' is marked as non-null but null value was provided");
-    }
-    if (!this.parameterTypeName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'parameterTypeName' must be set before calling build()");
-    }
-    if (this.parameterTypeName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'parameterTypeName' is marked as non-null but null value was provided");
-    }
-    MethodParameterDto result = new MethodParameterDto();
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    this.parameterName.ifSet(result::setParameterName);
-    this.parameterTypeName.ifSet(result::setParameterTypeName);
-    return result;
-  }
-
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public MethodParameterDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<MethodParameterDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public MethodParameterDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<MethodParameterDtoBuilder> trueCase,
-      Consumer<MethodParameterDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodParameterDtoBuilder builder = MethodParameterDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}
-   */
-  public static MethodParameterDtoBuilder create() {
-    return new MethodParameterDtoBuilder();
-  }
-
-  /**
    * Sets the value for <code>parameterName</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link MethodParameterDto#setParameterName(String)
@@ -410,24 +341,43 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   }
 
   /**
-   * Sets <code>parameterTypeName</code> by class.
+   * Sets <code>parameterTypeName</code> to a TypeNameList built from the given list element type.
    *
-   * @param parameterTypeName the class to set as <code>parameterTypeName</code>
+   * @param elementClass the list element type
    * @return fluent {@code builder} instance
    */
-  public MethodParameterDtoBuilder parameterTypeName(Class<?> parameterTypeName) {
-    return parameterTypeName(TypeName.of(parameterTypeName));
+  public MethodParameterDtoBuilder parameterTypeNameList(Class<?> elementClass) {
+    return parameterTypeName(TypeNameList.of(elementClass));
   }
 
   /**
-   * Sets the value for <code>parameterTypeName</code> from package and class name.
+   * Sets <code>parameterTypeName</code> to a TypeNameList built from the given list element type.
    *
-   * @param packageName the package of the type
-   * @param className the simple name of the type
-   * @return current instance of builder
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
    */
-  public MethodParameterDtoBuilder parameterTypeName(String packageName, String className) {
-    return parameterTypeName(new TypeName(packageName, className));
+  public MethodParameterDtoBuilder parameterTypeNameList(TypeName elementType) {
+    return parameterTypeName(TypeNameList.of(elementType));
+  }
+
+  /**
+   * Sets <code>parameterTypeName</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementClass the set element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodParameterDtoBuilder parameterTypeNameSet(Class<?> elementClass) {
+    return parameterTypeName(TypeNameSet.of(elementClass));
+  }
+
+  /**
+   * Sets <code>parameterTypeName</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodParameterDtoBuilder parameterTypeNameSet(TypeName elementType) {
+    return parameterTypeName(TypeNameSet.of(elementType));
   }
 
   /**
@@ -479,26 +429,6 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   }
 
   /**
-   * Sets <code>parameterTypeName</code> to a TypeNameList built from the given list element type.
-   *
-   * @param elementClass the list element type
-   * @return fluent {@code builder} instance
-   */
-  public MethodParameterDtoBuilder parameterTypeNameList(Class<?> elementClass) {
-    return parameterTypeName(TypeNameList.of(elementClass));
-  }
-
-  /**
-   * Sets <code>parameterTypeName</code> to a TypeNameList built from the given list element type.
-   *
-   * @param elementType the list element type
-   * @return fluent {@code builder} instance
-   */
-  public MethodParameterDtoBuilder parameterTypeNameList(TypeName elementType) {
-    return parameterTypeName(TypeNameList.of(elementType));
-  }
-
-  /**
    * Sets <code>parameterTypeName</code> to a TypeNameMap built from the given map key and value
    * types.
    *
@@ -523,48 +453,91 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   }
 
   /**
-   * Sets <code>parameterTypeName</code> to a TypeNameSet built from the given set element type.
+   * Sets <code>parameterTypeName</code> by class.
    *
-   * @param elementClass the set element type
+   * @param parameterTypeName the class to set as <code>parameterTypeName</code>
    * @return fluent {@code builder} instance
    */
-  public MethodParameterDtoBuilder parameterTypeNameSet(Class<?> elementClass) {
-    return parameterTypeName(TypeNameSet.of(elementClass));
+  public MethodParameterDtoBuilder parameterTypeName(Class<?> parameterTypeName) {
+    return parameterTypeName(TypeName.of(parameterTypeName));
   }
 
   /**
-   * Sets <code>parameterTypeName</code> to a TypeNameSet built from the given set element type.
+   * Sets the value for <code>parameterTypeName</code> from package and class name.
    *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
+   * @param packageName the package of the type
+   * @param className the simple name of the type
+   * @return current instance of builder
    */
-  public MethodParameterDtoBuilder parameterTypeNameSet(TypeName elementType) {
-    return parameterTypeName(TypeNameSet.of(elementType));
+  public MethodParameterDtoBuilder parameterTypeName(String packageName, String className) {
+    return parameterTypeName(new TypeName(packageName, className));
   }
 
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    MethodParameterDtoBuilder that = (MethodParameterDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(annotations, that.annotations)
-        .append(parameterName, that.parameterName)
-        .append(parameterTypeName, that.parameterTypeName)
-        .isEquals();
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public MethodParameterDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<MethodParameterDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
   }
 
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public MethodParameterDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<MethodParameterDtoBuilder> trueCase,
+      Consumer<MethodParameterDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodParameterDto result = builder.build();
+   * }</pre>
+   */
   @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .append(annotations)
-        .append(parameterName)
-        .append(parameterTypeName)
-        .toHashCode();
+  public MethodParameterDto build() {
+    if (!this.parameterName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'parameterName' must be set before calling build()");
+    }
+    if (this.parameterName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'parameterName' is marked as non-null but null value was provided");
+    }
+    if (!this.parameterTypeName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'parameterTypeName' must be set before calling build()");
+    }
+    if (this.parameterTypeName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'parameterTypeName' is marked as non-null but null value was provided");
+    }
+    MethodParameterDto result = new MethodParameterDto();
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    this.parameterName.ifSet(result::setParameterName);
+    this.parameterTypeName.ifSet(result::setParameterTypeName);
+    return result;
   }
 
   /**

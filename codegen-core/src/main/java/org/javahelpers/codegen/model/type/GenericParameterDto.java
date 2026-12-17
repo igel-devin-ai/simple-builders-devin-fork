@@ -26,10 +26,6 @@ package org.javahelpers.codegen.model.type;
 
 import java.util.LinkedList;
 import java.util.List;
-import org.apache.commons.lang3.builder.EqualsBuilder;
-import org.apache.commons.lang3.builder.HashCodeBuilder;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** Represents a generic type parameter (e.g., {@code T extends Number & Comparable<T>}). */
 public class GenericParameterDto implements GenericParameterDtoBuilder.With {
@@ -39,6 +35,24 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
 
   /** Optional upper bounds in declared order (empty if unbounded). */
   private final List<TypeName> upperBounds = new LinkedList<>();
+
+  /**
+   * Gets the name of the generic parameter.
+   *
+   * @return the name (e.g., "T", "K", "V")
+   */
+  public String getName() {
+    return name;
+  }
+
+  /**
+   * Sets the name of the generic parameter.
+   *
+   * @param name the name to set (e.g., "T", "K", "V")
+   */
+  public void setName(String name) {
+    this.name = name;
+  }
 
   /**
    * Add an upper bound.
@@ -52,57 +66,11 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
   }
 
   /**
-   * Gets the name of the generic parameter.
-   *
-   * @return the name (e.g., "T", "K", "V")
-   */
-  public String getName() {
-    return name;
-  }
-
-  /**
    * Returns all upper bounds (possibly empty).
    *
    * @return the list of upper bound types
    */
   public List<TypeName> getUpperBounds() {
     return upperBounds;
-  }
-
-  /**
-   * Sets the name of the generic parameter.
-   *
-   * @param name the name to set (e.g., "T", "K", "V")
-   */
-  public void setName(String name) {
-    this.name = name;
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    GenericParameterDto that = (GenericParameterDto) o;
-    return new EqualsBuilder()
-        .append(name, that.name)
-        .append(upperBounds, that.upperBounds)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(name).append(upperBounds).toHashCode();
-  }
-
-  @Override
-  public String toString() {
-    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
-        .append("name", name)
-        .append("upperBounds", upperBounds)
-        .toString();
   }
 }
