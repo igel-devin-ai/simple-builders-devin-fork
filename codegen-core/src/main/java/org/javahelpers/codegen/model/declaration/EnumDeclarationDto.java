@@ -35,6 +35,11 @@ import org.javahelpers.codegen.model.type.EnumConstantDto;
 /** A Java enum declaration. */
 public final class EnumDeclarationDto extends TypeDeclarationDto
     implements EnumDeclarationDtoBuilder.With {
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitEnum(this);
+  }
+
   private final List<EnumConstantDto> constants = new ArrayList<>();
 
   public List<EnumConstantDto> getConstants() {

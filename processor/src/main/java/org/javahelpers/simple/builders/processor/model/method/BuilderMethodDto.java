@@ -47,7 +47,7 @@ import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
  * <p>This is the generation-side DTO. It is produced by generators and enhancers, and mapped to
  * {@link MethodDto} (the rendering DTO) by {@link
  * org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper} before being
- * added to {@code GenerationTargetClassDto}.
+ * added to {@code GenerationTargetDto}.
  */
 public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   // Priority constants for method conflict resolution (higher values win)

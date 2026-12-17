@@ -50,7 +50,14 @@ import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.EnumDeclarationDto;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
+import org.javahelpers.codegen.model.declaration.RecordDeclarationDto;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationVisitor;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
@@ -63,8 +70,6 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.util.ImportCollector;
@@ -76,7 +81,6 @@ import org.jboss.forge.roaster.model.source.AnnotationTargetSource;
 import org.jboss.forge.roaster.model.source.EnumConstantSource;
 import org.jboss.forge.roaster.model.source.FieldHolderSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
-import org.jboss.forge.roaster.model.source.FinalCapableSource;
 import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
 import org.jboss.forge.roaster.model.source.JavaDocCapableSource;
@@ -87,7 +91,7 @@ import org.jboss.forge.roaster.model.source.JavaSource;
 import org.jboss.forge.roaster.model.source.MethodHolderSource;
 import org.jboss.forge.roaster.model.source.MethodSource;
 import org.jboss.forge.roaster.model.source.ParameterSource;
-import org.jboss.forge.roaster.model.source.StaticCapableSource;
+import org.jboss.forge.roaster.model.source.TypeHolderSource;
 import org.jboss.forge.roaster.model.source.TypeVariableSource;
 import org.jboss.forge.roaster.model.source.VisibilityScopedSource;
 
@@ -130,7 +134,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    * @throws CodeGenerationException if there is an error in source code generation
    */
   @Override
-  public void generateClass(GenerationTargetClassDto classDef, SourceFormatter formatter)
+  public void generateClass(GenerationTargetDto classDef, SourceFormatter formatter)
       throws CodeGenerationException {
     logger.debugStartOperation(
         "Code generation for class: %s", classDef.getTypeName().getClassName());
@@ -138,7 +142,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     String sourceCode;
     try {
       performanceTracker.startPhase();
-      JavaClassSource source = buildClassSource(classDef);
+      JavaSource<?> source = buildClassSource(classDef);
       performanceTracker.startPhase();
       String unformatted = source.toUnformattedString();
       performanceTracker.endPhase(PHASE_STRING_GENERATION);
@@ -166,112 +170,258 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     logger.debug("Successfully generated class: %s", classDef.getTypeName().getClassName());
   }
 
-  private JavaClassSource buildClassSource(GenerationTargetClassDto classDef)
+  private JavaSource<?> buildClassSource(GenerationTargetDto target)
       throws CodeGenerationException {
-    if (classDef.getKind() != TypeKind.CLASS) {
-      throw new CodeGenerationException(
-          "Roaster cannot generate top-level %s '%s': only CLASS is supported at the top level"
-              .formatted(classDef.getKind(), classDef.getTypeName().getFullQualifiedName()));
-    }
-    for (NestedTypeDto nestedType : classDef.getNestedTypes()) {
-      if (nestedType.getKind() == TypeKind.ANNOTATION_TYPE
-          && !nestedType.getClassFields().isEmpty()) {
-        throw new CodeGenerationException(
-            "Roaster cannot generate annotation constants for nested annotation type '%s.%s'"
-                .formatted(
-                    classDef.getTypeName().getFullQualifiedName(), nestedType.getTypeName()));
-      }
-    }
     performanceTracker.startPhase();
-    ImportCollector importCollector =
-        new ImportCollector(classDef.getTypeName()).collectImports(classDef);
-    Set<String> collidingSimpleNames = importCollector.getCollidingSimpleNames();
-    JavaClassSource source =
-        createJavaClassSource(classDef, importCollector.getSortedImports(), collidingSimpleNames);
-    addClassMetadata(source, classDef, collidingSimpleNames);
-    appendFields(source, classDef, collidingSimpleNames);
-    appendConstructors(source, classDef, collidingSimpleNames);
-    appendMethods(source, classDef, collidingSimpleNames);
-    appendNestedTypes(source, classDef, collidingSimpleNames);
-    applyClassAnnotations(source, classDef, collidingSimpleNames);
+    ImportCollector collector = new ImportCollector(target.getTypeName()).collectImports(target);
+    JavaSource<?> source =
+        target
+            .getDeclaration()
+            .accept(
+                new DeclarationRenderer(
+                    target,
+                    null,
+                    collector.getSortedImports(),
+                    collector.getCollidingSimpleNames()))
+            .render();
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);
     return source;
   }
 
-  private void applyClassAnnotations(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
-    performanceTracker.startPhase();
-    if (CollectionUtils.isNotEmpty(classDef.getClassAnnotations())) {
-      // Adding class annotations
-      applyAnnotations(source, classDef.getClassAnnotations(), collidingSimpleNames);
-      logger.debug("Class-level annotations added");
-    }
-    performanceTracker.endPhase(PHASE_CLASS_ANNOTATIONS);
+  @FunctionalInterface
+  private interface RenderingOperation {
+    JavaSource<?> render() throws CodeGenerationException;
   }
 
-  private JavaClassSource createJavaClassSource(
-      GenerationTargetClassDto classDef,
-      Set<ImportStatement> importStmts,
-      Set<String> collidingSimpleNames) {
-    performanceTracker.startPhase();
-    if (CollectionUtils.isNotEmpty(classDef.getGenerics())) {
-      logger.debug("Class has %d generic type parameter(s)", classDef.getGenerics().size());
+  private final class DeclarationRenderer implements TypeDeclarationVisitor<RenderingOperation> {
+    private final GenerationTargetDto target;
+    private final TypeHolderSource<?> parent;
+    private final Set<ImportStatement> imports;
+    private final Set<String> collisions;
+
+    private String qualifiedName(TypeDeclarationDto declaration) {
+      return parent == null
+          ? target.getTypeName().getFullQualifiedName()
+          : ((JavaSource<?>) parent).getQualifiedName() + "." + declaration.getName();
     }
 
-    JavaClassSource source = Roaster.create(JavaClassSource.class);
-    String packageName = classDef.getTypeName().getPackageName();
-    if (StringUtils.isNotBlank(packageName)) {
-      source.setPackage(packageName);
-    } else {
-      source.setDefaultPackage();
+    private DeclarationRenderer(
+        GenerationTargetDto target,
+        TypeHolderSource<?> parent,
+        Set<ImportStatement> imports,
+        Set<String> collisions) {
+      this.target = target;
+      this.parent = parent;
+      this.imports = imports;
+      this.collisions = collisions;
     }
-    source.setName(classDef.getTypeName().getClassName());
-    addGenericDeclarations(source, classDef.getGenerics(), collidingSimpleNames);
 
-    // Collect and add imports early (before elements are added)
-    for (ImportStatement importStmt : importStmts) {
-      if (importStmt.isStatic()) {
-        source.addImport(importStmt.getFullyQualifiedName()).setStatic(true);
-      } else {
-        source.addImport(importStmt.getFullyQualifiedName());
+    private <S extends JavaSource<?>> S create(
+        Class<S> sourceType, TypeDeclarationDto declaration) {
+      S source = parent == null ? Roaster.create(sourceType) : parent.addNestedType(sourceType);
+      source.setName(declaration.getName());
+      applyVisibility(source, declaration.getVisibility());
+      if (parent == null) {
+        if (StringUtils.isBlank(target.getPackageName())) source.setDefaultPackage();
+        else source.setPackage(target.getPackageName());
+        for (ImportStatement value : imports) {
+          var imported = source.addImport(value.getFullyQualifiedName());
+          if (value.isStatic()) imported.setStatic(true);
+        }
       }
+      return source;
     }
 
-    logger.debug("JavaClassSource created");
-    performanceTracker.endPhase(PHASE_CLASS_CREATION);
-    return source;
-  }
-
-  private void addClassMetadata(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
-    performanceTracker.startPhase();
-    applyJavadoc(source, classDef.getClassJavadoc(), collidingSimpleNames);
-    applyVisibility(source, classDef.getClassAccessModifier());
-    applySuperType(source, classDef.getSuperType(), collidingSimpleNames);
-
-    // Add interfaces
-    for (InterfaceName interfaceName : classDef.getInterfaces()) {
-      source.addInterface(
-          RoasterMapper.mapInterfaceToTypeName(interfaceName, collidingSimpleNames));
+    private JavaSource<?> finish(JavaSource<?> source, TypeDeclarationDto declaration)
+        throws CodeGenerationException {
+      boolean topLevelClass = parent == null && source instanceof JavaClassSource;
+      applyJavadoc(source, declaration.getJavadoc(), collisions);
+      if (source instanceof MethodHolderSource<?>) {
+        if (topLevelClass) performanceTracker.startPhase();
+        if (topLevelClass && !declaration.getMethods().isEmpty())
+          logger.debugStartOperation(
+              "Generating %d method candidates", declaration.getMethods().size());
+        List<MethodDto> methods =
+            resolveMethodConflicts(
+                declaration.getMethods(), JavaSignatures.typeVariableUpperBounds(declaration));
+        if (topLevelClass && !declaration.getMethods().isEmpty())
+          logger.debug("Resolved to %d methods after conflict resolution", methods.size());
+        for (MethodDto method : methods) {
+          if (parent == null && source instanceof JavaClassSource classSource) {
+            appendMethod(classSource, method, false, false, collisions);
+          } else {
+            appendNestedMethod(source, method, collisions);
+          }
+        }
+        if (topLevelClass && !declaration.getMethods().isEmpty())
+          logger.debugEndOperation("Methods added: %d", methods.size());
+        if (topLevelClass) performanceTracker.endPhase(PHASE_METHODS);
+      }
+      if (topLevelClass) performanceTracker.startPhase();
+      if (topLevelClass && !declaration.getNestedTypes().isEmpty())
+        logger.debugStartOperation(
+            "Generating %d nested type(s)", declaration.getNestedTypes().size());
+      for (TypeDeclarationDto nested : declaration.getNestedTypes()) {
+        nested
+            .accept(
+                new DeclarationRenderer(target, (TypeHolderSource<?>) source, Set.of(), collisions))
+            .render();
+        if (topLevelClass) logger.debug("Generated nested type: %s", nested.getName());
+      }
+      if (topLevelClass && !declaration.getNestedTypes().isEmpty())
+        logger.debugEndOperation("Nested types added");
+      if (topLevelClass) {
+        performanceTracker.endPhase(PHASE_NESTED_TYPES);
+        performanceTracker.startPhase();
+      }
+      applyAnnotations(source, declaration.getAnnotations(), collisions);
+      if (topLevelClass && !declaration.getAnnotations().isEmpty())
+        logger.debug("Class-level annotations added");
+      if (topLevelClass) performanceTracker.endPhase(PHASE_CLASS_ANNOTATIONS);
+      return source;
     }
 
-    logger.debug("Class metadata added");
-    performanceTracker.endPhase(PHASE_CLASS_METADATA);
-  }
+    @Override
+    public RenderingOperation visitClass(ClassDeclarationDto declaration) {
+      return () -> {
+        if (parent == null) {
+          performanceTracker.startPhase();
+          if (!declaration.getGenerics().isEmpty())
+            logger.debug(
+                "Class has %d generic type parameter(s)", declaration.getGenerics().size());
+        }
+        JavaClassSource source = create(JavaClassSource.class, declaration);
+        addGenericDeclarations(source, declaration.getGenerics(), collisions);
+        if (parent == null) {
+          logger.debug("JavaClassSource created");
+          performanceTracker.endPhase(PHASE_CLASS_CREATION);
+          performanceTracker.startPhase();
+        }
+        applySuperType(source, declaration.getSuperType(), collisions);
+        source.setStatic(declaration.isStatic());
+        source.setFinal(declaration.isFinal());
+        for (InterfaceName value : declaration.getInterfaces())
+          source.addInterface(RoasterMapper.mapInterfaceToTypeName(value, collisions));
+        if (parent == null) {
+          logger.debug("Class metadata added");
+          performanceTracker.endPhase(PHASE_CLASS_METADATA);
+          performanceTracker.startPhase();
+          if (!declaration.getFields().isEmpty())
+            logger.debugStartOperation("Generating %d fields", declaration.getFields().size());
+        }
+        for (ClassFieldDto field : declaration.getFields())
+          appendClassField(source, field, collisions);
+        if (parent == null) {
+          if (!declaration.getFields().isEmpty())
+            logger.debugEndOperation("Fields added: %d fields", source.getFields().size());
+          performanceTracker.endPhase(PHASE_FIELDS);
+          performanceTracker.startPhase();
+          if (!declaration.getConstructors().isEmpty())
+            logger.debugStartOperation(
+                "Generating %d constructors", declaration.getConstructors().size());
+        }
+        for (ConstructorDto constructor : declaration.getConstructors())
+          appendConstructor(source, constructor, collisions);
+        if (parent == null) {
+          if (!declaration.getConstructors().isEmpty())
+            logger.debugEndOperation(
+                "Constructors added: %d", declaration.getConstructors().size());
+          performanceTracker.endPhase(PHASE_CONSTRUCTORS);
+        }
+        return finish(source, declaration);
+      };
+    }
 
-  private void appendFields(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
-    performanceTracker.startPhase();
-    if (CollectionUtils.isEmpty(classDef.getClassFields())) {
-      performanceTracker.endPhase(PHASE_FIELDS);
-      return;
+    @Override
+    public RenderingOperation visitInterface(InterfaceDeclarationDto declaration) {
+      return () -> {
+        JavaInterfaceSource source = create(JavaInterfaceSource.class, declaration);
+        for (GenericParameterDto generic : declaration.getGenerics()) {
+          var variable = source.addTypeVariable(generic.getName());
+          if (!generic.getUpperBounds().isEmpty())
+            variable.setBounds(
+                generic.getUpperBounds().stream()
+                    .map(bound -> mapType(bound, collisions))
+                    .toArray(String[]::new));
+        }
+        for (InterfaceName value : declaration.getExtendedInterfaces())
+          source.addInterface(RoasterMapper.mapInterfaceToTypeName(value, collisions));
+        for (ClassFieldDto field : declaration.getConstantFields())
+          appendInterfaceConstant(source, field, collisions);
+        return finish(source, declaration);
+      };
     }
-    logger.debugStartOperation("Generating %d fields", classDef.getClassFields().size());
-    for (ClassFieldDto fieldDto : classDef.getClassFields()) {
-      appendClassField(source, fieldDto, collidingSimpleNames);
+
+    @Override
+    public RenderingOperation visitEnum(EnumDeclarationDto declaration) {
+      return () -> {
+        JavaEnumSource source = create(JavaEnumSource.class, declaration);
+        appendEnumConstants(source, declaration, collisions);
+        for (InterfaceName value : declaration.getInterfaces())
+          source.addInterface(RoasterMapper.mapInterfaceToTypeName(value, collisions));
+        for (ClassFieldDto field : declaration.getFields())
+          appendClassField(source, field, collisions);
+        for (ConstructorDto constructor : declaration.getConstructors())
+          appendConstructor(source, constructor, collisions);
+        return finish(source, declaration);
+      };
     }
-    logger.debugEndOperation("Fields added: %d fields", source.getFields().size());
-    performanceTracker.endPhase(PHASE_FIELDS);
+
+    @Override
+    public RenderingOperation visitRecord(RecordDeclarationDto declaration) {
+      return () -> {
+        for (ConstructorDto constructor : declaration.getConstructors()) {
+          if (constructor.isCompact())
+            throw new CodeGenerationException(
+                "Roaster cannot generate compact constructors for record '"
+                    + qualifiedName(declaration)
+                    + "'");
+        }
+        if (!declaration.getStaticFields().isEmpty())
+          throw new CodeGenerationException(
+              "Roaster cannot generate static fields for record '"
+                  + qualifiedName(declaration)
+                  + "'");
+        JavaRecordSource parsed =
+            Roaster.parse(
+                JavaRecordSource.class,
+                "record %s%s() {}"
+                    .formatted(
+                        declaration.getName(),
+                        renderGenericHeader(declaration.getGenerics(), collisions)));
+        JavaRecordSource source;
+        if (parent == null) {
+          source = parsed;
+          if (StringUtils.isBlank(target.getPackageName())) source.setDefaultPackage();
+          else source.setPackage(target.getPackageName());
+          for (ImportStatement value : imports) {
+            var imported = source.addImport(value.getFullyQualifiedName());
+            if (value.isStatic()) imported.setStatic(true);
+          }
+        } else source = parent.addNestedType(parsed);
+        applyVisibility(source, declaration.getVisibility());
+        appendRecordComponents(source, declaration, collisions);
+        for (InterfaceName value : declaration.getInterfaces())
+          source.addInterface(RoasterMapper.mapInterfaceToTypeName(value, collisions));
+        for (ConstructorDto constructor : declaration.getConstructors())
+          appendConstructor(source, constructor, collisions);
+        return finish(source, declaration);
+      };
+    }
+
+    @Override
+    public RenderingOperation visitAnnotationType(AnnotationTypeDeclarationDto declaration) {
+      return () -> {
+        if (!declaration.getConstantFields().isEmpty())
+          throw new CodeGenerationException(
+              "Roaster cannot generate annotation constants for annotation type '"
+                  + qualifiedName(declaration)
+                  + "'");
+        JavaAnnotationSource source = create(JavaAnnotationSource.class, declaration);
+        appendAnnotationElements(source, declaration, collisions);
+        return finish(source, declaration);
+      };
+    }
   }
 
   private void appendClassField(
@@ -307,21 +457,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     return field;
   }
 
-  private void appendConstructors(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
-    performanceTracker.startPhase();
-    if (CollectionUtils.isEmpty(classDef.getConstructors())) {
-      performanceTracker.endPhase(PHASE_CONSTRUCTORS);
-      return;
-    }
-    logger.debugStartOperation("Generating %d constructors", classDef.getConstructors().size());
-    for (ConstructorDto constructor : classDef.getConstructors()) {
-      appendConstructor(source, constructor, collidingSimpleNames);
-    }
-    logger.debugEndOperation("Constructors added: %d", classDef.getConstructors().size());
-    performanceTracker.endPhase(PHASE_CONSTRUCTORS);
-  }
-
   private void appendConstructor(
       MethodHolderSource<?> source, ConstructorDto constructor, Set<String> collidingSimpleNames) {
     appendConstructor(source, constructor, constructor.getParameters(), collidingSimpleNames);
@@ -343,28 +478,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyAnnotations(method, constructor.getAnnotations(), collidingSimpleNames);
     applyCodeBlock(method, constructor.getMethodCodeDto(), collidingSimpleNames);
     return method;
-  }
-
-  private void appendMethods(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
-    performanceTracker.startPhase();
-    if (CollectionUtils.isEmpty(classDef.getMethods())) {
-      performanceTracker.endPhase(PHASE_METHODS);
-      return;
-    }
-    logger.debugStartOperation("Generating %d method candidates", classDef.getMethods().size());
-
-    // Resolve method conflicts by signature and priority
-    Map<String, TypeName> classGenerics = JavaSignatures.typeVariableUpperBounds(classDef);
-    List<MethodDto> resolvedMethods = resolveMethodConflicts(classDef.getMethods(), classGenerics);
-    logger.debug("Resolved to %d methods after conflict resolution", resolvedMethods.size());
-
-    for (MethodDto methodDto : resolvedMethods) {
-      appendMethod(source, methodDto, false, false, collidingSimpleNames);
-    }
-
-    logger.debugEndOperation("Methods added: %d", resolvedMethods.size());
-    performanceTracker.endPhase(PHASE_METHODS);
   }
 
   /**
@@ -408,180 +521,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     applyCodeBlock(method, methodDto.getMethodCodeDto(), collidingSimpleNames);
   }
 
-  private void appendNestedTypes(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames)
-      throws CodeGenerationException {
-    performanceTracker.startPhase();
-    if (CollectionUtils.isNotEmpty(classDef.getNestedTypes())) {
-      logger.debugStartOperation("Generating %d nested type(s)", classDef.getNestedTypes().size());
-      for (NestedTypeDto nestedType : classDef.getNestedTypes()) {
-        appendNestedType(source, nestedType, collidingSimpleNames);
-        logger.debug("Generated nested type: %s", nestedType.getTypeName());
-      }
-      logger.debugEndOperation("Nested types added");
-    }
-    performanceTracker.endPhase(PHASE_NESTED_TYPES);
-  }
-
-  private void appendNestedGenerics(
-      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames)
-      throws CodeGenerationException {
-    for (var generic : nestedType.getGenericParameters()) {
-      TypeVariableSource<?> variable;
-      if (nestedSource instanceof JavaRecordSource) {
-        // JavaRecordSource has no type-variable mutators; its declaration is parsed with generics.
-        return;
-      }
-      if (nestedSource instanceof JavaInterfaceSource iface) {
-        variable = iface.addTypeVariable(generic.getName());
-      } else if (nestedSource instanceof JavaClassSource classSource) {
-        variable = classSource.addTypeVariable(generic.getName());
-      } else {
-        throw new CodeGenerationException(
-            "Type variables are not supported for nested "
-                + nestedType.getKind()
-                + " '"
-                + nestedType.getTypeName()
-                + "'");
-      }
-      if (!generic.getUpperBounds().isEmpty()) {
-        variable.setBounds(
-            generic.getUpperBounds().stream()
-                .map(type -> mapType(type, collidingSimpleNames))
-                .toArray(String[]::new));
-      }
-    }
-  }
-
-  private void applyNestedModifiers(JavaSource<?> source, NestedTypeDto type) {
-    if (source instanceof StaticCapableSource<?> statik) {
-      statik.setStatic(type.isStatic());
-    } else if (type.isStatic()) {
-      warnUnsupportedNestedModifier(type, "static");
-    }
-    if (source instanceof FinalCapableSource<?> fin) {
-      fin.setFinal(type.isFinal());
-    } else if (type.isFinal()) {
-      warnUnsupportedNestedModifier(type, "final");
-    }
-  }
-
-  private void warnUnsupportedNestedModifier(NestedTypeDto type, String modifier) {
-    logger.warning(
-        "Nested type '%s' is declared %s, but %s types cannot be %s — modifier is not rendered",
-        type.getTypeName(), modifier, type.getKind(), modifier);
-  }
-
-  private void appendNestedType(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames)
-      throws CodeGenerationException {
-    JavaSource<?> nestedSource = createNestedSource(source, nestedType, collidingSimpleNames);
-    nestedSource.setName(nestedType.getTypeName());
-    appendNestedGenerics(nestedSource, nestedType, collidingSimpleNames);
-    applyVisibility(nestedSource, nestedType.getVisibility());
-    applyNestedModifiers(nestedSource, nestedType);
-    applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
-    applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
-    appendNestedMembers(nestedSource, nestedType, collidingSimpleNames);
-  }
-
-  /** Creates the roaster source of a nested type in its kind, including kind-specific headers. */
-  private JavaSource<?> createNestedSource(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    return switch (nestedType.getKind()) {
-      case INTERFACE -> source.addNestedType(JavaInterfaceSource.class);
-      case ENUM -> {
-        JavaEnumSource enumSource = source.addNestedType(JavaEnumSource.class);
-        appendEnumConstants(enumSource, nestedType, collidingSimpleNames);
-        yield enumSource;
-      }
-      case RECORD -> {
-        JavaRecordSource recordSource =
-            createNestedRecordSource(source, nestedType, collidingSimpleNames);
-        appendRecordComponents(recordSource, nestedType, collidingSimpleNames);
-        if (!nestedType.getConstructors().isEmpty()) {
-          warnCompactConstructorWorkaround(nestedType.getTypeName());
-        }
-        yield recordSource;
-      }
-      case ANNOTATION_TYPE -> source.addNestedType(JavaAnnotationSource.class);
-      default -> source.addNestedType(JavaClassSource.class);
-    };
-  }
-
-  /**
-   * Creates a nested record source. Roaster can add record components through {@link
-   * JavaRecordSource#addRecordComponent(String, String)}, but its record model has no type-variable
-   * API comparable to {@link JavaClassSource#addTypeVariable(String)}. The only Roaster-native way
-   * to declare a generic record is therefore to parse the record header into a record AST first and
-   * then continue through the typed component API.
-   */
-  private JavaRecordSource createNestedRecordSource(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    String genericHeader =
-        nestedType.getGenericParameters().isEmpty()
-            ? ""
-            : renderGenericHeader(nestedType.getGenericParameters(), collidingSimpleNames);
-    return source.addNestedType(
-        Roaster.parse(
-            JavaRecordSource.class,
-            "record %s%s() {}".formatted(nestedType.getTypeName(), genericHeader)));
-  }
-
-  /** Adds fields, constructors and methods of a nested type appropriate to its kind. */
-  private void appendNestedMembers(
-      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    if (nestedSource instanceof JavaClassSource nestedClass) {
-      appendFieldsAndConstructors(nestedClass, nestedType, collidingSimpleNames);
-    } else if (nestedSource instanceof JavaEnumSource enumSource) {
-      // enums may declare fields and constructors: constructor arguments of the constants bind to
-      // them, e.g. FAST(100) requires a constructor taking int
-      appendFieldsAndConstructors(enumSource, nestedType, collidingSimpleNames);
-    } else if (nestedSource instanceof JavaRecordSource recordSource) {
-      appendRecordConstructors(recordSource, nestedType, collidingSimpleNames);
-    } else if (nestedSource instanceof JavaInterfaceSource interfaceSource) {
-      // interfaces cannot declare constructors; their fields are implicit constants and only
-      // validated constants reach this point
-      for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
-        appendInterfaceConstant(interfaceSource, fieldDto, collidingSimpleNames);
-      }
-    }
-    appendNestedMethodsOrElements(nestedSource, nestedType, collidingSimpleNames);
-  }
-
-  /** Adds the fields and constructors of a nested class or enum. */
-  private <T extends FieldHolderSource<?> & MethodHolderSource<?>> void appendFieldsAndConstructors(
-      T nestedClass, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
-      appendClassField(nestedClass, fieldDto, collidingSimpleNames);
-    }
-    for (ConstructorDto constructor : nestedType.getConstructors()) {
-      appendConstructor(nestedClass, constructor, collidingSimpleNames);
-    }
-  }
-
-  /** Adds the methods of a nested type, or annotation elements for annotation types. */
-  private void appendNestedMethodsOrElements(
-      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    if (nestedSource instanceof JavaAnnotationSource annotationSource) {
-      appendAnnotationElements(annotationSource, nestedType, collidingSimpleNames);
-      return;
-    }
-    for (MethodDto methodDto : nestedType.getMethods()) {
-      appendNestedMethod(nestedSource, methodDto, collidingSimpleNames);
-    }
-  }
-
-  /**
-   * Adds the enum constants of a nested enum.
-   *
-   * @param enumSource roaster enum source
-   * @param nestedType nested type model
-   * @param collidingSimpleNames simple names that must not be imported
-   */
   private void appendEnumConstants(
-      JavaEnumSource enumSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    for (EnumConstantDto constant : nestedType.getEnumConstants()) {
+      JavaEnumSource enumSource, EnumDeclarationDto nestedType, Set<String> collidingSimpleNames) {
+    for (EnumConstantDto constant : nestedType.getConstants()) {
       EnumConstantSource constantSource = enumSource.addEnumConstant(constant.getName());
       if (!constant.getArguments().isEmpty()) {
         constantSource.setConstructorArguments(
@@ -601,28 +543,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    * @param collidingSimpleNames simple names that must not be imported
    */
   private void appendRecordComponents(
-      JavaRecordSource recordSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    for (ClassFieldDto component : nestedType.getClassFields()) {
+      JavaRecordSource recordSource,
+      RecordDeclarationDto nestedType,
+      Set<String> collidingSimpleNames) {
+    for (ClassFieldDto component : nestedType.getComponents()) {
       recordSource.addRecordComponent(
           RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
           component.getFieldName());
-    }
-  }
-
-  /**
-   * Adds the constructors of a nested record exactly as declared. Roaster cannot render the compact
-   * constructor form, see <a href="https://github.com/forge/roaster/issues/275">
-   * forge/roaster#275</a> — the declaration is passed through as-is.
-   *
-   * @param recordSource roaster record source
-   * @param nestedType nested type model
-   * @param collidingSimpleNames simple names that must not be imported
-   */
-  private void appendRecordConstructors(
-      JavaRecordSource recordSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    for (ConstructorDto constructor : nestedType.getConstructors()) {
-      appendConstructor(
-          recordSource, constructor, constructor.getParameters(), collidingSimpleNames);
     }
   }
 
@@ -633,6 +560,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    */
   private String renderGenericHeader(
       List<GenericParameterDto> genericParameters, Set<String> collidingSimpleNames) {
+    if (genericParameters.isEmpty()) return "";
     StringBuilder header = new StringBuilder("<");
     for (int i = 0; i < genericParameters.size(); i++) {
       if (i > 0) {
@@ -660,7 +588,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    */
   private void appendAnnotationElements(
       JavaAnnotationSource annotationSource,
-      NestedTypeDto nestedType,
+      AnnotationTypeDeclarationDto nestedType,
       Set<String> collidingSimpleNames) {
     for (MethodDto methodDto : nestedType.getMethods()) {
       AnnotationElementSource element = annotationSource.addAnnotationElement();
@@ -669,25 +597,16 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           methodDto.getReturnType() == null
               ? "void"
               : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
+      if (methodDto.getDefaultValue() != null) {
+        element
+            .getDefaultValue()
+            .setLiteral(
+                RoasterMapper.mapValueExpression(
+                    methodDto.getDefaultValue(), collidingSimpleNames));
+      }
       applyJavadoc(element, methodDto.getJavadoc(), collidingSimpleNames);
       applyAnnotations(element, methodDto.getAnnotations(), collidingSimpleNames);
     }
-  }
-
-  /**
-   * Warns that constructors of a record are rendered as regular canonical constructors instead of
-   * the compact form, because Roaster cannot render compact constructors yet — see <a
-   * href="https://github.com/forge/roaster/issues/275">forge/roaster#275</a>. The workaround is
-   * source-compatible: a compact constructor is just syntactic sugar for the canonical one.
-   *
-   * @param recordName name of the record declaring constructors
-   */
-  private void warnCompactConstructorWorkaround(String recordName) {
-    logger.warning(
-        "Nested record '%s' declares constructors: rendered as regular canonical constructors"
-            + " because Roaster does not support compact constructors"
-            + " (https://github.com/forge/roaster/issues/275)",
-        recordName);
   }
 
   private void appendNestedMethod(
@@ -701,7 +620,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       method.setBody(resolveCodeTemplate(methodDto.getMethodCodeDto(), collidingSimpleNames));
     } else {
       method.setAbstract(true);
-      method.setBody("");
     }
   }
 
@@ -958,7 +876,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     return formatter.format(rawSource);
   }
 
-  private void writeClassToFile(String sourceCode, GenerationTargetClassDto classDef)
+  private void writeClassToFile(String sourceCode, GenerationTargetDto classDef)
       throws CodeGenerationException {
     String qualifiedName = classDef.getTypeName().getFullQualifiedName();
     logger.debug("Creating JavaFileObject: %s", qualifiedName);

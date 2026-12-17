@@ -42,13 +42,13 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 
 /**
  * Builder for {@code org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
@@ -82,7 +82,7 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
   /** Tracked value for <code>kind</code>: kind. */
-  private TrackedValue<TypeKind> kind = unsetValue();
+  private TrackedValue<BuilderNestedKind> kind = unsetValue();
 
   /** Tracked value for <code>typeName</code>: typeName. */
   private TrackedValue<String> typeName = unsetValue();
@@ -203,12 +203,13 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>kind</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(TypeKind) setKind(TypeKind kind)}
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
+   * setKind(BuilderNestedKind kind)}
    *
    * @param kindSupplier supplier for kind
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder kind(Supplier<TypeKind> kindSupplier) {
+  public BuilderNestedTypeDtoBuilder kind(Supplier<BuilderNestedKind> kindSupplier) {
     this.kind = changedValue(kindSupplier.get());
     return this;
   }
@@ -216,12 +217,13 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>kind</code>.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(TypeKind) setKind(TypeKind kind)}
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
+   * setKind(BuilderNestedKind kind)}
    *
    * @param kind kind
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder kind(TypeKind kind) {
+  public BuilderNestedTypeDtoBuilder kind(BuilderNestedKind kind) {
     this.kind = changedValue(kind);
     return this;
   }

@@ -35,6 +35,11 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 /** A Java record declaration. */
 public final class RecordDeclarationDto extends TypeDeclarationDto
     implements RecordDeclarationDtoBuilder.With {
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitRecord(this);
+  }
+
   private final List<GenericParameterDto> generics = new ArrayList<>();
 
   public List<GenericParameterDto> getGenerics() {

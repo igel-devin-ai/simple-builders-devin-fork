@@ -36,6 +36,11 @@ import org.javahelpers.codegen.model.type.TypeName;
 /** A Java class declaration. */
 public final class ClassDeclarationDto extends TypeDeclarationDto
     implements ClassDeclarationDtoBuilder.With {
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitClass(this);
+  }
+
   private final List<GenericParameterDto> generics = new ArrayList<>();
 
   public List<GenericParameterDto> getGenerics() {

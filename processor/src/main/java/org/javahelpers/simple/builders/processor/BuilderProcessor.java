@@ -51,7 +51,7 @@ import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
@@ -465,7 +465,7 @@ public class BuilderProcessor
   }
 
   @Override
-  protected GenerationTargetClassDto mapToTargetSpecification(
+  protected GenerationTargetDto mapToTargetSpecification(
       BuilderDefinitionDto definition,
       BuilderConfiguration configuration,
       BuilderProcessingContext ctx) {
@@ -477,7 +477,7 @@ public class BuilderProcessor
       PlannedGeneration<BuilderConfiguration, BuilderDefinitionDto> generation,
       BuilderProcessingContext ctx) {
     BuilderDefinitionDto definition = generation.definition();
-    GenerationTargetClassDto renderingDto = generation.target();
+    GenerationTargetDto renderingDto = generation.target();
     int collectionCount =
         (int)
             definition.getAllFieldsForBuilder().stream()
@@ -499,7 +499,7 @@ public class BuilderProcessor
     ctx.debugEndOperation(
         "Generated builder with %d fields and %d methods for %s",
         definition.getAllFieldsForBuilder().size(),
-        renderingDto.getMethods().size(),
+        renderingDto.getDeclaration().getMethods().size(),
         definition.getBuilderTypeName().getClassName());
   }
 
@@ -517,8 +517,7 @@ public class BuilderProcessor
   protected void onProcessingOver(BuilderProcessingContext ctx) {
     SimpleBuildersSpiIntegration.finishCompilation();
     ctx.getPerformanceTracker().generateReport(logger);
-    for (GenerationTargetClassDto moduleDefinition :
-        jacksonModuleGenerator.getModuleDefinitions()) {
+    for (GenerationTargetDto moduleDefinition : jacksonModuleGenerator.getModuleDefinitions()) {
       ctx.info(
           "Generating Jackson module in package '%s'",
           moduleDefinition.getTypeName().getPackageName());

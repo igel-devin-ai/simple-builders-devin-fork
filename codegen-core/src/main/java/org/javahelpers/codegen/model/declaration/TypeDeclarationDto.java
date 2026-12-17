@@ -39,6 +39,8 @@ public abstract sealed class TypeDeclarationDto
         EnumDeclarationDto,
         RecordDeclarationDto,
         AnnotationTypeDeclarationDto {
+  public abstract <R> R accept(TypeDeclarationVisitor<R> visitor);
+
   private String name;
 
   public String getName() {

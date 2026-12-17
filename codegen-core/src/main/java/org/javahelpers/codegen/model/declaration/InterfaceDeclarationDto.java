@@ -34,6 +34,11 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 /** A Java interface declaration. */
 public final class InterfaceDeclarationDto extends TypeDeclarationDto
     implements InterfaceDeclarationDtoBuilder.With {
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitInterface(this);
+  }
+
   private final List<GenericParameterDto> generics = new ArrayList<>();
 
   public List<GenericParameterDto> getGenerics() {

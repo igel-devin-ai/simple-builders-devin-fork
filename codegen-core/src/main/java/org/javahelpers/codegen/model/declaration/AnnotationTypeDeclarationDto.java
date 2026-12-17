@@ -33,6 +33,11 @@ import org.javahelpers.codegen.model.method.MethodDto;
 /** A Java annotation type declaration. */
 public final class AnnotationTypeDeclarationDto extends TypeDeclarationDto
     implements AnnotationTypeDeclarationDtoBuilder.With {
+  @Override
+  public <R> R accept(TypeDeclarationVisitor<R> visitor) {
+    return visitor.visitAnnotationType(this);
+  }
+
   private final List<ClassFieldDto> constantFields = new ArrayList<>();
 
   public List<ClassFieldDto> getConstantFields() {

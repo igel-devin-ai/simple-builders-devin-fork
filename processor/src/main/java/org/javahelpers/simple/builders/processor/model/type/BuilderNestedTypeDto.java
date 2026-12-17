@@ -29,30 +29,34 @@ import java.util.LinkedList;
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 
 /**
  * Generation-side DTO for a nested type (interface or class) to be generated inside the builder.
  *
- * <p>This is the generation-phase counterpart of {@link NestedTypeDto}. It holds {@link
+ * <p>This is the generation-phase counterpart of {@link TypeDeclarationDto}. It holds {@link
  * BuilderMethodDto} instances (generation-side method DTOs) and is produced by enhancers. During
- * finalization in {@code BuilderDefinitionCreator}, it is mapped to {@link NestedTypeDto} (the
+ * finalization in {@code BuilderDefinitionCreator}, it is mapped to {@link TypeDeclarationDto} (the
  * rendering DTO) via {@link
- * org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper#toNestedTypeDto}.
+ * org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper#toDeclaration}.
  *
  * <p>For example, the "With" interface that allows DTOs to implement fluent modification methods.
  */
 public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
+  public enum BuilderNestedKind {
+    CLASS,
+    INTERFACE
+  }
+
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
 
   /** The kind of nested type (INTERFACE or CLASS). */
-  private TypeKind kind;
+  private BuilderNestedKind kind;
 
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
@@ -84,11 +88,11 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
     this.typeName = typeName;
   }
 
-  public TypeKind getKind() {
+  public BuilderNestedKind getKind() {
     return kind;
   }
 
-  public void setKind(TypeKind kind) {
+  public void setKind(BuilderNestedKind kind) {
     this.kind = kind;
   }
 
