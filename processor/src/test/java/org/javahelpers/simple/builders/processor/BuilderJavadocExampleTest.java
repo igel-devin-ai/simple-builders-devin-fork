@@ -27,7 +27,7 @@ package org.javahelpers.simple.builders.processor;
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import java.nio.file.Path;
@@ -78,8 +78,9 @@ class BuilderJavadocExampleTest {
                 "core",
                 "GetterInfoDtoBuilder.java"),
             GetterInfoDto.class);
-    assertEquals("getName", result.getGetterName());
-    assertFalse(result.deprecated());
+    // the catalog chain exercises every overload; the last write per property wins
+    assertEquals("text", result.getGetterName());
+    assertTrue(result.deprecated());
   }
 
   protected Compilation compile(JavaFileObject... sourceFiles) {
@@ -87,7 +88,7 @@ class BuilderJavadocExampleTest {
   }
 
   @Test
-  void shouldGenerateClassJavadocExampleWithFocusedChain() {
+  void shouldGenerateClassJavadocExampleWithKitchenSinkChain() {
     // Given: a DTO with fields covering basic setter, supplier and list helpers
     String packageName = "test";
     String className = "BookDto";
@@ -117,13 +118,29 @@ class BuilderJavadocExampleTest {
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
 
-    // The generated class javadoc must contain the focused chain: one representative
-    // line per field, with fields in alphabetical order (pages, tags, title).
+    // The generated class javadoc must contain the full kitchen-sink chain,
+    // with fields in alphabetical order (pages, tags, title) and within each
+    // field the generator lines in priority order.
     ProcessorAsserts.assertContaining(
         generatedCode,
         """
         * <pre>{@code
-        * BookDto result = BookDtoBuilder.create().pages(42).tags(List.of("example tags")).title("example title").build();
+        * BookDto result = BookDtoBuilder.create()
+        *     .pages(42)
+        *     .pages(() -> 42)
+        *     .pagesUpdate(Math::abs)
+        *     .tags(List.of("example tags"))
+        *     .tags(() -> List.of("example tags"))
+        *     .tags(t -> t.add("example tags"))
+        *     .tags("example tags", "example tags")
+        *     .tagsUpdate(list -> list.stream().sorted().toList())
+        *     .addToTags("example tags")
+        *     .title("example title")
+        *     .title("Hello %s", "World")
+        *     .title(() -> "example title")
+        *     .title(sb -> sb.append("text"))
+        *     .titleUpdate(String::trim)
+        *     .build();
         * }</pre>
         """);
   }
@@ -401,7 +418,13 @@ class BuilderJavadocExampleTest {
         generatedCode,
         """
         * <pre>{@code
-        * MixedDto result = MixedDtoBuilder.create().title("example title").build();
+        * MixedDto result = MixedDtoBuilder.create()
+        *     .title("example title")
+        *     .title("Hello %s", "World")
+        *     .title(() -> "example title")
+        *     .title(sb -> sb.append("text"))
+        *     .titleUpdate(String::trim)
+        *     .build();
         * }</pre>
         """);
 

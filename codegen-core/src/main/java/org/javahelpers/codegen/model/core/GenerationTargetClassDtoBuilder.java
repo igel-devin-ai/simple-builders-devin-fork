@@ -81,8 +81,19 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * GenerationTargetClassDto result = GenerationTargetClassDtoBuilder.create()
  *     .typeName("org.example", "PersonDto")
  *     .classAccessModifier(AccessModifier.PUBLIC)
- *     .classField(field -> field.fieldName("name").fieldType(String.class))
- *     .method(method -> method.methodName("getName").returnType(String.class).code("return this.name;"))
+ *     .classAnnotation(Deprecated.class)
+ *     .classAnnotation(element -> element.annotationType(SuppressWarnings.class))
+ *     .classAnnotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .classJavadoc(javadoc -> javadoc.description("A person."))
+ *     .classField(element -> element.fieldName("name").fieldType(String.class))
+ *     .classField(ClassFieldDtoBuilder.create().fieldName("age").fieldType(Integer.class).build())
+ *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("score").fieldType(Long.class).build()))
+ *     .constructor(element -> {})
+ *     .method(element -> element.methodName("getName").returnType(String.class).code("return this.name;"))
+ *     .method(MethodDtoBuilder.create().methodName("getAge").returnType(Integer.class).code("return this.age;").build())
+ *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("getScore").returnType(Long.class).code("return this.score;").build()))
+ *     .generic(element -> element.name("T"))
+ *     .nestedType(element -> element.typeName("Address").classField(field -> field.fieldName("street").fieldType(String.class)))
  *     .build();
  * }</pre>
  */

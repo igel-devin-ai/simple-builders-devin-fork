@@ -62,7 +62,10 @@ import org.javahelpers.codegen.model.type.TypeName;
  *
  * <pre>{@code
  * JavadocCodeBlockDto result = JavadocCodeBlockDtoBuilder.create()
- *     .codeFormat("PersonDto person = new PersonDto();\n    person.setName(\"example\");")
+ *     .codeFormat("example codeFormat")
+ *     .codeFormat("Hello %s", "World")
+ *     .codeFormat(() -> "example codeFormat")
+ *     .codeFormat(sb -> sb.append("text"))
  *     .build();
  * }</pre>
  */

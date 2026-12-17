@@ -54,8 +54,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *
  * <pre>{@code
  * AnnotationDto result = AnnotationDtoBuilder.create()
- *     .annotationType(SuppressWarnings.class)
- *     .addMemberString("value", "unchecked")
+ *     .members(Map.of("value", new ValueExpression("\"unchecked\"")))
+ *     .members(() -> Map.of("value", new ValueExpression("\"unchecked\"")))
+ *     .members(Map.entry("value", new ValueExpression("\"unchecked\"")))
  *     .build();
  * }</pre>
  */

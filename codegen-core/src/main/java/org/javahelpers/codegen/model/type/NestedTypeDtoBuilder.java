@@ -61,9 +61,25 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *
  * <pre>{@code
  * NestedTypeDto result = NestedTypeDtoBuilder.create()
- *     .typeName("Builder")
- *     .visibility(AccessModifier.PUBLIC)
- *     .genericParameter("T")
+ *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotation(element -> element.annotationType(Deprecated.class))
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .javadoc(new JavadocDto())
+ *     .javadoc(JavadocDto::new)
+ *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
+ *     .methods(List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()))
+ *     .method(element -> element.methodName("run"))
+ *     .method(MethodDtoBuilder.create().methodName("run").build())
+ *     .typeName("example typeName")
+ *     .typeName("Hello %s", "World")
+ *     .typeName(() -> "example typeName")
+ *     .typeName(sb -> sb.append("text"))
+ *     .isStatic(true)
+ *     .isStatic()
+ *     .isFinal(true)
+ *     .isFinal()
  *     .build();
  * }</pre>
  */

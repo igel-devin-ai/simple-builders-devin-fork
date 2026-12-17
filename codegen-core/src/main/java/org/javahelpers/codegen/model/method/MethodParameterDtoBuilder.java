@@ -58,8 +58,14 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *
  * <pre>{@code
  * MethodParameterDto result = MethodParameterDtoBuilder.create()
- *     .parameterName("name")
- *     .parameterTypeName(String.class)
+ *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .annotation(element -> element.annotationType(Deprecated.class))
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .parameterName("example parameterName")
+ *     .parameterName("Hello %s", "World")
+ *     .parameterName(() -> "example parameterName")
+ *     .parameterName(sb -> sb.append("text"))
  *     .build();
  * }</pre>
  */

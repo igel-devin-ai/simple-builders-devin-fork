@@ -59,8 +59,10 @@ import org.javahelpers.codegen.model.type.TypeName;
  *
  * <pre>{@code
  * MethodCodeDto result = MethodCodeDtoBuilder.create()
- *     .codeFormat("this.$name:N = $name:N;")
- *     .codeArgument("name", "name")
+ *     .codeFormat(sb -> sb.append("text"))
+ *     .codeFormat(() -> "example codeFormat")
+ *     .codeFormat("Hello %s", "World")
+ *     .codeFormat("this.name = name;")
  *     .build();
  * }</pre>
  */
