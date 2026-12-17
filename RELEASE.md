@@ -45,11 +45,11 @@ The workflow generates the notes via `releases/generate-notes`, which classifies
 | 📚 Documentation | `documentation` |
 | ⬆️ Dependencies | `dependencies`, `java` |
 | 🧪 Tests | `test` |
-| ⚙️ CI | `github-actions`, `ci` |
+| ⚙️ CI | `github-actions` |
 | 🔧 Maintenance | `maintenance`, `refactor` |
 | Other Changes | every other PR |
 
-Excluded from the notes: `ignore-for-release`, `pipeline`, and PRs authored by dependabot.
+Excluded from the notes: `ignore-for-release` and PRs authored by dependabot.
 
 `breaking-change` is an annotation on top of the category label, not a category of its own: add it to any PR that changes the public API and it sorts into Breaking Changes regardless of the other label.
 

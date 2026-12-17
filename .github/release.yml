@@ -2,7 +2,6 @@ changelog:
   exclude:
     labels:
       - ignore-for-release
-      - pipeline
     authors:
       # Exclude bots from being mentioned as contributors
       - dependabot
@@ -44,7 +43,6 @@ changelog:
     - title: ⚙️ CI
       labels:
         - github-actions
-        - ci
 
     - title: 🔧 Maintenance
       labels:
