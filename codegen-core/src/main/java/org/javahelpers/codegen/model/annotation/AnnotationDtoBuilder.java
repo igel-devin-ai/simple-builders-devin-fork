@@ -156,7 +156,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(Map.entry("key", "example members"));
+   * builder.members(Map.entry("value", new ValueExpression("\"unchecked\"")));
    * }</pre>
    *
    * @param members the replacement collection (not null)
@@ -352,7 +352,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(() -> Map.of("example members", "example members"));
+   * builder.members(() -> Map.of("value", new ValueExpression("\"unchecked\"")));
    * }</pre>
    *
    * @param membersSupplier supplier for the replacement collection (not null)
@@ -371,7 +371,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(Map.of("example members", "example members"));
+   * builder.members(Map.of("value", new ValueExpression("\"unchecked\"")));
    * }</pre>
    *
    * @param members the replacement collection (not null)
