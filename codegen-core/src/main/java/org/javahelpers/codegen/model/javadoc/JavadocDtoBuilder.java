@@ -34,6 +34,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -512,5 +514,30 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    JavadocDtoBuilder that = (JavadocDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(description, that.description)
+        .append(exampleUsageCodeBlock, that.exampleUsageCodeBlock)
+        .append(tags, that.tags)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(description)
+        .append(exampleUsageCodeBlock)
+        .append(tags)
+        .toHashCode();
   }
 }

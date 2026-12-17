@@ -36,6 +36,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -1530,5 +1532,56 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderMethodDtoBuilder that = (BuilderMethodDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(code, that.code)
+        .append(constructorField, that.constructorField)
+        .append(exampleChainFragment, that.exampleChainFragment)
+        .append(javadoc, that.javadoc)
+        .append(modifier, that.modifier)
+        .append(ordering, that.ordering)
+        .append(priority, that.priority)
+        .append(sourceDescription, that.sourceDescription)
+        .append(sourceFieldName, that.sourceFieldName)
+        .append(isStatic, that.isStatic)
+        .append(parameters, that.parameters)
+        .append(genericParameters, that.genericParameters)
+        .append(annotations, that.annotations)
+        .append(methodCodeDto, that.methodCodeDto)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(methodName)
+        .append(returnType)
+        .append(code)
+        .append(constructorField)
+        .append(exampleChainFragment)
+        .append(javadoc)
+        .append(modifier)
+        .append(ordering)
+        .append(priority)
+        .append(sourceDescription)
+        .append(sourceFieldName)
+        .append(isStatic)
+        .append(parameters)
+        .append(genericParameters)
+        .append(annotations)
+        .append(methodCodeDto)
+        .toHashCode();
   }
 }

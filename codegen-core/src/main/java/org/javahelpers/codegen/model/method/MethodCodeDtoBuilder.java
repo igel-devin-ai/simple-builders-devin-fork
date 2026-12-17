@@ -37,6 +37,8 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.HashSetBuilder;
@@ -510,5 +512,25 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    MethodCodeDtoBuilder that = (MethodCodeDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(codeBlockImports, that.codeBlockImports)
+        .append(codeFormat, that.codeFormat)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(codeBlockImports).append(codeFormat).toHashCode();
   }
 }

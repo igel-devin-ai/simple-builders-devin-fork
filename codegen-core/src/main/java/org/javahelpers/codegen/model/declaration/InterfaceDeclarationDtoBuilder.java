@@ -34,6 +34,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -481,5 +483,32 @@ public final class InterfaceDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    InterfaceDeclarationDtoBuilder that = (InterfaceDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(extendedInterfaces, that.extendedInterfaces)
+        .append(constantFields, that.constantFields)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(extendedInterfaces)
+        .append(constantFields)
+        .toHashCode();
   }
 }

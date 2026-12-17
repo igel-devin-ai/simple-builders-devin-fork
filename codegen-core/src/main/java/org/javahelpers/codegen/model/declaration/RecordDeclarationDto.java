@@ -27,6 +27,10 @@ package org.javahelpers.codegen.model.declaration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -88,5 +92,47 @@ public final class RecordDeclarationDto extends TypeDeclarationDto
 
   public void addStaticField(ClassFieldDto value) {
     staticFields.add(Objects.requireNonNull(value));
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    RecordDeclarationDto that = (RecordDeclarationDto) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(components, that.components)
+        .append(interfaces, that.interfaces)
+        .append(constructors, that.constructors)
+        .append(staticFields, that.staticFields)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(components)
+        .append(interfaces)
+        .append(constructors)
+        .append(staticFields)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("generics", generics)
+        .append("components", components)
+        .append("interfaces", interfaces)
+        .append("constructors", constructors)
+        .append("staticFields", staticFields)
+        .toString();
   }
 }

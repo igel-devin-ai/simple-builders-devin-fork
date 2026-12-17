@@ -34,6 +34,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -719,5 +721,40 @@ public final class ClassDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ClassDeclarationDtoBuilder that = (ClassDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(superType, that.superType)
+        .append(interfaces, that.interfaces)
+        .append(fields, that.fields)
+        .append(constructors, that.constructors)
+        .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(superType)
+        .append(interfaces)
+        .append(fields)
+        .append(constructors)
+        .append(isStatic)
+        .append(isFinal)
+        .toHashCode();
   }
 }

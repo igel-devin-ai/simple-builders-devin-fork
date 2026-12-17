@@ -28,6 +28,8 @@ import static org.javahelpers.codegen.enums.AccessModifier.PRIVATE;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -221,5 +223,40 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
         .append("name", fieldName)
         .append("type", fieldType)
         .toString();
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ClassFieldDto that = (ClassFieldDto) o;
+    return new EqualsBuilder()
+        .append(fieldName, that.fieldName)
+        .append(fieldType, that.fieldType)
+        .append(visibility, that.visibility)
+        .append(literalInitializer, that.literalInitializer)
+        .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
+        .append(javadoc, that.javadoc)
+        .append(fieldTypeImports, that.fieldTypeImports)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(fieldName)
+        .append(fieldType)
+        .append(visibility)
+        .append(literalInitializer)
+        .append(isStatic)
+        .append(isFinal)
+        .append(javadoc)
+        .append(fieldTypeImports)
+        .toHashCode();
   }
 }

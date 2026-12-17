@@ -29,6 +29,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -428,5 +432,69 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public boolean isDeprecated() {
     return deprecationInfo != null && deprecationInfo.isDeprecated();
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderFieldDto that = (BuilderFieldDto) o;
+    return new EqualsBuilder()
+        .append(originalFieldName, that.originalFieldName)
+        .append(setterName, that.setterName)
+        .append(fieldNameInBuilder, that.fieldNameInBuilder)
+        .append(fieldType, that.fieldType)
+        .append(fieldSetterMethodsList, that.fieldSetterMethodsList)
+        .append(originalJavaDocDescription, that.originalJavaDocDescription)
+        .append(javaDoc, that.javaDoc)
+        .append(fieldGenerics, that.fieldGenerics)
+        .append(getterInfo, that.getterInfo)
+        .append(nonNullable, that.nonNullable)
+        .append(parameterAnnotations, that.parameterAnnotations)
+        .append(defaultValue, that.defaultValue)
+        .append(deprecationInfo, that.deprecationInfo)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(originalFieldName)
+        .append(setterName)
+        .append(fieldNameInBuilder)
+        .append(fieldType)
+        .append(fieldSetterMethodsList)
+        .append(originalJavaDocDescription)
+        .append(javaDoc)
+        .append(fieldGenerics)
+        .append(getterInfo)
+        .append(nonNullable)
+        .append(parameterAnnotations)
+        .append(defaultValue)
+        .append(deprecationInfo)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("originalFieldName", originalFieldName)
+        .append("setterName", setterName)
+        .append("fieldNameInBuilder", fieldNameInBuilder)
+        .append("fieldType", fieldType)
+        .append("fieldSetterMethodsList", fieldSetterMethodsList)
+        .append("originalJavaDocDescription", originalJavaDocDescription)
+        .append("javaDoc", javaDoc)
+        .append("fieldGenerics", fieldGenerics)
+        .append("getterInfo", getterInfo)
+        .append("nonNullable", nonNullable)
+        .append("parameterAnnotations", parameterAnnotations)
+        .append("defaultValue", defaultValue)
+        .append("deprecationInfo", deprecationInfo)
+        .toString();
   }
 }

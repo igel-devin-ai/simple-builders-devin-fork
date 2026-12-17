@@ -35,6 +35,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -1410,5 +1412,50 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderFieldDtoBuilder that = (BuilderFieldDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(defaultValue, that.defaultValue)
+        .append(deprecationInfo, that.deprecationInfo)
+        .append(fieldGenerics, that.fieldGenerics)
+        .append(fieldNameInBuilder, that.fieldNameInBuilder)
+        .append(fieldType, that.fieldType)
+        .append(getterInfo, that.getterInfo)
+        .append(javaDoc, that.javaDoc)
+        .append(nonNullable, that.nonNullable)
+        .append(originalFieldName, that.originalFieldName)
+        .append(originalJavaDocDescription, that.originalJavaDocDescription)
+        .append(parameterAnnotations, that.parameterAnnotations)
+        .append(setterName, that.setterName)
+        .append(methods, that.methods)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(defaultValue)
+        .append(deprecationInfo)
+        .append(fieldGenerics)
+        .append(fieldNameInBuilder)
+        .append(fieldType)
+        .append(getterInfo)
+        .append(javaDoc)
+        .append(nonNullable)
+        .append(originalFieldName)
+        .append(originalJavaDocDescription)
+        .append(parameterAnnotations)
+        .append(setterName)
+        .append(methods)
+        .toHashCode();
   }
 }

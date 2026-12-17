@@ -28,6 +28,8 @@ import java.util.Map;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Represents a type that implements the {@code java.util.Map} interface.
@@ -185,5 +187,14 @@ public class TypeNameMap extends TypeNameGeneric {
         .append(keyType)
         .append(valueType)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("isConcreteImplementation", isConcreteImplementation)
+        .append("keyType", keyType)
+        .append("valueType", valueType)
+        .toString();
   }
 }

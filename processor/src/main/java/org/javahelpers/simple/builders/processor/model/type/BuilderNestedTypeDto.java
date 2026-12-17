@@ -27,6 +27,10 @@ package org.javahelpers.simple.builders.processor.model.type;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
@@ -126,5 +130,51 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderNestedTypeDto that = (BuilderNestedTypeDto) o;
+    return new EqualsBuilder()
+        .append(typeName, that.typeName)
+        .append(kind, that.kind)
+        .append(visibility, that.visibility)
+        .append(methods, that.methods)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(genericParameters, that.genericParameters)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(typeName)
+        .append(kind)
+        .append(visibility)
+        .append(methods)
+        .append(javadoc)
+        .append(annotations)
+        .append(genericParameters)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("typeName", typeName)
+        .append("kind", kind)
+        .append("visibility", visibility)
+        .append("methods", methods)
+        .append("javadoc", javadoc)
+        .append("annotations", annotations)
+        .append("genericParameters", genericParameters)
+        .toString();
   }
 }

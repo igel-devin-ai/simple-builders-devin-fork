@@ -35,6 +35,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -378,5 +380,25 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    GenericParameterDtoBuilder that = (GenericParameterDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(name, that.name)
+        .append(upperBounds, that.upperBounds)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(name).append(upperBounds).toHashCode();
   }
 }

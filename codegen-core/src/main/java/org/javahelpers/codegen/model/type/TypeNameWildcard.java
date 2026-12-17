@@ -28,6 +28,8 @@ import java.util.Objects;
 import java.util.Optional;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** A wildcard type argument, optionally bounded above or below by another type. */
 public final class TypeNameWildcard extends TypeName {
@@ -126,5 +128,13 @@ public final class TypeNameWildcard extends TypeName {
         .append(boundKind)
         .append(bound)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("boundKind", boundKind)
+        .append("bound", bound)
+        .toString();
   }
 }

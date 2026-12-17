@@ -34,6 +34,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -517,5 +519,32 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
       consumer.accept(builder);
       return builder.build();
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    GenerationTargetDtoBuilder that = (GenerationTargetDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(packageName, that.packageName)
+        .append(imports, that.imports)
+        .append(declaration, that.declaration)
+        .append(formattingMode, that.formattingMode)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(packageName)
+        .append(imports)
+        .append(declaration)
+        .append(formattingMode)
+        .toHashCode();
   }
 }

@@ -34,6 +34,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -636,5 +638,36 @@ public final class RecordDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    RecordDeclarationDtoBuilder that = (RecordDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(components, that.components)
+        .append(interfaces, that.interfaces)
+        .append(constructors, that.constructors)
+        .append(staticFields, that.staticFields)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(components)
+        .append(interfaces)
+        .append(constructors)
+        .append(staticFields)
+        .toHashCode();
   }
 }

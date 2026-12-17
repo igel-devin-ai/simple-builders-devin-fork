@@ -34,6 +34,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -590,5 +592,30 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    MethodParameterDtoBuilder that = (MethodParameterDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(annotations, that.annotations)
+        .append(parameterName, that.parameterName)
+        .append(parameterTypeName, that.parameterTypeName)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(annotations)
+        .append(parameterName)
+        .append(parameterTypeName)
+        .toHashCode();
   }
 }

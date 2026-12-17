@@ -26,6 +26,10 @@ package org.javahelpers.codegen.model.type;
 
 import java.util.LinkedList;
 import java.util.List;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** Represents a generic type parameter (e.g., {@code T extends Number & Comparable<T>}). */
 public class GenericParameterDto implements GenericParameterDtoBuilder.With {
@@ -72,5 +76,33 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
    */
   public List<TypeName> getUpperBounds() {
     return upperBounds;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    GenericParameterDto that = (GenericParameterDto) o;
+    return new EqualsBuilder()
+        .append(name, that.name)
+        .append(upperBounds, that.upperBounds)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(name).append(upperBounds).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("name", name)
+        .append("upperBounds", upperBounds)
+        .toString();
   }
 }

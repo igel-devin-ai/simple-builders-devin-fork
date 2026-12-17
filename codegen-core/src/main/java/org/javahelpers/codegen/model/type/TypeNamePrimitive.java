@@ -26,6 +26,8 @@ package org.javahelpers.codegen.model.type;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Represents a primitive type in the Java language. This class provides type-safe constants for all
@@ -140,5 +142,12 @@ public class TypeNamePrimitive extends TypeName {
   @Override
   public int hashCode() {
     return new HashCodeBuilder(17, 37).appendSuper(super.hashCode()).append(type).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("type", type)
+        .toString();
   }
 }

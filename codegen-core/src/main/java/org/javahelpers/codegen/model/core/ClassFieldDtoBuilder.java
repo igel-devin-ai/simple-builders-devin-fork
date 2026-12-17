@@ -35,6 +35,8 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -913,5 +915,40 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ClassFieldDtoBuilder that = (ClassFieldDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(fieldName, that.fieldName)
+        .append(isFinal, that.isFinal)
+        .append(isStatic, that.isStatic)
+        .append(fieldType, that.fieldType)
+        .append(fieldTypeImports, that.fieldTypeImports)
+        .append(javadoc, that.javadoc)
+        .append(literalInitializer, that.literalInitializer)
+        .append(visibility, that.visibility)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(fieldName)
+        .append(isFinal)
+        .append(isStatic)
+        .append(fieldType)
+        .append(fieldTypeImports)
+        .append(javadoc)
+        .append(literalInitializer)
+        .append(visibility)
+        .toHashCode();
   }
 }

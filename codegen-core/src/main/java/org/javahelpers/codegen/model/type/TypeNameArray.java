@@ -27,6 +27,8 @@ package org.javahelpers.codegen.model.type;
 import java.util.Optional;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** TypeName is a specific array type. Holding name of class and package of inner type. */
 public class TypeNameArray extends TypeName {
@@ -128,5 +130,12 @@ public class TypeNameArray extends TypeName {
         .appendSuper(super.hashCode())
         .append(typeOfArray)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("typeOfArray", typeOfArray)
+        .toString();
   }
 }

@@ -34,6 +34,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -524,5 +526,34 @@ public final class EnumDeclarationDtoBuilder
       consumer.accept(builder);
       return builder.build();
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    EnumDeclarationDtoBuilder that = (EnumDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(constants, that.constants)
+        .append(interfaces, that.interfaces)
+        .append(fields, that.fields)
+        .append(constructors, that.constructors)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(constants)
+        .append(interfaces)
+        .append(fields)
+        .append(constructors)
+        .toHashCode();
   }
 }

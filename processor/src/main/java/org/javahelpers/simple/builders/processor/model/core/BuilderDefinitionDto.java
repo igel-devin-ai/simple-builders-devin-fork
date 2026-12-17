@@ -30,6 +30,10 @@ import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -392,5 +396,78 @@ public class BuilderDefinitionDto implements CodegenDefinition {
    */
   public List<BuilderNestedTypeDto> getNestedTypes() {
     return nestedTypes;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderDefinitionDto that = (BuilderDefinitionDto) o;
+    return new EqualsBuilder()
+        .append(buildingTargetTypeName, that.buildingTargetTypeName)
+        .append(fieldsInConstructor, that.fieldsInConstructor)
+        .append(fields, that.fields)
+        .append(configuration, that.configuration)
+        .append(typeName, that.typeName)
+        .append(classAccessModifier, that.classAccessModifier)
+        .append(superType, that.superType)
+        .append(classFields, that.classFields)
+        .append(constructors, that.constructors)
+        .append(methods, that.methods)
+        .append(generics, that.generics)
+        .append(imports, that.imports)
+        .append(nestedTypes, that.nestedTypes)
+        .append(classAnnotations, that.classAnnotations)
+        .append(interfaces, that.interfaces)
+        .append(classJavadoc, that.classJavadoc)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(buildingTargetTypeName)
+        .append(fieldsInConstructor)
+        .append(fields)
+        .append(configuration)
+        .append(typeName)
+        .append(classAccessModifier)
+        .append(superType)
+        .append(classFields)
+        .append(constructors)
+        .append(methods)
+        .append(generics)
+        .append(imports)
+        .append(nestedTypes)
+        .append(classAnnotations)
+        .append(interfaces)
+        .append(classJavadoc)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("buildingTargetTypeName", buildingTargetTypeName)
+        .append("fieldsInConstructor", fieldsInConstructor)
+        .append("fields", fields)
+        .append("configuration", configuration)
+        .append("typeName", typeName)
+        .append("classAccessModifier", classAccessModifier)
+        .append("superType", superType)
+        .append("classFields", classFields)
+        .append("constructors", constructors)
+        .append("methods", methods)
+        .append("generics", generics)
+        .append("imports", imports)
+        .append("nestedTypes", nestedTypes)
+        .append("classAnnotations", classAnnotations)
+        .append("interfaces", interfaces)
+        .append("classJavadoc", classJavadoc)
+        .toString();
   }
 }

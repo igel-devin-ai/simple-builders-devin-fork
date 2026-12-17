@@ -28,6 +28,8 @@ import static java.util.Objects.requireNonNull;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * TypeName of a nested (inner) class. Holds the enclosing type explicitly so arbitrarily deep
@@ -114,5 +116,13 @@ public class TypeNameNested extends TypeName {
         .appendSuper(super.hashCode())
         .append(enclosingType)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("enclosingType", enclosingType)
+        .append("simpleName", simpleName)
+        .toString();
   }
 }

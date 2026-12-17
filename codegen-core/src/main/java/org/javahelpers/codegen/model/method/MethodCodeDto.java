@@ -24,7 +24,33 @@
 
 package org.javahelpers.codegen.model.method;
 
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+
 /** DTO for holding information of code implementation. */
 public class MethodCodeDto extends CodeTemplateDto implements MethodCodeDtoBuilder.With {
   // All functionality inherited from CodeTemplateDto
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    MethodCodeDto that = (MethodCodeDto) o;
+    return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).appendSuper(super.hashCode()).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE).toString();
+  }
 }

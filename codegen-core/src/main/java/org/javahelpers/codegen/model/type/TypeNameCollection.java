@@ -26,6 +26,8 @@ package org.javahelpers.codegen.model.type;
 import java.util.List;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Base class for types that implement Java collection interfaces (List, Set, etc.).
@@ -146,5 +148,13 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
         .append(isConcreteImplementation)
         .append(elementType)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("isConcreteImplementation", isConcreteImplementation)
+        .append("elementType", elementType)
+        .toString();
   }
 }

@@ -34,6 +34,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -773,5 +775,38 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderNestedTypeDtoBuilder that = (BuilderNestedTypeDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(genericParameters, that.genericParameters)
+        .append(javadoc, that.javadoc)
+        .append(kind, that.kind)
+        .append(typeName, that.typeName)
+        .append(visibility, that.visibility)
+        .append(methods, that.methods)
+        .append(annotations, that.annotations)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(genericParameters)
+        .append(javadoc)
+        .append(kind)
+        .append(typeName)
+        .append(visibility)
+        .append(methods)
+        .append(annotations)
+        .toHashCode();
   }
 }

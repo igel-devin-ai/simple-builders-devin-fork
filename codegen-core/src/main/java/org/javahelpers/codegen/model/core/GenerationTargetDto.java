@@ -27,6 +27,10 @@ package org.javahelpers.codegen.model.core;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -81,5 +85,42 @@ public final class GenerationTargetDto implements GenerationTargetDtoBuilder.Wit
 
   public TypeName getTypeName() {
     return new TypeName(packageName, declaration.getName());
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    GenerationTargetDto that = (GenerationTargetDto) o;
+    return new EqualsBuilder()
+        .append(packageName, that.packageName)
+        .append(imports, that.imports)
+        .append(declaration, that.declaration)
+        .append(formattingMode, that.formattingMode)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(packageName)
+        .append(imports)
+        .append(declaration)
+        .append(formattingMode)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("packageName", packageName)
+        .append("imports", imports)
+        .append("declaration", declaration)
+        .append("formattingMode", formattingMode)
+        .toString();
   }
 }

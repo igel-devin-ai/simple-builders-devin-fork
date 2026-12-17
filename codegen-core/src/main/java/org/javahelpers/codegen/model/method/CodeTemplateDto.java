@@ -30,6 +30,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -192,5 +196,39 @@ public class CodeTemplateDto {
     } else {
       codeFormat += "\n" + formattedCode;
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    CodeTemplateDto that = (CodeTemplateDto) o;
+    return new EqualsBuilder()
+        .append(codeFormat, that.codeFormat)
+        .append(codeArguments, that.codeArguments)
+        .append(codeBlockImports, that.codeBlockImports)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(codeFormat)
+        .append(codeArguments)
+        .append(codeBlockImports)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("codeFormat", codeFormat)
+        .append("codeArguments", codeArguments)
+        .append("codeBlockImports", codeBlockImports)
+        .toString();
   }
 }

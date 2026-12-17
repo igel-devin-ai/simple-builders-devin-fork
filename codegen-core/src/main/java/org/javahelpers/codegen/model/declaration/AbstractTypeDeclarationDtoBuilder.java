@@ -33,6 +33,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -620,5 +622,36 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
     nestedTypes.ifSet(values -> result.getNestedTypes().addAll(values));
     applyKindMembers(result);
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    AbstractTypeDeclarationDtoBuilder that = (AbstractTypeDeclarationDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(name, that.name)
+        .append(visibility, that.visibility)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(methods, that.methods)
+        .append(nestedTypes, that.nestedTypes)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(name)
+        .append(visibility)
+        .append(javadoc)
+        .append(annotations)
+        .append(methods)
+        .append(nestedTypes)
+        .toHashCode();
   }
 }

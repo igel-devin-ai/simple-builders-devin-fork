@@ -36,6 +36,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -1181,5 +1183,46 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
             ex);
       }
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    MethodDtoBuilder that = (MethodDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(defaultValue, that.defaultValue)
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(annotations, that.annotations)
+        .append(code, that.code)
+        .append(genericParameters, that.genericParameters)
+        .append(javadoc, that.javadoc)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(modifier, that.modifier)
+        .append(parameters, that.parameters)
+        .append(isStatic, that.isStatic)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(defaultValue)
+        .append(methodName)
+        .append(returnType)
+        .append(annotations)
+        .append(code)
+        .append(genericParameters)
+        .append(javadoc)
+        .append(methodCodeDto)
+        .append(modifier)
+        .append(parameters)
+        .append(isStatic)
+        .toHashCode();
   }
 }

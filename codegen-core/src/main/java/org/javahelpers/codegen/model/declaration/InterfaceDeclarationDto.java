@@ -27,6 +27,10 @@ package org.javahelpers.codegen.model.declaration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -67,5 +71,41 @@ public final class InterfaceDeclarationDto extends TypeDeclarationDto
 
   public void addConstantField(ClassFieldDto value) {
     constantFields.add(Objects.requireNonNull(value));
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    InterfaceDeclarationDto that = (InterfaceDeclarationDto) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(extendedInterfaces, that.extendedInterfaces)
+        .append(constantFields, that.constantFields)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(extendedInterfaces)
+        .append(constantFields)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("generics", generics)
+        .append("extendedInterfaces", extendedInterfaces)
+        .append("constantFields", constantFields)
+        .toString();
   }
 }

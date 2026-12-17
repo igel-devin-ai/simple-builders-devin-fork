@@ -27,6 +27,10 @@ package org.javahelpers.codegen.model.declaration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -109,5 +113,53 @@ public final class ClassDeclarationDto extends TypeDeclarationDto
 
   public void setFinal(boolean value) {
     this.isFinal = value;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ClassDeclarationDto that = (ClassDeclarationDto) o;
+    return new EqualsBuilder()
+        .appendSuper(super.equals(o))
+        .append(generics, that.generics)
+        .append(superType, that.superType)
+        .append(interfaces, that.interfaces)
+        .append(fields, that.fields)
+        .append(constructors, that.constructors)
+        .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .appendSuper(super.hashCode())
+        .append(generics)
+        .append(superType)
+        .append(interfaces)
+        .append(fields)
+        .append(constructors)
+        .append(isStatic)
+        .append(isFinal)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("generics", generics)
+        .append("superType", superType)
+        .append("interfaces", interfaces)
+        .append("fields", fields)
+        .append("constructors", constructors)
+        .append("isStatic", isStatic)
+        .append("isFinal", isFinal)
+        .toString();
   }
 }
