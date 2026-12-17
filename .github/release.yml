@@ -2,6 +2,7 @@ changelog:
   exclude:
     labels:
       - ignore-for-release
+      - github-actions
     authors:
       # Exclude bots from being mentioned as contributors
       - dependabot
@@ -39,10 +40,6 @@ changelog:
     - title: 🧪 Tests
       labels:
         - test
-
-    - title: ⚙️ CI
-      labels:
-        - github-actions
 
     - title: 🔧 Maintenance
       labels:
