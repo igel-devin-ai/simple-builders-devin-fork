@@ -130,12 +130,9 @@ class ClassDeclarationDtoBuilderTest {
   }
 
   @Test
-  void genericParametersSupplierReplaces() {
+  void genericParametersConsumerAppends() {
     ClassDeclarationDto result =
-        ClassDeclarationDtoBuilder.create()
-            .name("With")
-            .generics(() -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
-            .build();
+        ClassDeclarationDtoBuilder.create().name("With").generics(g -> g.name("T")).build();
     assertEquals(1, result.getGenerics().size());
   }
 

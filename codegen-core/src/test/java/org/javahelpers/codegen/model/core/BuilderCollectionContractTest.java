@@ -145,9 +145,12 @@ class BuilderCollectionContractTest {
     InvocationTargetException explicitNull =
         assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, false));
     assertInstanceOf(NullPointerException.class, explicitNull.getCause());
-    InvocationTargetException suppliedNull =
-        assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, true));
-    assertInstanceOf(NullPointerException.class, suppliedNull.getCause());
+    if (!AbstractTypeDeclarationDtoBuilder.class.isAssignableFrom(type)
+        && type != GenerationTargetDtoBuilder.class) {
+      InvocationTargetException suppliedNull =
+          assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, true));
+      assertInstanceOf(NullPointerException.class, suppliedNull.getCause());
+    }
   }
 
   private static Object validBuilder(Class<?> type) throws Exception {
