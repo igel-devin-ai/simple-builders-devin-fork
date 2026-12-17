@@ -62,7 +62,13 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     .codeFormat(sb -> sb.append("text"))
  *     .codeFormat(() -> "example codeFormat")
  *     .codeFormat("Hello %s", "World")
+ *     .conditional(() -> true, builder -> builder.codeFormat("// overwritten"))
  *     .codeFormat("return new PersonDto(name);")
+ *     .codeArgument(new MethodCodeStringPlaceholder("unused", "value"))
+ *     .codeBlockImport(java.util.List.class)
+ *     .codeBlockImports(() -> Set.of(new RegularImport(java.util.ArrayList.class)))
+ *     .staticImport(java.util.Collections.class, "emptyList")
+ *     .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("extra", "value")))
  *     .build();
  * }</pre>
  */

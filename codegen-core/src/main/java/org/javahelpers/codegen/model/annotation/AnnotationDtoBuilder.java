@@ -57,6 +57,17 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     .members(Map.of("value", new ValueExpression("\"unchecked\"")))
  *     .members(() -> Map.of("value", new ValueExpression("\"unchecked\"")))
  *     .members(Map.entry("value", new ValueExpression("\"unchecked\"")))
+ *     .annotationType(SuppressWarnings.class)
+ *     .annotationType("java.lang", "Deprecated")
+ *     .member("author", "simple-builders")
+ *     .member("value", new ValueExpression("\"unchecked\""))
+ *     .addMemberString("value", "unchecked")
+ *     .addMemberInt("count", 1)
+ *     .addMemberBoolean("required", true)
+ *     .addMemberClass("type", String.class)
+ *     .addMemberEnum("level", java.util.logging.Level.INFO)
+ *     .addMemberAnnotation("nested", nested -> nested.annotationType(Deprecated.class))
+ *     .conditional(() -> true, builder -> builder.addMemberString("conditional", "yes"))
  *     .build();
  * }</pre>
  */

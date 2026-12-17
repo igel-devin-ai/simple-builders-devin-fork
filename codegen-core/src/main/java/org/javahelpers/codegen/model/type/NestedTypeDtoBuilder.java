@@ -80,6 +80,16 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *     .isStatic()
  *     .isFinal(true)
  *     .isFinal()
+ *     .kind(org.javahelpers.codegen.model.type.TypeKind.CLASS)
+ *     .visibility(AccessModifier.PRIVATE)
+ *     .classField(field -> field.fieldName("value").fieldType(String.class))
+ *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(Integer.class).build()))
+ *     .constructor(constructor -> {})
+ *     .constructors(() -> List.of(ConstructorDtoBuilder.create().build()))
+ *     .genericParameter("T")
+ *     .genericParameterWithUpperBound("U", Number.class)
+ *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create().name("V").build()))
+ *     .conditional(() -> true, builder -> builder.typeName("Conditional"))
  *     .build();
  * }</pre>
  */

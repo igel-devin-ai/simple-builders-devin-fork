@@ -66,6 +66,13 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .parameterName("Hello %s", "World")
  *     .parameterName(() -> "example parameterName")
  *     .parameterName(sb -> sb.append("text"))
+ *     .parameterTypeName(String.class)
+ *     .parameterTypeNameList(String.class)
+ *     .parameterTypeNameSet(String.class)
+ *     .parameterTypeNameMap(String.class, Integer.class)
+ *     .parameterTypeNameArray(String.class)
+ *     .parameterTypeNameGeneric(java.util.Optional.class, String.class)
+ *     .conditional(() -> true, builder -> builder.parameterName("conditional"))
  *     .build();
  * }</pre>
  */

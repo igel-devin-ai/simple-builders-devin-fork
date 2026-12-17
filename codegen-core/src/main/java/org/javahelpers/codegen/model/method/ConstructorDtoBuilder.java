@@ -70,6 +70,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
  *     .parameter(element -> element.parameterName("value").parameterTypeName(String.class))
  *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
+ *     .visibility(AccessModifier.PRIVATE)
+ *     .code("this.name = \"unknown\";")
+ *     .conditional(() -> true, builder -> builder.code("// conditional"))
  *     .build();
  * }</pre>
  */

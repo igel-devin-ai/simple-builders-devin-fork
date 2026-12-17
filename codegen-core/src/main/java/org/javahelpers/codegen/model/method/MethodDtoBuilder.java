@@ -93,6 +93,15 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
  *     .isStatic(true)
  *     .isStatic()
+ *     .modifier(AccessModifier.PROTECTED)
+ *     .returnType(String.class)
+ *     .returnTypeList(String.class)
+ *     .returnTypeSet(String.class)
+ *     .returnTypeMap(String.class, Integer.class)
+ *     .returnTypeArray(String.class)
+ *     .returnTypeGeneric(java.util.Optional.class, String.class)
+ *     .genericParameterWithUpperBound("T", Number.class)
+ *     .conditional(() -> true, builder -> builder.methodName("conditional"))
  *     .build();
  * }</pre>
  */

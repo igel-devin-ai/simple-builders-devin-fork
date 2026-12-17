@@ -94,6 +94,23 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("getScore").returnType(Long.class).code("return this.score;").build()))
  *     .generic(element -> element.name("T"))
  *     .nestedType(element -> element.typeName("Address").classField(field -> field.fieldName("street").fieldType(String.class)))
+ *     .formattingMode(FormattingMode.NONE)
+ *     .importStatement(java.util.List.class)
+ *     .imports(() -> Set.of(new RegularImport(java.util.ArrayList.class)))
+ *     .staticImport(java.util.Collections.class, "emptyList")
+ *     .interfaceName(Cloneable.class)
+ *     .interfaces(() -> Set.of(new InterfaceName("java.io", "Serializable")))
+ *     .superTypeList(String.class)
+ *     .superTypeSet(String.class)
+ *     .superTypeMap(String.class, Integer.class)
+ *     .superTypeArray(String.class)
+ *     .superTypeGeneric(java.util.AbstractList.class, String.class)
+ *     .superType(java.util.ArrayList.class)
+ *     .genericWithUpperBound("U", Number.class)
+ *     .generics(() -> List.of(GenericParameterDtoBuilder.create().name("V").build()))
+ *     .constructors(() -> List.of(ConstructorDtoBuilder.create().parameter(parameter -> parameter.parameterName("name").parameterTypeName(String.class)).build()))
+ *     .nestedTypes(() -> List.of(NestedTypeDtoBuilder.create().typeName("GeoLocation").build()))
+ *     .conditional(() -> true, builder -> builder.classAccessModifier(AccessModifier.PUBLIC))
  *     .build();
  * }</pre>
  */
