@@ -117,7 +117,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   private TrackedValue<Boolean> isFinal = unsetValue();
 
   /** Tracked value for <code>kind</code>: kind. */
-  private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
+  private TrackedValue<TypeKind> kind = unsetValue();
 
   /** Tracked value for <code>enumConstants</code>: constants of a nested enum. */
   private TrackedValue<List<EnumConstantDto>> enumConstants = unsetValue();
@@ -152,14 +152,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods = initialValue(instance.getMethods());
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
-    List<EnumConstantDto> copiedConstants = new ArrayList<>();
-    for (EnumConstantDto constant : instance.getEnumConstants()) {
-      EnumConstantDto copy = new EnumConstantDto();
-      copy.setName(constant.getName());
-      constant.getArguments().forEach(copy::addArgument);
-      copiedConstants.add(copy);
-    }
-    this.enumConstants = initialValue(copiedConstants);
+    this.enumConstants = initialValue(instance.getEnumConstants());
   }
 
   /**
@@ -357,13 +350,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Sets the value for <code>kind</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setKind(NestedTypeDto.NestedTypeKind)
-   * setKind(NestedTypeDto.NestedTypeKind kind)}
+   * <p>Generated from setter {@link NestedTypeDto#setKind(TypeKind) setKind(TypeKind kind)}
    *
    * @param kindSupplier supplier for kind
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder kind(Supplier<NestedTypeDto.NestedTypeKind> kindSupplier) {
+  public NestedTypeDtoBuilder kind(Supplier<TypeKind> kindSupplier) {
     this.kind = changedValue(kindSupplier.get());
     return this;
   }
@@ -371,13 +363,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /**
    * Sets the value for <code>kind</code>.
    *
-   * <p>Generated from setter {@link NestedTypeDto#setKind(NestedTypeDto.NestedTypeKind)
-   * setKind(NestedTypeDto.NestedTypeKind kind)}
+   * <p>Generated from setter {@link NestedTypeDto#setKind(TypeKind) setKind(TypeKind kind)}
    *
    * @param kind kind
    * @return current instance of builder
    */
-  public NestedTypeDtoBuilder kind(NestedTypeDto.NestedTypeKind kind) {
+  public NestedTypeDtoBuilder kind(TypeKind kind) {
     this.kind = changedValue(kind);
     return this;
   }

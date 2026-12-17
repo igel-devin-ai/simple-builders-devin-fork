@@ -52,7 +52,6 @@ import org.javahelpers.codegen.model.core.GenerationTargetRecordDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind;
 import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -220,8 +219,8 @@ class GenerationTargetValidatorTest {
         "Duplicate nested type name 'With'",
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Target")
-            .nestedType(n -> n.typeName("With").kind(NestedTypeKind.INTERFACE))
-            .nestedType(n -> n.typeName("With").kind(NestedTypeKind.CLASS))
+            .nestedType(n -> n.typeName("With").kind(TypeKind.INTERFACE))
+            .nestedType(n -> n.typeName("With").kind(TypeKind.CLASS))
             .build());
   }
 
@@ -231,7 +230,7 @@ class GenerationTargetValidatorTest {
         "collides with the target class name",
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Target")
-            .nestedType(n -> n.typeName("Target").kind(NestedTypeKind.CLASS))
+            .nestedType(n -> n.typeName("Target").kind(TypeKind.CLASS))
             .build());
   }
 
@@ -309,7 +308,7 @@ class GenerationTargetValidatorTest {
             .nestedType(
                 n ->
                     n.typeName("With")
-                        .kind(NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .method(
                             m ->
                                 m.methodName("with")
@@ -325,7 +324,7 @@ class GenerationTargetValidatorTest {
         "cannot have constructors",
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Target")
-            .nestedType(n -> n.typeName("With").kind(NestedTypeKind.INTERFACE).constructor(c -> {}))
+            .nestedType(n -> n.typeName("With").kind(TypeKind.INTERFACE).constructor(c -> {}))
             .build());
   }
 
@@ -339,7 +338,7 @@ class GenerationTargetValidatorTest {
             .nestedType(
                 n ->
                     n.typeName("With")
-                        .kind(NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .classField(f -> f.fieldName("value").fieldType(String.class)))
             .build());
   }
@@ -363,7 +362,7 @@ class GenerationTargetValidatorTest {
             .nestedType(
                 n ->
                     n.typeName("With")
-                        .kind(NestedTypeKind.INTERFACE)
+                        .kind(TypeKind.INTERFACE)
                         .classField(
                             f -> {
                               f.fieldName("value")
@@ -392,7 +391,7 @@ class GenerationTargetValidatorTest {
                     .nestedType(
                         n ->
                             n.typeName("With")
-                                .kind(NestedTypeKind.INTERFACE)
+                                .kind(TypeKind.INTERFACE)
                                 .classField(
                                     f ->
                                         f.fieldName("GREETING")
@@ -414,7 +413,7 @@ class GenerationTargetValidatorTest {
         "only enums can declare enum constants",
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "Target")
-            .nestedType(n -> n.typeName("Holder").kind(NestedTypeKind.CLASS).enumConstant("A"))
+            .nestedType(n -> n.typeName("Holder").kind(TypeKind.CLASS).enumConstant("A"))
             .build());
   }
 
@@ -428,7 +427,7 @@ class GenerationTargetValidatorTest {
             .nestedType(
                 n ->
                     n.typeName("Holder")
-                        .kind(NestedTypeKind.CLASS)
+                        .kind(TypeKind.CLASS)
                         .classField(f -> f.fieldName("class").fieldType(String.class)))
             .build());
   }
@@ -444,7 +443,7 @@ class GenerationTargetValidatorTest {
                     .nestedType(
                         n ->
                             n.typeName("Holder")
-                                .kind(NestedTypeKind.CLASS)
+                                .kind(TypeKind.CLASS)
                                 .classField(f -> f.fieldName("value").fieldType(String.class))
                                 .constructor(
                                     c ->
@@ -784,7 +783,7 @@ class GenerationTargetValidatorTest {
             .nestedType(
                 n ->
                     n.typeName("Mode")
-                        .kind(NestedTypeKind.ENUM)
+                        .kind(TypeKind.ENUM)
                         .constructor(c -> c.visibility(AccessModifier.PROTECTED)))
             .build());
   }
@@ -865,7 +864,7 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("Marker")
-                                    .kind(NestedTypeKind.ANNOTATION_TYPE)
+                                    .kind(TypeKind.ANNOTATION_TYPE)
                                     .method(
                                         m ->
                                             m.methodName("value")
@@ -1262,7 +1261,7 @@ class GenerationTargetValidatorTest {
       target.addNestedType(
           NestedTypeDtoBuilder.create()
               .typeName("Marker")
-              .kind(NestedTypeKind.ANNOTATION_TYPE)
+              .kind(TypeKind.ANNOTATION_TYPE)
               .classField(field)
               .build());
     } else {

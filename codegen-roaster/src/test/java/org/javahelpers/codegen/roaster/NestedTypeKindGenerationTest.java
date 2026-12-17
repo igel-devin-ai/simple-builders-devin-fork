@@ -25,10 +25,10 @@
 package org.javahelpers.codegen.roaster;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
-import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE;
-import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.CLASS;
-import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.ENUM;
-import static org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind.RECORD;
+import static org.javahelpers.codegen.model.type.TypeKind.ANNOTATION_TYPE;
+import static org.javahelpers.codegen.model.type.TypeKind.CLASS;
+import static org.javahelpers.codegen.model.type.TypeKind.ENUM;
+import static org.javahelpers.codegen.model.type.TypeKind.RECORD;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

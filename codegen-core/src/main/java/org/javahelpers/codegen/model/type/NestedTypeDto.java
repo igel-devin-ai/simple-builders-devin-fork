@@ -42,13 +42,13 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *
  * <p>For example, the "With" interface that allows DTOs to implement fluent modification methods.
  */
-public class NestedTypeDto implements NestedTypeDtoBuilder.With {
+public class NestedTypeDto implements TypeDefinition, NestedTypeDtoBuilder.With {
 
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
 
-  /** The kind of nested type, defaulting to {@link NestedTypeKind#CLASS}. */
-  private NestedTypeKind kind = NestedTypeKind.CLASS;
+  /** The kind of nested type, defaulting to {@link TypeKind#CLASS}. */
+  private TypeKind kind = TypeKind.CLASS;
 
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
@@ -98,18 +98,10 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   }
 
   /**
-   * Enum constant names — only meaningful when kind is {@link NestedTypeKind#ENUM}; rejected by
+   * Enum constant names — only meaningful when kind is {@link TypeKind#ENUM}; rejected by
    * validation for all other kinds.
    */
   private final List<EnumConstantDto> enumConstants = new LinkedList<>();
-
-  public enum NestedTypeKind {
-    INTERFACE,
-    CLASS,
-    ENUM,
-    RECORD,
-    ANNOTATION_TYPE
-  }
 
   public String getTypeName() {
     return typeName;
@@ -120,7 +112,7 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   }
 
   /**
-   * Gets the enum constant names, only rendered when kind is {@link NestedTypeKind#ENUM}.
+   * Gets the enum constant names, only rendered when kind is {@link TypeKind#ENUM}.
    *
    * @return list of enum constant names
    */
@@ -148,11 +140,11 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
     this.enumConstants.add(java.util.Objects.requireNonNull(constant, "constant cannot be null"));
   }
 
-  public NestedTypeKind getKind() {
+  public TypeKind getKind() {
     return kind;
   }
 
-  public void setKind(NestedTypeKind kind) {
+  public void setKind(TypeKind kind) {
     this.kind = kind;
   }
 

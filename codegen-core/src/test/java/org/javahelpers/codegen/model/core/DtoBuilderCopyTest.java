@@ -47,6 +47,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.*;
 import org.javahelpers.codegen.model.type.*;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -159,7 +160,7 @@ class DtoBuilderCopyTest {
     NestedTypeDto nested =
         NestedTypeDtoBuilder.create()
             .typeName("Member")
-            .kind(NestedTypeDto.NestedTypeKind.CLASS)
+            .kind(TypeKind.CLASS)
             .isStatic()
             .isFinal()
             .build();
@@ -283,7 +284,7 @@ class DtoBuilderCopyTest {
     return NestedTypeDtoBuilder.create()
         .genericParameters(List.of(generic()))
         .typeName("Nested")
-        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+        .kind(TypeKind.CLASS)
         .visibility(AccessModifier.PRIVATE)
         .javadoc(javadoc())
         .method(method())

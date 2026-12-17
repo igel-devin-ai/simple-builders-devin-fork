@@ -174,7 +174,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               .formatted(classDef.getKind(), classDef.getTypeName().getFullQualifiedName()));
     }
     for (NestedTypeDto nestedType : classDef.getNestedTypes()) {
-      if (nestedType.getKind() == NestedTypeDto.NestedTypeKind.ANNOTATION_TYPE
+      if (nestedType.getKind() == TypeKind.ANNOTATION_TYPE
           && !nestedType.getClassFields().isEmpty()) {
         throw new CodeGenerationException(
             "Roaster cannot generate annotation constants for nested annotation type '%s.%s'"

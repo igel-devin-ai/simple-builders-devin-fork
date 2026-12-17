@@ -42,6 +42,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeDefinition;
 import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 
@@ -52,7 +53,8 @@ import org.javahelpers.codegen.model.type.TypeName;
  * types, as selected by {@link #getKind()}. Backends decide which kinds and members they can
  * render.
  */
-public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder.With {
+public class GenerationTargetClassDto
+    implements TypeDefinition, GenerationTargetClassDtoBuilder.With {
   /** Kind of the generated type, defaults to {@link TypeKind#CLASS}. */
   private TypeKind kind = TypeKind.CLASS;
 
@@ -218,6 +220,17 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
    */
   public List<GenericParameterDto> getGenerics() {
     return generics;
+  }
+
+  /**
+   * Generic parameters declared by this type — same collection as {@link #getGenerics()}, exposed
+   * under the {@link TypeDefinition} contract name.
+   *
+   * @return generic parameters of this type
+   */
+  @Override
+  public List<GenericParameterDto> getGenericParameters() {
+    return getGenerics();
   }
 
   /**

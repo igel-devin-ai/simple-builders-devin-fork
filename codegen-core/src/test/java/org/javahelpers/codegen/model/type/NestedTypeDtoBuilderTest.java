@@ -37,8 +37,7 @@ class NestedTypeDtoBuilderTest {
   @Test
   void kindDefaultsToClass() {
     assertEquals(
-        NestedTypeDto.NestedTypeKind.CLASS,
-        NestedTypeDtoBuilder.create().typeName("Member").build().getKind());
+        TypeKind.CLASS, NestedTypeDtoBuilder.create().typeName("Member").build().getKind());
   }
 
   /** Copied enum constants stay tracked, so additions append without changing the original. */

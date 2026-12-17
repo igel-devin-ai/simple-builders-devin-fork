@@ -42,7 +42,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -86,7 +86,7 @@ class ProcessorDtoBuilderCopyTest {
                             .upperBounds(Number.class)
                             .build()))
                 .typeName("Nested")
-                .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                .kind(TypeKind.CLASS)
                 .visibility(AccessModifier.PRIVATE)
                 .javadoc(javadoc())
                 .method(method())
