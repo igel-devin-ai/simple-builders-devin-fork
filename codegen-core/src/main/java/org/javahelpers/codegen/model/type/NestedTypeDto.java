@@ -107,6 +107,11 @@ public class NestedTypeDto implements TypeDefinition, NestedTypeDtoBuilder.With 
     return typeName;
   }
 
+  @Override
+  public String getSimpleName() {
+    return typeName;
+  }
+
   public void setTypeName(String typeName) {
     this.typeName = typeName;
   }
@@ -145,7 +150,7 @@ public class NestedTypeDto implements TypeDefinition, NestedTypeDtoBuilder.With 
   }
 
   public void setKind(TypeKind kind) {
-    this.kind = kind;
+    this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
   }
 
   public AccessModifier getVisibility() {

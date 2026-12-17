@@ -48,6 +48,14 @@ public interface TypeDefinition {
   TypeKind getKind();
 
   /**
+   * Simple name of the type declaration — the short form without package or enclosing type, as it
+   * appears in the declaration itself.
+   *
+   * @return simple name of this type
+   */
+  String getSimpleName();
+
+  /**
    * Enum constants — only meaningful when the kind is {@link TypeKind#ENUM}.
    *
    * @return enum constants of this type

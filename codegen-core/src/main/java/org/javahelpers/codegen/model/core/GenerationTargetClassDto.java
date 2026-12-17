@@ -233,6 +233,11 @@ public class GenerationTargetClassDto
     return getGenerics();
   }
 
+  @Override
+  public String getSimpleName() {
+    return typeName == null ? null : typeName.getClassName();
+  }
+
   /**
    * Returns the list of nested types (interfaces or classes) to be generated inside the generated
    * class.

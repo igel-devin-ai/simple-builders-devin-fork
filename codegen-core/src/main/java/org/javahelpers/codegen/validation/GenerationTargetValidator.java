@@ -135,16 +135,17 @@ public final class GenerationTargetValidator {
   }
 
   private void validateKindRestrictions() {
-    validateTypeKindRestrictions(target, target.getTypeName().getClassName(), false);
+    validateTypeKindRestrictions(target, false);
   }
 
   /**
    * Validates backend-independent type-model restrictions for each type kind. The same rules apply
    * to top-level and nested types; backend rendering limitations do not belong to this validation.
    */
-  private void validateTypeKindRestrictions(
-      TypeDefinition typeDefinition, String typeName, boolean nested) {
-    TypeKind kind = typeDefinition.getKind() == null ? TypeKind.CLASS : typeDefinition.getKind();
+  private void validateTypeKindRestrictions(TypeDefinition typeDefinition, boolean nested) {
+    String typeName = typeDefinition.getSimpleName();
+    // both DTOs default their kind to CLASS and reject null in the setter — kind is mandatory
+    TypeKind kind = typeDefinition.getKind();
     String kindDescription = describeKind(kind, typeName, nested);
     validateEnumConstantPlacement(typeDefinition, kind, kindDescription);
     switch (kind) {
@@ -418,7 +419,7 @@ public final class GenerationTargetValidator {
   }
 
   private void validateNestedTypeRestrictions(NestedTypeDto nestedType, String nestedName) {
-    validateTypeKindRestrictions(nestedType, nestedName, true);
+    validateTypeKindRestrictions(nestedType, true);
   }
 
   private void validateNestedTypeMembers(NestedTypeDto nestedType, String nestedName) {
