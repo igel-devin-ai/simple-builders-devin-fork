@@ -221,7 +221,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    *
    * @param result the destination declaration
    */
-  protected void applyKindMembers(T result) {}
+  protected abstract void applyKindMembers(T result);
 
   /**
    * Evaluates the condition once and configures this builder with the matching consumer. A null

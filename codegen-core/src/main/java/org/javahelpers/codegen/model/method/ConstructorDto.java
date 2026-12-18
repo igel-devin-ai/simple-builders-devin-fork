@@ -42,8 +42,6 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
  */
 public class ConstructorDto implements ConstructorDtoBuilder.With {
 
-  private boolean compact;
-
   /** Constructor parameters. */
   private final LinkedList<MethodParameterDto> parameters = new LinkedList<>();
 
@@ -67,10 +65,6 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
     this.annotations.add(annotation);
   }
 
-  public void setCompact(boolean compact) {
-    this.compact = compact;
-  }
-
   /**
    * Checks if the constructor has a code block.
    *
@@ -78,10 +72,6 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
    */
   public boolean hasCode() {
     return methodCodeDto.hasCode();
-  }
-
-  public boolean isCompact() {
-    return compact;
   }
 
   public JavadocDto getJavadoc() {
@@ -136,7 +126,6 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
     }
     ConstructorDto that = (ConstructorDto) o;
     return new EqualsBuilder()
-        .append(compact, that.compact)
         .append(parameters, that.parameters)
         .append(methodCodeDto, that.methodCodeDto)
         .append(visibility, that.visibility)
@@ -148,7 +137,6 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
   @Override
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
-        .append(compact)
         .append(parameters)
         .append(methodCodeDto)
         .append(visibility)

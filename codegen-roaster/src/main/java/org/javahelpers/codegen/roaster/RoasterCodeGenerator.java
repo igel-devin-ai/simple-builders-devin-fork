@@ -847,7 +847,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     public RenderingOperation visitRecord(RecordDeclarationDto declaration) {
       return () -> {
         for (ConstructorDto constructor : declaration.getConstructors()) {
-          if (constructor.isCompact())
+          if (constructor.getParameters().isEmpty())
             throw new CodeGenerationException(
                 "Roaster cannot generate compact constructors for record '"
                     + qualifiedName(declaration)

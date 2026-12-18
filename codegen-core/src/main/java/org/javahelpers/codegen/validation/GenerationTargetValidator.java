@@ -193,14 +193,15 @@ public final class GenerationTargetValidator {
     Set<String> signatures = new HashSet<>();
     for (ConstructorDto constructor : constructors) {
       validateAnnotations(constructor.getAnnotations(), "constructor");
-      if (constructor.isCompact() && !(currentDeclaration instanceof RecordDeclarationDto))
-        addViolation("Compact constructor is only legal in a record in %s", context);
-      if (constructor.isCompact() && !constructor.getParameters().isEmpty())
-        addViolation("Compact constructor cannot declare parameters in %s", context);
+      // a constructor without parameters on a record is the compact constructor: records cannot
+      // declare a no-arg constructor, so this state is unambiguous and needs no separate flag
+      boolean compact =
+          currentDeclaration instanceof RecordDeclarationDto
+              && constructor.getParameters().isEmpty();
       validateParameters(constructor.getParameters(), "constructor");
       String signature =
           JavaSignatures.constructorSignature(
-              constructor.isCompact() && currentDeclaration instanceof RecordDeclarationDto record
+              compact && currentDeclaration instanceof RecordDeclarationDto record
                   ? record.getComponents().stream()
                       .map(
                           field -> {

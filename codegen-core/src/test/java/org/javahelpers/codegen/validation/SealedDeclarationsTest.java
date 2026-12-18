@@ -219,15 +219,10 @@ class SealedDeclarationsTest {
   }
 
   @Test
-  void compactConstructorsCopyTheirStateAndCollideWithTheCanonicalSignature() {
-    ConstructorDto compact =
-        ConstructorDtoBuilder.create().compact().code("value = value.trim();").build();
-    for (ConstructorDto copy :
-        List.of(
-            new ConstructorDtoBuilder(compact).build(),
-            compact.with().build(),
-            compact.with(b -> {}))) assertTrue(copy.isCompact());
-    assertFalse(compact.with(b -> b.compact(false)).isCompact());
+  void zeroParameterConstructorsOnRecordsAreCompactAndCollideWithTheCanonicalSignature() {
+    // a constructor without parameters on a record is the compact constructor: inference needs
+    // no flag, and it collides with the canonical constructor signature
+    ConstructorDto compact = ConstructorDtoBuilder.create().code("value = value.trim();").build();
     RecordDeclarationDto record =
         RecordDeclarationDtoBuilder.create()
             .name("Value")
@@ -237,12 +232,6 @@ class SealedDeclarationsTest {
     assertDoesNotThrow(() -> validate(record));
     record.addConstructor(ConstructorDtoBuilder.create().parameter(String.class, "value").build());
     fails("Duplicate constructor signature", record);
-    record.getConstructors().clear();
-    record.addConstructor(compact.with(b -> b.parameter(String.class, "value")));
-    fails("cannot declare parameters", record);
-    fails(
-        "only legal in a record",
-        ClassDeclarationDtoBuilder.create().name("Value").constructor(compact).build());
   }
 
   @TestFactory

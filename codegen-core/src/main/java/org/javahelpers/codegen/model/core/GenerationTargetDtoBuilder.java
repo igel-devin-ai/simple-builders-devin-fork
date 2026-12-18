@@ -62,7 +62,39 @@ import org.javahelpers.codegen.model.type.TypeName;
  * <pre>{@code
  * GenerationTargetDto result = GenerationTargetDtoBuilder.create()
  *     .packageName("com.example")
- *     .classDeclaration(c -> c.name("Person").visibility(AccessModifier.PUBLIC))
+ *     .classDeclaration(c -> c
+ *         .name("Person")
+ *         .visibility(AccessModifier.PUBLIC))
+ *     .build();
+ *
+ * GenerationTargetDto interfaceTarget = GenerationTargetDtoBuilder.create()
+ *     .packageName("com.example")
+ *     .interfaceDeclaration(i -> i
+ *         .name("Greeting")
+ *         .visibility(AccessModifier.PUBLIC))
+ *     .build();
+ *
+ * GenerationTargetDto enumTarget = GenerationTargetDtoBuilder.create()
+ *     .packageName("com.example")
+ *     .enumDeclaration(e -> e
+ *         .name("Speed")
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .constant("FAST"))
+ *     .build();
+ *
+ * GenerationTargetDto recordTarget = GenerationTargetDtoBuilder.create()
+ *     .packageName("com.example")
+ *     .recordDeclaration(r -> r
+ *         .name("Point")
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .component(c -> c.fieldName("x").fieldType(int.class)))
+ *     .build();
+ *
+ * GenerationTargetDto annotationTarget = GenerationTargetDtoBuilder.create()
+ *     .packageName("com.example")
+ *     .annotationTypeDeclaration(a -> a
+ *         .name("Meta")
+ *         .visibility(AccessModifier.PUBLIC))
  *     .build();
  * }</pre>
  */

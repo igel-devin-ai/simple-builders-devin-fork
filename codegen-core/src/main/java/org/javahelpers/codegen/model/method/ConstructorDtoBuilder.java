@@ -79,8 +79,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  */
 public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
 
-  private TrackedValue<Boolean> compact = unsetValue();
-
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
@@ -123,7 +121,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * @param instance object instance for initialisiation
    */
   public ConstructorDtoBuilder(ConstructorDto instance) {
-    this.compact = initialValue(instance.isCompact());
     this.annotations = initialValue(instance.getAnnotations());
     this.javadoc = initialValue(instance.getJavadoc());
     this.methodCodeDto = initialValue(instance.getMethodCodeDto());
@@ -264,15 +261,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    */
   public ConstructorDtoBuilder code(String format, Object... args) {
     return code(String.format(format, args));
-  }
-
-  public ConstructorDtoBuilder compact(boolean value) {
-    compact = changedValue(value);
-    return this;
-  }
-
-  public ConstructorDtoBuilder compact() {
-    return compact(true);
   }
 
   /**
@@ -595,7 +583,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   @Override
   public ConstructorDto build() {
     ConstructorDto result = new ConstructorDto();
-    this.compact.ifSet(result::setCompact);
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
@@ -617,7 +604,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
     }
     ConstructorDtoBuilder that = (ConstructorDtoBuilder) o;
     return new EqualsBuilder()
-        .append(compact, that.compact)
         .append(annotations, that.annotations)
         .append(javadoc, that.javadoc)
         .append(methodCodeDto, that.methodCodeDto)
@@ -629,7 +615,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   @Override
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
-        .append(compact)
         .append(annotations)
         .append(javadoc)
         .append(methodCodeDto)

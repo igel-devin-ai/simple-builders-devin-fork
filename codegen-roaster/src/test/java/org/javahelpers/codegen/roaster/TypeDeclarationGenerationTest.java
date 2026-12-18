@@ -104,7 +104,7 @@ class TypeDeclarationGenerationTest {
             RecordDeclarationDtoBuilder.create()
                 .name("Point")
                 .visibility(AccessModifier.PUBLIC)
-                .constructor(c -> c.compact())
+                .constructor(c -> c.code("x = Math.abs(x);"))
                 .build(),
             nested);
     GenerationTargetValidator.validate(target);
@@ -378,7 +378,7 @@ class TypeDeclarationGenerationTest {
 
   /** A constructor declared without parameters is not silently rewritten to the canonical form. */
   @Test
-  void rendersParameterlessRecordConstructorAsDeclared() throws Exception {
+  void rejectsParameterlessRecordConstructorAsCompactForm() throws Exception {
     GenerationTargetDto classDef =
         GenerationTargetDtoBuilder.create()
             .packageName("com.example")
@@ -400,18 +400,13 @@ class TypeDeclarationGenerationTest {
                     .build())
             .build();
 
-    assertGeneratedSource(
-        """
-        package com.example;
-        class Dto {
-          public record Point(int x, int y) {
-            Point() {
-              int sum = x + y;
-            }
-          }
-        }
-        """,
-        classDef);
+    // a parameterless constructor on a record is the compact constructor (records cannot declare
+    // a no-arg constructor); Roaster cannot render the compact form and must reject explicitly
+    CodeGenerationException error =
+        assertThrows(CodeGenerationException.class, () -> generate(classDef));
+    assertEquals(
+        "Roaster cannot generate compact constructors for record 'com.example.Dto.Point'",
+        error.getMessage());
   }
 
   @Test
