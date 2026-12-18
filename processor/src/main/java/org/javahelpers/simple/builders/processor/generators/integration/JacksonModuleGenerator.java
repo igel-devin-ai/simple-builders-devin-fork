@@ -178,6 +178,14 @@ public class JacksonModuleGenerator {
     entriesByPackage.clear();
   }
 
+  private String getTargetPackage(BuilderConfiguration config, BuilderDefinitionDto builderDef) {
+    String targetPackage = config.getJacksonModulePackage();
+    if (targetPackage == null) {
+      targetPackage = builderDef.getBuilderTypeName().getPackageName();
+    }
+    return targetPackage;
+  }
+
   /**
    * Returns the fully-built target class definitions for the Jackson Modules to be generated.
    *
@@ -203,14 +211,6 @@ public class JacksonModuleGenerator {
     }
     clear();
     return definitions;
-  }
-
-  private String getTargetPackage(BuilderConfiguration config, BuilderDefinitionDto builderDef) {
-    String targetPackage = config.getJacksonModulePackage();
-    if (targetPackage == null) {
-      targetPackage = builderDef.getBuilderTypeName().getPackageName();
-    }
-    return targetPackage;
   }
 
   private boolean validateForModuleGeneration(BuilderConfiguration config, Element sourceElement) {

@@ -50,6 +50,10 @@ public final class InterfaceDeclarationDto extends TypeDeclarationDto
     return visitor.visitInterface(this);
   }
 
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
+  }
+
   public List<ClassFieldDto> getConstantFields() {
     return constantFields;
   }
@@ -68,10 +72,6 @@ public final class InterfaceDeclarationDto extends TypeDeclarationDto
 
   public List<GenericParameterDto> getGenerics() {
     return generics;
-  }
-
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
   }
 
   @Override

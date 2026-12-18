@@ -60,6 +60,14 @@ public final class ClassDeclarationDto extends TypeDeclarationDto
     return visitor.visitClass(this);
   }
 
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
+  }
+
+  public void addInterfaceType(InterfaceName value) {
+    interfaces.add(Objects.requireNonNull(value));
+  }
+
   public List<ConstructorDto> getConstructors() {
     return constructors;
   }
@@ -80,16 +88,8 @@ public final class ClassDeclarationDto extends TypeDeclarationDto
     return generics;
   }
 
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
-  }
-
   public List<InterfaceName> getInterfaces() {
     return interfaces;
-  }
-
-  public void addInterfaceType(InterfaceName value) {
-    interfaces.add(Objects.requireNonNull(value));
   }
 
   public boolean isFinal() {

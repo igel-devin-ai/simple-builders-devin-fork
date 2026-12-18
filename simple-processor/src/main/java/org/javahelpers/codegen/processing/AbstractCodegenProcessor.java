@@ -213,23 +213,6 @@ public abstract class AbstractCodegenProcessor<
   protected abstract C createContext(
       ProcessingEnvironment processingEnv, CompilerArgumentsReader reader, ProcessingLogger logger);
 
-  /**
-   * Creates the logger: verbose when the domain's declared verbose option requests it — see {@link
-   * ProcessorOptionRegistry#isVerboseRequested} — and carrying the prefix from {@link
-   * CodegenProcessorConfiguration#loggerPrefix()}, or the processor's simple class name when unset.
-   */
-  private MessagerProcessingLogger createLogger(
-      ProcessingEnvironment processingEnv, CompilerArgumentsReader reader) {
-    String configuredPrefix = processorConfiguration.loggerPrefix();
-    String loggerPrefix = configuredPrefix != null ? configuredPrefix : getClass().getSimpleName();
-    MessagerProcessingLogger processingLogger =
-        optionRegistry().isVerboseRequested(reader)
-            ? MessagerProcessingLogger.createVerbose(processingEnv, loggerPrefix)
-            : MessagerProcessingLogger.create(processingEnv, loggerPrefix);
-    processingLogger.debug("Starting %s...", getClass().getSimpleName());
-    return processingLogger;
-  }
-
   private ElementCollector elementCollector() {
     return processorConfiguration.elementCollector();
   }
@@ -276,68 +259,6 @@ public abstract class AbstractCodegenProcessor<
     assertTargetDoesNotExist(target);
     GenerationTargetValidator.validate(target, this::isRepeatableAnnotation);
     backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
-  }
-
-  @Override
-  public final Set<String> getSupportedAnnotationTypes() {
-    return supportedAnnotationTypesByAnnotation().orElse(Set.of("*"));
-  }
-
-  @Override
-  public final Set<String> getSupportedOptions() {
-    return optionRegistry().supportedOptions();
-  }
-
-  @Override
-  public SourceVersion getSupportedSourceVersion() {
-    return SourceVersion.latestSupported();
-  }
-
-  @Override
-  public synchronized void init(ProcessingEnvironment processingEnv) {
-    super.init(processingEnv);
-    CompilerArgumentsReader reader = new CompilerArgumentsReader(processingEnv);
-    this.logger = createLogger(processingEnv, reader);
-    this.context = createContext(processingEnv, reader, logger);
-    String formatterProfile = optionRegistry().formatterProfile(reader);
-    this.backend =
-        CodegenBackendResolver.resolve(
-            processingEnv,
-            logger,
-            context.getPerformanceTracker(),
-            context::reportBasedOnStrictMode,
-            formatterProfile);
-
-    this.supportedJdk = verifySupportedJdk();
-  }
-
-  /**
-   * Whether {@code current} meets the named minimum. The name resolves inside the check so a JDK
-   * whose {@link SourceVersion} lacks the constant (e.g. a processor built on a newer JDK running
-   * under an older one) reports the graceful error path instead of a linkage failure.
-   */
-  private boolean isAtLeast(SourceVersion current, String requiredName) {
-    try {
-      return current.ordinal() >= SourceVersion.valueOf(requiredName).ordinal();
-    } catch (IllegalArgumentException ex) {
-      logger.debug(
-          "Required source version name '%s' is unknown to this JDK — treating as unsupported",
-          requiredName);
-      return false;
-    }
-  }
-
-  /**
-   * Whether the domain's generating round already ran. Default: one-shot — the base marks the
-   * processor finished after the first round that planned tasks, so elements first appearing in a
-   * later round get nothing. Override for a custom lifecycle rule (e.g. a cross-compilation
-   * finished-marker).
-   *
-   * @param context the processing context
-   * @return {@code true} to skip this round
-   */
-  protected boolean isFinished(C context) {
-    return processedOnce;
   }
 
   /**
@@ -397,6 +318,68 @@ public abstract class AbstractCodegenProcessor<
     }
   }
 
+  /**
+   * Event after a task's target generated successfully — the insert point for per-class metrics and
+   * domain bookkeeping. Default: nothing.
+   *
+   * <p>Runs while the generation scope is still open — close it with {@code
+   * context.debugEndOperation(summary)} for a closing summary line, or leave it; the driver
+   * restores the pre-task indentation either way.
+   *
+   * @param generation the planned generation — task, analysed definition and generated target
+   * @param context the processing context
+   */
+  protected void onTaskGenerated(PlannedGeneration<K, D> generation, C context) {
+    // Extension point for domains — the target is already generated at this point.
+  }
+
+  @Override
+  public synchronized void init(ProcessingEnvironment processingEnv) {
+    super.init(processingEnv);
+    CompilerArgumentsReader reader = new CompilerArgumentsReader(processingEnv);
+    this.logger = createLogger(processingEnv, reader);
+    this.context = createContext(processingEnv, reader, logger);
+    String formatterProfile = optionRegistry().formatterProfile(reader);
+    this.backend =
+        CodegenBackendResolver.resolve(
+            processingEnv,
+            logger,
+            context.getPerformanceTracker(),
+            context::reportBasedOnStrictMode,
+            formatterProfile);
+
+    this.supportedJdk = verifySupportedJdk();
+  }
+
+  /**
+   * Whether {@code current} meets the named minimum. The name resolves inside the check so a JDK
+   * whose {@link SourceVersion} lacks the constant (e.g. a processor built on a newer JDK running
+   * under an older one) reports the graceful error path instead of a linkage failure.
+   */
+  private boolean isAtLeast(SourceVersion current, String requiredName) {
+    try {
+      return current.ordinal() >= SourceVersion.valueOf(requiredName).ordinal();
+    } catch (IllegalArgumentException ex) {
+      logger.debug(
+          "Required source version name '%s' is unknown to this JDK — treating as unsupported",
+          requiredName);
+      return false;
+    }
+  }
+
+  /**
+   * Whether the domain's generating round already ran. Default: one-shot — the base marks the
+   * processor finished after the first round that planned tasks, so elements first appearing in a
+   * later round get nothing. Override for a custom lifecycle rule (e.g. a cross-compilation
+   * finished-marker).
+   *
+   * @param context the processing context
+   * @return {@code true} to skip this round
+   */
+  protected boolean isFinished(C context) {
+    return processedOnce;
+  }
+
   private Optional<Boolean> isRepeatableAnnotation(String qualifiedName) {
     var type = processingEnv.getElementUtils().getTypeElement(qualifiedName);
     if (type == null || type.getKind() != ElementKind.ANNOTATION_TYPE) {
@@ -405,6 +388,23 @@ public abstract class AbstractCodegenProcessor<
     return JavaLangAnalyser.findAnnotation(type, Repeatable.class)
         .map(annotation -> Boolean.TRUE)
         .or(() -> Optional.of(Boolean.FALSE));
+  }
+
+  /**
+   * Creates the logger: verbose when the domain's declared verbose option requests it — see {@link
+   * ProcessorOptionRegistry#isVerboseRequested} — and carrying the prefix from {@link
+   * CodegenProcessorConfiguration#loggerPrefix()}, or the processor's simple class name when unset.
+   */
+  private MessagerProcessingLogger createLogger(
+      ProcessingEnvironment processingEnv, CompilerArgumentsReader reader) {
+    String configuredPrefix = processorConfiguration.loggerPrefix();
+    String loggerPrefix = configuredPrefix != null ? configuredPrefix : getClass().getSimpleName();
+    MessagerProcessingLogger processingLogger =
+        optionRegistry().isVerboseRequested(reader)
+            ? MessagerProcessingLogger.createVerbose(processingEnv, loggerPrefix)
+            : MessagerProcessingLogger.create(processingEnv, loggerPrefix);
+    processingLogger.debug("Starting %s...", getClass().getSimpleName());
+    return processingLogger;
   }
 
   /**
@@ -426,21 +426,6 @@ public abstract class AbstractCodegenProcessor<
    */
   protected void onRoundStart(C context) {
     // Extension point for domains — the driver performs no per-round setup beyond logging.
-  }
-
-  /**
-   * Event after a task's target generated successfully — the insert point for per-class metrics and
-   * domain bookkeeping. Default: nothing.
-   *
-   * <p>Runs while the generation scope is still open — close it with {@code
-   * context.debugEndOperation(summary)} for a closing summary line, or leave it; the driver
-   * restores the pre-task indentation either way.
-   *
-   * @param generation the planned generation — task, analysed definition and generated target
-   * @param context the processing context
-   */
-  protected void onTaskGenerated(PlannedGeneration<K, D> generation, C context) {
-    // Extension point for domains — the target is already generated at this point.
   }
 
   /**
@@ -689,6 +674,21 @@ public abstract class AbstractCodegenProcessor<
       planned.add(new PlannedGeneration<>(task, definition, target));
     }
     return planned;
+  }
+
+  @Override
+  public final Set<String> getSupportedAnnotationTypes() {
+    return supportedAnnotationTypesByAnnotation().orElse(Set.of("*"));
+  }
+
+  @Override
+  public final Set<String> getSupportedOptions() {
+    return optionRegistry().supportedOptions();
+  }
+
+  @Override
+  public SourceVersion getSupportedSourceVersion() {
+    return SourceVersion.latestSupported();
   }
 
   /**

@@ -51,6 +51,11 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
  */
 public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
+  public enum BuilderNestedKind {
+    CLASS,
+    INTERFACE
+  }
+
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
 
@@ -171,10 +176,5 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
         .append("annotations", annotations)
         .append("genericParameters", genericParameters)
         .toString();
-  }
-
-  public enum BuilderNestedKind {
-    CLASS,
-    INTERFACE
   }
 }

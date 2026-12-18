@@ -126,30 +126,12 @@ public class BuilderDefinitionDto implements CodegenDefinition {
   private JavadocDto classJavadoc;
 
   /**
-   * Adds multiple field definitions to the builder.
+   * Getting type of builder.
    *
-   * @param fields the list of fields to add
+   * @return package and name of builder.
    */
-  public void addAllFields(List<BuilderFieldDto> fields) {
-    this.fields.addAll(fields);
-  }
-
-  /**
-   * Adds multiple field definitions to be provided via the DTO constructor.
-   *
-   * @param fields the list of fields to add to the constructor parameters
-   */
-  public void addAllFieldsInConstructor(List<BuilderFieldDto> fields) {
-    fieldsInConstructor.addAll(fields);
-  }
-
-  public void addStaticImport(Class<?> clazz, String memberName) {
-    addImport(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  public void addStaticImport(TypeName type, String memberName) {
-    TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
-    addImport(new StaticImport(typeRaw, memberName));
+  public TypeName getBuilderTypeName() {
+    return typeName;
   }
 
   /**
@@ -161,6 +143,20 @@ public class BuilderDefinitionDto implements CodegenDefinition {
     return buildingTargetTypeName;
   }
 
+  @Override
+  public TypeName getTypeName() {
+    return getBuilderTypeName();
+  }
+
+  /**
+   * Setting type of builder.
+   *
+   * @param builderClassName type of builder
+   */
+  public void setBuilderTypeName(TypeName builderClassName) {
+    this.typeName = builderClassName;
+  }
+
   /**
    * Setting target type of result of building by builder.
    *
@@ -168,6 +164,15 @@ public class BuilderDefinitionDto implements CodegenDefinition {
    */
   public void setBuildingTargetTypeName(TypeName buildingTargetTypeName) {
     this.buildingTargetTypeName = buildingTargetTypeName;
+  }
+
+  public void setTypeName(TypeName typeName) {
+    setBuilderTypeName(typeName);
+  }
+
+  @Override
+  public TypeName targetTypeName() {
+    return getBuilderTypeName();
   }
 
   public AccessModifier getClassAccessModifier() {
@@ -190,8 +195,26 @@ public class BuilderDefinitionDto implements CodegenDefinition {
     return classFields;
   }
 
+  /**
+   * Adds multiple field definitions to the builder.
+   *
+   * @param fields the list of fields to add
+   */
+  public void addAllFields(List<BuilderFieldDto> fields) {
+    this.fields.addAll(fields);
+  }
+
   public void addClassField(ClassFieldDto classField) {
     this.classFields.add(classField);
+  }
+
+  /**
+   * Adding a field-definition to builder definition.
+   *
+   * @param field to be added
+   */
+  public void addField(BuilderFieldDto field) {
+    fields.add(field);
   }
 
   public JavadocDto getClassJavadoc() {
@@ -220,6 +243,32 @@ public class BuilderDefinitionDto implements CodegenDefinition {
     this.configuration = configuration;
   }
 
+  public List<ConstructorDto> getConstructors() {
+    return constructors;
+  }
+
+  /**
+   * Returns all fields known to the builder in a single list. Constructor parameters appear first
+   * (in constructor order), followed by setter-derived fields.
+   *
+   * @return all fields in the builder (constructor fields first, then setter fields)
+   */
+  public List<BuilderFieldDto> getAllFieldsForBuilder() {
+    LinkedList<BuilderFieldDto> all = new LinkedList<>();
+    all.addAll(fieldsInConstructor);
+    all.addAll(fields);
+    return all;
+  }
+
+  /**
+   * Getting all defined fields in builder definition.
+   *
+   * @return list of fields
+   */
+  public List<BuilderFieldDto> getSetterFieldsForBuilder() {
+    return fields;
+  }
+
   /**
    * Returns the ordered list of fields to be passed to the DTO constructor.
    *
@@ -229,21 +278,17 @@ public class BuilderDefinitionDto implements CodegenDefinition {
     return fieldsInConstructor;
   }
 
-  public List<ConstructorDto> getConstructors() {
-    return constructors;
+  /**
+   * Adds multiple field definitions to be provided via the DTO constructor.
+   *
+   * @param fields the list of fields to add to the constructor parameters
+   */
+  public void addAllFieldsInConstructor(List<BuilderFieldDto> fields) {
+    fieldsInConstructor.addAll(fields);
   }
 
   public void addConstructor(ConstructorDto constructor) {
     this.constructors.add(constructor);
-  }
-
-  /**
-   * Adding a field-definition to builder definition.
-   *
-   * @param field to be added
-   */
-  public void addField(BuilderFieldDto field) {
-    fields.add(field);
   }
 
   /**
@@ -261,37 +306,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
 
   public void addGeneric(GenericParameterDto generic) {
     generics.add(generic);
-  }
-
-  /**
-   * Returns all fields known to the builder in a single list. Constructor parameters appear first
-   * (in constructor order), followed by setter-derived fields.
-   *
-   * @return all fields in the builder (constructor fields first, then setter fields)
-   */
-  public List<BuilderFieldDto> getAllFieldsForBuilder() {
-    LinkedList<BuilderFieldDto> all = new LinkedList<>();
-    all.addAll(fieldsInConstructor);
-    all.addAll(fields);
-    return all;
-  }
-
-  /**
-   * Getting type of builder.
-   *
-   * @return package and name of builder.
-   */
-  public TypeName getBuilderTypeName() {
-    return typeName;
-  }
-
-  /**
-   * Getting all defined fields in builder definition.
-   *
-   * @return list of fields
-   */
-  public List<BuilderFieldDto> getSetterFieldsForBuilder() {
-    return fields;
   }
 
   public Set<ImportStatement> getImports() {
@@ -317,6 +331,15 @@ public class BuilderDefinitionDto implements CodegenDefinition {
     }
   }
 
+  public void addStaticImport(Class<?> clazz, String memberName) {
+    addImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  public void addStaticImport(TypeName type, String memberName) {
+    TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
+    addImport(new StaticImport(typeRaw, memberName));
+  }
+
   public Set<InterfaceName> getInterfaces() {
     return interfaces;
   }
@@ -332,6 +355,10 @@ public class BuilderDefinitionDto implements CodegenDefinition {
    */
   public List<BuilderMethodDto> getMethods() {
     return Collections.unmodifiableList(methods);
+  }
+
+  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
+    this.methods.removeAll(toRemove);
   }
 
   /**
@@ -361,39 +388,12 @@ public class BuilderDefinitionDto implements CodegenDefinition {
     this.nestedTypes.add(nestedType);
   }
 
-  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
-    this.methods.removeAll(toRemove);
-  }
-
-  /**
-   * Setting type of builder.
-   *
-   * @param builderClassName type of builder
-   */
-  public void setBuilderTypeName(TypeName builderClassName) {
-    this.typeName = builderClassName;
-  }
-
   public TypeName getSuperType() {
     return superType;
   }
 
   public void setSuperType(TypeName superType) {
     this.superType = superType;
-  }
-
-  @Override
-  public TypeName targetTypeName() {
-    return getBuilderTypeName();
-  }
-
-  @Override
-  public TypeName getTypeName() {
-    return getBuilderTypeName();
-  }
-
-  public void setTypeName(TypeName typeName) {
-    setBuilderTypeName(typeName);
   }
 
   @Override

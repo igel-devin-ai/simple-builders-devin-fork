@@ -84,6 +84,87 @@ public class ImportCollector {
   }
 
   /**
+   * Collects and sorts imports for a given class definition.
+   *
+   * @param classDef the class definition to collect imports from
+   * @return sorted set of import statements
+   */
+  public static Set<ImportStatement> collectAndSortImports(GenerationTargetDto classDef) {
+    return new ImportCollector(classDef.getTypeName()).collectImports(classDef).getSortedImports();
+  }
+
+  private void collectDeclarationImports(
+      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited) {
+    if (!visited.add(declaration)) return;
+    JavaSignatures.generics(declaration)
+        .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
+    JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
+    declaration.getAnnotations().forEach(this::addAnnotationImports);
+    if (declaration instanceof ClassDeclarationDto clazz) addTypeImports(clazz.getSuperType());
+    if (declaration instanceof EnumDeclarationDto enumeration)
+      enumeration
+          .getConstants()
+          .forEach(constant -> constant.getArguments().forEach(this::addExpressionImports));
+    for (ClassFieldDto field : JavaSignatures.fields(declaration)) {
+      addTypeImports(field.getFieldType());
+      field.getFieldTypeImports().forEach(this::addImport);
+      addExpressionImports(field.getLiteralInitializer());
+    }
+    for (ConstructorDto constructor : JavaSignatures.constructors(declaration)) {
+      constructor.getParameters().forEach(this::addParameterImports);
+      constructor.getAnnotations().forEach(this::addAnnotationImports);
+      constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
+      for (MethodCodePlaceholder<?> argument : constructor.getMethodCodeDto().getCodeArguments()) {
+        if (argument instanceof MethodCodeTypePlaceholder type) addTypeImports(type.getValue());
+      }
+    }
+    declaration.getMethods().forEach(this::addMethodImports);
+    declaration.getNestedTypes().forEach(child -> collectDeclarationImports(child, visited));
+  }
+
+  /** Collects imports recursively from the compilation unit and its declarations. */
+  public ImportCollector collectImports(GenerationTargetDto target) {
+    target.getImports().forEach(this::addImport);
+    collectDeclarationImports(
+        target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()));
+    return this;
+  }
+
+  /**
+   * Returns the collected import statements in insertion order.
+   *
+   * <p>This preserves the order in which imports were added, which can be useful for maintaining a
+   * specific import ordering strategy.
+   *
+   * @return set of import statements in insertion order
+   */
+  public Set<ImportStatement> getImports() {
+    return new LinkedHashSet<>(imports);
+  }
+
+  /**
+   * Returns the collected import statements as a sorted set.
+   *
+   * <p>Use this method when you want imports in alphabetical order. The sorting is done here to
+   * provide flexibility for the calling code.
+   *
+   * <p>Static imports are placed before regular imports, following Java conventions. Within each
+   * group, imports are sorted alphabetically by fully qualified name.
+   *
+   * @return sorted set of import statements
+   */
+  public Set<ImportStatement> getSortedImports() {
+    Comparator<ImportStatement> staticFirstComparator =
+        Comparator.comparing(ImportStatement::isStatic).reversed();
+    Comparator<ImportStatement> alphabeticalComparator =
+        Comparator.comparing(ImportStatement::getFullyQualifiedName);
+
+    return getImports().stream()
+        .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
+        .collect(Collectors.toCollection(LinkedHashSet::new));
+  }
+
+  /**
    * Adds imports for an annotation.
    *
    * @param annotation the annotation to add imports for
@@ -134,6 +215,72 @@ public class ImportCollector {
     if (expression == null) return;
     addTypeImports(expression.getReferencedType());
     if (expression.getAnnotation() != null) addAnnotationImports(expression.getAnnotation());
+  }
+
+  /**
+   * Adds an import statement if it should not be skipped.
+   *
+   * <p>This method contains the business logic for filtering imports.
+   *
+   * @param importStatement the import statement to add
+   */
+  private void addImport(ImportStatement importStatement) {
+    if (importStatement == null) {
+      return;
+    }
+    // Track every concrete type usage by its simple name so callers can detect collisions
+    // between types of different packages (e.g. java.util.Date vs java.sql.Date). Tracking
+    // happens before the import filter: same-package and java.lang types resolve by simple
+    // name without an import and still participate in name binding.
+    if (importStatement instanceof RegularImport regularImport) {
+      TypeName usedType = regularImport.getType();
+      typeUsageBySimpleName
+          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
+          .add(usedType.getRawQualifiedName());
+    }
+    if (shouldSkipImport(importStatement)) {
+      return;
+    }
+    imports.add(importStatement);
+  }
+
+  /**
+   * Adds a regular import for a type.
+   *
+   * @param type the type to import
+   */
+  private void addImport(TypeName type) {
+    if (type == null) {
+      return;
+    }
+
+    if (type instanceof TypeNameWildcard wildcard) {
+      wildcard.getBound().ifPresent(this::addTypeImports);
+      return;
+    }
+
+    if (type instanceof TypeNameArray arrayType) {
+      addImport(arrayType.getTypeOfArray());
+      return;
+    }
+
+    if (type instanceof TypeNameGeneric genericType) {
+      // Add the raw generic type (without type parameters)
+      addImport(genericType.getRawType());
+
+      // Add inner type arguments
+      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
+      return;
+    }
+
+    if (type instanceof TypeNameNested nestedType) {
+      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
+      addImport(new RegularImport(rawNestedType(nestedType)));
+      return;
+    }
+
+    // Add the concrete type
+    addImport(new RegularImport(type));
   }
 
   /**
@@ -213,167 +360,6 @@ public class ImportCollector {
     return this;
   }
 
-  /**
-   * Collects and sorts imports for a given class definition.
-   *
-   * @param classDef the class definition to collect imports from
-   * @return sorted set of import statements
-   */
-  public static Set<ImportStatement> collectAndSortImports(GenerationTargetDto classDef) {
-    return new ImportCollector(classDef.getTypeName()).collectImports(classDef).getSortedImports();
-  }
-
-  private void collectDeclarationImports(
-      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited) {
-    if (!visited.add(declaration)) return;
-    JavaSignatures.generics(declaration)
-        .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
-    JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
-    declaration.getAnnotations().forEach(this::addAnnotationImports);
-    if (declaration instanceof ClassDeclarationDto clazz) addTypeImports(clazz.getSuperType());
-    if (declaration instanceof EnumDeclarationDto enumeration)
-      enumeration
-          .getConstants()
-          .forEach(constant -> constant.getArguments().forEach(this::addExpressionImports));
-    for (ClassFieldDto field : JavaSignatures.fields(declaration)) {
-      addTypeImports(field.getFieldType());
-      field.getFieldTypeImports().forEach(this::addImport);
-      addExpressionImports(field.getLiteralInitializer());
-    }
-    for (ConstructorDto constructor : JavaSignatures.constructors(declaration)) {
-      constructor.getParameters().forEach(this::addParameterImports);
-      constructor.getAnnotations().forEach(this::addAnnotationImports);
-      constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
-      for (MethodCodePlaceholder<?> argument : constructor.getMethodCodeDto().getCodeArguments()) {
-        if (argument instanceof MethodCodeTypePlaceholder type) addTypeImports(type.getValue());
-      }
-    }
-    declaration.getMethods().forEach(this::addMethodImports);
-    declaration.getNestedTypes().forEach(child -> collectDeclarationImports(child, visited));
-  }
-
-  /** Collects imports recursively from the compilation unit and its declarations. */
-  public ImportCollector collectImports(GenerationTargetDto target) {
-    target.getImports().forEach(this::addImport);
-    collectDeclarationImports(
-        target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()));
-    return this;
-  }
-
-  /**
-   * Returns the simple type names that are used with more than one distinct qualified name in the
-   * collected class definition. Usages of such types must be emitted fully qualified to keep the
-   * generated source compilable (e.g. {@code java.util.Date} next to {@code java.sql.Date}).
-   *
-   * @return set of colliding simple names, empty if every simple name is unambiguous
-   */
-  public Set<String> getCollidingSimpleNames() {
-    return typeUsageBySimpleName.entrySet().stream()
-        .filter(entry -> entry.getValue().size() > 1)
-        .map(Map.Entry::getKey)
-        .collect(Collectors.toSet());
-  }
-
-  /**
-   * Returns the collected import statements as a sorted set.
-   *
-   * <p>Use this method when you want imports in alphabetical order. The sorting is done here to
-   * provide flexibility for the calling code.
-   *
-   * <p>Static imports are placed before regular imports, following Java conventions. Within each
-   * group, imports are sorted alphabetically by fully qualified name.
-   *
-   * @return sorted set of import statements
-   */
-  public Set<ImportStatement> getSortedImports() {
-    Comparator<ImportStatement> staticFirstComparator =
-        Comparator.comparing(ImportStatement::isStatic).reversed();
-    Comparator<ImportStatement> alphabeticalComparator =
-        Comparator.comparing(ImportStatement::getFullyQualifiedName);
-
-    return getImports().stream()
-        .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
-        .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
-
-  /**
-   * Returns the collected import statements in insertion order.
-   *
-   * <p>This preserves the order in which imports were added, which can be useful for maintaining a
-   * specific import ordering strategy.
-   *
-   * @return set of import statements in insertion order
-   */
-  public Set<ImportStatement> getImports() {
-    return new LinkedHashSet<>(imports);
-  }
-
-  /**
-   * Adds an import statement if it should not be skipped.
-   *
-   * <p>This method contains the business logic for filtering imports.
-   *
-   * @param importStatement the import statement to add
-   */
-  private void addImport(ImportStatement importStatement) {
-    if (importStatement == null) {
-      return;
-    }
-    // Track every concrete type usage by its simple name so callers can detect collisions
-    // between types of different packages (e.g. java.util.Date vs java.sql.Date). Tracking
-    // happens before the import filter: same-package and java.lang types resolve by simple
-    // name without an import and still participate in name binding.
-    if (importStatement instanceof RegularImport regularImport) {
-      TypeName usedType = regularImport.getType();
-      typeUsageBySimpleName
-          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
-          .add(usedType.getRawQualifiedName());
-    }
-    if (shouldSkipImport(importStatement)) {
-      return;
-    }
-    imports.add(importStatement);
-  }
-
-  /**
-   * Adds a regular import for a type.
-   *
-   * @param type the type to import
-   */
-  private void addImport(TypeName type) {
-    if (type == null) {
-      return;
-    }
-
-    if (type instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(this::addTypeImports);
-      return;
-    }
-
-    if (type instanceof TypeNameArray arrayType) {
-      addImport(arrayType.getTypeOfArray());
-      return;
-    }
-
-    if (type instanceof TypeNameGeneric genericType) {
-      // Add the raw generic type (without type parameters)
-      addImport(genericType.getRawType());
-
-      // Add inner type arguments
-      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
-      return;
-    }
-
-    if (type instanceof TypeNameNested nestedType) {
-      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
-      addImport(new RegularImport(rawNestedType(nestedType)));
-      return;
-    }
-
-    // Add the concrete type
-    addImport(new RegularImport(type));
-  }
-
   private static TypeNameNested rawNestedType(TypeNameNested type) {
     return new TypeNameNested(rawOwnerType(type.getEnclosingType()), type.getSimpleName());
   }
@@ -422,5 +408,19 @@ public class ImportCollector {
     // Static imports are never skipped based on package
     // (they're always needed to use the static member without qualification)
     return false;
+  }
+
+  /**
+   * Returns the simple type names that are used with more than one distinct qualified name in the
+   * collected class definition. Usages of such types must be emitted fully qualified to keep the
+   * generated source compilable (e.g. {@code java.util.Date} next to {@code java.sql.Date}).
+   *
+   * @return set of colliding simple names, empty if every simple name is unambiguous
+   */
+  public Set<String> getCollidingSimpleNames() {
+    return typeUsageBySimpleName.entrySet().stream()
+        .filter(entry -> entry.getValue().size() > 1)
+        .map(Map.Entry::getKey)
+        .collect(Collectors.toSet());
   }
 }

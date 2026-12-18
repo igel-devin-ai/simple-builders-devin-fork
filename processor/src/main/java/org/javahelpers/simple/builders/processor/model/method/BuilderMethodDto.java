@@ -169,6 +169,15 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Returns whether this method was generated for a constructor field.
+   *
+   * @return true if this method was generated for a constructor field, false otherwise
+   */
+  public boolean isConstructorField() {
+    return constructorField;
+  }
+
+  /**
    * Sets whether this method was generated for a constructor field.
    *
    * @param constructorField true if this method was generated for a constructor field
@@ -221,12 +230,32 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Getting a list of parameters of method.
+   *
+   * @return List of parameters of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  /**
    * Adds a generic type parameter to this method.
    *
    * @param genericParameter the generic parameter to add
    */
   public void addGenericParameter(GenericParameterDto genericParameter) {
     this.genericParameters.add(genericParameter);
+  }
+
+  /**
+   * Adding a further parameter of method.
+   *
+   * @param paramDto parameter to be added of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public void addParameter(MethodParameterDto paramDto) {
+    this.parameters.add(paramDto);
   }
 
   /**
@@ -248,15 +277,6 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public boolean hasCode() {
     return methodCodeDto.hasCode();
-  }
-
-  /**
-   * Returns whether this method was generated for a constructor field.
-   *
-   * @return true if this method was generated for a constructor field, false otherwise
-   */
-  public boolean isConstructorField() {
-    return constructorField;
   }
 
   /**
@@ -360,26 +380,6 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public void setOrdering(int ordering) {
     this.ordering = ordering;
-  }
-
-  /**
-   * Getting a list of parameters of method.
-   *
-   * @return List of parameters of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
-   */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  /**
-   * Adding a further parameter of method.
-   *
-   * @param paramDto parameter to be added of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
-   */
-  public void addParameter(MethodParameterDto paramDto) {
-    this.parameters.add(paramDto);
   }
 
   /**

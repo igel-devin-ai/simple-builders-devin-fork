@@ -154,44 +154,6 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   }
 
   /**
-   * Replaces the top-level annotation type declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).annotationTypeDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder annotationTypeDeclaration(
-      Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
-    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
-   * Replaces the top-level class declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).classDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder classDeclaration(
-      Consumer<ClassDeclarationDtoBuilder> consumer) {
-    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
    * Evaluates the condition once and configures this builder with the matching consumer. A null
    * false-case consumer leaves it unchanged when the condition is false.
    *
@@ -238,6 +200,44 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   }
 
   /**
+   * Replaces the top-level annotation type declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).annotationTypeDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder annotationTypeDeclaration(
+      Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
+    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
+   * Replaces the top-level class declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).classDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder classDeclaration(
+      Consumer<ClassDeclarationDtoBuilder> consumer) {
+    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
    * Sets the single top-level declaration, replacing any previous declaration.
    *
    * <h4>Example:</h4>
@@ -268,6 +268,44 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
    */
   public GenerationTargetDtoBuilder enumDeclaration(Consumer<EnumDeclarationDtoBuilder> consumer) {
     EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
+   * Replaces the top-level interface declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).interfaceDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder interfaceDeclaration(
+      Consumer<InterfaceDeclarationDtoBuilder> consumer) {
+    InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
+   * Replaces the top-level record declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).recordDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder recordDeclaration(
+      Consumer<RecordDeclarationDtoBuilder> consumer) {
+    RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
     consumer.accept(builder);
     return declaration(builder.build());
   }
@@ -411,25 +449,6 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   }
 
   /**
-   * Replaces the top-level interface declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).interfaceDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder interfaceDeclaration(
-      Consumer<InterfaceDeclarationDtoBuilder> consumer) {
-    InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
    * Sets the package name; an empty string selects the default package.
    *
    * <h4>Example:</h4>
@@ -444,25 +463,6 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   public GenerationTargetDtoBuilder packageName(String value) {
     packageName = changedValue(Objects.requireNonNull(value));
     return this;
-  }
-
-  /**
-   * Replaces the top-level record declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).recordDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder recordDeclaration(
-      Consumer<RecordDeclarationDtoBuilder> consumer) {
-    RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
   }
 
   /**

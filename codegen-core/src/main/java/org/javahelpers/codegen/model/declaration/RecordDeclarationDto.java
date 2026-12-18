@@ -55,6 +55,14 @@ public final class RecordDeclarationDto extends TypeDeclarationDto
     return visitor.visitRecord(this);
   }
 
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
+  }
+
+  public void addInterfaceType(InterfaceName value) {
+    interfaces.add(Objects.requireNonNull(value));
+  }
+
   public List<ClassFieldDto> getComponents() {
     return components;
   }
@@ -75,16 +83,8 @@ public final class RecordDeclarationDto extends TypeDeclarationDto
     return generics;
   }
 
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
-  }
-
   public List<InterfaceName> getInterfaces() {
     return interfaces;
-  }
-
-  public void addInterfaceType(InterfaceName value) {
-    interfaces.add(Objects.requireNonNull(value));
   }
 
   public List<ClassFieldDto> getStaticFields() {
