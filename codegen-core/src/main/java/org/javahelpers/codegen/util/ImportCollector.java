@@ -165,6 +165,42 @@ public class ImportCollector {
   }
 
   /**
+   * Determines if an import should be skipped (business logic).
+   *
+   * @param importStatement the import to check
+   * @return true if the import should be skipped
+   */
+  private boolean shouldSkipImport(ImportStatement importStatement) {
+    String fqn = importStatement.getFullyQualifiedName();
+
+    if (StringUtils.isBlank(fqn)) {
+      return true;
+    }
+
+    // For regular imports, skip if in exact same package or java.lang (per Java rules).
+    // Nested types still need an import when their innermost simple name is used.
+    boolean nestedTypeImport =
+        importStatement instanceof RegularImport regularImport
+            && regularImport.getType().isNestedType();
+    if (!importStatement.isStatic() && !nestedTypeImport) {
+      // Skip if it's in the exact same package (but not sub-packages) - Java doesn't require
+      // imports for same-package classes
+      if (Strings.CI.equals(importStatement.getPackageName(), currentType.getPackageName())) {
+        return true;
+      }
+
+      // Skip java.lang package (auto-imported), but NOT subpackages like java.lang.annotation
+      if (Strings.CI.equals(importStatement.getPackageName(), "java.lang")) {
+        return true;
+      }
+    }
+
+    // Static imports are never skipped based on package
+    // (they're always needed to use the static member without qualification)
+    return false;
+  }
+
+  /**
    * Adds imports for an annotation.
    *
    * @param annotation the annotation to add imports for
@@ -372,42 +408,6 @@ public class ImportCollector {
       return rawNestedType(nestedType);
     }
     return type;
-  }
-
-  /**
-   * Determines if an import should be skipped (business logic).
-   *
-   * @param importStatement the import to check
-   * @return true if the import should be skipped
-   */
-  private boolean shouldSkipImport(ImportStatement importStatement) {
-    String fqn = importStatement.getFullyQualifiedName();
-
-    if (StringUtils.isBlank(fqn)) {
-      return true;
-    }
-
-    // For regular imports, skip if in exact same package or java.lang (per Java rules).
-    // Nested types still need an import when their innermost simple name is used.
-    boolean nestedTypeImport =
-        importStatement instanceof RegularImport regularImport
-            && regularImport.getType().isNestedType();
-    if (!importStatement.isStatic() && !nestedTypeImport) {
-      // Skip if it's in the exact same package (but not sub-packages) - Java doesn't require
-      // imports for same-package classes
-      if (Strings.CI.equals(importStatement.getPackageName(), currentType.getPackageName())) {
-        return true;
-      }
-
-      // Skip java.lang package (auto-imported), but NOT subpackages like java.lang.annotation
-      if (Strings.CI.equals(importStatement.getPackageName(), "java.lang")) {
-        return true;
-      }
-    }
-
-    // Static imports are never skipped based on package
-    // (they're always needed to use the static member without qualification)
-    return false;
   }
 
   /**

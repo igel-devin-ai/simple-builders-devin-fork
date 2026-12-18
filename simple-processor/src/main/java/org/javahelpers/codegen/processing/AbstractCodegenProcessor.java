@@ -408,16 +408,6 @@ public abstract class AbstractCodegenProcessor<
   }
 
   /**
-   * Callback when processing is over — the domain's last-round finalization: SPI flush, reports,
-   * and last-round outputs generated directly through {@link #generateTarget}. Default: nothing.
-   *
-   * @param context the processing context
-   */
-  protected void onProcessingOver(C context) {
-    // Extension point for domains — e.g. last-round outputs via {@link #generateTarget}.
-  }
-
-  /**
    * Event at the start of every processing round — the domain's hook for per-round preparation
    * (resetting round state, round-specific logging). Called after the processing-over check, before
    * element collection. Default: nothing.
@@ -504,6 +494,16 @@ public abstract class AbstractCodegenProcessor<
    */
   protected List<TypeName> predictTaskResultTypeNames(CodegenTask<K> task, C context) {
     return List.of();
+  }
+
+  /**
+   * Callback when processing is over — the domain's last-round finalization: SPI flush, reports,
+   * and last-round outputs generated directly through {@link #generateTarget}. Default: nothing.
+   *
+   * @param context the processing context
+   */
+  protected void onProcessingOver(C context) {
+    // Extension point for domains — e.g. last-round outputs via {@link #generateTarget}.
   }
 
   /**

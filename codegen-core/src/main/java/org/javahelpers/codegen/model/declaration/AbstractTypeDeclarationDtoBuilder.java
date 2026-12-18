@@ -217,6 +217,24 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
+   * Appends a nested annotation type declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedAnnotationType(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public B nestedAnnotationType(Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
+    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return nestedType(builder.build());
+  }
+
+  /**
    * Copies configured kind-specific members into the destination declaration.
    *
    * @param result the destination declaration
@@ -420,24 +438,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   public B name(String value) {
     this.name = changedValue(value);
     return self();
-  }
-
-  /**
-   * Appends a nested annotation type declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedAnnotationType(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public B nestedAnnotationType(Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
-    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return nestedType(builder.build());
   }
 
   /**

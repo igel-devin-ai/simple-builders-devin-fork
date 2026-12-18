@@ -261,21 +261,21 @@ public class BuilderDefinitionDto implements CodegenDefinition {
   }
 
   /**
-   * Getting all defined fields in builder definition.
-   *
-   * @return list of fields
-   */
-  public List<BuilderFieldDto> getSetterFieldsForBuilder() {
-    return fields;
-  }
-
-  /**
    * Returns the ordered list of fields to be passed to the DTO constructor.
    *
    * @return the ordered list of constructor parameter fields
    */
   public List<BuilderFieldDto> getConstructorFieldsForBuilder() {
     return fieldsInConstructor;
+  }
+
+  /**
+   * Getting all defined fields in builder definition.
+   *
+   * @return list of fields
+   */
+  public List<BuilderFieldDto> getSetterFieldsForBuilder() {
+    return fields;
   }
 
   /**

@@ -290,6 +290,15 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     return this;
   }
 
+  private AnnotationDtoBuilder typedMember(
+      String key, String value, TypeName referencedType, ValueExpression.Kind kind) {
+    Map<String, ValueExpression> newMap =
+        this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
+    newMap.put(key, new ValueExpression(value, referencedType, kind));
+    this.members = changedValue(newMap);
+    return this;
+  }
+
   /**
    * Adds a nested annotation as member value, configured through its builder.
    *
@@ -406,15 +415,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
       }
     }
     return result.append('\"').toString();
-  }
-
-  private AnnotationDtoBuilder typedMember(
-      String key, String value, TypeName referencedType, ValueExpression.Kind kind) {
-    Map<String, ValueExpression> newMap =
-        this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
-    newMap.put(key, new ValueExpression(value, referencedType, kind));
-    this.members = changedValue(newMap);
-    return this;
   }
 
   /**
