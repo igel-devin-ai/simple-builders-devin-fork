@@ -207,33 +207,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
-   * Adds a method to field-definition.
-   *
-   * @param methodDto method definition
-   */
-  public void addMethod(BuilderMethodDto methodDto) {
-    this.fieldSetterMethodsList.add(methodDto);
-  }
-
-  /**
-   * Getting list of methods to modify that field.
-   *
-   * @return list of methods with type {@code BuilderMethodDto}
-   */
-  public List<BuilderMethodDto> getMethods() {
-    return Collections.unmodifiableList(fieldSetterMethodsList);
-  }
-
-  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
-    return new IllegalStateException(
-        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
-  }
-
-  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
-    this.fieldSetterMethodsList.removeAll(toRemove);
-  }
-
-  /**
    * Getting type of field.
    *
    * @return {@code org.javahelpers.simple.builders.internal.dtos.Typename} of field
@@ -433,6 +406,33 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public void setSetterName(String setterName) {
     this.setterName = setterName;
+  }
+
+  /**
+   * Adds a method to field-definition.
+   *
+   * @param methodDto method definition
+   */
+  public void addMethod(BuilderMethodDto methodDto) {
+    this.fieldSetterMethodsList.add(methodDto);
+  }
+
+  /**
+   * Getting list of methods to modify that field.
+   *
+   * @return list of methods with type {@code BuilderMethodDto}
+   */
+  public List<BuilderMethodDto> getMethods() {
+    return Collections.unmodifiableList(fieldSetterMethodsList);
+  }
+
+  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
+    return new IllegalStateException(
+        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
+  }
+
+  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
+    this.fieldSetterMethodsList.removeAll(toRemove);
   }
 
   @Override
