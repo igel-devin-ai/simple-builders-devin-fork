@@ -38,6 +38,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 
@@ -110,7 +111,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
   /** {@inheritDoc} */
   @Override
   protected void applyKindMembers(AnnotationTypeDeclarationDto result) {
-    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
+    constantFields.ifSet(values -> values.forEach(result::addConstantField));
   }
 
   /**
@@ -130,6 +131,26 @@ public final class AnnotationTypeDeclarationDtoBuilder
     values.add(Objects.requireNonNull(value));
     this.constantFields = changedValue(values);
     return this;
+  }
+
+  /**
+   * Appends a constant field with the given type, name and initializer value.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").constantField(int.class, "COUNT", new ValueExpression("1"));
+   * }</pre>
+   *
+   * @param type the field type
+   * @param name the field name
+   * @param value the initializer expression
+   * @return this builder
+   */
+  public AnnotationTypeDeclarationDtoBuilder constantField(
+      Class<?> type, String name, ValueExpression value) {
+    return constantField(
+        f -> f.fieldName(name).fieldType(type).isStatic().isFinal().literalInitializer(value));
   }
 
   /**
@@ -183,7 +204,9 @@ public final class AnnotationTypeDeclarationDtoBuilder
   @SafeVarargs
   public final AnnotationTypeDeclarationDtoBuilder constantFields(
       Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) {
+      constantField(consumer);
+    }
     return this;
   }
 

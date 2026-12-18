@@ -43,39 +43,20 @@ public abstract sealed class TypeDeclarationDto
         EnumDeclarationDto,
         RecordDeclarationDto,
         AnnotationTypeDeclarationDto {
-  public abstract <R> R accept(TypeDeclarationVisitor<R> visitor);
 
   private String name;
 
-  public String getName() {
-    return name;
-  }
-
-  public void setName(String value) {
-    this.name = value;
-  }
-
   private AccessModifier visibility;
-
-  public AccessModifier getVisibility() {
-    return visibility;
-  }
-
-  public void setVisibility(AccessModifier value) {
-    this.visibility = value;
-  }
 
   private JavadocDto javadoc;
 
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
-  public void setJavadoc(JavadocDto value) {
-    this.javadoc = value;
-  }
-
   private final List<AnnotationDto> annotations = new ArrayList<>();
+
+  private final List<MethodDto> methods = new ArrayList<>();
+
+  private final List<TypeDeclarationDto> nestedTypes = new ArrayList<>();
+
+  public abstract <R> R accept(TypeDeclarationVisitor<R> visitor);
 
   public List<AnnotationDto> getAnnotations() {
     return annotations;
@@ -85,7 +66,13 @@ public abstract sealed class TypeDeclarationDto
     annotations.add(Objects.requireNonNull(value));
   }
 
-  private final List<MethodDto> methods = new ArrayList<>();
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  public void setJavadoc(JavadocDto value) {
+    this.javadoc = value;
+  }
 
   public List<MethodDto> getMethods() {
     return methods;
@@ -95,7 +82,13 @@ public abstract sealed class TypeDeclarationDto
     methods.add(Objects.requireNonNull(value));
   }
 
-  private final List<TypeDeclarationDto> nestedTypes = new ArrayList<>();
+  public String getName() {
+    return name;
+  }
+
+  public void setName(String value) {
+    this.name = value;
+  }
 
   public List<TypeDeclarationDto> getNestedTypes() {
     return nestedTypes;
@@ -103,6 +96,14 @@ public abstract sealed class TypeDeclarationDto
 
   public void addNestedType(TypeDeclarationDto value) {
     nestedTypes.add(Objects.requireNonNull(value));
+  }
+
+  public AccessModifier getVisibility() {
+    return visibility;
+  }
+
+  public void setVisibility(AccessModifier value) {
+    this.visibility = value;
   }
 
   @Override

@@ -291,7 +291,9 @@ public final class EnumDeclarationDtoBuilder
   @SafeVarargs
   public final EnumDeclarationDtoBuilder constructors(
       Consumer<ConstructorDtoBuilder>... consumers) {
-    for (Consumer<ConstructorDtoBuilder> consumer : consumers) constructor(consumer);
+    for (Consumer<ConstructorDtoBuilder> consumer : consumers) {
+      constructor(consumer);
+    }
     return this;
   }
 
@@ -363,7 +365,9 @@ public final class EnumDeclarationDtoBuilder
    */
   @SafeVarargs
   public final EnumDeclarationDtoBuilder fields(Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) field(consumer);
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) {
+      field(consumer);
+    }
     return this;
   }
 

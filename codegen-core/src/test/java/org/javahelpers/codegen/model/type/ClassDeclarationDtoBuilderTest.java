@@ -91,7 +91,10 @@ class ClassDeclarationDtoBuilderTest {
   @Test
   void genericParameterByNameAddsElement() {
     ClassDeclarationDto result =
-        ClassDeclarationDtoBuilder.create().name("With").genericParameter("T").build();
+        ClassDeclarationDtoBuilder.create()
+            .name("With")
+            .genericParameterWithUpperBounds("T")
+            .build();
     assertEquals("T", result.getGenerics().get(0).getName());
     assertTrue(result.getGenerics().get(0).getUpperBounds().isEmpty());
   }
@@ -101,7 +104,7 @@ class ClassDeclarationDtoBuilderTest {
     ClassDeclarationDto result =
         ClassDeclarationDtoBuilder.create()
             .name("With")
-            .genericParameter("T", TypeName.of(Number.class))
+            .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
             .build();
     assertEquals(1, result.getGenerics().get(0).getUpperBounds().size());
   }
@@ -139,7 +142,10 @@ class ClassDeclarationDtoBuilderTest {
   @Test
   void copyConstructorPreservesGenericParameters() {
     ClassDeclarationDto original =
-        ClassDeclarationDtoBuilder.create().name("With").genericParameter("T").build();
+        ClassDeclarationDtoBuilder.create()
+            .name("With")
+            .genericParameterWithUpperBounds("T")
+            .build();
     ClassDeclarationDto copy = new ClassDeclarationDtoBuilder(original).build();
     assertEquals(1, copy.getGenerics().size());
   }

@@ -212,7 +212,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    */
   @SafeVarargs
   public final B annotations(Consumer<AnnotationDtoBuilder>... consumers) {
-    for (Consumer<AnnotationDtoBuilder> consumer : consumers) annotation(consumer);
+    for (Consumer<AnnotationDtoBuilder> consumer : consumers) {
+      annotation(consumer);
+    }
     return self();
   }
 
@@ -419,7 +421,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    */
   @SafeVarargs
   public final B methods(Consumer<MethodDtoBuilder>... consumers) {
-    for (Consumer<MethodDtoBuilder> consumer : consumers) method(consumer);
+    for (Consumer<MethodDtoBuilder> consumer : consumers) {
+      method(consumer);
+    }
     return self();
   }
 

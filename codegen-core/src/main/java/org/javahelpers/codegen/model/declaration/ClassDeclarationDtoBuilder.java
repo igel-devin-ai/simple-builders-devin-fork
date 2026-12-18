@@ -211,7 +211,9 @@ public final class ClassDeclarationDtoBuilder
   @SafeVarargs
   public final ClassDeclarationDtoBuilder constructors(
       Consumer<ConstructorDtoBuilder>... consumers) {
-    for (Consumer<ConstructorDtoBuilder> consumer : consumers) constructor(consumer);
+    for (Consumer<ConstructorDtoBuilder> consumer : consumers) {
+      constructor(consumer);
+    }
     return this;
   }
 
@@ -283,7 +285,9 @@ public final class ClassDeclarationDtoBuilder
    */
   @SafeVarargs
   public final ClassDeclarationDtoBuilder fields(Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) field(consumer);
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) {
+      field(consumer);
+    }
     return this;
   }
 
@@ -300,7 +304,9 @@ public final class ClassDeclarationDtoBuilder
    * @return this builder
    */
   public ClassDeclarationDtoBuilder genericParameter(GenericParameterDto... values) {
-    for (GenericParameterDto value : values) genericParameter(value);
+    for (GenericParameterDto value : values) {
+      genericParameter(value);
+    }
     return this;
   }
 
@@ -343,24 +349,6 @@ public final class ClassDeclarationDtoBuilder
   }
 
   /**
-   * Appends a named generic parameter with zero or more upper bounds. Passing just the name creates
-   * an unbounded parameter.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").genericParameter("T");
-   * }</pre>
-   *
-   * @param name the simple name
-   * @param bounds the upper bounds
-   * @return this builder
-   */
-  public ClassDeclarationDtoBuilder genericParameter(String name, TypeName... bounds) {
-    return genericParameter(g -> g.name(name).upperBounds(Arrays.asList(bounds)));
-  }
-
-  /**
    * Appends a named generic parameter with class upper bounds.
    *
    * <h4>Example:</h4>
@@ -375,7 +363,27 @@ public final class ClassDeclarationDtoBuilder
    */
   public ClassDeclarationDtoBuilder genericParameterWithUpperBound(
       String name, Class<?>... bounds) {
-    return genericParameter(name, Arrays.stream(bounds).map(TypeName::of).toArray(TypeName[]::new));
+    return genericParameterWithUpperBounds(
+        name, Arrays.stream(bounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
+   * Appends a named generic parameter with zero or more upper bounds. Passing just the name creates
+   * an unbounded parameter.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBounds("T");
+   * }</pre>
+   *
+   * @param name the simple name
+   * @param bounds the upper bounds
+   * @return this builder
+   */
+  public ClassDeclarationDtoBuilder genericParameterWithUpperBounds(
+      String name, TypeName... bounds) {
+    return genericParameter(g -> g.name(name).upperBounds(Arrays.asList(bounds)));
   }
 
   /**
@@ -410,7 +418,9 @@ public final class ClassDeclarationDtoBuilder
   @SafeVarargs
   public final ClassDeclarationDtoBuilder generics(
       Consumer<GenericParameterDtoBuilder>... consumers) {
-    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) genericParameter(consumer);
+    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) {
+      genericParameter(consumer);
+    }
     return this;
   }
 

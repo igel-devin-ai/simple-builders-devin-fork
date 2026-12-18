@@ -920,12 +920,12 @@ class RoasterCodeGeneratorTest {
                         n ->
                             n.name("With")
                                 .visibility(AccessModifier.PUBLIC)
-                                .genericParameter("T", TypeName.of(Number.class)))
+                                .genericParameterWithUpperBounds("T", TypeName.of(Number.class)))
                     .nestedClass(
                         n ->
                             n.name("Holder")
                                 .visibility(AccessModifier.PUBLIC)
-                                .genericParameter("U"))
+                                .genericParameterWithUpperBounds("U"))
                     .build())
             .build();
 

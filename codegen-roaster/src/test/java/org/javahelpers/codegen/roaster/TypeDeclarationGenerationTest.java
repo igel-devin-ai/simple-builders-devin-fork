@@ -703,7 +703,7 @@ class TypeDeclarationGenerationTest {
                   .name("Sample")
                   .visibility(AccessModifier.PUBLIC)
                   .isFinal()
-                  .genericParameter("T")
+                  .genericParameterWithUpperBounds("T")
                   .field(f -> f.fieldName("value").fieldType(new TypeNameVariable("T")))
                   .method(
                       m ->
@@ -727,7 +727,7 @@ class TypeDeclarationGenerationTest {
                   .extendedInterface(new InterfaceName("java.lang", "AutoCloseable"))
                   .name("Sample")
                   .visibility(AccessModifier.PUBLIC)
-                  .genericParameter("T")
+                  .genericParameterWithUpperBounds("T")
                   .constantField(
                       f ->
                           f.fieldName("COUNT")
@@ -763,7 +763,7 @@ class TypeDeclarationGenerationTest {
               RecordDeclarationDtoBuilder.create()
                   .name("Sample")
                   .visibility(AccessModifier.PUBLIC)
-                  .genericParameter("T")
+                  .genericParameterWithUpperBounds("T")
                   .component(f -> f.fieldName("value").fieldType(new TypeNameVariable("T")))
                   .method(
                       m ->

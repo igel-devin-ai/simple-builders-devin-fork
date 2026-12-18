@@ -383,15 +383,15 @@ class SealedDeclarationsTest {
         List.of(
             ClassDeclarationDtoBuilder.create()
                 .name("C")
-                .genericParameter("T", TypeName.of(Number.class))
+                .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
                 .build(),
             InterfaceDeclarationDtoBuilder.create()
                 .name("I")
-                .genericParameter("T", TypeName.of(Number.class))
+                .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
                 .build(),
             RecordDeclarationDtoBuilder.create()
                 .name("R")
-                .genericParameter("T", TypeName.of(Number.class))
+                .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
                 .build())) {
       assertEquals(
           TypeName.of(Number.class), JavaSignatures.typeVariableUpperBounds(declaration).get("T"));

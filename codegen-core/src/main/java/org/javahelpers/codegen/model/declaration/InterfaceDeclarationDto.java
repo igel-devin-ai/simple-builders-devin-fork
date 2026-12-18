@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.model.declaration;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import org.apache.commons.lang3.builder.EqualsBuilder;
@@ -51,7 +52,7 @@ public final class InterfaceDeclarationDto extends TypeDeclarationDto
   }
 
   public List<ClassFieldDto> getConstantFields() {
-    return constantFields;
+    return Collections.unmodifiableList(constantFields);
   }
 
   public void addConstantField(ClassFieldDto value) {

@@ -41,6 +41,7 @@ import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -121,7 +122,7 @@ public final class InterfaceDeclarationDtoBuilder
   protected void applyKindMembers(InterfaceDeclarationDto result) {
     generics.ifSet(values -> result.getGenerics().addAll(values));
     extendedInterfaces.ifSet(values -> result.getExtendedInterfaces().addAll(values));
-    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
+    constantFields.ifSet(values -> values.forEach(result::addConstantField));
   }
 
   /**
@@ -141,6 +142,26 @@ public final class InterfaceDeclarationDtoBuilder
     values.add(Objects.requireNonNull(value));
     this.constantFields = changedValue(values);
     return this;
+  }
+
+  /**
+   * Appends a constant field with the given type, name and initializer value.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").constantField(int.class, "COUNT", new ValueExpression("1"));
+   * }</pre>
+   *
+   * @param type the field type
+   * @param name the field name
+   * @param value the initializer expression
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder constantField(
+      Class<?> type, String name, ValueExpression value) {
+    return constantField(
+        f -> f.fieldName(name).fieldType(type).isStatic().isFinal().literalInitializer(value));
   }
 
   /**
@@ -193,7 +214,9 @@ public final class InterfaceDeclarationDtoBuilder
   @SafeVarargs
   public final InterfaceDeclarationDtoBuilder constantFields(
       Consumer<ClassFieldDtoBuilder>... consumers) {
-    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
+    for (Consumer<ClassFieldDtoBuilder> consumer : consumers) {
+      constantField(consumer);
+    }
     return this;
   }
 
@@ -295,7 +318,9 @@ public final class InterfaceDeclarationDtoBuilder
    * @return this builder
    */
   public InterfaceDeclarationDtoBuilder genericParameter(GenericParameterDto... values) {
-    for (GenericParameterDto value : values) genericParameter(value);
+    for (GenericParameterDto value : values) {
+      genericParameter(value);
+    }
     return this;
   }
 
@@ -338,24 +363,6 @@ public final class InterfaceDeclarationDtoBuilder
   }
 
   /**
-   * Appends a named generic parameter with zero or more upper bounds. Passing just the name creates
-   * an unbounded parameter.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Sample").genericParameter("T");
-   * }</pre>
-   *
-   * @param name the simple name
-   * @param bounds the upper bounds
-   * @return this builder
-   */
-  public InterfaceDeclarationDtoBuilder genericParameter(String name, TypeName... bounds) {
-    return genericParameter(g -> g.name(name).upperBounds(Arrays.asList(bounds)));
-  }
-
-  /**
    * Appends a named generic parameter with class upper bounds.
    *
    * <h4>Example:</h4>
@@ -370,7 +377,27 @@ public final class InterfaceDeclarationDtoBuilder
    */
   public InterfaceDeclarationDtoBuilder genericParameterWithUpperBound(
       String name, Class<?>... bounds) {
-    return genericParameter(name, Arrays.stream(bounds).map(TypeName::of).toArray(TypeName[]::new));
+    return genericParameterWithUpperBounds(
+        name, Arrays.stream(bounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
+   * Appends a named generic parameter with zero or more upper bounds. Passing just the name creates
+   * an unbounded parameter.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBounds("T");
+   * }</pre>
+   *
+   * @param name the simple name
+   * @param bounds the upper bounds
+   * @return this builder
+   */
+  public InterfaceDeclarationDtoBuilder genericParameterWithUpperBounds(
+      String name, TypeName... bounds) {
+    return genericParameter(g -> g.name(name).upperBounds(Arrays.asList(bounds)));
   }
 
   /**
@@ -405,7 +432,9 @@ public final class InterfaceDeclarationDtoBuilder
   @SafeVarargs
   public final InterfaceDeclarationDtoBuilder generics(
       Consumer<GenericParameterDtoBuilder>... consumers) {
-    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) genericParameter(consumer);
+    for (Consumer<GenericParameterDtoBuilder> consumer : consumers) {
+      genericParameter(consumer);
+    }
     return this;
   }
 

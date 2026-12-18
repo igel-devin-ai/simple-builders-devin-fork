@@ -158,7 +158,7 @@ class DeclarationBuilderHelpersTest {
         ClassDeclarationDtoBuilder.create()
             .name("Names")
             .superTypeGeneric(ArrayList.class, String.class)
-            .genericParameter("T")
+            .genericParameterWithUpperBounds("T")
             .build();
     ClassDeclarationDto second =
         ClassDeclarationDtoBuilder.create()
@@ -171,7 +171,7 @@ class DeclarationBuilderHelpersTest {
     assertTrue(
         InterfaceDeclarationDtoBuilder.create()
             .name("Marker")
-            .genericParameter("T")
+            .genericParameterWithUpperBounds("T")
             .build()
             .getGenerics()
             .get(0)
@@ -180,7 +180,7 @@ class DeclarationBuilderHelpersTest {
     assertTrue(
         RecordDeclarationDtoBuilder.create()
             .name("Box")
-            .genericParameter("T")
+            .genericParameterWithUpperBounds("T")
             .build()
             .getGenerics()
             .get(0)
