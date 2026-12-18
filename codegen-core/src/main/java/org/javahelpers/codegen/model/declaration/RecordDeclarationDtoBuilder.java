@@ -147,6 +147,8 @@ public final class RecordDeclarationDtoBuilder
    * @return this builder
    */
   public RecordDeclarationDtoBuilder component(ClassFieldDto value) {
+    // a record component is never static: enforce the flag the language implies
+    value.setStatic(false);
     List<ClassFieldDto> values = new ArrayList<>(components.valueOr(List.of()));
     values.add(Objects.requireNonNull(value));
     this.components = changedValue(values);
@@ -526,6 +528,8 @@ public final class RecordDeclarationDtoBuilder
    * @return this builder
    */
   public RecordDeclarationDtoBuilder staticField(ClassFieldDto value) {
+    // a field in the staticFields collection is static by construction: enforce the flag
+    value.setStatic(true);
     List<ClassFieldDto> values = new ArrayList<>(staticFields.valueOr(List.of()));
     values.add(Objects.requireNonNull(value));
     this.staticFields = changedValue(values);

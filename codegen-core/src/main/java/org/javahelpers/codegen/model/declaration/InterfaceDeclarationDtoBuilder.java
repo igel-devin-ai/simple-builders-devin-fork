@@ -138,6 +138,10 @@ public final class InterfaceDeclarationDtoBuilder
    * @return this builder
    */
   public InterfaceDeclarationDtoBuilder constantField(ClassFieldDto value) {
+    // fields in interfaces and annotation types are implicitly static final: enforce the
+    // flags the language implies instead of rejecting or silently generating wrong code
+    value.setStatic(true);
+    value.setFinal(true);
     List<ClassFieldDto> values = new ArrayList<>(constantFields.valueOr(List.of()));
     values.add(Objects.requireNonNull(value));
     this.constantFields = changedValue(values);
