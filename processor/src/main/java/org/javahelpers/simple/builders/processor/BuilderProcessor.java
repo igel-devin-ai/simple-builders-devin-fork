@@ -130,29 +130,12 @@ public class BuilderProcessor
           .loggerPrefix("simple-builders")
           .build();
 
-  private JacksonModuleGenerator jacksonModuleGenerator;
-
   /** Creates the processor — javac instantiates it reflectively. */
   public BuilderProcessor() {
     super(PROCESSOR_CONFIGURATION);
   }
 
-  @Override
-  protected List<BuilderDefinitionDto> analyse(
-      CodegenTask<BuilderConfiguration> task, BuilderProcessingContext ctx)
-      throws BuilderException {
-    try {
-      return List.of(extractFromElement(task.element(), ctx));
-    } catch (IllegalStateException e) {
-      throw new BuilderException(task.element(), e);
-    }
-  }
-
-  /** Computes the type name of the builder a given target type would produce. */
-  private TypeName builderTypeName(
-      Element target, String builderPackage, BuilderConfiguration config) {
-    return new TypeName(builderPackage, target.getSimpleName() + config.getBuilderSuffix());
-  }
+  private JacksonModuleGenerator jacksonModuleGenerator;
 
   @Override
   protected BuilderProcessingContext createContext(
@@ -177,83 +160,23 @@ public class BuilderProcessor
     return ctx;
   }
 
-  /**
-   * The effective builder package: the configured {@code packageName} option when set, otherwise
-   * the package of the given element.
-   */
-  private String effectiveBuilderPackage(Element reportingElement, BuilderConfiguration config) {
-    String configured = config.getPackageName();
-    return configured == null ? context.getPackageName(reportingElement) : configured;
-  }
-
   @Override
-  protected void endRound(BuilderProcessingContext ctx) {
-    // The generating round is done — the registry is final for SPI adapters from here on.
-    SimpleBuildersSpiIntegration.finishCompilation();
-  }
-
-  /**
-   * Resolves the types one {@code @SimpleBuilderFor} annotation instance declares builders for: the
-   * types listed in {@code value} first (a type listed there wins over the same type found by
-   * scanning), then the constructible top-level types of every {@code sourcePackages} package,
-   * ordered by qualified name for deterministic output.
-   */
-  private List<TypeElement> extractExternalTargetTypes(
-      Element holder, AnnotationMirror annotationInstance) throws BuilderException {
-    Map<String, TypeElement> targets = new LinkedHashMap<>();
-    // For an array-valued attribute javac always delivers a list, even for a single entry.
-    List<Object> annotationAttributeArray =
-        JavaLangAnalyser.findAnnotationAttributeArray(annotationInstance, "value", context);
-    for (Object item : annotationAttributeArray) {
-      TypeElement target = resolveExternalTargetType(holder, item);
-      targets.put(target.getQualifiedName().toString(), target);
-    }
-    for (String packageName : readSourcePackageNames(annotationInstance)) {
-      for (TypeElement target : findPackageTargetTypes(holder, packageName)) {
-        targets.putIfAbsent(target.getQualifiedName().toString(), target);
-      }
-    }
-    return List.copyOf(targets.values());
-  }
-
-  /**
-   * Finds the constructible top-level types of one {@code sourcePackages} entry: only concrete
-   * classes and records qualify; interfaces, abstract classes, enums and annotation types are
-   * skipped with a debug note.
-   */
-  private List<TypeElement> findPackageTargetTypes(Element holder, String packageName) {
-    PackageElement packageElement = context.getPackageElement(packageName);
-    if (packageElement == null) {
-      context.warning(
-          holder,
-          "package '%s' in @SimpleBuilderFor on '%s' could not be resolved - skipped",
-          packageName,
-          holder.getSimpleName());
-      return List.of();
-    }
-    List<TypeElement> targets = new ArrayList<>();
-    for (TypeElement type : ElementFilter.typesIn(packageElement.getEnclosedElements())) {
-      if (isConstructibleTopLevelType(type)) {
-        targets.add(type);
-      } else {
-        context.debug(
-            "skipping %s '%s' in package '%s' declared by @SimpleBuilderFor on '%s' - no builder can be generated",
-            type.getKind().toString().toLowerCase(),
-            type.getQualifiedName(),
-            packageName,
-            holder.getSimpleName());
-      }
-    }
-    targets.sort(Comparator.comparing(type -> type.getQualifiedName().toString()));
-    return targets;
-  }
-
-  /** Whether a package member is a type a builder can be generated for. */
-  private static boolean isConstructibleTopLevelType(TypeElement type) {
-    if (type.getKind() == ElementKind.RECORD) {
-      return true;
-    }
-    return type.getKind() == ElementKind.CLASS && !type.getModifiers().contains(Modifier.ABSTRACT);
+  protected List<CodegenTask<BuilderConfiguration>> planTasks(
+      ElementGroups collected, BuilderProcessingContext ctx) {
+    List<Element> annotatedElements = collected.byGroup(GROUP_ANNOTATED_ELEMENTS);
+    List<Element> holderElements = collected.byGroup(GROUP_EXTERNAL_TYPE_HOLDERS);
+    ctx.debug("Found %d annotated elements.", annotatedElements.size());
+    ctx.debug("Found %d type(s) for generation with @SimpleBuilderFor.", holderElements.size());
+    List<CodegenTask<BuilderConfiguration>> tasks =
+        resolveGenerationPlan(
+            annotatedElements,
+            holderElements,
+            ctx.getConfigurationReader(),
+            ctx.getPerformanceTracker());
+    ctx.debug(
+        "%d of %d annotated element(s) are inside the builderGenerationPackages scope.",
+        tasks.size(), annotatedElements.size());
+    return tasks;
   }
 
   @Override
@@ -264,35 +187,48 @@ public class BuilderProcessor
         processingEnv.getElementUtils());
   }
 
-  @Override
-  protected void onTaskGenerated(
-      PlannedGeneration<BuilderConfiguration, BuilderDefinitionDto> generation,
-      BuilderProcessingContext ctx) {
-    BuilderDefinitionDto definition = generation.definition();
-    GenerationTargetDto renderingDto = generation.target();
-    int collectionCount =
-        (int)
-            definition.getAllFieldsForBuilder().stream()
-                .filter(
-                    f ->
-                        f.getFieldType() instanceof TypeNameList
-                            || f.getFieldType() instanceof TypeNameSet
-                            || f.getFieldType() instanceof TypeNameMap)
-                .count();
+  /**
+   * Resolves the configuration per element and applies the {@code builderGenerationPackages} scope,
+   * returning the tasks for this round. External types listed in {@code @SimpleBuilderFor} are
+   * expanded afterwards so a directly annotated DTO always wins over an external-type request for
+   * the same builder name.
+   */
+  private List<CodegenTask<BuilderConfiguration>> resolveGenerationPlan(
+      List<Element> sortedElements,
+      List<Element> sortedHolders,
+      BuilderConfigurationReader reader,
+      PerformanceTracker tracker) {
+    List<CodegenTask<BuilderConfiguration>> tasks = new ArrayList<>();
+    // Builder names already planned in this round: needed for conflict detection, so a directly
+    // annotated type wins over an external-type declaration producing the same builder name
+    // (the conflicting @SimpleBuilderFor entry is skipped with a warning).
+    Set<TypeName> alreadyPlannedBuilders = new HashSet<>();
+    for (Element annotatedElement : sortedElements) {
+      context.debugStartOperation("Processing element: " + annotatedElement.getSimpleName());
+      try {
+        planGenerationOfAnnotatedElement(annotatedElement, reader, alreadyPlannedBuilders, tracker)
+            .ifPresent(tasks::add);
+      } catch (BuilderException ex) {
+        // By default builder generation failures are warnings so other builders are still
+        // generated. In opt-in strict mode they are promoted to errors that fail the build.
+        context.reportBasedOnStrictMode(
+            annotatedElement, "Failed to generate builder - %s", ex.getMessage());
+      } finally {
+        context.debugEndOperation();
+      }
+    }
 
-    // Collect info for Jackson Module if enabled (the generator logs each registration)
-    jacksonModuleGenerator.addEntry(definition, generation.task().element());
-
-    // End class-level timing (started by the driver before analysis)
-    ctx.getPerformanceTracker()
-        .endClass(definition.getAllFieldsForBuilder().size(), collectionCount);
-
-    // Close the generation scope with the summary of what was generated
-    ctx.debugEndOperation(
-        "Generated builder with %d fields and %d methods for %s",
-        definition.getAllFieldsForBuilder().size(),
-        renderingDto.getDeclaration().getMethods().size(),
-        definition.getBuilderTypeName().getClassName());
+    for (Element holder : sortedHolders) {
+      context.debugStartOperation("Processing @SimpleBuilderFor holder: " + holder.getSimpleName());
+      try {
+        tasks.addAll(planGenerationOfTypeByHolder(holder, reader, alreadyPlannedBuilders, tracker));
+      } catch (BuilderException ex) {
+        context.reportBasedOnStrictMode(holder, "Failed to generate builder - %s", ex.getMessage());
+      } finally {
+        context.debugEndOperation();
+      }
+    }
+    return tasks;
   }
 
   /**
@@ -361,94 +297,6 @@ public class BuilderProcessor
   }
 
   /**
-   * Resolves the configuration per element and applies the {@code builderGenerationPackages} scope,
-   * returning the tasks for this round. External types listed in {@code @SimpleBuilderFor} are
-   * expanded afterwards so a directly annotated DTO always wins over an external-type request for
-   * the same builder name.
-   */
-  private List<CodegenTask<BuilderConfiguration>> resolveGenerationPlan(
-      List<Element> sortedElements,
-      List<Element> sortedHolders,
-      BuilderConfigurationReader reader,
-      PerformanceTracker tracker) {
-    List<CodegenTask<BuilderConfiguration>> tasks = new ArrayList<>();
-    // Builder names already planned in this round: needed for conflict detection, so a directly
-    // annotated type wins over an external-type declaration producing the same builder name
-    // (the conflicting @SimpleBuilderFor entry is skipped with a warning).
-    Set<TypeName> alreadyPlannedBuilders = new HashSet<>();
-    for (Element annotatedElement : sortedElements) {
-      context.debugStartOperation("Processing element: " + annotatedElement.getSimpleName());
-      try {
-        planGenerationOfAnnotatedElement(annotatedElement, reader, alreadyPlannedBuilders, tracker)
-            .ifPresent(tasks::add);
-      } catch (BuilderException ex) {
-        // By default builder generation failures are warnings so other builders are still
-        // generated. In opt-in strict mode they are promoted to errors that fail the build.
-        context.reportBasedOnStrictMode(
-            annotatedElement, "Failed to generate builder - %s", ex.getMessage());
-      } finally {
-        context.debugEndOperation();
-      }
-    }
-
-    for (Element holder : sortedHolders) {
-      context.debugStartOperation("Processing @SimpleBuilderFor holder: " + holder.getSimpleName());
-      try {
-        tasks.addAll(planGenerationOfTypeByHolder(holder, reader, alreadyPlannedBuilders, tracker));
-      } catch (BuilderException ex) {
-        context.reportBasedOnStrictMode(holder, "Failed to generate builder - %s", ex.getMessage());
-      } finally {
-        context.debugEndOperation();
-      }
-    }
-    return tasks;
-  }
-
-  @Override
-  protected GenerationTargetDto mapToTargetSpecification(
-      BuilderDefinitionDto definition,
-      BuilderConfiguration configuration,
-      BuilderProcessingContext ctx) {
-    return new BuilderToGenerationTypeMapper(configuration).toRenderingDto(definition);
-  }
-
-  /** Generates all Jackson modules after the last processing round and reports the metrics. */
-  @Override
-  protected void onProcessingOver(BuilderProcessingContext ctx) {
-    SimpleBuildersSpiIntegration.finishCompilation();
-    ctx.getPerformanceTracker().generateReport(logger);
-    for (GenerationTargetDto moduleDefinition : jacksonModuleGenerator.getModuleDefinitions()) {
-      ctx.info(
-          "Generating Jackson module in package '%s'",
-          moduleDefinition.getTypeName().getPackageName());
-      try {
-        generateTarget(moduleDefinition);
-      } catch (Exception e) {
-        ctx.reportBasedOnStrictMode(
-            "Error generating Jackson module for package %s: %s",
-            moduleDefinition.getTypeName().getPackageName(), e.getMessage());
-      } finally {
-        // generateTarget leaves its generation-scope operation open — close it here
-        ctx.debugEndOperation();
-      }
-    }
-    // Reset indentation after Jackson module generation as well
-    ctx.resetIndentation();
-  }
-
-  /** SPI-exports the registered builder on top of the generic generated-type registration. */
-  @Override
-  protected void onTaskResultRegistered(
-      CodegenTask<BuilderConfiguration> task, TypeName plannedName, BuilderProcessingContext ctx) {
-    if (task.element() instanceof TypeElement targetType) {
-      SimpleBuildersSpiIntegration.registerBuilder(
-          JavaLangMapper.mapToTypeName(targetType, ctx),
-          ctx.getBuilderScopeResolver().generatedBuilderContract(plannedName),
-          task.configuration().getSetterPrefix());
-    }
-  }
-
-  /**
    * Plans a builder for a single type listed in {@code @SimpleBuilderFor}, or reports on the holder
    * why no builder is generated for it. An explicit declaration always generates a builder - the
    * target type's own annotations (such as {@code @IgnoreForBuilderGeneration}) are not consulted,
@@ -483,37 +331,28 @@ public class BuilderProcessor
     return Optional.of(new CodegenTask<>(target, config, holder, builderPackage));
   }
 
-  @Override
-  protected List<CodegenTask<BuilderConfiguration>> planTasks(
-      ElementGroups collected, BuilderProcessingContext ctx) {
-    List<Element> annotatedElements = collected.byGroup(GROUP_ANNOTATED_ELEMENTS);
-    List<Element> holderElements = collected.byGroup(GROUP_EXTERNAL_TYPE_HOLDERS);
-    ctx.debug("Found %d annotated elements.", annotatedElements.size());
-    ctx.debug("Found %d type(s) for generation with @SimpleBuilderFor.", holderElements.size());
-    List<CodegenTask<BuilderConfiguration>> tasks =
-        resolveGenerationPlan(
-            annotatedElements,
-            holderElements,
-            ctx.getConfigurationReader(),
-            ctx.getPerformanceTracker());
-    ctx.debug(
-        "%d of %d annotated element(s) are inside the builderGenerationPackages scope.",
-        tasks.size(), annotatedElements.size());
-    return tasks;
-  }
-
   /**
-   * The builder type this task will generate — registered up front so references to it resolve
-   * during analysis. The package may differ from the target's for {@code @SimpleBuilderFor}
-   * targets.
+   * Resolves the types one {@code @SimpleBuilderFor} annotation instance declares builders for: the
+   * types listed in {@code value} first (a type listed there wins over the same type found by
+   * scanning), then the constructible top-level types of every {@code sourcePackages} package,
+   * ordered by qualified name for deterministic output.
    */
-  @Override
-  protected List<TypeName> predictTaskResultTypeNames(
-      CodegenTask<BuilderConfiguration> task, BuilderProcessingContext ctx) {
-    if (!(task.element() instanceof TypeElement targetType)) {
-      return List.of();
+  private List<TypeElement> extractExternalTargetTypes(
+      Element holder, AnnotationMirror annotationInstance) throws BuilderException {
+    Map<String, TypeElement> targets = new LinkedHashMap<>();
+    // For an array-valued attribute javac always delivers a list, even for a single entry.
+    List<Object> annotationAttributeArray =
+        JavaLangAnalyser.findAnnotationAttributeArray(annotationInstance, "value", context);
+    for (Object item : annotationAttributeArray) {
+      TypeElement target = resolveExternalTargetType(holder, item);
+      targets.put(target.getQualifiedName().toString(), target);
     }
-    return List.of(builderTypeName(targetType, task.outputPackage(), task.configuration()));
+    for (String packageName : readSourcePackageNames(annotationInstance)) {
+      for (TypeElement target : findPackageTargetTypes(holder, packageName)) {
+        targets.putIfAbsent(target.getQualifiedName().toString(), target);
+      }
+    }
+    return List.copyOf(targets.values());
   }
 
   /**
@@ -530,6 +369,46 @@ public class BuilderProcessor
         .toList();
   }
 
+  /**
+   * Finds the constructible top-level types of one {@code sourcePackages} entry: only concrete
+   * classes and records qualify; interfaces, abstract classes, enums and annotation types are
+   * skipped with a debug note.
+   */
+  private List<TypeElement> findPackageTargetTypes(Element holder, String packageName) {
+    PackageElement packageElement = context.getPackageElement(packageName);
+    if (packageElement == null) {
+      context.warning(
+          holder,
+          "package '%s' in @SimpleBuilderFor on '%s' could not be resolved - skipped",
+          packageName,
+          holder.getSimpleName());
+      return List.of();
+    }
+    List<TypeElement> targets = new ArrayList<>();
+    for (TypeElement type : ElementFilter.typesIn(packageElement.getEnclosedElements())) {
+      if (isConstructibleTopLevelType(type)) {
+        targets.add(type);
+      } else {
+        context.debug(
+            "skipping %s '%s' in package '%s' declared by @SimpleBuilderFor on '%s' - no builder can be generated",
+            type.getKind().toString().toLowerCase(),
+            type.getQualifiedName(),
+            packageName,
+            holder.getSimpleName());
+      }
+    }
+    targets.sort(Comparator.comparing(type -> type.getQualifiedName().toString()));
+    return targets;
+  }
+
+  /** Whether a package member is a type a builder can be generated for. */
+  private static boolean isConstructibleTopLevelType(TypeElement type) {
+    if (type.getKind() == ElementKind.RECORD) {
+      return true;
+    }
+    return type.getKind() == ElementKind.CLASS && !type.getModifiers().contains(Modifier.ABSTRACT);
+  }
+
   /** Resolves one entry of a {@code @SimpleBuilderFor} {@code value} attribute to its type. */
   private TypeElement resolveExternalTargetType(Element holder, Object item)
       throws BuilderException {
@@ -541,5 +420,126 @@ public class BuilderProcessor
                     "Value '%s' in @SimpleBuilderFor on '%s' could not be resolved to a type",
                     item instanceof AnnotationValue value ? value.getValue() : null,
                     holder.getSimpleName()));
+  }
+
+  /** Computes the type name of the builder a given target type would produce. */
+  private TypeName builderTypeName(
+      Element target, String builderPackage, BuilderConfiguration config) {
+    return new TypeName(builderPackage, target.getSimpleName() + config.getBuilderSuffix());
+  }
+
+  /**
+   * The builder type this task will generate — registered up front so references to it resolve
+   * during analysis. The package may differ from the target's for {@code @SimpleBuilderFor}
+   * targets.
+   */
+  @Override
+  protected List<TypeName> predictTaskResultTypeNames(
+      CodegenTask<BuilderConfiguration> task, BuilderProcessingContext ctx) {
+    if (!(task.element() instanceof TypeElement targetType)) {
+      return List.of();
+    }
+    return List.of(builderTypeName(targetType, task.outputPackage(), task.configuration()));
+  }
+
+  /** SPI-exports the registered builder on top of the generic generated-type registration. */
+  @Override
+  protected void onTaskResultRegistered(
+      CodegenTask<BuilderConfiguration> task, TypeName plannedName, BuilderProcessingContext ctx) {
+    if (task.element() instanceof TypeElement targetType) {
+      SimpleBuildersSpiIntegration.registerBuilder(
+          JavaLangMapper.mapToTypeName(targetType, ctx),
+          ctx.getBuilderScopeResolver().generatedBuilderContract(plannedName),
+          task.configuration().getSetterPrefix());
+    }
+  }
+
+  @Override
+  protected List<BuilderDefinitionDto> analyse(
+      CodegenTask<BuilderConfiguration> task, BuilderProcessingContext ctx)
+      throws BuilderException {
+    try {
+      return List.of(extractFromElement(task.element(), ctx));
+    } catch (IllegalStateException e) {
+      throw new BuilderException(task.element(), e);
+    }
+  }
+
+  @Override
+  protected GenerationTargetDto mapToTargetSpecification(
+      BuilderDefinitionDto definition,
+      BuilderConfiguration configuration,
+      BuilderProcessingContext ctx) {
+    return new BuilderToGenerationTypeMapper(configuration).toRenderingDto(definition);
+  }
+
+  @Override
+  protected void onTaskGenerated(
+      PlannedGeneration<BuilderConfiguration, BuilderDefinitionDto> generation,
+      BuilderProcessingContext ctx) {
+    BuilderDefinitionDto definition = generation.definition();
+    GenerationTargetDto renderingDto = generation.target();
+    int collectionCount =
+        (int)
+            definition.getAllFieldsForBuilder().stream()
+                .filter(
+                    f ->
+                        f.getFieldType() instanceof TypeNameList
+                            || f.getFieldType() instanceof TypeNameSet
+                            || f.getFieldType() instanceof TypeNameMap)
+                .count();
+
+    // Collect info for Jackson Module if enabled (the generator logs each registration)
+    jacksonModuleGenerator.addEntry(definition, generation.task().element());
+
+    // End class-level timing (started by the driver before analysis)
+    ctx.getPerformanceTracker()
+        .endClass(definition.getAllFieldsForBuilder().size(), collectionCount);
+
+    // Close the generation scope with the summary of what was generated
+    ctx.debugEndOperation(
+        "Generated builder with %d fields and %d methods for %s",
+        definition.getAllFieldsForBuilder().size(),
+        renderingDto.getDeclaration().getMethods().size(),
+        definition.getBuilderTypeName().getClassName());
+  }
+
+  /**
+   * The effective builder package: the configured {@code packageName} option when set, otherwise
+   * the package of the given element.
+   */
+  private String effectiveBuilderPackage(Element reportingElement, BuilderConfiguration config) {
+    String configured = config.getPackageName();
+    return configured == null ? context.getPackageName(reportingElement) : configured;
+  }
+
+  /** Generates all Jackson modules after the last processing round and reports the metrics. */
+  @Override
+  protected void onProcessingOver(BuilderProcessingContext ctx) {
+    SimpleBuildersSpiIntegration.finishCompilation();
+    ctx.getPerformanceTracker().generateReport(logger);
+    for (GenerationTargetDto moduleDefinition : jacksonModuleGenerator.getModuleDefinitions()) {
+      ctx.info(
+          "Generating Jackson module in package '%s'",
+          moduleDefinition.getTypeName().getPackageName());
+      try {
+        generateTarget(moduleDefinition);
+      } catch (Exception e) {
+        ctx.reportBasedOnStrictMode(
+            "Error generating Jackson module for package %s: %s",
+            moduleDefinition.getTypeName().getPackageName(), e.getMessage());
+      } finally {
+        // generateTarget leaves its generation-scope operation open — close it here
+        ctx.debugEndOperation();
+      }
+    }
+    // Reset indentation after Jackson module generation as well
+    ctx.resetIndentation();
+  }
+
+  @Override
+  protected void endRound(BuilderProcessingContext ctx) {
+    // The generating round is done — the registry is final for SPI adapters from here on.
+    SimpleBuildersSpiIntegration.finishCompilation();
   }
 }

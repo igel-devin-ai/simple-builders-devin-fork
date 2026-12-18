@@ -131,6 +131,69 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Sets the priority for this method. Higher values win when signatures clash. Priority levels:
+   *
+   * <ul>
+   *   <li>{@link #PRIORITY_HIGHEST} (100): Direct setters, with() methods
+   *   <li>{@link #PRIORITY_HIGH} (80): Supplier methods, transform methods (e.g., format, toArray)
+   *   <li>{@link #PRIORITY_MEDIUM} (70): Consumer methods, builder consumers
+   *   <li>{@link #PRIORITY_LOW} (60): Specialized consumers (e.g., StringBuilder)
+   *   <li>0: Default (no priority set)
+   * </ul>
+   *
+   * @param priority the priority value (higher values take precedence in conflicts)
+   */
+  public void setPriority(int priority) {
+    this.priority = priority;
+  }
+
+  /**
+   * Returns the priority of this method for conflict resolution.
+   *
+   * @return the priority value
+   */
+  public int getPriority() {
+    return priority;
+  }
+
+  /**
+   * Sets the ordering for this method.
+   *
+   * <p>Lower values appear first in the generated class. Methods with the same ordering and name
+   * are sorted using the following enhanced rules:
+   *
+   * <ol>
+   *   <li>Methods with fewer parameters come first
+   *   <li>Non-generic methods come before generic methods
+   *   <li>Full method signature (name(paramType1,paramType2,...)) used for final ordering
+   * </ol>
+   *
+   * @param ordering the ordering value (lower values appear first)
+   */
+  public void setOrdering(int ordering) {
+    this.ordering = ordering;
+  }
+
+  /**
+   * Returns the ordering of this method.
+   *
+   * @return the ordering value
+   */
+  public int getOrdering() {
+    return ordering;
+  }
+
+  /**
+   * Setting the inner implementation of a method. Supports placeholders which has to be set by
+   * addArgument.
+   *
+   * @param codeFormat Codeformat with placeholders
+   */
+  public void setCode(String codeFormat) {
+    methodCodeDto.setCodeFormat(codeFormat);
+  }
+
+  /**
    * Adding the value for a text - placeholder.
    *
    * @param name name of placeholder
@@ -151,39 +214,12 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Returns the list of annotations on this method.
+   * Getter for inner implementation of method.
    *
-   * @return list of annotations
+   * @return {@code MethodCodeDto} containing definition of implementation
    */
-  public List<AnnotationDto> getAnnotations() {
-    return annotations;
-  }
-
-  /**
-   * Adds an annotation to this method.
-   *
-   * @param annotation the annotation to add
-   */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  /**
-   * Returns whether this method was generated for a constructor field.
-   *
-   * @return true if this method was generated for a constructor field, false otherwise
-   */
-  public boolean isConstructorField() {
-    return constructorField;
-  }
-
-  /**
-   * Sets whether this method was generated for a constructor field.
-   *
-   * @param constructorField true if this method was generated for a constructor field
-   */
-  public void setConstructorField(boolean constructorField) {
-    this.constructorField = constructorField;
+  public MethodCodeDto getMethodCodeDto() {
+    return methodCodeDto;
   }
 
   /**
@@ -221,92 +257,12 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Getting a list of generic type parameters of method.
-   *
-   * @return List of generic parameters of type {@code GenericParameterDto}
-   */
-  public List<GenericParameterDto> getGenericParameters() {
-    return genericParameters;
-  }
-
-  /**
-   * Adds a generic type parameter to this method.
-   *
-   * @param genericParameter the generic parameter to add
-   */
-  public void addGenericParameter(GenericParameterDto genericParameter) {
-    this.genericParameters.add(genericParameter);
-  }
-
-  /**
-   * Adding a further parameter of method.
-   *
-   * @param paramDto parameter to be added of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
-   */
-  public void addParameter(MethodParameterDto paramDto) {
-    this.parameters.add(paramDto);
-  }
-
-  /**
-   * Returns a signature key for the method based on name and erased parameter types. Used for
-   * conflict resolution. Type variables declared by this method are erased; type variables declared
-   * by the owning type require owner context and are resolved by validation/conflict-resolution
-   * callers through {@link JavaSignatures}.
-   *
-   * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
-   */
-  public String getSignatureKey() {
-    return BuilderSignatures.methodSignature(this);
-  }
-
-  /**
    * Checks if the method has a code block.
    *
    * @return true if the method has a code block, false otherwise
    */
   public boolean hasCode() {
     return methodCodeDto.hasCode();
-  }
-
-  /**
-   * Returns whether this method is static.
-   *
-   * @return true if the method is static, false otherwise
-   */
-  public boolean isStatic() {
-    return isStatic;
-  }
-
-  /**
-   * Sets whether this method is static.
-   *
-   * @param isStatic true if the method should be static, false otherwise
-   */
-  public void setStatic(boolean isStatic) {
-    this.isStatic = isStatic;
-  }
-
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
-  /**
-   * Sets the Javadoc comment for the method.
-   *
-   * @param javadoc the Javadoc comment
-   */
-  public void setJavadoc(JavadocDto javadoc) {
-    this.javadoc = javadoc;
-  }
-
-  /**
-   * Getter for inner implementation of method.
-   *
-   * @return {@code MethodCodeDto} containing definition of implementation
-   */
-  public MethodCodeDto getMethodCodeDto() {
-    return methodCodeDto;
   }
 
   /**
@@ -328,6 +284,44 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Adding a further parameter of method.
+   *
+   * @param paramDto parameter to be added of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public void addParameter(MethodParameterDto paramDto) {
+    this.parameters.add(paramDto);
+  }
+
+  /**
+   * Getting a list of parameters of method.
+   *
+   * @return List of parameters of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  /**
+   * Adds a generic type parameter to this method.
+   *
+   * @param genericParameter the generic parameter to add
+   */
+  public void addGenericParameter(GenericParameterDto genericParameter) {
+    this.genericParameters.add(genericParameter);
+  }
+
+  /**
+   * Getting a list of generic type parameters of method.
+   *
+   * @return List of generic parameters of type {@code GenericParameterDto}
+   */
+  public List<GenericParameterDto> getGenericParameters() {
+    return genericParameters;
+  }
+
+  /**
    * Getting the access modifier for method. Optional for usage in stream-notation.
    *
    * @return modifier {@code java.util.Optional} access modifier of type {@code AccessModifier}
@@ -346,66 +340,21 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Returns the ordering of this method.
+   * Returns whether this method is static.
    *
-   * @return the ordering value
+   * @return true if the method is static, false otherwise
    */
-  public int getOrdering() {
-    return ordering;
+  public boolean isStatic() {
+    return isStatic;
   }
 
   /**
-   * Sets the ordering for this method.
+   * Sets whether this method is static.
    *
-   * <p>Lower values appear first in the generated class. Methods with the same ordering and name
-   * are sorted using the following enhanced rules:
-   *
-   * <ol>
-   *   <li>Methods with fewer parameters come first
-   *   <li>Non-generic methods come before generic methods
-   *   <li>Full method signature (name(paramType1,paramType2,...)) used for final ordering
-   * </ol>
-   *
-   * @param ordering the ordering value (lower values appear first)
+   * @param isStatic true if the method should be static, false otherwise
    */
-  public void setOrdering(int ordering) {
-    this.ordering = ordering;
-  }
-
-  /**
-   * Getting a list of parameters of method.
-   *
-   * @return List of parameters of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
-   */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  /**
-   * Returns the priority of this method for conflict resolution.
-   *
-   * @return the priority value
-   */
-  public int getPriority() {
-    return priority;
-  }
-
-  /**
-   * Sets the priority for this method. Higher values win when signatures clash. Priority levels:
-   *
-   * <ul>
-   *   <li>{@link #PRIORITY_HIGHEST} (100): Direct setters, with() methods
-   *   <li>{@link #PRIORITY_HIGH} (80): Supplier methods, transform methods (e.g., format, toArray)
-   *   <li>{@link #PRIORITY_MEDIUM} (70): Consumer methods, builder consumers
-   *   <li>{@link #PRIORITY_LOW} (60): Specialized consumers (e.g., StringBuilder)
-   *   <li>0: Default (no priority set)
-   * </ul>
-   *
-   * @param priority the priority value (higher values take precedence in conflicts)
-   */
-  public void setPriority(int priority) {
-    this.priority = priority;
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
   }
 
   /**
@@ -427,13 +376,64 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Setting the inner implementation of a method. Supports placeholders which has to be set by
-   * addArgument.
+   * Returns a signature key for the method based on name and erased parameter types. Used for
+   * conflict resolution. Type variables declared by this method are erased; type variables declared
+   * by the owning type require owner context and are resolved by validation/conflict-resolution
+   * callers through {@link JavaSignatures}.
    *
-   * @param codeFormat Codeformat with placeholders
+   * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
    */
-  public void setCode(String codeFormat) {
-    methodCodeDto.setCodeFormat(codeFormat);
+  public String getSignatureKey() {
+    return BuilderSignatures.methodSignature(this);
+  }
+
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  /**
+   * Sets the Javadoc comment for the method.
+   *
+   * @param javadoc the Javadoc comment
+   */
+  public void setJavadoc(JavadocDto javadoc) {
+    this.javadoc = javadoc;
+  }
+
+  /**
+   * Returns the list of annotations on this method.
+   *
+   * @return list of annotations
+   */
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
+  }
+
+  /**
+   * Adds an annotation to this method.
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
+  }
+
+  /**
+   * Returns the name of the source field this method was generated for.
+   *
+   * @return the source field name, or {@code null} for enhancer-generated methods
+   */
+  public String getSourceFieldName() {
+    return sourceFieldName;
+  }
+
+  /**
+   * Sets the name of the source field this method was generated for.
+   *
+   * @param sourceFieldName the source field name, or {@code null} for enhancer-generated methods
+   */
+  public void setSourceFieldName(String sourceFieldName) {
+    this.sourceFieldName = sourceFieldName;
   }
 
   /**
@@ -456,110 +456,21 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Returns the name of the source field this method was generated for.
+   * Returns whether this method was generated for a constructor field.
    *
-   * @return the source field name, or {@code null} for enhancer-generated methods
+   * @return true if this method was generated for a constructor field, false otherwise
    */
-  public String getSourceFieldName() {
-    return sourceFieldName;
+  public boolean isConstructorField() {
+    return constructorField;
   }
 
   /**
-   * Sets the name of the source field this method was generated for.
+   * Sets whether this method was generated for a constructor field.
    *
-   * @param sourceFieldName the source field name, or {@code null} for enhancer-generated methods
+   * @param constructorField true if this method was generated for a constructor field
    */
-  public void setSourceFieldName(String sourceFieldName) {
-    this.sourceFieldName = sourceFieldName;
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    BuilderMethodDto that = (BuilderMethodDto) o;
-    return new EqualsBuilder()
-        .append(modifier, that.modifier)
-        .append(isStatic, that.isStatic)
-        .append(priority, that.priority)
-        .append(ordering, that.ordering)
-        .append(methodName, that.methodName)
-        .append(returnType, that.returnType)
-        .append(javadoc, that.javadoc)
-        .append(annotations, that.annotations)
-        .append(parameters, that.parameters)
-        .append(genericParameters, that.genericParameters)
-        .append(methodCodeDto, that.methodCodeDto)
-        .append(exampleChainFragment, that.exampleChainFragment)
-        .append(sourceFieldName, that.sourceFieldName)
-        .append(sourceDescription, that.sourceDescription)
-        .append(constructorField, that.constructorField)
-        .isEquals();
-  }
-
-  @Override
-  public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .append(modifier)
-        .append(isStatic)
-        .append(priority)
-        .append(ordering)
-        .append(methodName)
-        .append(returnType)
-        .append(javadoc)
-        .append(annotations)
-        .append(parameters)
-        .append(genericParameters)
-        .append(methodCodeDto)
-        .append(exampleChainFragment)
-        .append(sourceFieldName)
-        .append(sourceDescription)
-        .append(constructorField)
-        .toHashCode();
-  }
-
-  /**
-   * Returns a string representation of this method in Java method signature format.
-   *
-   * <p>Examples:
-   *
-   * <ul>
-   *   <li>{@code public PersonBuilder name(String)}
-   *   <li>{@code public PersonBuilder age(int)}
-   *   <li>{@code public PersonBuilder tags(Consumer<ArrayListBuilder<String>>)}
-   * </ul>
-   *
-   * @return method signature as a string
-   */
-  @Override
-  public String toString() {
-    StringBuilder sb = new StringBuilder();
-
-    // Add modifier if present
-    modifier.ifPresent(m -> sb.append(m.toString().toLowerCase(Locale.ROOT)).append(" "));
-
-    // Add static if applicable
-    if (isStatic) {
-      sb.append("static ");
-    }
-
-    // Add return type (void if not specified)
-    String returnTypeName = returnType != null ? returnType.getClassName() : "void";
-    sb.append(returnTypeName).append(" ");
-
-    // Add method name and parameters
-    String parameterList =
-        parameters.stream()
-            .map(param -> param.getParameterType().getClassName())
-            .collect(java.util.stream.Collectors.joining(", "));
-
-    sb.append(methodName).append("(").append(parameterList).append(")");
-
-    return sb.toString();
+  public void setConstructorField(boolean constructorField) {
+    this.constructorField = constructorField;
   }
 
   /**
@@ -661,5 +572,94 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
       return method.getParameters().stream()
           .anyMatch(param -> getQualifiedName(param.getParameterType()).contains("<"));
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderMethodDto that = (BuilderMethodDto) o;
+    return new EqualsBuilder()
+        .append(modifier, that.modifier)
+        .append(isStatic, that.isStatic)
+        .append(priority, that.priority)
+        .append(ordering, that.ordering)
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(parameters, that.parameters)
+        .append(genericParameters, that.genericParameters)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(exampleChainFragment, that.exampleChainFragment)
+        .append(sourceFieldName, that.sourceFieldName)
+        .append(sourceDescription, that.sourceDescription)
+        .append(constructorField, that.constructorField)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(modifier)
+        .append(isStatic)
+        .append(priority)
+        .append(ordering)
+        .append(methodName)
+        .append(returnType)
+        .append(javadoc)
+        .append(annotations)
+        .append(parameters)
+        .append(genericParameters)
+        .append(methodCodeDto)
+        .append(exampleChainFragment)
+        .append(sourceFieldName)
+        .append(sourceDescription)
+        .append(constructorField)
+        .toHashCode();
+  }
+
+  /**
+   * Returns a string representation of this method in Java method signature format.
+   *
+   * <p>Examples:
+   *
+   * <ul>
+   *   <li>{@code public PersonBuilder name(String)}
+   *   <li>{@code public PersonBuilder age(int)}
+   *   <li>{@code public PersonBuilder tags(Consumer<ArrayListBuilder<String>>)}
+   * </ul>
+   *
+   * @return method signature as a string
+   */
+  @Override
+  public String toString() {
+    StringBuilder sb = new StringBuilder();
+
+    // Add modifier if present
+    modifier.ifPresent(m -> sb.append(m.toString().toLowerCase(Locale.ROOT)).append(" "));
+
+    // Add static if applicable
+    if (isStatic) {
+      sb.append("static ");
+    }
+
+    // Add return type (void if not specified)
+    String returnTypeName = returnType != null ? returnType.getClassName() : "void";
+    sb.append(returnTypeName).append(" ");
+
+    // Add method name and parameters
+    String parameterList =
+        parameters.stream()
+            .map(param -> param.getParameterType().getClassName())
+            .collect(java.util.stream.Collectors.joining(", "));
+
+    sb.append(methodName).append("(").append(parameterList).append(")");
+
+    return sb.toString();
   }
 }

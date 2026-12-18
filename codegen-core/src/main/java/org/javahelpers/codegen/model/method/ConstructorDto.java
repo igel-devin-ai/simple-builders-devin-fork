@@ -57,29 +57,12 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
   /** Constructor annotations. */
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
-  public List<AnnotationDto> getAnnotations() {
-    return annotations;
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
   }
 
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  /**
-   * Checks if the constructor has a code block.
-   *
-   * @return true if the constructor has a code block, false otherwise
-   */
-  public boolean hasCode() {
-    return methodCodeDto.hasCode();
-  }
-
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
-  public void setJavadoc(JavadocDto javadoc) {
-    this.javadoc = javadoc;
+  public void addParameter(MethodParameterDto parameter) {
+    this.parameters.add(parameter);
   }
 
   /**
@@ -100,12 +83,13 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
     this.methodCodeDto = methodCodeDto;
   }
 
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  public void addParameter(MethodParameterDto parameter) {
-    this.parameters.add(parameter);
+  /**
+   * Checks if the constructor has a code block.
+   *
+   * @return true if the constructor has a code block, false otherwise
+   */
+  public boolean hasCode() {
+    return methodCodeDto.hasCode();
   }
 
   public AccessModifier getVisibility() {
@@ -114,6 +98,22 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
 
   public void setVisibility(AccessModifier visibility) {
     this.visibility = visibility;
+  }
+
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  public void setJavadoc(JavadocDto javadoc) {
+    this.javadoc = javadoc;
+  }
+
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
+  }
+
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   @Override

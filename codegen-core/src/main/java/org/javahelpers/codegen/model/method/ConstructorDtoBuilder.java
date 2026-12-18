@@ -95,21 +95,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   private TrackedValue<AccessModifier> visibility = unsetValue();
 
   /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ConstructorDtoBuilder builder = ConstructorDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}
-   */
-  public static ConstructorDtoBuilder create() {
-    return new ConstructorDtoBuilder();
-  }
-
-  /**
    * Empty constructor of builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}.
    */
   public ConstructorDtoBuilder() {}
@@ -126,6 +111,21 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
     this.methodCodeDto = initialValue(instance.getMethodCodeDto());
     this.parameters = initialValue(instance.getParameters());
     this.visibility = initialValue(instance.getVisibility());
+  }
+
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ConstructorDtoBuilder builder = ConstructorDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}
+   */
+  public static ConstructorDtoBuilder create() {
+    return new ConstructorDtoBuilder();
   }
 
   /**
@@ -238,60 +238,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    */
   public ConstructorDtoBuilder annotations(List<AnnotationDto> annotations) {
     this.annotations = changedValue(annotations);
-    return this;
-  }
-
-  /**
-   * Sets the constructor body code (shortcut for configuring the method code DTO).
-   *
-   * @param code codeformat with placeholders
-   * @return current instance of builder
-   */
-  public ConstructorDtoBuilder code(String code) {
-    return methodCodeDto(MethodCodeDtoBuilder.create().codeFormat(code).build());
-  }
-
-  /**
-   * Sets the constructor body code using a format string and arguments (shortcut for configuring
-   * the method code DTO).
-   *
-   * @param format codeformat with placeholders
-   * @param args arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public ConstructorDtoBuilder code(String format, Object... args) {
-    return code(String.format(format, args));
-  }
-
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public ConstructorDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<ConstructorDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public ConstructorDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<ConstructorDtoBuilder> trueCase,
-      Consumer<ConstructorDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
     return this;
   }
 
@@ -467,30 +413,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   }
 
   /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public ConstructorDtoBuilder parameter(Class<?> type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public ConstructorDtoBuilder parameter(TypeName type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
    * Appends elements to <code>parameters</code>, each configured through its builder.
    *
    * @param parameterBuilderConsumers consumers configuring the new elements (not null)
@@ -569,6 +491,84 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   public ConstructorDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
     return this;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public ConstructorDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<ConstructorDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public ConstructorDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<ConstructorDtoBuilder> trueCase,
+      Consumer<ConstructorDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public ConstructorDtoBuilder parameter(Class<?> type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public ConstructorDtoBuilder parameter(TypeName type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Sets the constructor body code (shortcut for configuring the method code DTO).
+   *
+   * @param code codeformat with placeholders
+   * @return current instance of builder
+   */
+  public ConstructorDtoBuilder code(String code) {
+    return methodCodeDto(MethodCodeDtoBuilder.create().codeFormat(code).build());
+  }
+
+  /**
+   * Sets the constructor body code using a format string and arguments (shortcut for configuring
+   * the method code DTO).
+   *
+   * @param format codeformat with placeholders
+   * @param args arguments referenced by format specifiers
+   * @return current instance of builder
+   */
+  public ConstructorDtoBuilder code(String format, Object... args) {
+    return code(String.format(format, args));
   }
 
   /**

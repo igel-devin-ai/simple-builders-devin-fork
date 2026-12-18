@@ -95,6 +95,16 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
+   * Setting the inner implementation of a method. Supports placeholders which has to be set by
+   * addArgument.
+   *
+   * @param codeFormat Codeformat with placeholders
+   */
+  public void setCode(String codeFormat) {
+    methodCodeDto.setCodeFormat(codeFormat);
+  }
+
+  /**
    * Adding the value for a text - placeholder.
    *
    * @param name name of placeholder
@@ -115,68 +125,12 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Returns the list of annotations on this method.
+   * Getter for inner implementation of method.
    *
-   * @return list of annotations
+   * @return {@code MethodCodeDto} containing definition of implementation
    */
-  public List<AnnotationDto> getAnnotations() {
-    return annotations;
-  }
-
-  /**
-   * Adds an annotation to this method.
-   *
-   * @param annotation the annotation to add
-   */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  public ValueExpression getDefaultValue() {
-    return defaultValue;
-  }
-
-  public void setDefaultValue(ValueExpression defaultValue) {
-    this.defaultValue = defaultValue;
-  }
-
-  /**
-   * Getting a list of generic type parameters of method.
-   *
-   * @return List of generic parameters of type {@code GenericParameterDto}
-   */
-  public List<GenericParameterDto> getGenericParameters() {
-    return genericParameters;
-  }
-
-  /**
-   * Adds a generic type parameter to this method.
-   *
-   * @param genericParameter the generic parameter to add
-   */
-  public void addGenericParameter(GenericParameterDto genericParameter) {
-    this.genericParameters.add(genericParameter);
-  }
-
-  /**
-   * Adding a further parameter of method.
-   *
-   * @param paramDto parameter to be added
-   */
-  public void addParameter(MethodParameterDto paramDto) {
-    this.parameters.add(paramDto);
-  }
-
-  /**
-   * Returns a signature key for the method based on name and erased parameter types. Used for
-   * conflict resolution. Type variables declared by this method are erased; type variables declared
-   * by the owning type require owner context and are resolved by validation/conflict-resolution
-   * callers through {@link JavaSignatures}.
-   *
-   * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
-   */
-  public String getSignatureKey() {
-    return JavaSignatures.methodSignature(this);
+  public MethodCodeDto getMethodCodeDto() {
+    return methodCodeDto;
   }
 
   /**
@@ -186,46 +140,6 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public boolean hasCode() {
     return methodCodeDto.hasCode();
-  }
-
-  /**
-   * Returns whether this method is static.
-   *
-   * @return true if the method is static, false otherwise
-   */
-  public boolean isStatic() {
-    return isStatic;
-  }
-
-  /**
-   * Sets whether this method is static.
-   *
-   * @param isStatic true if the method should be static, false otherwise
-   */
-  public void setStatic(boolean isStatic) {
-    this.isStatic = isStatic;
-  }
-
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
-  /**
-   * Sets the Javadoc comment for the method.
-   *
-   * @param javadoc the Javadoc comment
-   */
-  public void setJavadoc(JavadocDto javadoc) {
-    this.javadoc = javadoc;
-  }
-
-  /**
-   * Getter for inner implementation of method.
-   *
-   * @return {@code MethodCodeDto} containing definition of implementation
-   */
-  public MethodCodeDto getMethodCodeDto() {
-    return methodCodeDto;
   }
 
   /**
@@ -247,6 +161,50 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
+   * Adding a further parameter of method.
+   *
+   * @param paramDto parameter to be added
+   */
+  public void addParameter(MethodParameterDto paramDto) {
+    this.parameters.add(paramDto);
+  }
+
+  /**
+   * Getting a list of parameters of method.
+   *
+   * @return List of parameters
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  /**
+   * Adds a generic type parameter to this method.
+   *
+   * @param genericParameter the generic parameter to add
+   */
+  public void addGenericParameter(GenericParameterDto genericParameter) {
+    this.genericParameters.add(genericParameter);
+  }
+
+  public ValueExpression getDefaultValue() {
+    return defaultValue;
+  }
+
+  public void setDefaultValue(ValueExpression defaultValue) {
+    this.defaultValue = defaultValue;
+  }
+
+  /**
+   * Getting a list of generic type parameters of method.
+   *
+   * @return List of generic parameters of type {@code GenericParameterDto}
+   */
+  public List<GenericParameterDto> getGenericParameters() {
+    return genericParameters;
+  }
+
+  /**
    * Getting the access modifier for method. Optional for usage in stream-notation.
    *
    * @return modifier {@code java.util.Optional} access modifier of type {@code AccessModifier}
@@ -265,12 +223,21 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Getting a list of parameters of method.
+   * Returns whether this method is static.
    *
-   * @return List of parameters
+   * @return true if the method is static, false otherwise
    */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
+  public boolean isStatic() {
+    return isStatic;
+  }
+
+  /**
+   * Sets whether this method is static.
+   *
+   * @param isStatic true if the method should be static, false otherwise
+   */
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
   }
 
   /**
@@ -292,13 +259,46 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Setting the inner implementation of a method. Supports placeholders which has to be set by
-   * addArgument.
+   * Returns a signature key for the method based on name and erased parameter types. Used for
+   * conflict resolution. Type variables declared by this method are erased; type variables declared
+   * by the owning type require owner context and are resolved by validation/conflict-resolution
+   * callers through {@link JavaSignatures}.
    *
-   * @param codeFormat Codeformat with placeholders
+   * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
    */
-  public void setCode(String codeFormat) {
-    methodCodeDto.setCodeFormat(codeFormat);
+  public String getSignatureKey() {
+    return JavaSignatures.methodSignature(this);
+  }
+
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  /**
+   * Sets the Javadoc comment for the method.
+   *
+   * @param javadoc the Javadoc comment
+   */
+  public void setJavadoc(JavadocDto javadoc) {
+    this.javadoc = javadoc;
+  }
+
+  /**
+   * Returns the list of annotations on this method.
+   *
+   * @return list of annotations
+   */
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
+  }
+
+  /**
+   * Adds an annotation to this method.
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   @Override

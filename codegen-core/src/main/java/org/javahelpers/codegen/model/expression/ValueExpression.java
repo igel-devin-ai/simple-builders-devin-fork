@@ -145,13 +145,12 @@ public class ValueExpression {
     this.kind = Kind.ANNOTATION;
   }
 
-  /**
-   * Gets the nested annotation of this member.
-   *
-   * @return nested annotation for members of kind {@link Kind#ANNOTATION}, or {@code null}
-   */
-  public AnnotationDto getAnnotation() {
-    return annotation;
+  public String getValue() {
+    return value;
+  }
+
+  public TypeName getReferencedType() {
+    return referencedType;
   }
 
   /**
@@ -163,12 +162,13 @@ public class ValueExpression {
     return kind;
   }
 
-  public TypeName getReferencedType() {
-    return referencedType;
-  }
-
-  public String getValue() {
-    return value;
+  /**
+   * Gets the nested annotation of this member.
+   *
+   * @return nested annotation for members of kind {@link Kind#ANNOTATION}, or {@code null}
+   */
+  public AnnotationDto getAnnotation() {
+    return annotation;
   }
 
   @Override

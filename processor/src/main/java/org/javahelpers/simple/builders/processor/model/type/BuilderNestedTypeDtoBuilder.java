@@ -99,23 +99,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
   /**
-   * Creating a new builder for {@code
-   * org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderNestedTypeDtoBuilder builder = BuilderNestedTypeDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code
-   *     org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}
-   */
-  public static BuilderNestedTypeDtoBuilder create() {
-    return new BuilderNestedTypeDtoBuilder();
-  }
-
-  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
    */
@@ -135,6 +118,353 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     this.visibility = initialValue(instance.getVisibility());
     this.methods = initialValue(instance.getMethods());
     this.annotations = initialValue(instance.getAnnotations());
+  }
+
+  /**
+   * Creating a new builder for {@code
+   * org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedTypeDtoBuilder builder = BuilderNestedTypeDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code
+   *     org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}
+   */
+  public static BuilderNestedTypeDtoBuilder create() {
+    return new BuilderNestedTypeDtoBuilder();
+  }
+
+  /**
+   * Sets the value for <code>javadoc</code> using a builder consumer that produces the value.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setJavadoc(JavadocDto)
+   * setJavadoc(JavadocDto javadoc)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.javadoc(javadocDtoBuilder -> javadocDtoBuilder);
+   * }</pre>
+   *
+   * @param javadocBuilderConsumer consumer providing an instance of a builder for javadoc
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder javadoc(Consumer<JavadocDtoBuilder> javadocBuilderConsumer) {
+    JavadocDtoBuilder builder =
+        this.javadoc.isSet()
+            ? new JavadocDtoBuilder(this.javadoc.value())
+            : JavadocDtoBuilder.create();
+    javadocBuilderConsumer.accept(builder);
+    this.javadoc = changedValue(builder.build());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>javadoc</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setJavadoc(JavadocDto)
+   * setJavadoc(JavadocDto javadoc)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.javadoc(JavadocDto::new);
+   * }</pre>
+   *
+   * @param javadocSupplier supplier for javadoc
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder javadoc(Supplier<JavadocDto> javadocSupplier) {
+    this.javadoc = changedValue(javadocSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>javadoc</code>.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setJavadoc(JavadocDto)
+   * setJavadoc(JavadocDto javadoc)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.javadoc(new JavadocDto());
+   * }</pre>
+   *
+   * @param javadoc javadoc
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder javadoc(JavadocDto javadoc) {
+    this.javadoc = changedValue(javadoc);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>kind</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
+   * setKind(BuilderNestedKind kind)}
+   *
+   * @param kindSupplier supplier for kind
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder kind(Supplier<BuilderNestedKind> kindSupplier) {
+    this.kind = changedValue(kindSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>kind</code>.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
+   * setKind(BuilderNestedKind kind)}
+   *
+   * @param kind kind
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder kind(BuilderNestedKind kind) {
+    this.kind = changedValue(kind);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>typeName</code> by executing the provided consumer.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
+   * typeName)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.typeName(sb -> sb.append("text"));
+   * }</pre>
+   *
+   * @param typeNameStringBuilderConsumer consumer providing an instance of typeName
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder typeName(
+      Consumer<StringBuilder> typeNameStringBuilderConsumer) {
+    StringBuilder builder = new StringBuilder();
+    typeNameStringBuilderConsumer.accept(builder);
+    this.typeName = changedValue(builder.toString());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>typeName</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
+   * typeName)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.typeName(() -> "example typeName");
+   * }</pre>
+   *
+   * @param typeNameSupplier supplier for typeName
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder typeName(Supplier<String> typeNameSupplier) {
+    this.typeName = changedValue(typeNameSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the String value for <code>typeName</code> by using String.format(format, args). See
+   * {@link String#format(String, Object...)} for details.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
+   * typeName)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.typeName("Hello %s", "World");
+   * }</pre>
+   *
+   * @param format A format string
+   * @param args Arguments referenced by the format specifiers in the format string.
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder typeName(String format, Object... args) {
+    this.typeName = changedValue(String.format(format, args));
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>typeName</code>.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
+   * typeName)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.typeName("example typeName");
+   * }</pre>
+   *
+   * @param typeName typeName
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder typeName(String typeName) {
+    this.typeName = changedValue(typeName);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>visibility</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setVisibility(AccessModifier)
+   * setVisibility(AccessModifier visibility)}
+   *
+   * @param visibilitySupplier supplier for visibility
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder visibility(Supplier<AccessModifier> visibilitySupplier) {
+    this.visibility = changedValue(visibilitySupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>visibility</code>.
+   *
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setVisibility(AccessModifier)
+   * setVisibility(AccessModifier visibility)}
+   *
+   * @param visibility visibility
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder visibility(AccessModifier visibility) {
+    this.visibility = changedValue(visibility);
+    return this;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public BuilderNestedTypeDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<BuilderNestedTypeDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public BuilderNestedTypeDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<BuilderNestedTypeDtoBuilder> trueCase,
+      Consumer<BuilderNestedTypeDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Adds a single element to <code>methods</code>.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder method(BuilderMethodDto element) {
+    List<BuilderMethodDto> newCollection;
+    if (this.methods.isSet()) {
+      newCollection = new ArrayList<>(this.methods.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.methods = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>methods</code>, configured through its builder.
+   *
+   * @param methodBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder method(
+      Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
+    BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
+    methodBuilderConsumer.accept(elementBuilder);
+    return method(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>methods</code>, each configured through its builder.
+   *
+   * @param methodBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderNestedTypeDtoBuilder methods(
+      Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
+    for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
+      method(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methods</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * }</pre>
+   *
+   * @param methodsSupplier supplier for methods
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder methods(Supplier<List<BuilderMethodDto>> methodsSupplier) {
+    this.methods = changedValue(methodsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>methods</code>.
+   *
+   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * }</pre>
+   *
+   * @param methods methods
+   * @return current instance of builder
+   */
+  public BuilderNestedTypeDtoBuilder methods(List<BuilderMethodDto> methods) {
+    this.methods = changedValue(methods);
+    return this;
   }
 
   /**
@@ -252,35 +582,25 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
+   * Sets the value for <code>genericParameters</code>.
    *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
+   * @param parameters the replacement collection (not null)
+   * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<BuilderNestedTypeDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
+  public BuilderNestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
+    this.genericParameters = changedValue(parameters);
+    return this;
   }
 
   /**
-   * Conditionally applies builder modifications based on a condition evaluation.
+   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
    *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
+   * @param parameters supplier for the replacement collection (not null)
+   * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<BuilderNestedTypeDtoBuilder> trueCase,
-      Consumer<BuilderNestedTypeDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
+  public BuilderNestedTypeDtoBuilder genericParameters(
+      Supplier<List<GenericParameterDto>> parameters) {
+    return genericParameters(parameters.get());
   }
 
   /**
@@ -312,6 +632,21 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
     genericParameterBuilderConsumer.accept(elementBuilder);
     return genericParameter(elementBuilder.build());
+  }
+
+  /**
+   * Adds generic parameters, each configured through its builder.
+   *
+   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderNestedTypeDtoBuilder genericParameters(
+      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
+      genericParameter(consumer);
+    }
+    return this;
   }
 
   /**
@@ -360,341 +695,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
       String name, Class<?>... upperBounds) {
     return genericParameter(
         name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
-  }
-
-  /**
-   * Sets the value for <code>genericParameters</code>.
-   *
-   * @param parameters the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameters(List<GenericParameterDto> parameters) {
-    this.genericParameters = changedValue(parameters);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
-   *
-   * @param parameters supplier for the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder genericParameters(
-      Supplier<List<GenericParameterDto>> parameters) {
-    return genericParameters(parameters.get());
-  }
-
-  /**
-   * Adds generic parameters, each configured through its builder.
-   *
-   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder genericParameters(
-      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
-    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
-      genericParameter(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>javadoc</code> using a builder consumer that produces the value.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setJavadoc(JavadocDto)
-   * setJavadoc(JavadocDto javadoc)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.javadoc(javadocDtoBuilder -> javadocDtoBuilder);
-   * }</pre>
-   *
-   * @param javadocBuilderConsumer consumer providing an instance of a builder for javadoc
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder javadoc(Consumer<JavadocDtoBuilder> javadocBuilderConsumer) {
-    JavadocDtoBuilder builder =
-        this.javadoc.isSet()
-            ? new JavadocDtoBuilder(this.javadoc.value())
-            : JavadocDtoBuilder.create();
-    javadocBuilderConsumer.accept(builder);
-    this.javadoc = changedValue(builder.build());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>javadoc</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setJavadoc(JavadocDto)
-   * setJavadoc(JavadocDto javadoc)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.javadoc(JavadocDto::new);
-   * }</pre>
-   *
-   * @param javadocSupplier supplier for javadoc
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder javadoc(Supplier<JavadocDto> javadocSupplier) {
-    this.javadoc = changedValue(javadocSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>javadoc</code>.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setJavadoc(JavadocDto)
-   * setJavadoc(JavadocDto javadoc)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.javadoc(new JavadocDto());
-   * }</pre>
-   *
-   * @param javadoc javadoc
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder javadoc(JavadocDto javadoc) {
-    this.javadoc = changedValue(javadoc);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>kind</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
-   * setKind(BuilderNestedKind kind)}
-   *
-   * @param kindSupplier supplier for kind
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder kind(Supplier<BuilderNestedKind> kindSupplier) {
-    this.kind = changedValue(kindSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>kind</code>.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
-   * setKind(BuilderNestedKind kind)}
-   *
-   * @param kind kind
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder kind(BuilderNestedKind kind) {
-    this.kind = changedValue(kind);
-    return this;
-  }
-
-  /**
-   * Adds a single element to <code>methods</code>.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder method(BuilderMethodDto element) {
-    List<BuilderMethodDto> newCollection;
-    if (this.methods.isSet()) {
-      newCollection = new ArrayList<>(this.methods.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.methods = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Appends one element to <code>methods</code>, configured through its builder.
-   *
-   * @param methodBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder method(
-      Consumer<BuilderMethodDtoBuilder> methodBuilderConsumer) {
-    BuilderMethodDtoBuilder elementBuilder = BuilderMethodDtoBuilder.create();
-    methodBuilderConsumer.accept(elementBuilder);
-    return method(elementBuilder.build());
-  }
-
-  /**
-   * Appends elements to <code>methods</code>, each configured through its builder.
-   *
-   * @param methodBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderNestedTypeDtoBuilder methods(
-      Consumer<BuilderMethodDtoBuilder>... methodBuilderConsumers) {
-    for (Consumer<BuilderMethodDtoBuilder> consumer : methodBuilderConsumers) {
-      method(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>methods</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
-   * }</pre>
-   *
-   * @param methodsSupplier supplier for methods
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder methods(Supplier<List<BuilderMethodDto>> methodsSupplier) {
-    this.methods = changedValue(methodsSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>methods</code>.
-   *
-   * <p>Configures {@link BuilderNestedTypeDto#getMethods()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
-   * }</pre>
-   *
-   * @param methods methods
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder methods(List<BuilderMethodDto> methods) {
-    this.methods = changedValue(methods);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>typeName</code> by executing the provided consumer.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
-   * typeName)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.typeName(sb -> sb.append("text"));
-   * }</pre>
-   *
-   * @param typeNameStringBuilderConsumer consumer providing an instance of typeName
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder typeName(
-      Consumer<StringBuilder> typeNameStringBuilderConsumer) {
-    StringBuilder builder = new StringBuilder();
-    typeNameStringBuilderConsumer.accept(builder);
-    this.typeName = changedValue(builder.toString());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>typeName</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
-   * typeName)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.typeName(() -> "example typeName");
-   * }</pre>
-   *
-   * @param typeNameSupplier supplier for typeName
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder typeName(Supplier<String> typeNameSupplier) {
-    this.typeName = changedValue(typeNameSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the String value for <code>typeName</code> by using String.format(format, args). See
-   * {@link String#format(String, Object...)} for details.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
-   * typeName)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.typeName("Hello %s", "World");
-   * }</pre>
-   *
-   * @param format A format string
-   * @param args Arguments referenced by the format specifiers in the format string.
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder typeName(String format, Object... args) {
-    this.typeName = changedValue(String.format(format, args));
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>typeName</code>.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setTypeName(String) setTypeName(String
-   * typeName)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.typeName("example typeName");
-   * }</pre>
-   *
-   * @param typeName typeName
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder typeName(String typeName) {
-    this.typeName = changedValue(typeName);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>visibility</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setVisibility(AccessModifier)
-   * setVisibility(AccessModifier visibility)}
-   *
-   * @param visibilitySupplier supplier for visibility
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder visibility(Supplier<AccessModifier> visibilitySupplier) {
-    this.visibility = changedValue(visibilitySupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>visibility</code>.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setVisibility(AccessModifier)
-   * setVisibility(AccessModifier visibility)}
-   *
-   * @param visibility visibility
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder visibility(AccessModifier visibility) {
-    this.visibility = changedValue(visibility);
-    return this;
   }
 
   /**

@@ -82,110 +82,68 @@ public class BuilderToGenerationTypeMapper {
     this.configuration = configuration;
   }
 
-  /** Visibility rank: public first, private last; absent modifier means package-private. */
-  private static int accessModifierRank(BuilderMethodDto method) {
-    return method
-        .getModifier()
-        .map(
-            modifier ->
-                switch (modifier) {
-                  case DEFAULT, PUBLIC -> 0;
-                  case PROTECTED -> 1;
-                  case PACKAGE_PRIVATE -> 2;
-                  case PRIVATE -> 3;
-                })
-        .orElse(2);
-  }
-
   /**
-   * Builds the {@link JavadocDto} for a method, appending the pre-built source description when a
-   * source field is known.
+   * Maps a {@link BuilderDefinitionDto} (generation DTO) to a {@link GenerationTargetDto}
+   * (rendering DTO) for code generation.
    *
-   * @param classMethod the generation method DTO
-   * @return the Javadoc to render, or {@code null} when none is present
+   * <p>This maps all rendering-relevant fields, converting {@link BuilderMethodDto} to {@link
+   * MethodDto} and {@link BuilderNestedTypeDto} to {@link TypeDeclarationDto}.
+   *
+   * @param builderDto the generation DTO
+   * @return the rendering DTO for code generation
    */
-  private JavadocDto buildMethodJavadoc(BuilderMethodDto classMethod) {
-    JavadocDto javadoc = classMethod.getJavadoc();
-    if (StringUtils.isNotBlank(classMethod.getSourceFieldName())) {
-      if (javadoc == null) {
-        javadoc = JavadocDtoBuilder.create().build();
-      }
-      String sourceDescription = classMethod.getSourceDescription();
-      if (sourceDescription != null) {
-        javadoc.appendDescriptionLine(sourceDescription);
-      }
-    }
-    return javadoc;
-  }
+  public GenerationTargetDto toRenderingDto(BuilderDefinitionDto builderDto) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName(builderDto.getTypeName().getPackageName());
+    ClassDeclarationDto renderingDto = new ClassDeclarationDto();
+    renderingDto.setName(builderDto.getTypeName().getClassName());
+    target.setDeclaration(renderingDto);
+    renderingDto.setVisibility(builderDto.getClassAccessModifier());
+    renderingDto.setSuperType(builderDto.getSuperType());
+    renderingDto.setJavadoc(
+        configuration.shouldGenerateJavaDoc() ? builderDto.getClassJavadoc() : null);
+    target.setFormattingMode(configuration.formattingModeEnum());
 
-  private static int compareFieldMethods(FieldMethod p1, FieldMethod p2) {
-    BuilderMethodDto m1 = p1.method();
-    BuilderMethodDto m2 = p2.method();
+    builderDto.getClassFields().stream()
+        .map(this::toRenderingClassField)
+        .forEach(renderingDto::addField);
 
-    int orderingCompare = Integer.compare(m1.getOrdering(), m2.getOrdering());
-    if (orderingCompare != 0) {
-      return orderingCompare;
-    }
-    int modifierCompare = Integer.compare(accessModifierRank(m1), accessModifierRank(m2));
-    if (modifierCompare != 0) {
-      return modifierCompare;
-    }
-    int staticCompare = Boolean.compare(m1.isStatic(), m2.isStatic());
-    if (staticCompare != 0) {
-      return staticCompare;
-    }
-    int groupCompare = StringUtils.compare(groupKeyOf(p1), groupKeyOf(p2), false);
-    if (groupCompare != 0) {
-      return groupCompare;
-    }
-    int nameCompare = m1.getMethodName().compareTo(m2.getMethodName());
-    if (nameCompare != 0) {
-      return nameCompare;
-    }
-    // Within a same-named overload group the direct setter is emitted last, so consumers that
-    // resolve overloaded builder methods last-wins (e.g. MapStruct) bind to it.
-    int directSetterCompare = Boolean.compare(isDirectFieldSetter(p1), isDirectFieldSetter(p2));
-    if (directSetterCompare != 0) {
-      return directSetterCompare;
-    }
-    int paramCountCompare = Integer.compare(m1.getParameters().size(), m2.getParameters().size());
-    if (paramCountCompare != 0) {
-      return paramCountCompare;
-    }
-    boolean m1Generic = hasGenericParameters(m1);
-    boolean m2Generic = hasGenericParameters(m2);
-    if (m1Generic != m2Generic) {
-      return m1Generic ? 1 : -1;
-    }
-    return m1.getSignatureKey().compareTo(m2.getSignatureKey());
-  }
+    builderDto.getConstructors().stream()
+        .map(this::toRenderingConstructor)
+        .forEach(renderingDto::addConstructor);
 
-  /** Group key clustering field-originated methods; {@code null} for builder-level methods. */
-  private static String groupKeyOf(FieldMethod pair) {
-    return pair.field() == null ? null : pair.field().getFieldNameInBuilder();
-  }
+    builderDto.getGenerics().forEach(renderingDto::addGenericParameter);
 
-  private static boolean hasGenericParameters(BuilderMethodDto method) {
-    return method.getParameters().stream()
-        .anyMatch(param -> param.getParameterType().getFullQualifiedName().contains("<"));
-  }
+    // Copy imports
+    builderDto.getImports().forEach(target::addImport);
 
-  private static boolean isDirectFieldSetter(FieldMethod pair) {
-    return pair.field() != null && isDirectFieldSetter(pair.method(), pair.field());
-  }
+    // Copy class annotations
+    builderDto.getClassAnnotations().forEach(renderingDto::addAnnotation);
 
-  /**
-   * Whether {@code method} is the direct setter of {@code field}: exactly one parameter of the
-   * field's declared type.
-   */
-  private static boolean isDirectFieldSetter(BuilderMethodDto method, BuilderFieldDto field) {
-    return method.getParameters().size() == 1
-        && method
-            .getParameters()
-            .get(0)
-            .getParameterType()
-            .getFullQualifiedName()
-            .equals(field.getFieldType().getFullQualifiedName());
+    // Copy interfaces
+    builderDto.getInterfaces().forEach(renderingDto::addInterfaceType);
+
+    // Map and copy methods in emission order (see METHOD_EMISSION_ORDER): field-originated
+    // methods stay grouped per field, builder-level methods come after grouped ones.
+    Stream<FieldMethod> fieldMethods =
+        Stream.concat(
+            Stream.of(
+                    builderDto.getConstructorFieldsForBuilder(),
+                    builderDto.getSetterFieldsForBuilder())
+                .flatMap(List::stream)
+                .flatMap(
+                    field ->
+                        field.getMethods().stream().map(method -> new FieldMethod(field, method))),
+            builderDto.getMethods().stream().map(method -> new FieldMethod(null, method)));
+    fieldMethods
+        .sorted(METHOD_EMISSION_ORDER)
+        .forEach(pair -> renderingDto.addMethod(toMethodDto(pair.method())));
+
+    builderDto
+        .getNestedTypes()
+        .forEach(nestedType -> renderingDto.addNestedType(toDeclaration(nestedType)));
+
+    return target;
   }
 
   /**
@@ -261,6 +219,97 @@ public class BuilderToGenerationTypeMapper {
   }
 
   /**
+   * Pair of a builder method and the field it originates from; {@code field} is {@code null} for
+   * builder-level methods created by enhancers.
+   */
+  private record FieldMethod(BuilderFieldDto field, BuilderMethodDto method) {}
+
+  private static int compareFieldMethods(FieldMethod p1, FieldMethod p2) {
+    BuilderMethodDto m1 = p1.method();
+    BuilderMethodDto m2 = p2.method();
+
+    int orderingCompare = Integer.compare(m1.getOrdering(), m2.getOrdering());
+    if (orderingCompare != 0) {
+      return orderingCompare;
+    }
+    int modifierCompare = Integer.compare(accessModifierRank(m1), accessModifierRank(m2));
+    if (modifierCompare != 0) {
+      return modifierCompare;
+    }
+    int staticCompare = Boolean.compare(m1.isStatic(), m2.isStatic());
+    if (staticCompare != 0) {
+      return staticCompare;
+    }
+    int groupCompare = StringUtils.compare(groupKeyOf(p1), groupKeyOf(p2), false);
+    if (groupCompare != 0) {
+      return groupCompare;
+    }
+    int nameCompare = m1.getMethodName().compareTo(m2.getMethodName());
+    if (nameCompare != 0) {
+      return nameCompare;
+    }
+    // Within a same-named overload group the direct setter is emitted last, so consumers that
+    // resolve overloaded builder methods last-wins (e.g. MapStruct) bind to it.
+    int directSetterCompare = Boolean.compare(isDirectFieldSetter(p1), isDirectFieldSetter(p2));
+    if (directSetterCompare != 0) {
+      return directSetterCompare;
+    }
+    int paramCountCompare = Integer.compare(m1.getParameters().size(), m2.getParameters().size());
+    if (paramCountCompare != 0) {
+      return paramCountCompare;
+    }
+    boolean m1Generic = hasGenericParameters(m1);
+    boolean m2Generic = hasGenericParameters(m2);
+    if (m1Generic != m2Generic) {
+      return m1Generic ? 1 : -1;
+    }
+    return m1.getSignatureKey().compareTo(m2.getSignatureKey());
+  }
+
+  /** Group key clustering field-originated methods; {@code null} for builder-level methods. */
+  private static String groupKeyOf(FieldMethod pair) {
+    return pair.field() == null ? null : pair.field().getFieldNameInBuilder();
+  }
+
+  /** Visibility rank: public first, private last; absent modifier means package-private. */
+  private static int accessModifierRank(BuilderMethodDto method) {
+    return method
+        .getModifier()
+        .map(
+            modifier ->
+                switch (modifier) {
+                  case DEFAULT, PUBLIC -> 0;
+                  case PROTECTED -> 1;
+                  case PACKAGE_PRIVATE -> 2;
+                  case PRIVATE -> 3;
+                })
+        .orElse(2);
+  }
+
+  private static boolean isDirectFieldSetter(FieldMethod pair) {
+    return pair.field() != null && isDirectFieldSetter(pair.method(), pair.field());
+  }
+
+  private static boolean hasGenericParameters(BuilderMethodDto method) {
+    return method.getParameters().stream()
+        .anyMatch(param -> param.getParameterType().getFullQualifiedName().contains("<"));
+  }
+
+  /**
+   * Whether {@code method} is the direct setter of {@code field}: exactly one parameter of the
+   * field's declared type.
+   */
+  private static boolean isDirectFieldSetter(BuilderMethodDto method, BuilderFieldDto field) {
+    return method.getParameters().size() == 1
+        && method
+            .getParameters()
+            .get(0)
+            .getParameterType()
+            .getFullQualifiedName()
+            .equals(field.getFieldType().getFullQualifiedName());
+  }
+
+  /**
    * Returns the given class field, clearing its Javadoc when Javadoc generation is disabled.
    *
    * @param classField the source class field
@@ -287,72 +336,23 @@ public class BuilderToGenerationTypeMapper {
   }
 
   /**
-   * Maps a {@link BuilderDefinitionDto} (generation DTO) to a {@link GenerationTargetDto}
-   * (rendering DTO) for code generation.
+   * Builds the {@link JavadocDto} for a method, appending the pre-built source description when a
+   * source field is known.
    *
-   * <p>This maps all rendering-relevant fields, converting {@link BuilderMethodDto} to {@link
-   * MethodDto} and {@link BuilderNestedTypeDto} to {@link TypeDeclarationDto}.
-   *
-   * @param builderDto the generation DTO
-   * @return the rendering DTO for code generation
+   * @param classMethod the generation method DTO
+   * @return the Javadoc to render, or {@code null} when none is present
    */
-  public GenerationTargetDto toRenderingDto(BuilderDefinitionDto builderDto) {
-    GenerationTargetDto target = new GenerationTargetDto();
-    target.setPackageName(builderDto.getTypeName().getPackageName());
-    ClassDeclarationDto renderingDto = new ClassDeclarationDto();
-    renderingDto.setName(builderDto.getTypeName().getClassName());
-    target.setDeclaration(renderingDto);
-    renderingDto.setVisibility(builderDto.getClassAccessModifier());
-    renderingDto.setSuperType(builderDto.getSuperType());
-    renderingDto.setJavadoc(
-        configuration.shouldGenerateJavaDoc() ? builderDto.getClassJavadoc() : null);
-    target.setFormattingMode(configuration.formattingModeEnum());
-
-    builderDto.getClassFields().stream()
-        .map(this::toRenderingClassField)
-        .forEach(renderingDto::addField);
-
-    builderDto.getConstructors().stream()
-        .map(this::toRenderingConstructor)
-        .forEach(renderingDto::addConstructor);
-
-    builderDto.getGenerics().forEach(renderingDto::addGenericParameter);
-
-    // Copy imports
-    builderDto.getImports().forEach(target::addImport);
-
-    // Copy class annotations
-    builderDto.getClassAnnotations().forEach(renderingDto::addAnnotation);
-
-    // Copy interfaces
-    builderDto.getInterfaces().forEach(renderingDto::addInterfaceType);
-
-    // Map and copy methods in emission order (see METHOD_EMISSION_ORDER): field-originated
-    // methods stay grouped per field, builder-level methods come after grouped ones.
-    Stream<FieldMethod> fieldMethods =
-        Stream.concat(
-            Stream.of(
-                    builderDto.getConstructorFieldsForBuilder(),
-                    builderDto.getSetterFieldsForBuilder())
-                .flatMap(List::stream)
-                .flatMap(
-                    field ->
-                        field.getMethods().stream().map(method -> new FieldMethod(field, method))),
-            builderDto.getMethods().stream().map(method -> new FieldMethod(null, method)));
-    fieldMethods
-        .sorted(METHOD_EMISSION_ORDER)
-        .forEach(pair -> renderingDto.addMethod(toMethodDto(pair.method())));
-
-    builderDto
-        .getNestedTypes()
-        .forEach(nestedType -> renderingDto.addNestedType(toDeclaration(nestedType)));
-
-    return target;
+  private JavadocDto buildMethodJavadoc(BuilderMethodDto classMethod) {
+    JavadocDto javadoc = classMethod.getJavadoc();
+    if (StringUtils.isNotBlank(classMethod.getSourceFieldName())) {
+      if (javadoc == null) {
+        javadoc = JavadocDtoBuilder.create().build();
+      }
+      String sourceDescription = classMethod.getSourceDescription();
+      if (sourceDescription != null) {
+        javadoc.appendDescriptionLine(sourceDescription);
+      }
+    }
+    return javadoc;
   }
-
-  /**
-   * Pair of a builder method and the field it originates from; {@code field} is {@code null} for
-   * builder-level methods created by enhancers.
-   */
-  private record FieldMethod(BuilderFieldDto field, BuilderMethodDto method) {}
 }

@@ -138,21 +138,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodDtoBuilder builder = MethodDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.MethodDto}
-   */
-  public static MethodDtoBuilder create() {
-    return new MethodDtoBuilder();
-  }
-
   /** Empty constructor of builder for {@code org.javahelpers.codegen.model.method.MethodDto}. */
   public MethodDtoBuilder() {}
 
@@ -173,6 +158,21 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.modifier = initialValueOf(instance.getModifier());
     this.parameters = initialValue(instance.getParameters());
     this.isStatic = initialValue(instance.isStatic());
+  }
+
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDtoBuilder builder = MethodDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.MethodDto}
+   */
+  public static MethodDtoBuilder create() {
+    return new MethodDtoBuilder();
   }
 
   /**
@@ -367,38 +367,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     return this;
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public MethodDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<MethodDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public MethodDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<MethodDtoBuilder> trueCase,
-      Consumer<MethodDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
   public MethodDtoBuilder defaultValue(ValueExpression value) {
     defaultValue = changedValue(value);
     return this;
@@ -445,40 +413,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     GenericParameterDtoBuilder elementBuilder = GenericParameterDtoBuilder.create();
     genericParameterBuilderConsumer.accept(elementBuilder);
     return genericParameter(elementBuilder.build());
-  }
-
-  /**
-   * Adds an unbounded generic parameter with the given name.
-   *
-   * @param name the name of the generic parameter
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder genericParameter(String name) {
-    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bounds.
-   *
-   * @param name the name of the generic parameter
-   * @param upperBounds the upper bounds of the generic parameter
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
-    return genericParameter(
-        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bound classes.
-   *
-   * @param name name of the generic parameter
-   * @param upperBounds upper bound classes of the generic parameter
-   * @return this builder instance
-   */
-  public MethodDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
-    return genericParameter(
-        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**
@@ -533,145 +467,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   public MethodDtoBuilder genericParameters(List<GenericParameterDto> genericParameters) {
     this.genericParameters = changedValue(genericParameters);
     return this;
-  }
-
-  /**
-   * Adds a single element to <code>parameters</code>.
-   *
-   * <p>Configures {@link MethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(MethodParameterDto element) {
-    List<MethodParameterDto> newCollection;
-    if (this.parameters.isSet()) {
-      newCollection = new ArrayList<>(this.parameters.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.parameters = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Appends one element to <code>parameters</code>, configured through its builder.
-   *
-   * @param parameterBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
-    MethodParameterDtoBuilder elementBuilder = MethodParameterDtoBuilder.create();
-    parameterBuilderConsumer.accept(elementBuilder);
-    return parameter(elementBuilder.build());
-  }
-
-  /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(Class<?> type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(TypeName type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
-   * Appends elements to <code>parameters</code>, each configured through its builder.
-   *
-   * @param parameterBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final MethodDtoBuilder parameters(
-      Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
-    for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
-      parameter(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>parameters</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link MethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
-   * }</pre>
-   *
-   * @param parametersSupplier supplier for the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameters(Supplier<List<MethodParameterDto>> parametersSupplier) {
-    this.parameters = changedValue(parametersSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>parameters</code>.
-   *
-   * <p>Configures {@link MethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
-   * }</pre>
-   *
-   * @param parameters the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameters(List<MethodParameterDto> parameters) {
-    this.parameters = changedValue(parameters);
-    return this;
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
-   *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
-   * @return fluent {@code builder} instance
-   */
-  public MethodDtoBuilder returnTypeGeneric(Class<?> outerType, Class<?>... innerTypeArguments) {
-    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
-   *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
-   * @return fluent {@code builder} instance
-   */
-  public MethodDtoBuilder returnTypeGeneric(TypeName outerType, TypeName... innerTypeArguments) {
-    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
   }
 
   /**
@@ -953,6 +748,97 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Adds a single element to <code>parameters</code>.
+   *
+   * <p>Configures {@link MethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(MethodParameterDto element) {
+    List<MethodParameterDto> newCollection;
+    if (this.parameters.isSet()) {
+      newCollection = new ArrayList<>(this.parameters.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.parameters = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>parameters</code>, configured through its builder.
+   *
+   * @param parameterBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
+    MethodParameterDtoBuilder elementBuilder = MethodParameterDtoBuilder.create();
+    parameterBuilderConsumer.accept(elementBuilder);
+    return parameter(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>parameters</code>, each configured through its builder.
+   *
+   * @param parameterBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final MethodDtoBuilder parameters(
+      Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
+    for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
+      parameter(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>parameters</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link MethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * }</pre>
+   *
+   * @param parametersSupplier supplier for the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameters(Supplier<List<MethodParameterDto>> parametersSupplier) {
+    this.parameters = changedValue(parametersSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>parameters</code>.
+   *
+   * <p>Configures {@link MethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * }</pre>
+   *
+   * @param parameters the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameters(List<MethodParameterDto> parameters) {
+    this.parameters = changedValue(parameters);
+    return this;
+  }
+
+  /**
    * Sets the value for <code>returnType</code> by invoking the provided supplier.
    *
    * <p>Generated from parameter in constructor {@link MethodDto#MethodDto(String, TypeName)
@@ -981,24 +867,43 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> by class.
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
    *
-   * @param returnType the class to set as <code>returnType</code>
+   * @param elementClass the list element type
    * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnType(Class<?> returnType) {
-    return returnType(TypeName.of(returnType));
+  public MethodDtoBuilder returnTypeList(Class<?> elementClass) {
+    return returnType(TypeNameList.of(elementClass));
   }
 
   /**
-   * Sets the value for <code>returnType</code> from package and class name.
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
    *
-   * @param packageName the package of the type
-   * @param className the simple name of the type
-   * @return current instance of builder
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnType(String packageName, String className) {
-    return returnType(new TypeName(packageName, className));
+  public MethodDtoBuilder returnTypeList(TypeName elementType) {
+    return returnType(TypeNameList.of(elementType));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementClass the set element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeSet(Class<?> elementClass) {
+    return returnType(TypeNameSet.of(elementClass));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeSet(TypeName elementType) {
+    return returnType(TypeNameSet.of(elementType));
   }
 
   /**
@@ -1022,23 +927,27 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
    *
-   * @param elementClass the list element type
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
    * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnTypeList(Class<?> elementClass) {
-    return returnType(TypeNameList.of(elementClass));
+  public MethodDtoBuilder returnTypeGeneric(Class<?> outerType, Class<?>... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
    *
-   * @param elementType the list element type
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
    * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnTypeList(TypeName elementType) {
-    return returnType(TypeNameList.of(elementType));
+  public MethodDtoBuilder returnTypeGeneric(TypeName outerType, TypeName... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
   }
 
   /**
@@ -1064,23 +973,114 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
+   * Sets <code>returnType</code> by class.
    *
-   * @param elementClass the set element type
+   * @param returnType the class to set as <code>returnType</code>
    * @return fluent {@code builder} instance
    */
-  public MethodDtoBuilder returnTypeSet(Class<?> elementClass) {
-    return returnType(TypeNameSet.of(elementClass));
+  public MethodDtoBuilder returnType(Class<?> returnType) {
+    return returnType(TypeName.of(returnType));
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
+   * Sets the value for <code>returnType</code> from package and class name.
    *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
+   * @param packageName the package of the type
+   * @param className the simple name of the type
+   * @return current instance of builder
    */
-  public MethodDtoBuilder returnTypeSet(TypeName elementType) {
-    return returnType(TypeNameSet.of(elementType));
+  public MethodDtoBuilder returnType(String packageName, String className) {
+    return returnType(new TypeName(packageName, className));
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public MethodDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<MethodDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public MethodDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<MethodDtoBuilder> trueCase,
+      Consumer<MethodDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(Class<?> type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(TypeName type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Adds an unbounded generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return this builder instance
+   */
+  public MethodDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**

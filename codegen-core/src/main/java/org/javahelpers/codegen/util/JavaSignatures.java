@@ -59,33 +59,6 @@ public final class JavaSignatures {
 
   private JavaSignatures() {}
 
-  /**
-   * Adds type-variable names and their first upper bounds to a lookup.
-   *
-   * @param generics type variables
-   * @param typeVariableUpperBounds target lookup
-   */
-  public static void addTypeVariableUpperBounds(
-      List<GenericParameterDto> generics, Map<String, TypeName> typeVariableUpperBounds) {
-    for (GenericParameterDto generic : generics) {
-      typeVariableUpperBounds.put(
-          generic.getName(),
-          generic.getUpperBounds().stream().findFirst().orElse(TypeName.of(Object.class)));
-    }
-  }
-
-  /**
-   * Returns the signature of constructor parameters using type erasure for owner type variables.
-   *
-   * @param parameters constructor parameters
-   * @param ownerTypeVariableUpperBounds upper bounds of type variables declared by the owner
-   * @return constructor parameter signature
-   */
-  public static String constructorSignature(
-      List<MethodParameterDto> parameters, Map<String, TypeName> ownerTypeVariableUpperBounds) {
-    return parametersSignature(parameters, ownerTypeVariableUpperBounds);
-  }
-
   public static List<ConstructorDto> constructors(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) return value.getConstructors();
     if (declaration instanceof EnumDeclarationDto value) return value.getConstructors();
@@ -167,6 +140,47 @@ public final class JavaSignatures {
     return methodName + parametersSignature(parameters, signatureTypeVariableUpperBounds);
   }
 
+  /**
+   * Returns the signature of constructor parameters using type erasure for owner type variables.
+   *
+   * @param parameters constructor parameters
+   * @param ownerTypeVariableUpperBounds upper bounds of type variables declared by the owner
+   * @return constructor parameter signature
+   */
+  public static String constructorSignature(
+      List<MethodParameterDto> parameters, Map<String, TypeName> ownerTypeVariableUpperBounds) {
+    return parametersSignature(parameters, ownerTypeVariableUpperBounds);
+  }
+
+  /**
+   * Creates a lookup of type-variable names to their first upper bound for a generation target.
+   *
+   * @param target generation target class
+   * @return upper bounds by type-variable name
+   */
+  public static Map<String, TypeName> typeVariableUpperBounds(GenerationTargetDto target) {
+    return typeVariableUpperBounds(generics(target.getDeclaration()));
+  }
+
+  public static Map<String, TypeName> typeVariableUpperBounds(TypeDeclarationDto declaration) {
+    return typeVariableUpperBounds(generics(declaration));
+  }
+
+  /**
+   * Adds type-variable names and their first upper bounds to a lookup.
+   *
+   * @param generics type variables
+   * @param typeVariableUpperBounds target lookup
+   */
+  public static void addTypeVariableUpperBounds(
+      List<GenericParameterDto> generics, Map<String, TypeName> typeVariableUpperBounds) {
+    for (GenericParameterDto generic : generics) {
+      typeVariableUpperBounds.put(
+          generic.getName(),
+          generic.getUpperBounds().stream().findFirst().orElse(TypeName.of(Object.class)));
+    }
+  }
+
   private static String parametersSignature(
       List<MethodParameterDto> parameters, Map<String, TypeName> typeVariableUpperBounds) {
     StringBuilder signature = new StringBuilder("(");
@@ -194,20 +208,6 @@ public final class JavaSignatures {
       return typeErasure(arrayType.getTypeOfArray(), typeVariableUpperBounds) + "[]";
     }
     return type.getRawQualifiedName();
-  }
-
-  /**
-   * Creates a lookup of type-variable names to their first upper bound for a generation target.
-   *
-   * @param target generation target class
-   * @return upper bounds by type-variable name
-   */
-  public static Map<String, TypeName> typeVariableUpperBounds(GenerationTargetDto target) {
-    return typeVariableUpperBounds(generics(target.getDeclaration()));
-  }
-
-  public static Map<String, TypeName> typeVariableUpperBounds(TypeDeclarationDto declaration) {
-    return typeVariableUpperBounds(generics(declaration));
   }
 
   /**
