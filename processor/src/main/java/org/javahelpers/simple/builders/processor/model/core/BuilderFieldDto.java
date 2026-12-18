@@ -300,18 +300,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
-   * Gets the original javadoc description if available, otherwise returns the original field name.
-   *
-   * <p>This is useful when generating javadoc for builder methods that reference the field, as it
-   * provides a meaningful description even when no explicit javadoc was provided.
-   *
-   * @return the javadoc description if available, otherwise the original field name
-   */
-  public String getJavaDocDescriptionOrFieldName() {
-    return originalJavaDocDescription != null ? originalJavaDocDescription : originalFieldName;
-  }
-
-  /**
    * Gets the original field name from the DTO. This name is used for generating method names,
    * parameter names, and setter method names (e.g., "userName" becomes "setUserName").
    *
@@ -328,6 +316,18 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public void setOriginalFieldName(String originalFieldName) {
     this.originalFieldName = originalFieldName;
+  }
+
+  /**
+   * Gets the original javadoc description if available, otherwise returns the original field name.
+   *
+   * <p>This is useful when generating javadoc for builder methods that reference the field, as it
+   * provides a meaningful description even when no explicit javadoc was provided.
+   *
+   * @return the javadoc description if available, otherwise the original field name
+   */
+  public String getJavaDocDescriptionOrFieldName() {
+    return originalJavaDocDescription != null ? originalJavaDocDescription : originalFieldName;
   }
 
   /**
@@ -387,28 +387,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
-   * Gets the setter method name for this field.
-   *
-   * <p>Setter-derived fields always retain the discovering setter's name. Constructor-derived
-   * fields may have no setter and are populated through constructor arguments instead.
-   *
-   * @return the setter method name for this field, or empty when no setter exists (possible for
-   *     constructor fields)
-   */
-  public Optional<String> getSetterName() {
-    return Optional.ofNullable(setterName);
-  }
-
-  /**
-   * Sets the setter method name to invoke for this field.
-   *
-   * @param setterName the setter method name
-   */
-  public void setSetterName(String setterName) {
-    this.setterName = setterName;
-  }
-
-  /**
    * Adds a method to field-definition.
    *
    * @param methodDto method definition
@@ -433,6 +411,28 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
 
   public void removeMethods(Collection<BuilderMethodDto> toRemove) {
     this.fieldSetterMethodsList.removeAll(toRemove);
+  }
+
+  /**
+   * Gets the setter method name for this field.
+   *
+   * <p>Setter-derived fields always retain the discovering setter's name. Constructor-derived
+   * fields may have no setter and are populated through constructor arguments instead.
+   *
+   * @return the setter method name for this field, or empty when no setter exists (possible for
+   *     constructor fields)
+   */
+  public Optional<String> getSetterName() {
+    return Optional.ofNullable(setterName);
+  }
+
+  /**
+   * Sets the setter method name to invoke for this field.
+   *
+   * @param setterName the setter method name
+   */
+  public void setSetterName(String setterName) {
+    this.setterName = setterName;
   }
 
   @Override

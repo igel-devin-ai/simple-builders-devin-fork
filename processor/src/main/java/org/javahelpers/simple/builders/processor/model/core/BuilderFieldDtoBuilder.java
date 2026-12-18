@@ -439,6 +439,32 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   /**
+   * Sets <code>fieldType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public BuilderFieldDtoBuilder fieldTypeGeneric(
+      Class<?> outerType, Class<?>... innerTypeArguments) {
+    return fieldType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public BuilderFieldDtoBuilder fieldTypeGeneric(
+      TypeName outerType, TypeName... innerTypeArguments) {
+    return fieldType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
    * Sets the value for <code>fieldNameInBuilder</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link BuilderFieldDto#setFieldNameInBuilder(String)
@@ -594,32 +620,6 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   /**
-   * Sets <code>fieldType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
-   *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
-   * @return fluent {@code builder} instance
-   */
-  public BuilderFieldDtoBuilder fieldTypeGeneric(
-      Class<?> outerType, Class<?>... innerTypeArguments) {
-    return fieldType(TypeNameGeneric.of(outerType, innerTypeArguments));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
-   *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
-   * @return fluent {@code builder} instance
-   */
-  public BuilderFieldDtoBuilder fieldTypeGeneric(
-      TypeName outerType, TypeName... innerTypeArguments) {
-    return fieldType(TypeNameGeneric.of(outerType, innerTypeArguments));
-  }
-
-  /**
    * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
    *
    * @param elementClass the list element type
@@ -744,71 +744,6 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    */
   public BuilderFieldDtoBuilder getterInfo(GetterInfoDto getterInfo) {
     this.getterInfo = changedValue(getterInfo);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>javaDoc</code> using a builder consumer that produces the value.
-   *
-   * <p>Generated from setter {@link BuilderFieldDto#setJavaDoc(JavadocDto) setJavaDoc(JavadocDto
-   * javaDoc)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.javaDoc(javadocDtoBuilder -> javadocDtoBuilder);
-   * }</pre>
-   *
-   * @param javaDocBuilderConsumer consumer providing an instance of a builder for javaDoc
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder javaDoc(Consumer<JavadocDtoBuilder> javaDocBuilderConsumer) {
-    JavadocDtoBuilder builder =
-        this.javaDoc.isSet()
-            ? new JavadocDtoBuilder(this.javaDoc.value())
-            : JavadocDtoBuilder.create();
-    javaDocBuilderConsumer.accept(builder);
-    this.javaDoc = changedValue(builder.build());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>javaDoc</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderFieldDto#setJavaDoc(JavadocDto) setJavaDoc(JavadocDto
-   * javaDoc)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.javaDoc(JavadocDto::new);
-   * }</pre>
-   *
-   * @param javaDocSupplier supplier for javaDoc
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder javaDoc(Supplier<JavadocDto> javaDocSupplier) {
-    this.javaDoc = changedValue(javaDocSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>javaDoc</code>.
-   *
-   * <p>Generated from setter {@link BuilderFieldDto#setJavaDoc(JavadocDto) setJavaDoc(JavadocDto
-   * javaDoc)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.javaDoc(new JavadocDto());
-   * }</pre>
-   *
-   * @param javaDoc javaDoc
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder javaDoc(JavadocDto javaDoc) {
-    this.javaDoc = changedValue(javaDoc);
     return this;
   }
 
@@ -940,6 +875,71 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    */
   public BuilderFieldDtoBuilder nonNullable(boolean nonNullable) {
     this.nonNullable = changedValue(nonNullable);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>javaDoc</code> using a builder consumer that produces the value.
+   *
+   * <p>Generated from setter {@link BuilderFieldDto#setJavaDoc(JavadocDto) setJavaDoc(JavadocDto
+   * javaDoc)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.javaDoc(javadocDtoBuilder -> javadocDtoBuilder);
+   * }</pre>
+   *
+   * @param javaDocBuilderConsumer consumer providing an instance of a builder for javaDoc
+   * @return current instance of builder
+   */
+  public BuilderFieldDtoBuilder javaDoc(Consumer<JavadocDtoBuilder> javaDocBuilderConsumer) {
+    JavadocDtoBuilder builder =
+        this.javaDoc.isSet()
+            ? new JavadocDtoBuilder(this.javaDoc.value())
+            : JavadocDtoBuilder.create();
+    javaDocBuilderConsumer.accept(builder);
+    this.javaDoc = changedValue(builder.build());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>javaDoc</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link BuilderFieldDto#setJavaDoc(JavadocDto) setJavaDoc(JavadocDto
+   * javaDoc)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.javaDoc(JavadocDto::new);
+   * }</pre>
+   *
+   * @param javaDocSupplier supplier for javaDoc
+   * @return current instance of builder
+   */
+  public BuilderFieldDtoBuilder javaDoc(Supplier<JavadocDto> javaDocSupplier) {
+    this.javaDoc = changedValue(javaDocSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>javaDoc</code>.
+   *
+   * <p>Generated from setter {@link BuilderFieldDto#setJavaDoc(JavadocDto) setJavaDoc(JavadocDto
+   * javaDoc)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.javaDoc(new JavadocDto());
+   * }</pre>
+   *
+   * @param javaDoc javaDoc
+   * @return current instance of builder
+   */
+  public BuilderFieldDtoBuilder javaDoc(JavadocDto javaDoc) {
+    this.javaDoc = changedValue(javaDoc);
     return this;
   }
 

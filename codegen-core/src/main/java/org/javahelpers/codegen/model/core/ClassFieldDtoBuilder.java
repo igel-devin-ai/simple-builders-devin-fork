@@ -354,68 +354,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
-   *
-   * @param elementClass the list element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
-    return fieldType(TypeNameList.of(elementClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
-   *
-   * @param elementType the list element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeList(TypeName elementType) {
-    return fieldType(TypeNameList.of(elementType));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
-   *
-   * @param keyClass the map key and value types
-   * @param valueClass the map key and value types
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeMap(Class<?> keyClass, Class<?> valueClass) {
-    return fieldType(TypeNameMap.of(keyClass, valueClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
-   *
-   * @param keyType the map key and value types
-   * @param valueType the map key and value types
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeMap(TypeName keyType, TypeName valueType) {
-    return fieldType(TypeNameMap.of(keyType, valueType));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementClass the set element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
-    return fieldType(TypeNameSet.of(elementClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeSet(TypeName elementType) {
-    return fieldType(TypeNameSet.of(elementType));
-  }
-
-  /**
    * Adds a single element to <code>fieldTypeImports</code>.
    *
    * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
@@ -527,6 +465,68 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder fieldTypeImports(Set<ImportStatement> fieldTypeImports) {
     this.fieldTypeImports = changedValue(fieldTypeImports);
     return this;
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementClass the list element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
+    return fieldType(TypeNameList.of(elementClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeList(TypeName elementType) {
+    return fieldType(TypeNameList.of(elementType));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyClass the map key and value types
+   * @param valueClass the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeMap(Class<?> keyClass, Class<?> valueClass) {
+    return fieldType(TypeNameMap.of(keyClass, valueClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyType the map key and value types
+   * @param valueType the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeMap(TypeName keyType, TypeName valueType) {
+    return fieldType(TypeNameMap.of(keyType, valueType));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementClass the set element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
+    return fieldType(TypeNameSet.of(elementClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeSet(TypeName elementType) {
+    return fieldType(TypeNameSet.of(elementType));
   }
 
   /**
