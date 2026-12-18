@@ -173,6 +173,15 @@ public class TypeNameGeneric extends TypeName {
   }
 
   /**
+   * Returns the list of inner generic type arguments.
+   *
+   * @return an unmodifiable list of inner type arguments
+   */
+  public List<TypeName> getInnerTypeArguments() {
+    return innerTypeArguments;
+  }
+
+  /**
    * Checks if this generic type has multiple inner type arguments.
    *
    * @return true if there is more than one inner type argument, false otherwise
@@ -189,15 +198,6 @@ public class TypeNameGeneric extends TypeName {
   @Override
   public boolean hasWildcardArguments() {
     return innerTypeArguments.stream().anyMatch(TypeNameWildcard.class::isInstance);
-  }
-
-  /**
-   * Returns the list of inner generic type arguments.
-   *
-   * @return an unmodifiable list of inner type arguments
-   */
-  public List<TypeName> getInnerTypeArguments() {
-    return innerTypeArguments;
   }
 
   @Override

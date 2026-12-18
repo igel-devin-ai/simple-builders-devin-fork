@@ -216,6 +216,19 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
+   * Getting list of methods to modify that field.
+   *
+   * @return list of methods with type {@code BuilderMethodDto}
+   */
+  public List<BuilderMethodDto> getMethods() {
+    return Collections.unmodifiableList(fieldSetterMethodsList);
+  }
+
+  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
+    this.fieldSetterMethodsList.removeAll(toRemove);
+  }
+
+  /**
    * Getting type of field.
    *
    * @return {@code org.javahelpers.simple.builders.internal.dtos.Typename} of field
@@ -231,15 +244,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public void setFieldType(TypeName fieldType) {
     this.fieldType = fieldType;
-  }
-
-  /**
-   * Getting list of methods to modify that field.
-   *
-   * @return list of methods with type {@code BuilderMethodDto}
-   */
-  public List<BuilderMethodDto> getMethods() {
-    return Collections.unmodifiableList(fieldSetterMethodsList);
   }
 
   /**
@@ -278,15 +282,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
-   * Checks if this field is marked as non-nullable.
-   *
-   * @return true if the field has @NotNull/@NonNull annotation
-   */
-  public boolean isNonNullable() {
-    return nonNullable;
-  }
-
-  /**
    * Whether this field is required to be set at build time.
    *
    * <p>A field is required if it is marked as non-nullable AND has no default value. A field with a
@@ -316,9 +311,13 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
     this.javaDoc = javaDoc;
   }
 
-  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
-    return new IllegalStateException(
-        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
+  /**
+   * Checks if this field is marked as non-nullable.
+   *
+   * @return true if the field has @NotNull/@NonNull annotation
+   */
+  public boolean isNonNullable() {
+    return nonNullable;
   }
 
   /**
@@ -431,8 +430,9 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
     }
   }
 
-  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
-    this.fieldSetterMethodsList.removeAll(toRemove);
+  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
+    return new IllegalStateException(
+        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
   }
 
   @Override
