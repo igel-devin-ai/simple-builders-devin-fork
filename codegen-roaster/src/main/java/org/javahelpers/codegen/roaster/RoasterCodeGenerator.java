@@ -63,6 +63,7 @@ import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
+import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
@@ -206,12 +207,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           methodDto.getReturnType() == null
               ? "void"
               : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
-      if (methodDto.getDefaultValue() != null) {
+      if (methodDto instanceof AnnotationElementDto annotationElement
+          && annotationElement.getDefaultValue() != null) {
         element
             .getDefaultValue()
             .setLiteral(
                 RoasterMapper.mapValueExpression(
-                    methodDto.getDefaultValue(), collidingSimpleNames));
+                    annotationElement.getDefaultValue(), collidingSimpleNames));
       }
       applyJavadoc(element, methodDto.getJavadoc(), collidingSimpleNames);
       applyAnnotations(element, methodDto.getAnnotations(), collidingSimpleNames);

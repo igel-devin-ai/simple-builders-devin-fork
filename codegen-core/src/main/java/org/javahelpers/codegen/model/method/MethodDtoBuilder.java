@@ -44,7 +44,6 @@ import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -104,8 +103,6 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  */
 public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
-  private TrackedValue<ValueExpression> defaultValue = unsetValue();
-
   /** Tracked value for <code>methodName</code>: methodName. */
   private TrackedValue<String> methodName = unsetValue();
 
@@ -148,7 +145,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * @param instance object instance for initialisiation
    */
   public MethodDtoBuilder(MethodDto instance) {
-    this.defaultValue = initialValue(instance.getDefaultValue());
     this.methodName = initialValue(instance.getMethodName());
     this.returnType = initialValue(instance.getReturnType());
     this.annotations = initialValue(instance.getAnnotations());
@@ -365,15 +361,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   public MethodDtoBuilder code(String code) {
     this.code = changedValue(code);
     return this;
-  }
-
-  public MethodDtoBuilder defaultValue(ValueExpression value) {
-    defaultValue = changedValue(value);
-    return this;
-  }
-
-  public MethodDtoBuilder defaultValue(String value) {
-    return defaultValue(new ValueExpression(value));
   }
 
   /**
@@ -1084,6 +1071,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Creates the result instance; subclasses may override to produce specialized method types.
+   *
+   * @param methodName the method name
+   * @param returnType the return type
+   * @return the new instance
+   */
+  protected MethodDto createResult(String methodName, TypeName returnType) {
+    return new MethodDto(methodName, returnType);
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -1106,7 +1104,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
       throw new IllegalStateException(
           "Field 'isStatic' is marked as non-null but null value was provided");
     }
-    MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
+    MethodDto result = createResult(this.methodName.value(), this.returnType.value());
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.code.ifSet(result::setCode);
@@ -1123,7 +1121,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.modifier.ifSet(result::setModifier);
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.isStatic.ifSet(result::setStatic);
-    this.defaultValue.ifSet(result::setDefaultValue);
     return result;
   }
 
@@ -1137,7 +1134,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     }
     MethodDtoBuilder that = (MethodDtoBuilder) o;
     return new EqualsBuilder()
-        .append(defaultValue, that.defaultValue)
         .append(methodName, that.methodName)
         .append(returnType, that.returnType)
         .append(annotations, that.annotations)
@@ -1154,7 +1150,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   @Override
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
-        .append(defaultValue)
         .append(methodName)
         .append(returnType)
         .append(annotations)

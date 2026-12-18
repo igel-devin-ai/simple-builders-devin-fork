@@ -171,9 +171,6 @@ public final class GenerationTargetValidator {
     Set<String> signatures = new HashSet<>();
     for (MethodDto method : methods) {
       String element = "method '" + method.getMethodName() + "'";
-      if (!(currentDeclaration instanceof AnnotationTypeDeclarationDto)
-          && method.getDefaultValue() != null)
-        addViolation("Default value is only legal on an annotation element in %s", context);
       validateAnnotations(method.getAnnotations(), element);
       validateTypeAnnotations(method.getReturnType(), element);
       validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'");

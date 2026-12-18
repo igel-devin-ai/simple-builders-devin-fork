@@ -33,7 +33,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -47,9 +46,6 @@ import org.javahelpers.codegen.util.JavaSignatures;
  * information.
  */
 public class MethodDto implements MethodDtoBuilder.With {
-
-  /** Default expression for an annotation element, or null when no default is declared. */
-  private ValueExpression defaultValue;
 
   /** Access modifier for method. */
   private Optional<AccessModifier> modifier = Optional.empty();
@@ -187,14 +183,6 @@ public class MethodDto implements MethodDtoBuilder.With {
     this.genericParameters.add(genericParameter);
   }
 
-  public ValueExpression getDefaultValue() {
-    return defaultValue;
-  }
-
-  public void setDefaultValue(ValueExpression defaultValue) {
-    this.defaultValue = defaultValue;
-  }
-
   /**
    * Getting a list of generic type parameters of method.
    *
@@ -311,7 +299,6 @@ public class MethodDto implements MethodDtoBuilder.With {
     }
     MethodDto that = (MethodDto) o;
     return new EqualsBuilder()
-        .append(defaultValue, that.defaultValue)
         .append(modifier, that.modifier)
         .append(isStatic, that.isStatic)
         .append(methodName, that.methodName)
@@ -327,7 +314,6 @@ public class MethodDto implements MethodDtoBuilder.With {
   @Override
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
-        .append(defaultValue)
         .append(modifier)
         .append(isStatic)
         .append(methodName)

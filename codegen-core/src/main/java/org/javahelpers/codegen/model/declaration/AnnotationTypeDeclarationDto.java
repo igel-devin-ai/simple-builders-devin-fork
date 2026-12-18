@@ -33,7 +33,7 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.method.AnnotationElementDto;
 
 /** A Java annotation type declaration. */
 public final class AnnotationTypeDeclarationDto extends TypeDeclarationDto
@@ -46,7 +46,7 @@ public final class AnnotationTypeDeclarationDto extends TypeDeclarationDto
     return visitor.visitAnnotationType(this);
   }
 
-  public void addElement(MethodDto element) {
+  public void addElement(AnnotationElementDto element) {
     addMethod(element);
   }
 
@@ -58,8 +58,8 @@ public final class AnnotationTypeDeclarationDto extends TypeDeclarationDto
     constantFields.add(Objects.requireNonNull(value));
   }
 
-  public List<MethodDto> getElements() {
-    return getMethods();
+  public List<AnnotationElementDto> getElements() {
+    return getMethods().stream().map(AnnotationElementDto.class::cast).toList();
   }
 
   @Override

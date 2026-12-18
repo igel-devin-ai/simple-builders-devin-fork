@@ -39,8 +39,9 @@ import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.method.AnnotationElementDto;
+import org.javahelpers.codegen.model.method.AnnotationElementDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDto;
-import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 
 /**
  * Builder for {@link AnnotationTypeDeclarationDto}.
@@ -220,13 +221,13 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").element(MethodDtoBuilder.create().methodName("value").returnType(String.class).build());
+   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").element(AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build());
    * }</pre>
    *
    * @param value the value to use
    * @return this builder
    */
-  public AnnotationTypeDeclarationDtoBuilder element(MethodDto value) {
+  public AnnotationTypeDeclarationDtoBuilder element(AnnotationElementDto value) {
     return method(value);
   }
 
@@ -242,8 +243,11 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * @param consumer configures the new value
    * @return this builder
    */
-  public AnnotationTypeDeclarationDtoBuilder element(Consumer<MethodDtoBuilder> consumer) {
-    return method(consumer);
+  public AnnotationTypeDeclarationDtoBuilder element(
+      Consumer<AnnotationElementDtoBuilder> consumer) {
+    AnnotationElementDtoBuilder builder = AnnotationElementDtoBuilder.create();
+    consumer.accept(builder);
+    return element(builder.build());
   }
 
   /**
@@ -252,14 +256,14 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").elements(List.of(MethodDtoBuilder.create().methodName("value").returnType(String.class).build()));
+   * AnnotationTypeDeclarationDtoBuilder.create().name("Sample").elements(List.of(AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build()));
    * }</pre>
    *
    * @param values the values to use
    * @return this builder
    */
-  public AnnotationTypeDeclarationDtoBuilder elements(List<MethodDto> values) {
-    return methods(values);
+  public AnnotationTypeDeclarationDtoBuilder elements(List<AnnotationElementDto> values) {
+    return methods(new ArrayList<MethodDto>(values));
   }
 
   /** {@inheritDoc} */

@@ -44,6 +44,7 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
@@ -173,7 +174,9 @@ public class ImportCollector {
     // Add parameter imports
     method.getParameters().forEach(this::addParameterImports);
 
-    addExpressionImports(method.getDefaultValue());
+    if (method instanceof AnnotationElementDto element) {
+      addExpressionImports(element.getDefaultValue());
+    }
 
     // Add body argument imports
     addBodyImports(method);

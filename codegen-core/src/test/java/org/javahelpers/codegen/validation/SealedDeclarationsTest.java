@@ -249,33 +249,33 @@ class SealedDeclarationsTest {
     fails("Duplicate constructor signature", record);
   }
 
+  private static AnnotationElementDto element() {
+    return AnnotationElementDtoBuilder.create()
+        .methodName("value")
+        .returnType(String.class)
+        .build();
+  }
+
   @TestFactory
   Stream<DynamicTest> annotationElementRestrictionsApplyAtBothLevels() {
-    return Stream.of(
-            MethodDtoBuilder.create()
-                .methodName("value")
-                .returnType(TypeNamePrimitive.VOID)
-                .build(),
-            MethodDtoBuilder.create()
-                .methodName("value")
-                .returnType(String.class)
-                .parameter(String.class, "input")
-                .build(),
-            MethodDtoBuilder.create()
-                .methodName("value")
-                .returnType(String.class)
-                .genericParameter(g -> g.name("T"))
-                .build(),
-            MethodDtoBuilder.create()
-                .methodName("value")
-                .returnType(String.class)
-                .code("return \"value\";")
-                .build(),
-            MethodDtoBuilder.create()
-                .methodName("value")
-                .returnType(String.class)
-                .isStatic()
-                .build())
+    // the element builder exposes only legal element configuration, so the illegal variants are
+    // assembled directly on the DTO, exactly like consumer code bypassing the builders could
+    AnnotationElementDto voidElement = element();
+    voidElement.setReturnType(TypeNamePrimitive.VOID);
+    AnnotationElementDto parameterElement = element();
+    parameterElement.addParameter(
+        org.javahelpers.codegen.model.method.MethodParameterDtoBuilder.create()
+            .parameterName("input")
+            .parameterTypeName(String.class)
+            .build());
+    AnnotationElementDto genericElement = element();
+    genericElement.addGenericParameter(
+        org.javahelpers.codegen.model.type.GenericParameterDtoBuilder.create().name("T").build());
+    AnnotationElementDto codeElement = element();
+    codeElement.setCode("return \"value\";");
+    AnnotationElementDto staticElement = element();
+    staticElement.setStatic(true);
+    return Stream.of(voidElement, parameterElement, genericElement, codeElement, staticElement)
         .map(
             element ->
                 DynamicTest.dynamicTest(
@@ -300,18 +300,20 @@ class SealedDeclarationsTest {
 
   @Test
   void annotationDefaultsCopyClearAndContributeImports() {
-    MethodDto element =
-        MethodDtoBuilder.create()
+    AnnotationElementDto element =
+        AnnotationElementDtoBuilder.create()
             .methodName("value")
             .returnType(Class.class)
             .defaultValue(new ValueExpression("Instant.class", TypeName.parse("java.time.Instant")))
             .build();
-    for (MethodDto copy :
+    for (AnnotationElementDto copy :
         List.of(
-            new MethodDtoBuilder(element).build(), element.with().build(), element.with(b -> {})))
+            new AnnotationElementDtoBuilder(element).build(),
+            element.withElement(b -> {}),
+            element.withElement(b -> b.methodName("value"))))
       assertSame(element.getDefaultValue(), copy.getDefaultValue());
-    assertNull(element.with(b -> b.defaultValue((ValueExpression) null)).getDefaultValue());
-    MethodDto raw = element.with(b -> b.defaultValue("String.class"));
+    assertNull(element.withElement(b -> b.defaultValue((ValueExpression) null)).getDefaultValue());
+    AnnotationElementDto raw = element.withElement(b -> b.defaultValue("String.class"));
     assertEquals("String.class", raw.getDefaultValue().getValue());
     AnnotationTypeDeclarationDto declaration =
         AnnotationTypeDeclarationDtoBuilder.create().name("Marker").element(element).build();
@@ -321,9 +323,6 @@ class SealedDeclarationsTest {
     assertTrue(
         ImportCollector.collectAndSortImports(target).stream()
             .anyMatch(i -> i.getFullyQualifiedName().equals("java.time.Instant")));
-    fails(
-        "only legal on an annotation element",
-        ClassDeclarationDtoBuilder.create().name("Host").method(element).build());
   }
 
   @Test
@@ -368,7 +367,9 @@ class SealedDeclarationsTest {
                                     .element(
                                         m ->
                                             m.methodName("value")
-                                                .returnType("elements", "Element"))))
+                                                .returnType(
+                                                    new org.javahelpers.codegen.model.type.TypeName(
+                                                        "elements", "Element")))))
             .build();
     List<String> names =
         ImportCollector.collectAndSortImports(target(declaration)).stream()

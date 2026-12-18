@@ -194,7 +194,9 @@ class BuilderCollectionContractTest {
           case "fields", "constantFields", "components", "staticFields" ->
               ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
           case "constructors" -> new ConstructorDto();
-          case "methods", "elements" -> new MethodDto("run", null);
+          case "methods" -> new MethodDto("run", null);
+          case "elements" ->
+              new org.javahelpers.codegen.model.method.AnnotationElementDto("run", null);
           case "parameters" ->
               MethodParameterDtoBuilder.create()
                   .parameterName("value")

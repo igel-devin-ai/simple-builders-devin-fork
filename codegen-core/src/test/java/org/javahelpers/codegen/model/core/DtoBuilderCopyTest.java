@@ -284,7 +284,6 @@ class DtoBuilderCopyTest {
   private static MethodDto method() {
     return MethodDtoBuilder.create()
         .methodName("run")
-        .defaultValue("42")
         .returnType(String.class)
         .modifier(AccessModifier.PUBLIC)
         .isStatic(true)
