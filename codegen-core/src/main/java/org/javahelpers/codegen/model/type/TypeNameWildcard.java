@@ -34,6 +34,12 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 /** A wildcard type argument, optionally bounded above or below by another type. */
 public final class TypeNameWildcard extends TypeName {
 
+  public enum BoundKind {
+    UNBOUNDED,
+    EXTENDS,
+    SUPER
+  }
+
   private final BoundKind boundKind;
 
   private final TypeName bound;
@@ -132,11 +138,5 @@ public final class TypeNameWildcard extends TypeName {
         .append("boundKind", boundKind)
         .append("bound", bound)
         .toString();
-  }
-
-  public enum BoundKind {
-    UNBOUNDED,
-    EXTENDS,
-    SUPER
   }
 }

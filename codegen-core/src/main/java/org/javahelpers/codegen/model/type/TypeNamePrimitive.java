@@ -36,6 +36,31 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  */
 public class TypeNamePrimitive extends TypeName {
 
+  /**
+   * Enumerates all primitive types supported by the Java language. Each enum constant represents a
+   * specific primitive type that can be used during annotation processing.
+   */
+  public enum PrimitiveTypeEnum {
+    /** The void primitive type. */
+    VOID,
+    /** The boolean primitive type. */
+    BOOLEAN,
+    /** The byte primitive type. */
+    BYTE,
+    /** The short primitive type. */
+    SHORT,
+    /** The int primitive type. */
+    INT,
+    /** The long primitive type. */
+    LONG,
+    /** The char primitive type. */
+    CHAR,
+    /** The float primitive type. */
+    FLOAT,
+    /** The double primitive type. */
+    DOUBLE;
+  }
+
   /** Represents the {@code void} primitive type. */
   public static final TypeNamePrimitive VOID = type(PrimitiveTypeEnum.VOID);
 
@@ -125,30 +150,5 @@ public class TypeNamePrimitive extends TypeName {
     return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
         .append("type", type)
         .toString();
-  }
-
-  /**
-   * Enumerates all primitive types supported by the Java language. Each enum constant represents a
-   * specific primitive type that can be used during annotation processing.
-   */
-  public enum PrimitiveTypeEnum {
-    /** The void primitive type. */
-    VOID,
-    /** The boolean primitive type. */
-    BOOLEAN,
-    /** The byte primitive type. */
-    BYTE,
-    /** The short primitive type. */
-    SHORT,
-    /** The int primitive type. */
-    INT,
-    /** The long primitive type. */
-    LONG,
-    /** The char primitive type. */
-    CHAR,
-    /** The float primitive type. */
-    FLOAT,
-    /** The double primitive type. */
-    DOUBLE;
   }
 }

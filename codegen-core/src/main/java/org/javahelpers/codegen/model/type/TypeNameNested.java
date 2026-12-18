@@ -73,13 +73,13 @@ public class TypeNameNested extends TypeName {
   }
 
   @Override
-  public boolean isNestedType() {
-    return true;
+  public String getFullQualifiedName() {
+    return enclosingType.getFullQualifiedName() + "." + simpleName;
   }
 
   @Override
-  public String getFullQualifiedName() {
-    return enclosingType.getFullQualifiedName() + "." + simpleName;
+  public boolean isNestedType() {
+    return true;
   }
 
   @Override

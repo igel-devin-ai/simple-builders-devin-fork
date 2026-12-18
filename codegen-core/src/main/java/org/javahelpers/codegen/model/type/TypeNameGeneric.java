@@ -156,6 +156,15 @@ public class TypeNameGeneric extends TypeName {
     return baseName + "<" + typeArgs + ">";
   }
 
+  /**
+   * Returns the raw type (without type parameters).
+   *
+   * @return the raw type
+   */
+  public TypeName getRawType() {
+    return outerType;
+  }
+
   @Override
   public String getSimpleNameWithGenerics() {
     String baseName = outerType.getSimpleNameWithGenerics();
@@ -170,6 +179,14 @@ public class TypeNameGeneric extends TypeName {
             .orElse("");
 
     return baseName + "<" + typeArgs + ">";
+  }
+
+  @Override
+  public Optional<TypeName> getInnerType() {
+    // Backward compatibility: expose the first type arg when exactly one is present
+    return innerTypeArguments.size() == 1
+        ? Optional.of(innerTypeArguments.get(0))
+        : Optional.empty();
   }
 
   /**
@@ -203,23 +220,6 @@ public class TypeNameGeneric extends TypeName {
   @Override
   public boolean isNestedType() {
     return outerType.isNestedType();
-  }
-
-  @Override
-  public Optional<TypeName> getInnerType() {
-    // Backward compatibility: expose the first type arg when exactly one is present
-    return innerTypeArguments.size() == 1
-        ? Optional.of(innerTypeArguments.get(0))
-        : Optional.empty();
-  }
-
-  /**
-   * Returns the raw type (without type parameters).
-   *
-   * @return the raw type
-   */
-  public TypeName getRawType() {
-    return outerType;
   }
 
   @Override
