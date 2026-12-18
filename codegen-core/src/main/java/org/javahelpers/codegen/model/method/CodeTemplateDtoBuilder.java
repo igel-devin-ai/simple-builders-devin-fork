@@ -319,6 +319,18 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   }
 
   /**
+   * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
+   * CodeTemplateDto#addStaticImport}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public CodeTemplateDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
    * Sets the value for <code>codeFormat</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link CodeTemplateDto#setCodeFormat(String) setCodeFormat(String
@@ -433,18 +445,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
-   * CodeTemplateDto#addStaticImport}).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public CodeTemplateDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
   }
 
   /**

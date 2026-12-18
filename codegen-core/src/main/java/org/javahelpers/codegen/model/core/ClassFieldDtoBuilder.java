@@ -530,6 +530,30 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(Class, String)}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
+   *
+   * @param type the type containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
+    return fieldTypeImport(new StaticImport(type, memberName));
+  }
+
+  /**
    * Marks the member as final by setting <code>isFinal</code> to true.
    *
    * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
@@ -768,30 +792,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder literalInitializer(ValueExpression literalInitializer) {
     this.literalInitializer = changedValue(literalInitializer);
     return this;
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(Class, String)}).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
-   *
-   * @param type the type containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
-    return fieldTypeImport(new StaticImport(type, memberName));
   }
 
   /**

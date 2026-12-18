@@ -111,15 +111,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   private DeprecationInfoDto deprecationInfo;
 
   /**
-   * Adds a method to field-definition.
-   *
-   * @param methodDto method definition
-   */
-  public void addMethod(BuilderMethodDto methodDto) {
-    this.fieldSetterMethodsList.add(methodDto);
-  }
-
-  /**
    * Gets the default value expression for this field, if one was declared via {@code @Default} or a
    * compatible annotation.
    *
@@ -146,6 +137,24 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public DeprecationInfoDto getDeprecationInfo() {
     return deprecationInfo;
+  }
+
+  /**
+   * Checks if this field is deprecated (a relevant element is marked {@code @Deprecated}).
+   *
+   * @return {@code true} if the field is deprecated
+   */
+  public boolean isDeprecated() {
+    return deprecationInfo != null && deprecationInfo.isDeprecated();
+  }
+
+  /**
+   * Checks if the getter method for this field is {@code @Deprecated}.
+   *
+   * @return {@code true} if the getter is deprecated
+   */
+  public boolean isGetterDeprecated() {
+    return getterInfo != null && getterInfo.deprecated();
   }
 
   /**
@@ -198,12 +207,26 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
+   * Adds a method to field-definition.
+   *
+   * @param methodDto method definition
+   */
+  public void addMethod(BuilderMethodDto methodDto) {
+    this.fieldSetterMethodsList.add(methodDto);
+  }
+
+  /**
    * Getting list of methods to modify that field.
    *
    * @return list of methods with type {@code BuilderMethodDto}
    */
   public List<BuilderMethodDto> getMethods() {
     return Collections.unmodifiableList(fieldSetterMethodsList);
+  }
+
+  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
+    return new IllegalStateException(
+        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
   }
 
   public void removeMethods(Collection<BuilderMethodDto> toRemove) {
@@ -229,15 +252,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
-   * Returns the getter method name to use (without parentheses).
-   *
-   * @return Optional containing the getter name, or empty if not set
-   */
-  public Optional<String> getGetterName() {
-    return Optional.ofNullable(getterInfo).map(GetterInfoDto::getGetterName);
-  }
-
-  /**
    * Returns the getter info for this field.
    *
    * @return the getter info, or {@code null} if no getter was resolved
@@ -247,47 +261,21 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
+   * Returns the getter method name to use (without parentheses).
+   *
+   * @return Optional containing the getter name, or empty if not set
+   */
+  public Optional<String> getGetterName() {
+    return Optional.ofNullable(getterInfo).map(GetterInfoDto::getGetterName);
+  }
+
+  /**
    * Sets the getter info for this field.
    *
    * @param getterInfo the getter info to set, or {@code null} to clear
    */
   public void setGetterInfo(GetterInfoDto getterInfo) {
     this.getterInfo = getterInfo;
-  }
-
-  /**
-   * Checks if this field has a parameter annotation with the given fully qualified name.
-   *
-   * @param annotationFqn the fully qualified name of the annotation to check for
-   * @return true if the field has the specified annotation
-   */
-  public boolean hasAnnotation(String annotationFqn) {
-    if (annotationFqn == null || parameterAnnotations.isEmpty()) {
-      return false;
-    }
-    return parameterAnnotations.stream()
-        .anyMatch(
-            annotation ->
-                annotation.getAnnotationType() != null
-                    && annotationFqn.equals(annotation.getAnnotationType().getFullQualifiedName()));
-  }
-
-  /**
-   * Checks if this field is deprecated (a relevant element is marked {@code @Deprecated}).
-   *
-   * @return {@code true} if the field is deprecated
-   */
-  public boolean isDeprecated() {
-    return deprecationInfo != null && deprecationInfo.isDeprecated();
-  }
-
-  /**
-   * Checks if the getter method for this field is {@code @Deprecated}.
-   *
-   * @return {@code true} if the getter is deprecated
-   */
-  public boolean isGetterDeprecated() {
-    return getterInfo != null && getterInfo.deprecated();
   }
 
   /**
@@ -397,6 +385,23 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
+   * Checks if this field has a parameter annotation with the given fully qualified name.
+   *
+   * @param annotationFqn the fully qualified name of the annotation to check for
+   * @return true if the field has the specified annotation
+   */
+  public boolean hasAnnotation(String annotationFqn) {
+    if (annotationFqn == null || parameterAnnotations.isEmpty()) {
+      return false;
+    }
+    return parameterAnnotations.stream()
+        .anyMatch(
+            annotation ->
+                annotation.getAnnotationType() != null
+                    && annotationFqn.equals(annotation.getAnnotationType().getFullQualifiedName()));
+  }
+
+  /**
    * Sets parameter-level annotations from the field parameter.
    *
    * @param annotations list of annotations to set
@@ -419,11 +424,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public Optional<String> getSetterName() {
     return Optional.ofNullable(setterName);
-  }
-
-  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
-    return new IllegalStateException(
-        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
   }
 
   /**

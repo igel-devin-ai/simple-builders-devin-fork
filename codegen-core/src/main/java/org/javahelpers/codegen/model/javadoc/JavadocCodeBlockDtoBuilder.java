@@ -323,6 +323,18 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
   }
 
   /**
+   * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
+   * CodeTemplateDto#addStaticImport}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public JavadocCodeBlockDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
    * Sets the value for <code>codeFormat</code> by executing the provided consumer.
    *
    * <p>Configures {@link JavadocCodeBlockDto#getCodeFormat()}.
@@ -433,18 +445,6 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
-   * CodeTemplateDto#addStaticImport}).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
   }
 
   /**
