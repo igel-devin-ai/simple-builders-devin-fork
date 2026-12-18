@@ -48,7 +48,6 @@ public class JavadocCodeBlockDto extends CodeTemplateDto
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    JavadocCodeBlockDto that = (JavadocCodeBlockDto) o;
     return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
   }
 

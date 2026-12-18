@@ -53,7 +53,6 @@ public class MethodCodeStringPlaceholder extends MethodCodePlaceholder<String> {
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    MethodCodeStringPlaceholder that = (MethodCodeStringPlaceholder) o;
     return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
   }
 

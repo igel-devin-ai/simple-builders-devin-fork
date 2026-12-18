@@ -92,7 +92,6 @@ public class TypeNameSet extends TypeNameCollection {
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    TypeNameSet that = (TypeNameSet) o;
     return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
   }
 

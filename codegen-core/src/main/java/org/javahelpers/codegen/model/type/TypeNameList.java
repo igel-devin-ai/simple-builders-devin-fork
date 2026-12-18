@@ -91,7 +91,6 @@ public class TypeNameList extends TypeNameCollection {
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    TypeNameList that = (TypeNameList) o;
     return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
   }
 

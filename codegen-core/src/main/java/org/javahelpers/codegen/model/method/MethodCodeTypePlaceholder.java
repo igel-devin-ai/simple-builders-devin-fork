@@ -54,7 +54,6 @@ public class MethodCodeTypePlaceholder extends MethodCodePlaceholder<TypeName> {
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    MethodCodeTypePlaceholder that = (MethodCodeTypePlaceholder) o;
     return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
   }
 

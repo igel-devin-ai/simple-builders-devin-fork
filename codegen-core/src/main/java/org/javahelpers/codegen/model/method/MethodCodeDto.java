@@ -40,7 +40,6 @@ public class MethodCodeDto extends CodeTemplateDto implements MethodCodeDtoBuild
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    MethodCodeDto that = (MethodCodeDto) o;
     return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
   }
 

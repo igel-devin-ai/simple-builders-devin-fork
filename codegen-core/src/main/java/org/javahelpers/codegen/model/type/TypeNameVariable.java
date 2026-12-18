@@ -54,7 +54,6 @@ public class TypeNameVariable extends TypeName {
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    TypeNameVariable that = (TypeNameVariable) o;
     return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
   }
 
