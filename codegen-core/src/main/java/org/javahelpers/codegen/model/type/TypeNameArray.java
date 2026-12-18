@@ -36,6 +36,26 @@ public class TypeNameArray extends TypeName {
   private final TypeName typeOfArray;
 
   /**
+   * Creates an array type with the given element type.
+   *
+   * @param innerType the array element type
+   * @return array of {@code innerType}
+   */
+  public static TypeNameArray of(TypeName innerType) {
+    return new TypeNameArray(innerType);
+  }
+
+  /**
+   * Creates an array type with the given element class.
+   *
+   * @param innerClass the array element class
+   * @return array of {@code innerClass}
+   */
+  public static TypeNameArray of(Class<?> innerClass) {
+    return new TypeNameArray(TypeName.of(innerClass));
+  }
+
+  /**
    * Constructor for simple classes.
    *
    * @param packageName name of package
@@ -76,26 +96,6 @@ public class TypeNameArray extends TypeName {
   @Override
   public String getRawQualifiedName() {
     return typeOfArray.getRawQualifiedName() + "[]";
-  }
-
-  /**
-   * Creates an array type with the given element type.
-   *
-   * @param innerType the array element type
-   * @return array of {@code innerType}
-   */
-  public static TypeNameArray of(TypeName innerType) {
-    return new TypeNameArray(innerType);
-  }
-
-  /**
-   * Creates an array type with the given element class.
-   *
-   * @param innerClass the array element class
-   * @return array of {@code innerClass}
-   */
-  public static TypeNameArray of(Class<?> innerClass) {
-    return new TypeNameArray(TypeName.of(innerClass));
   }
 
   /**

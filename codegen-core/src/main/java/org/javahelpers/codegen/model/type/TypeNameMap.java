@@ -57,6 +57,30 @@ public class TypeNameMap extends TypeNameGeneric {
   private final TypeName valueType;
 
   /**
+   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
+   * given key and value types.
+   *
+   * @param keyType the map key type
+   * @param valueType the map value type
+   * @return a {@code TypeNameMap} representing {@code Map<keyType, valueType>}
+   */
+  public static TypeNameMap of(TypeName keyType, TypeName valueType) {
+    return new TypeNameMap(TypeName.of(Map.class), List.of(keyType, valueType), keyType, valueType);
+  }
+
+  /**
+   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
+   * given key and value classes.
+   *
+   * @param keyClass the map key class
+   * @param valueClass the map value class
+   * @return a {@code TypeNameMap} representing {@code Map<keyClass, valueClass>}
+   */
+  public static TypeNameMap of(Class<?> keyClass, Class<?> valueClass) {
+    return of(TypeName.of(keyClass), TypeName.of(valueClass));
+  }
+
+  /**
    * Creates a {@code TypeNameMap} based on another {@code TypeName} as outer type and a list of
    * inner type arguments.
    *
@@ -120,30 +144,6 @@ public class TypeNameMap extends TypeNameGeneric {
       throw new IllegalStateException("Cannot get key type from raw Map type: " + getClassName());
     }
     return keyType;
-  }
-
-  /**
-   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
-   * given key and value types.
-   *
-   * @param keyType the map key type
-   * @param valueType the map value type
-   * @return a {@code TypeNameMap} representing {@code Map<keyType, valueType>}
-   */
-  public static TypeNameMap of(TypeName keyType, TypeName valueType) {
-    return new TypeNameMap(TypeName.of(Map.class), List.of(keyType, valueType), keyType, valueType);
-  }
-
-  /**
-   * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
-   * given key and value classes.
-   *
-   * @param keyClass the map key class
-   * @param valueClass the map value class
-   * @return a {@code TypeNameMap} representing {@code Map<keyClass, valueClass>}
-   */
-  public static TypeNameMap of(Class<?> keyClass, Class<?> valueClass) {
-    return of(TypeName.of(keyClass), TypeName.of(valueClass));
   }
 
   /**

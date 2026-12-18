@@ -58,56 +58,6 @@ public class CodeTemplateDto {
   private final Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
 
   /**
-   * Adding an argument for Codeformat. Helperfunction to set text value.
-   *
-   * @param name name in codeformat
-   * @param value value to fill in codeformat
-   */
-  public void addArgument(String name, String value) {
-    codeArguments.add(new MethodCodeStringPlaceholder(name, value));
-  }
-
-  /**
-   * Adding an argument for Codeformat. Helperfunction to set TypeName value.
-   *
-   * @param name name in codeformat
-   * @param value value to fill in codeformat
-   */
-  public void addArgument(String name, TypeName value) {
-    codeArguments.add(new MethodCodeTypePlaceholder(name, value));
-    addCodeBlockImport(value);
-  }
-
-  /**
-   * Adds a static import for a method/field used in the code block (convenience method).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   */
-  public void addStaticImport(Class<?> clazz, String memberName) {
-    this.codeBlockImports.add(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds type imports for a TypeName and its generic type arguments (convenience method).
-   *
-   * @param type the type to add imports for
-   */
-  public void addTypeImports(TypeName type) {
-    if (type == null) {
-      return;
-    }
-
-    // Add the main type
-    addCodeBlockImport(type);
-
-    // Add generic type arguments recursively
-    if (type instanceof TypeNameGeneric genericType) {
-      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
-    }
-  }
-
-  /**
    * Appends additional code to the existing code format with string formatting support.
    *
    * <p>This method concatenates the provided formatted code string to the current code format,
@@ -140,6 +90,27 @@ public class CodeTemplateDto {
     return Collections.unmodifiableList(codeArguments);
   }
 
+  /**
+   * Adding an argument for Codeformat. Helperfunction to set text value.
+   *
+   * @param name name in codeformat
+   * @param value value to fill in codeformat
+   */
+  public void addArgument(String name, String value) {
+    codeArguments.add(new MethodCodeStringPlaceholder(name, value));
+  }
+
+  /**
+   * Adding an argument for Codeformat. Helperfunction to set TypeName value.
+   *
+   * @param name name in codeformat
+   * @param value value to fill in codeformat
+   */
+  public void addArgument(String name, TypeName value) {
+    codeArguments.add(new MethodCodeTypePlaceholder(name, value));
+    addCodeBlockImport(value);
+  }
+
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
   }
@@ -169,6 +140,35 @@ public class CodeTemplateDto {
    */
   public void addCodeBlockImport(Class<?> clazz) {
     addCodeBlockImport(TypeName.of(clazz));
+  }
+
+  /**
+   * Adds a static import for a method/field used in the code block (convenience method).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   */
+  public void addStaticImport(Class<?> clazz, String memberName) {
+    this.codeBlockImports.add(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Adds type imports for a TypeName and its generic type arguments (convenience method).
+   *
+   * @param type the type to add imports for
+   */
+  public void addTypeImports(TypeName type) {
+    if (type == null) {
+      return;
+    }
+
+    // Add the main type
+    addCodeBlockImport(type);
+
+    // Add generic type arguments recursively
+    if (type instanceof TypeNameGeneric genericType) {
+      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
+    }
   }
 
   /**

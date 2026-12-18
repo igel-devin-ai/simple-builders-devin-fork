@@ -67,6 +67,16 @@ public class TypeNamePrimitive extends TypeName {
   private final PrimitiveTypeEnum type;
 
   /**
+   * Factory method to create a new TypeNamePrimitive instance for the specified primitive type.
+   *
+   * @param typeEnum the primitive type enum value
+   * @return a new TypeNamePrimitive instance representing the specified primitive type
+   */
+  protected static TypeNamePrimitive type(PrimitiveTypeEnum typeEnum) {
+    return new TypeNamePrimitive(typeEnum);
+  }
+
+  /**
    * Constructor for TypeName by primitive type enum.
    *
    * @param primitiveType primitive enum type
@@ -88,16 +98,6 @@ public class TypeNamePrimitive extends TypeName {
    */
   public PrimitiveTypeEnum getType() {
     return type;
-  }
-
-  /**
-   * Factory method to create a new TypeNamePrimitive instance for the specified primitive type.
-   *
-   * @param typeEnum the primitive type enum value
-   * @return a new TypeNamePrimitive instance representing the specified primitive type
-   */
-  protected static TypeNamePrimitive type(PrimitiveTypeEnum typeEnum) {
-    return new TypeNamePrimitive(typeEnum);
   }
 
   @Override

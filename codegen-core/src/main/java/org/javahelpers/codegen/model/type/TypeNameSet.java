@@ -50,19 +50,6 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 public class TypeNameSet extends TypeNameCollection {
 
   /**
-   * Creates a {@code TypeNameSet} based on another {@code TypeName} as outer type and a list of
-   * inner type arguments.
-   *
-   * @param outerType the outer type to use for package and class name (the concrete Set
-   *     implementation)
-   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
-   * @param elementType the actual Set element type (extracted from Set interface)
-   */
-  public TypeNameSet(TypeName outerType, List<TypeName> innerTypeArguments, TypeName elementType) {
-    super(outerType, innerTypeArguments, elementType, "Set");
-  }
-
-  /**
    * Creates a {@code TypeNameSet} for the {@code java.util.Set} interface parameterized with the
    * given element type.
    *
@@ -82,6 +69,19 @@ public class TypeNameSet extends TypeNameCollection {
    */
   public static TypeNameSet of(Class<?> elementClass) {
     return of(TypeName.of(elementClass));
+  }
+
+  /**
+   * Creates a {@code TypeNameSet} based on another {@code TypeName} as outer type and a list of
+   * inner type arguments.
+   *
+   * @param outerType the outer type to use for package and class name (the concrete Set
+   *     implementation)
+   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
+   * @param elementType the actual Set element type (extracted from Set interface)
+   */
+  public TypeNameSet(TypeName outerType, List<TypeName> innerTypeArguments, TypeName elementType) {
+    super(outerType, innerTypeArguments, elementType, "Set");
   }
 
   @Override

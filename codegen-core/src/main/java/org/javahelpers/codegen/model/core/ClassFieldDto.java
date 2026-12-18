@@ -75,24 +75,6 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   /** Types to import for this field (e.g., TrackedValue, the boxed inner type). */
   private final Set<ImportStatement> fieldTypeImports = new LinkedHashSet<>();
 
-  /**
-   * Adds a regular import for this field (convenience method accepting Class).
-   *
-   * @param clazz the class to import
-   */
-  public void addImport(Class<?> clazz) {
-    this.fieldTypeImports.add(new RegularImport(TypeName.of(clazz)));
-  }
-
-  /**
-   * Adds a regular import for this field (convenience method accepting TypeName).
-   *
-   * @param typeName the type to import
-   */
-  public void addImport(TypeName typeName) {
-    this.fieldTypeImports.addAll(ImportStatement.forType(typeName));
-  }
-
   public String getFieldName() {
     return fieldName;
   }
@@ -119,6 +101,45 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   }
 
   // Convenience methods for adding imports without creating DTOs
+
+  /**
+   * Adds a regular import for this field (convenience method accepting Class).
+   *
+   * @param clazz the class to import
+   */
+  public void addImport(Class<?> clazz) {
+    this.fieldTypeImports.add(new RegularImport(TypeName.of(clazz)));
+  }
+
+  /**
+   * Adds a regular import for this field (convenience method accepting TypeName).
+   *
+   * @param typeName the type to import
+   */
+  public void addImport(TypeName typeName) {
+    this.fieldTypeImports.addAll(ImportStatement.forType(typeName));
+  }
+
+  /**
+   * Adds a static import for this field (convenience method accepting Class and member name).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   */
+  public void addStaticImport(Class<?> clazz, String memberName) {
+    this.fieldTypeImports.add(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Adds a static import for this field (convenience method accepting TypeName and member name).
+   *
+   * @param type the type containing the static member
+   * @param memberName the name of the static member
+   */
+  public void addStaticImport(TypeName type, String memberName) {
+    TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
+    this.fieldTypeImports.add(new StaticImport(typeRaw, memberName));
+  }
 
   /**
    * Returns whether the field is final.
@@ -155,27 +176,6 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    */
   public void setStatic(boolean isStatic) {
     this.isStatic = isStatic;
-  }
-
-  /**
-   * Adds a static import for this field (convenience method accepting Class and member name).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   */
-  public void addStaticImport(Class<?> clazz, String memberName) {
-    this.fieldTypeImports.add(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds a static import for this field (convenience method accepting TypeName and member name).
-   *
-   * @param type the type containing the static member
-   * @param memberName the name of the static member
-   */
-  public void addStaticImport(TypeName type, String memberName) {
-    TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
-    this.fieldTypeImports.add(new StaticImport(typeRaw, memberName));
   }
 
   public JavadocDto getJavadoc() {

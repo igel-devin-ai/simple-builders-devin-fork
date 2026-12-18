@@ -82,21 +82,21 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   }
 
   /**
-   * Getting type of parameter
-   *
-   * @return type of parameter
-   */
-  public TypeName getParameterType() {
-    return parameterType;
-  }
-
-  /**
    * Setting type of parameter
    *
    * @param parameterType type of parameter
    */
   public void setParameterTypeName(TypeName parameterType) {
     this.parameterType = parameterType;
+  }
+
+  /**
+   * Getting type of parameter
+   *
+   * @return type of parameter
+   */
+  public TypeName getParameterType() {
+    return parameterType;
   }
 
   @Override

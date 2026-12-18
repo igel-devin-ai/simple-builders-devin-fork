@@ -38,6 +38,36 @@ public final class TypeNameWildcard extends TypeName {
 
   private final TypeName bound;
 
+  /**
+   * Creates an upper-bounded wildcard.
+   *
+   * @param bound the non-null upper bound
+   * @return the wildcard
+   */
+  public static TypeNameWildcard extendsBound(TypeName bound) {
+    return new TypeNameWildcard(BoundKind.EXTENDS, bound);
+  }
+
+  /**
+   * Creates a wildcard with an upper (extends) bound of the given class.
+   *
+   * @param bound upper bound class
+   * @return wildcard with extends bound
+   */
+  public static TypeNameWildcard extendsBound(Class<?> bound) {
+    return extendsBound(TypeName.of(bound));
+  }
+
+  /**
+   * Creates a lower-bounded wildcard.
+   *
+   * @param bound the non-null lower bound
+   * @return the wildcard
+   */
+  public static TypeNameWildcard superBound(TypeName bound) {
+    return new TypeNameWildcard(BoundKind.SUPER, bound);
+  }
+
   /** Creates an unbounded wildcard. */
   public TypeNameWildcard() {
     super("", "?");
@@ -59,26 +89,6 @@ public final class TypeNameWildcard extends TypeName {
     return boundKind;
   }
 
-  /**
-   * Creates an upper-bounded wildcard.
-   *
-   * @param bound the non-null upper bound
-   * @return the wildcard
-   */
-  public static TypeNameWildcard extendsBound(TypeName bound) {
-    return new TypeNameWildcard(BoundKind.EXTENDS, bound);
-  }
-
-  /**
-   * Creates a wildcard with an upper (extends) bound of the given class.
-   *
-   * @param bound upper bound class
-   * @return wildcard with extends bound
-   */
-  public static TypeNameWildcard extendsBound(Class<?> bound) {
-    return extendsBound(TypeName.of(bound));
-  }
-
   @Override
   public String getFullQualifiedName() {
     return switch (boundKind) {
@@ -86,16 +96,6 @@ public final class TypeNameWildcard extends TypeName {
       case EXTENDS -> "? extends " + bound.getFullQualifiedName();
       case SUPER -> "? super " + bound.getFullQualifiedName();
     };
-  }
-
-  /**
-   * Creates a lower-bounded wildcard.
-   *
-   * @param bound the non-null lower bound
-   * @return the wildcard
-   */
-  public static TypeNameWildcard superBound(TypeName bound) {
-    return new TypeNameWildcard(BoundKind.SUPER, bound);
   }
 
   @Override

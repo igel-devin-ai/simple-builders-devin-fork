@@ -53,6 +53,28 @@ public class TypeNameGeneric extends TypeName {
   private final TypeName outerType;
 
   /**
+   * Creates a {@code TypeNameGeneric} for the given outer class and inner type classes.
+   *
+   * @param outerType the outer class (the raw generic type)
+   * @param innerTypeArguments the generic type argument classes
+   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
+   */
+  public static TypeNameGeneric of(Class<?> outerType, Class<?>... innerTypeArguments) {
+    return new TypeNameGeneric(outerType, innerTypeArguments);
+  }
+
+  /**
+   * Creates a {@code TypeNameGeneric} for the given outer type and inner type arguments.
+   *
+   * @param outerType the outer type (the raw generic type)
+   * @param innerTypeArguments the generic type arguments
+   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
+   */
+  public static TypeNameGeneric of(TypeName outerType, TypeName... innerTypeArguments) {
+    return new TypeNameGeneric(outerType, innerTypeArguments);
+  }
+
+  /**
    * Creates a {@code TypeNameGeneric} based on another {@code TypeName} as outer type and a list of
    * inner type arguments.
    *
@@ -135,23 +157,6 @@ public class TypeNameGeneric extends TypeName {
   }
 
   @Override
-  public Optional<TypeName> getInnerType() {
-    // Backward compatibility: expose the first type arg when exactly one is present
-    return innerTypeArguments.size() == 1
-        ? Optional.of(innerTypeArguments.get(0))
-        : Optional.empty();
-  }
-
-  /**
-   * Returns the raw type (without type parameters).
-   *
-   * @return the raw type
-   */
-  public TypeName getRawType() {
-    return outerType;
-  }
-
-  @Override
   public String getSimpleNameWithGenerics() {
     String baseName = outerType.getSimpleNameWithGenerics();
     if (innerTypeArguments.isEmpty()) {
@@ -200,26 +205,21 @@ public class TypeNameGeneric extends TypeName {
     return outerType.isNestedType();
   }
 
-  /**
-   * Creates a {@code TypeNameGeneric} for the given outer class and inner type classes.
-   *
-   * @param outerType the outer class (the raw generic type)
-   * @param innerTypeArguments the generic type argument classes
-   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
-   */
-  public static TypeNameGeneric of(Class<?> outerType, Class<?>... innerTypeArguments) {
-    return new TypeNameGeneric(outerType, innerTypeArguments);
+  @Override
+  public Optional<TypeName> getInnerType() {
+    // Backward compatibility: expose the first type arg when exactly one is present
+    return innerTypeArguments.size() == 1
+        ? Optional.of(innerTypeArguments.get(0))
+        : Optional.empty();
   }
 
   /**
-   * Creates a {@code TypeNameGeneric} for the given outer type and inner type arguments.
+   * Returns the raw type (without type parameters).
    *
-   * @param outerType the outer type (the raw generic type)
-   * @param innerTypeArguments the generic type arguments
-   * @return a {@code TypeNameGeneric} representing {@code outerType<innerTypeArguments...>}
+   * @return the raw type
    */
-  public static TypeNameGeneric of(TypeName outerType, TypeName... innerTypeArguments) {
-    return new TypeNameGeneric(outerType, innerTypeArguments);
+  public TypeName getRawType() {
+    return outerType;
   }
 
   @Override

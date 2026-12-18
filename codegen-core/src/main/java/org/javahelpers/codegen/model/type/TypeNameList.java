@@ -49,19 +49,6 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 public class TypeNameList extends TypeNameCollection {
 
   /**
-   * Creates a {@code TypeNameList} based on another {@code TypeName} as outer type and a list of
-   * inner type arguments.
-   *
-   * @param outerType the outer type to use for package and class name (the concrete List
-   *     implementation)
-   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
-   * @param elementType the actual List element type (extracted from List interface)
-   */
-  public TypeNameList(TypeName outerType, List<TypeName> innerTypeArguments, TypeName elementType) {
-    super(outerType, innerTypeArguments, elementType, "List");
-  }
-
-  /**
    * Creates a {@code TypeNameList} for the {@code java.util.List} interface parameterized with the
    * given element type.
    *
@@ -81,6 +68,19 @@ public class TypeNameList extends TypeNameCollection {
    */
   public static TypeNameList of(Class<?> elementClass) {
     return of(TypeName.of(elementClass));
+  }
+
+  /**
+   * Creates a {@code TypeNameList} based on another {@code TypeName} as outer type and a list of
+   * inner type arguments.
+   *
+   * @param outerType the outer type to use for package and class name (the concrete List
+   *     implementation)
+   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
+   * @param elementType the actual List element type (extracted from List interface)
+   */
+  public TypeNameList(TypeName outerType, List<TypeName> innerTypeArguments, TypeName elementType) {
+    super(outerType, innerTypeArguments, elementType, "List");
   }
 
   @Override
