@@ -119,15 +119,6 @@ public final class EnumDeclarationDtoBuilder
     this.constructors = initialValue(new ArrayList<>(instance.getConstructors()));
   }
 
-  /** {@inheritDoc} */
-  @Override
-  protected void applyKindMembers(EnumDeclarationDto result) {
-    constants.ifSet(values -> result.getConstants().addAll(values));
-    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
-    fields.ifSet(values -> result.getFields().addAll(values));
-    constructors.ifSet(values -> result.getConstructors().addAll(values));
-  }
-
   /**
    * Appends one entry to enum constants.
    *
@@ -450,6 +441,15 @@ public final class EnumDeclarationDtoBuilder
    */
   public EnumDeclarationDtoBuilder interfaces(InterfaceName... values) {
     return interfaces(new ArrayList<>(new LinkedHashSet<>(Arrays.asList(values))));
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected void applyKindMembers(EnumDeclarationDto result) {
+    constants.ifSet(values -> result.getConstants().addAll(values));
+    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
+    fields.ifSet(values -> result.getFields().addAll(values));
+    constructors.ifSet(values -> result.getConstructors().addAll(values));
   }
 
   /** {@inheritDoc} */

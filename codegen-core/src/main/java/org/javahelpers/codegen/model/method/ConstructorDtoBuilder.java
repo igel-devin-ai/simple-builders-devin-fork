@@ -244,28 +244,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
     return this;
   }
 
-  /**
-   * Sets the constructor body code (shortcut for configuring the method code DTO).
-   *
-   * @param code codeformat with placeholders
-   * @return current instance of builder
-   */
-  public ConstructorDtoBuilder code(String code) {
-    return methodCodeDto(MethodCodeDtoBuilder.create().codeFormat(code).build());
-  }
-
-  /**
-   * Sets the constructor body code using a format string and arguments (shortcut for configuring
-   * the method code DTO).
-   *
-   * @param format codeformat with placeholders
-   * @param args arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public ConstructorDtoBuilder code(String format, Object... args) {
-    return code(String.format(format, args));
-  }
-
   public ConstructorDtoBuilder compact(boolean value) {
     compact = changedValue(value);
     return this;
@@ -273,38 +251,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
 
   public ConstructorDtoBuilder compact() {
     return compact(true);
-  }
-
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public ConstructorDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<ConstructorDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public ConstructorDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<ConstructorDtoBuilder> trueCase,
-      Consumer<ConstructorDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
   }
 
   /**
@@ -580,6 +526,60 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    */
   public ConstructorDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
+    return this;
+  }
+
+  /**
+   * Sets the constructor body code (shortcut for configuring the method code DTO).
+   *
+   * @param code codeformat with placeholders
+   * @return current instance of builder
+   */
+  public ConstructorDtoBuilder code(String code) {
+    return methodCodeDto(MethodCodeDtoBuilder.create().codeFormat(code).build());
+  }
+
+  /**
+   * Sets the constructor body code using a format string and arguments (shortcut for configuring
+   * the method code DTO).
+   *
+   * @param format codeformat with placeholders
+   * @param args arguments referenced by format specifiers
+   * @return current instance of builder
+   */
+  public ConstructorDtoBuilder code(String format, Object... args) {
+    return code(String.format(format, args));
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public ConstructorDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<ConstructorDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public ConstructorDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<ConstructorDtoBuilder> trueCase,
+      Consumer<ConstructorDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
     return this;
   }
 

@@ -152,38 +152,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public AnnotationDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<AnnotationDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public AnnotationDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<AnnotationDtoBuilder> trueCase,
-      Consumer<AnnotationDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
    * Adds a single member to the annotation.
    *
    * @param key member name
@@ -374,6 +342,38 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    */
   public AnnotationDtoBuilder addMemberString(String key, String value) {
     return typedMember(key, quote(value), null, ValueExpression.Kind.STRING);
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public AnnotationDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<AnnotationDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public AnnotationDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<AnnotationDtoBuilder> trueCase,
+      Consumer<AnnotationDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
   }
 
   private static String quote(String value) {

@@ -367,38 +367,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     return this;
   }
 
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public MethodDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<MethodDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public MethodDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<MethodDtoBuilder> trueCase,
-      Consumer<MethodDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
   public MethodDtoBuilder defaultValue(ValueExpression value) {
     defaultValue = changedValue(value);
     return this;
@@ -1081,6 +1049,38 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder returnTypeSet(TypeName elementType) {
     return returnType(TypeNameSet.of(elementType));
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public MethodDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<MethodDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public MethodDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<MethodDtoBuilder> trueCase,
+      Consumer<MethodDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
   }
 
   /**

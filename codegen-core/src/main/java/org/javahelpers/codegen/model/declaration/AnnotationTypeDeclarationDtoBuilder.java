@@ -107,12 +107,6 @@ public final class AnnotationTypeDeclarationDtoBuilder
     this.constantFields = initialValue(new ArrayList<>(instance.getConstantFields()));
   }
 
-  /** {@inheritDoc} */
-  @Override
-  protected void applyKindMembers(AnnotationTypeDeclarationDto result) {
-    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
-  }
-
   /**
    * Appends one entry to constant fields.
    *
@@ -185,6 +179,12 @@ public final class AnnotationTypeDeclarationDtoBuilder
       Consumer<ClassFieldDtoBuilder>... consumers) {
     for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
     return this;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected void applyKindMembers(AnnotationTypeDeclarationDto result) {
+    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
   }
 
   /**
