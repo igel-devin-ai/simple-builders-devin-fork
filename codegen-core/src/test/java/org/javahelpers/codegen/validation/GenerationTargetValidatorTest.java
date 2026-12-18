@@ -289,28 +289,31 @@ class GenerationTargetValidatorTest {
     "true,true,false"
   })
   void incompleteInterfaceConstantsFail(boolean isStatic, boolean isFinal, boolean initialized) {
-    assertFailsValidationWithMessage(
-        "must be static, final and initialized",
+    // the builder coerces the language-implied flags, so incomplete constants can only
+    // exist on directly assembled DTOs: build complete, then break the flags afterwards
+    org.javahelpers.codegen.model.declaration.ClassDeclarationDto target =
         ClassDeclarationDtoBuilder.create()
             .name("Target")
             .nestedInterface(
                 n ->
                     n.name("With")
                         .constantField(
-                            f -> {
-                              f.fieldName("value")
-                                  .fieldType(String.class)
-                                  .isStatic(isStatic)
-                                  .isFinal(isFinal);
-                              if (initialized) {
-                                f.literalInitializer(
-                                    """
-                                    "hi"
-                                    """
-                                        .strip());
-                              }
-                            }))
-            .build());
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .literalInitializer("\"hi\"")))
+            .build();
+    org.javahelpers.codegen.model.core.ClassFieldDto field =
+        ((org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto)
+                target.getNestedTypes().get(0))
+            .getConstantFields()
+            .get(0);
+    field.setStatic(isStatic);
+    field.setFinal(isFinal);
+    if (!initialized) {
+      field.setLiteralInitializer((org.javahelpers.codegen.model.expression.ValueExpression) null);
+    }
+    assertFailsValidationWithMessage("must be static, final and initialized", target);
   }
 
   /** Constants (static, final, initialized) are legal on nested interfaces. */

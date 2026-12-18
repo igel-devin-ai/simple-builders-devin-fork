@@ -101,21 +101,36 @@ class SealedDeclarationsTest {
   })
   void constantsOnInterfacesAndAnnotationsRequireAllThreeProperties(
       boolean isStatic, boolean isFinal, boolean initialized) {
-    ClassFieldDto field =
-        ClassFieldDtoBuilder.create()
-            .fieldName("VALUE")
-            .fieldType(String.class)
-            .isStatic(isStatic)
-            .isFinal(isFinal)
-            .build();
-    if (initialized) field.setLiteralInitializer("\"value\"");
     for (TypeDeclarationDto declaration :
         List.of(
-            InterfaceDeclarationDtoBuilder.create().name("Contract").constantField(field).build(),
+            InterfaceDeclarationDtoBuilder.create()
+                .name("Contract")
+                .constantField(
+                    f ->
+                        f.fieldName("VALUE")
+                            .fieldType(String.class)
+                            .literalInitializer("\"value\""))
+                .build(),
             AnnotationTypeDeclarationDtoBuilder.create()
                 .name("Marker")
-                .constantField(field)
+                .constantField(
+                    f ->
+                        f.fieldName("VALUE")
+                            .fieldType(String.class)
+                            .literalInitializer("\"value\""))
                 .build())) {
+      // the builders coerce the language-implied flags, so incomplete constants can only
+      // exist on directly assembled DTOs: build complete, then break the flags afterwards
+      ClassFieldDto field =
+          declaration instanceof InterfaceDeclarationDto iface
+              ? iface.getConstantFields().get(0)
+              : ((AnnotationTypeDeclarationDto) declaration).getConstantFields().get(0);
+      field.setStatic(isStatic);
+      field.setFinal(isFinal);
+      if (!initialized) {
+        field.setLiteralInitializer(
+            (org.javahelpers.codegen.model.expression.ValueExpression) null);
+      }
       for (boolean nested : List.of(false, true)) {
         TypeDeclarationDto input =
             nested
