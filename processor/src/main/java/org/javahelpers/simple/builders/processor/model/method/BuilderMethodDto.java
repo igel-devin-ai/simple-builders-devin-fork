@@ -151,6 +151,15 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Returns the list of annotations on this method.
+   *
+   * @return list of annotations
+   */
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
+  }
+
+  /**
    * Adds an annotation to this method.
    *
    * @param annotation the annotation to add
@@ -160,21 +169,12 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Adds a generic type parameter to this method.
+   * Sets whether this method was generated for a constructor field.
    *
-   * @param genericParameter the generic parameter to add
+   * @param constructorField true if this method was generated for a constructor field
    */
-  public void addGenericParameter(GenericParameterDto genericParameter) {
-    this.genericParameters.add(genericParameter);
-  }
-
-  /**
-   * Returns the list of annotations on this method.
-   *
-   * @return list of annotations
-   */
-  public List<AnnotationDto> getAnnotations() {
-    return annotations;
+  public void setConstructorField(boolean constructorField) {
+    this.constructorField = constructorField;
   }
 
   /**
@@ -188,6 +188,30 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Stores the fluent-chain fragment describing how this method is invoked in examples.
+   *
+   * <p>The fragment contains just the method invocation, e.g. {@code title("example title")}.
+   * Downstream enhancers synthesise the method-level example block (as {@code builder.<fragment>;})
+   * and the class-level kitchen-sink chain from it.
+   *
+   * <p>Automatically adds a method-level example to the javadoc if javadoc exists and has no
+   * existing examples (to avoid overriding manually set examples).
+   *
+   * @param exampleChainFragment the fragment or {@code null} to clear
+   */
+  public void setExampleChainFragment(String exampleChainFragment) {
+    this.exampleChainFragment = exampleChainFragment;
+    // Automatically add method-level example to javadoc if javadoc exists and has no examples
+    if (exampleChainFragment != null
+        && javadoc != null
+        && javadoc.getExampleUsageCodeBlock() == null) {
+      JavadocCodeBlockDto methodExample = new JavadocCodeBlockDto();
+      methodExample.setCodeFormat("builder.%s;".formatted(exampleChainFragment));
+      javadoc.setExampleUsageCodeBlock(methodExample);
+    }
+  }
+
+  /**
    * Getting a list of generic type parameters of method.
    *
    * @return List of generic parameters of type {@code GenericParameterDto}
@@ -196,72 +220,13 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return genericParameters;
   }
 
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
   /**
-   * Getter for inner implementation of method.
+   * Adds a generic type parameter to this method.
    *
-   * @return {@code MethodCodeDto} containing definition of implementation
+   * @param genericParameter the generic parameter to add
    */
-  public MethodCodeDto getMethodCodeDto() {
-    return methodCodeDto;
-  }
-
-  /**
-   * Getting name of method.
-   *
-   * @return name with type {@code java.lang.String}
-   */
-  public String getMethodName() {
-    return methodName;
-  }
-
-  /**
-   * Getting the access modifier for method. Optional for usage in stream-notation.
-   *
-   * @return modifier {@code java.util.Optional} access modifier of type {@code AccessModifier}
-   */
-  public Optional<AccessModifier> getModifier() {
-    return modifier;
-  }
-
-  /**
-   * Returns the ordering of this method.
-   *
-   * @return the ordering value
-   */
-  public int getOrdering() {
-    return ordering;
-  }
-
-  /**
-   * Getting a list of parameters of method.
-   *
-   * @return List of parameters of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
-   */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  /**
-   * Returns the priority of this method for conflict resolution.
-   *
-   * @return the priority value
-   */
-  public int getPriority() {
-    return priority;
-  }
-
-  /**
-   * Gets the return type of the method.
-   *
-   * @return the return type as TypeName
-   */
-  public TypeName getReturnType() {
-    return returnType;
+  public void addGenericParameter(GenericParameterDto genericParameter) {
+    this.genericParameters.add(genericParameter);
   }
 
   /**
@@ -274,24 +239,6 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public String getSignatureKey() {
     return BuilderSignatures.methodSignature(this);
-  }
-
-  /**
-   * Gets the pre-built javadoc origin line for this method.
-   *
-   * @return the source description line, or {@code null} for enhancer-generated methods
-   */
-  public String getSourceDescription() {
-    return sourceDescription;
-  }
-
-  /**
-   * Returns the name of the source field this method was generated for.
-   *
-   * @return the source field name, or {@code null} for enhancer-generated methods
-   */
-  public String getSourceFieldName() {
-    return sourceFieldName;
   }
 
   /**
@@ -322,56 +269,16 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Adding a further parameter of method.
+   * Sets whether this method is static.
    *
-   * @param paramDto parameter to be added of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   * @param isStatic true if the method should be static, false otherwise
    */
-  public void addParameter(MethodParameterDto paramDto) {
-    this.parameters.add(paramDto);
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
   }
 
-  /**
-   * Setting the inner implementation of a method. Supports placeholders which has to be set by
-   * addArgument.
-   *
-   * @param codeFormat Codeformat with placeholders
-   */
-  public void setCode(String codeFormat) {
-    methodCodeDto.setCodeFormat(codeFormat);
-  }
-
-  /**
-   * Sets whether this method was generated for a constructor field.
-   *
-   * @param constructorField true if this method was generated for a constructor field
-   */
-  public void setConstructorField(boolean constructorField) {
-    this.constructorField = constructorField;
-  }
-
-  /**
-   * Stores the fluent-chain fragment describing how this method is invoked in examples.
-   *
-   * <p>The fragment contains just the method invocation, e.g. {@code title("example title")}.
-   * Downstream enhancers synthesise the method-level example block (as {@code builder.<fragment>;})
-   * and the class-level kitchen-sink chain from it.
-   *
-   * <p>Automatically adds a method-level example to the javadoc if javadoc exists and has no
-   * existing examples (to avoid overriding manually set examples).
-   *
-   * @param exampleChainFragment the fragment or {@code null} to clear
-   */
-  public void setExampleChainFragment(String exampleChainFragment) {
-    this.exampleChainFragment = exampleChainFragment;
-    // Automatically add method-level example to javadoc if javadoc exists and has no examples
-    if (exampleChainFragment != null
-        && javadoc != null
-        && javadoc.getExampleUsageCodeBlock() == null) {
-      JavadocCodeBlockDto methodExample = new JavadocCodeBlockDto();
-      methodExample.setCodeFormat("builder.%s;".formatted(exampleChainFragment));
-      javadoc.setExampleUsageCodeBlock(methodExample);
-    }
+  public JavadocDto getJavadoc() {
+    return javadoc;
   }
 
   /**
@@ -384,6 +291,24 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Getter for inner implementation of method.
+   *
+   * @return {@code MethodCodeDto} containing definition of implementation
+   */
+  public MethodCodeDto getMethodCodeDto() {
+    return methodCodeDto;
+  }
+
+  /**
+   * Getting name of method.
+   *
+   * @return name with type {@code java.lang.String}
+   */
+  public String getMethodName() {
+    return methodName;
+  }
+
+  /**
    * Setting name of method.
    *
    * @param methodName name with type {@code java.lang.String}
@@ -393,12 +318,30 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Getting the access modifier for method. Optional for usage in stream-notation.
+   *
+   * @return modifier {@code java.util.Optional} access modifier of type {@code AccessModifier}
+   */
+  public Optional<AccessModifier> getModifier() {
+    return modifier;
+  }
+
+  /**
    * Sets the access modifier for method.
    *
    * @param modifier access modifier of type {@code AccessModifier}
    */
   public void setModifier(AccessModifier modifier) {
     this.modifier = Optional.ofNullable(modifier);
+  }
+
+  /**
+   * Returns the ordering of this method.
+   *
+   * @return the ordering value
+   */
+  public int getOrdering() {
+    return ordering;
   }
 
   /**
@@ -420,6 +363,35 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Getting a list of parameters of method.
+   *
+   * @return List of parameters of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  /**
+   * Adding a further parameter of method.
+   *
+   * @param paramDto parameter to be added of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public void addParameter(MethodParameterDto paramDto) {
+    this.parameters.add(paramDto);
+  }
+
+  /**
+   * Returns the priority of this method for conflict resolution.
+   *
+   * @return the priority value
+   */
+  public int getPriority() {
+    return priority;
+  }
+
+  /**
    * Sets the priority for this method. Higher values win when signatures clash. Priority levels:
    *
    * <ul>
@@ -437,12 +409,40 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Gets the return type of the method.
+   *
+   * @return the return type as TypeName
+   */
+  public TypeName getReturnType() {
+    return returnType;
+  }
+
+  /**
    * Sets the return type of the method.
    *
    * @param returnType the return type as TypeName
    */
   public void setReturnType(TypeName returnType) {
     this.returnType = returnType;
+  }
+
+  /**
+   * Setting the inner implementation of a method. Supports placeholders which has to be set by
+   * addArgument.
+   *
+   * @param codeFormat Codeformat with placeholders
+   */
+  public void setCode(String codeFormat) {
+    methodCodeDto.setCodeFormat(codeFormat);
+  }
+
+  /**
+   * Gets the pre-built javadoc origin line for this method.
+   *
+   * @return the source description line, or {@code null} for enhancer-generated methods
+   */
+  public String getSourceDescription() {
+    return sourceDescription;
   }
 
   /**
@@ -456,21 +456,21 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Returns the name of the source field this method was generated for.
+   *
+   * @return the source field name, or {@code null} for enhancer-generated methods
+   */
+  public String getSourceFieldName() {
+    return sourceFieldName;
+  }
+
+  /**
    * Sets the name of the source field this method was generated for.
    *
    * @param sourceFieldName the source field name, or {@code null} for enhancer-generated methods
    */
   public void setSourceFieldName(String sourceFieldName) {
     this.sourceFieldName = sourceFieldName;
-  }
-
-  /**
-   * Sets whether this method is static.
-   *
-   * @param isStatic true if the method should be static, false otherwise
-   */
-  public void setStatic(boolean isStatic) {
-    this.isStatic = isStatic;
   }
 
   @Override

@@ -50,28 +50,28 @@ public final class InterfaceDeclarationDto extends TypeDeclarationDto
     return visitor.visitInterface(this);
   }
 
-  public void addConstantField(ClassFieldDto value) {
-    constantFields.add(Objects.requireNonNull(value));
-  }
-
-  public void addExtendedInterface(InterfaceName value) {
-    extendedInterfaces.add(Objects.requireNonNull(value));
-  }
-
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
-  }
-
   public List<ClassFieldDto> getConstantFields() {
     return constantFields;
+  }
+
+  public void addConstantField(ClassFieldDto value) {
+    constantFields.add(Objects.requireNonNull(value));
   }
 
   public List<InterfaceName> getExtendedInterfaces() {
     return extendedInterfaces;
   }
 
+  public void addExtendedInterface(InterfaceName value) {
+    extendedInterfaces.add(Objects.requireNonNull(value));
+  }
+
   public List<GenericParameterDto> getGenerics() {
     return generics;
+  }
+
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
   }
 
   @Override

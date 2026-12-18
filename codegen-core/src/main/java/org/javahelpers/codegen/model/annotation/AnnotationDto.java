@@ -58,6 +58,24 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   }
 
   /**
+   * Sets the annotation type.
+   *
+   * @param annotationType the type of the annotation
+   */
+  public void setAnnotationType(TypeName annotationType) {
+    if (annotationType instanceof TypeNameGeneric
+        || annotationType instanceof TypeNameArray
+        || annotationType instanceof TypeNameWildcard
+        || annotationType instanceof TypeNamePrimitive
+        || annotationType instanceof TypeNameVariable) {
+      throw new IllegalArgumentException(
+          "annotationType must be a plain class type; annotations can never be "
+              + annotationType.getClass().getSimpleName());
+    }
+    this.annotationType = annotationType;
+  }
+
+  /**
    * Gets the annotation members (parameters) keyed by member name.
    *
    * @return map of member names to their values
@@ -99,24 +117,6 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    */
   public void addMemberAnnotation(String name, AnnotationDto annotation) {
     this.members.put(name, new ValueExpression(annotation));
-  }
-
-  /**
-   * Sets the annotation type.
-   *
-   * @param annotationType the type of the annotation
-   */
-  public void setAnnotationType(TypeName annotationType) {
-    if (annotationType instanceof TypeNameGeneric
-        || annotationType instanceof TypeNameArray
-        || annotationType instanceof TypeNameWildcard
-        || annotationType instanceof TypeNamePrimitive
-        || annotationType instanceof TypeNameVariable) {
-      throw new IllegalArgumentException(
-          "annotationType must be a plain class type; annotations can never be "
-              + annotationType.getClass().getSimpleName());
-    }
-    this.annotationType = annotationType;
   }
 
   @Override

@@ -275,18 +275,6 @@ public class ImportCollector {
   }
 
   /**
-   * Returns the collected import statements in insertion order.
-   *
-   * <p>This preserves the order in which imports were added, which can be useful for maintaining a
-   * specific import ordering strategy.
-   *
-   * @return set of import statements in insertion order
-   */
-  public Set<ImportStatement> getImports() {
-    return new LinkedHashSet<>(imports);
-  }
-
-  /**
    * Returns the collected import statements as a sorted set.
    *
    * <p>Use this method when you want imports in alphabetical order. The sorting is done here to
@@ -306,6 +294,18 @@ public class ImportCollector {
     return getImports().stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
+  }
+
+  /**
+   * Returns the collected import statements in insertion order.
+   *
+   * <p>This preserves the order in which imports were added, which can be useful for maintaining a
+   * specific import ordering strategy.
+   *
+   * @return set of import statements in insertion order
+   */
+  public Set<ImportStatement> getImports() {
+    return new LinkedHashSet<>(imports);
   }
 
   /**

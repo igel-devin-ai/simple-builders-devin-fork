@@ -60,36 +60,32 @@ public final class ClassDeclarationDto extends TypeDeclarationDto
     return visitor.visitClass(this);
   }
 
-  public void addConstructor(ConstructorDto value) {
-    constructors.add(Objects.requireNonNull(value));
-  }
-
-  public void addField(ClassFieldDto value) {
-    fields.add(Objects.requireNonNull(value));
-  }
-
-  public void addGenericParameter(GenericParameterDto value) {
-    generics.add(Objects.requireNonNull(value));
-  }
-
   public List<ConstructorDto> getConstructors() {
     return constructors;
+  }
+
+  public void addConstructor(ConstructorDto value) {
+    constructors.add(Objects.requireNonNull(value));
   }
 
   public List<ClassFieldDto> getFields() {
     return fields;
   }
 
+  public void addField(ClassFieldDto value) {
+    fields.add(Objects.requireNonNull(value));
+  }
+
   public List<GenericParameterDto> getGenerics() {
     return generics;
   }
 
-  public List<InterfaceName> getInterfaces() {
-    return interfaces;
+  public void addGenericParameter(GenericParameterDto value) {
+    generics.add(Objects.requireNonNull(value));
   }
 
-  public TypeName getSuperType() {
-    return superType;
+  public List<InterfaceName> getInterfaces() {
+    return interfaces;
   }
 
   public void addInterfaceType(InterfaceName value) {
@@ -100,16 +96,20 @@ public final class ClassDeclarationDto extends TypeDeclarationDto
     return isFinal;
   }
 
-  public boolean isStatic() {
-    return isStatic;
-  }
-
   public void setFinal(boolean value) {
     this.isFinal = value;
   }
 
+  public boolean isStatic() {
+    return isStatic;
+  }
+
   public void setStatic(boolean value) {
     this.isStatic = value;
+  }
+
+  public TypeName getSuperType() {
+    return superType;
   }
 
   public void setSuperType(TypeName value) {

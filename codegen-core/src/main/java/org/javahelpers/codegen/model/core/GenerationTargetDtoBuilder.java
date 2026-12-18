@@ -122,6 +122,90 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   }
 
   /**
+   * Replaces the top-level annotation type declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).annotationTypeDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder annotationTypeDeclaration(
+      Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
+    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
+   * Replaces the top-level class declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).classDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder classDeclaration(
+      Consumer<ClassDeclarationDtoBuilder> consumer) {
+    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
+  }
+
+  /**
+   * Evaluates the condition once and configures this builder with the matching consumer. A null
+   * false-case consumer leaves it unchanged when the condition is false.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).conditional(() -> true, b -> b.packageName("com.example"));
+   * }</pre>
+   *
+   * @param condition the condition evaluated once
+   * @param trueCase configures this builder when true
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<GenerationTargetDtoBuilder> trueCase) {
+    return conditional(condition, trueCase, null);
+  }
+
+  /**
+   * Evaluates the condition once and configures this builder with the matching consumer. A null
+   * false-case consumer leaves it unchanged when the condition is false.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).conditional(() -> true, b -> b.packageName("com.example"), b -> b.packageName("com.example.other"));
+   * }</pre>
+   *
+   * @param condition the condition evaluated once
+   * @param trueCase configures this builder when true
+   * @param falseCase configures this builder when false, or null
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<GenerationTargetDtoBuilder> trueCase,
+      Consumer<GenerationTargetDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
    * Sets the single top-level declaration, replacing any previous declaration.
    *
    * <h4>Example:</h4>
@@ -136,6 +220,24 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   public GenerationTargetDtoBuilder declaration(TypeDeclarationDto value) {
     declaration = changedValue(Objects.requireNonNull(value));
     return this;
+  }
+
+  /**
+   * Replaces the top-level enum declaration configured by a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).enumDeclaration(b -> b.name("Nested"));
+   * }</pre>
+   *
+   * @param consumer configures the new value
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder enumDeclaration(Consumer<EnumDeclarationDtoBuilder> consumer) {
+    EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
+    consumer.accept(builder);
+    return declaration(builder.build());
   }
 
   /**
@@ -277,125 +379,6 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   }
 
   /**
-   * Sets the package name; an empty string selects the default package.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).packageName("com.example");
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder packageName(String value) {
-    packageName = changedValue(Objects.requireNonNull(value));
-    return this;
-  }
-
-  /**
-   * Replaces the top-level annotation type declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).annotationTypeDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder annotationTypeDeclaration(
-      Consumer<AnnotationTypeDeclarationDtoBuilder> consumer) {
-    AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
-   * Replaces the top-level class declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).classDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder classDeclaration(
-      Consumer<ClassDeclarationDtoBuilder> consumer) {
-    ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
-   * Evaluates the condition once and configures this builder with the matching consumer. A null
-   * false-case consumer leaves it unchanged when the condition is false.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).conditional(() -> true, b -> b.packageName("com.example"));
-   * }</pre>
-   *
-   * @param condition the condition evaluated once
-   * @param trueCase configures this builder when true
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<GenerationTargetDtoBuilder> trueCase) {
-    return conditional(condition, trueCase, null);
-  }
-
-  /**
-   * Evaluates the condition once and configures this builder with the matching consumer. A null
-   * false-case consumer leaves it unchanged when the condition is false.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).conditional(() -> true, b -> b.packageName("com.example"), b -> b.packageName("com.example.other"));
-   * }</pre>
-   *
-   * @param condition the condition evaluated once
-   * @param trueCase configures this builder when true
-   * @param falseCase configures this builder when false, or null
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<GenerationTargetDtoBuilder> trueCase,
-      Consumer<GenerationTargetDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Replaces the top-level enum declaration configured by a consumer.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).enumDeclaration(b -> b.name("Nested"));
-   * }</pre>
-   *
-   * @param consumer configures the new value
-   * @return this builder
-   */
-  public GenerationTargetDtoBuilder enumDeclaration(Consumer<EnumDeclarationDtoBuilder> consumer) {
-    EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
-    consumer.accept(builder);
-    return declaration(builder.build());
-  }
-
-  /**
    * Replaces the top-level interface declaration configured by a consumer.
    *
    * <h4>Example:</h4>
@@ -412,6 +395,23 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
     InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
     consumer.accept(builder);
     return declaration(builder.build());
+  }
+
+  /**
+   * Sets the package name; an empty string selects the default package.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).packageName("com.example");
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder packageName(String value) {
+    packageName = changedValue(Objects.requireNonNull(value));
+    return this;
   }
 
   /**

@@ -71,56 +71,56 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
   private final List<GenericParameterDto> genericParameters = new ArrayList<>();
 
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  public void addGenericParameter(GenericParameterDto parameter) {
-    genericParameters.add(parameter);
-  }
-
   public List<AnnotationDto> getAnnotations() {
     return annotations;
+  }
+
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   public List<GenericParameterDto> getGenericParameters() {
     return genericParameters;
   }
 
+  public void addGenericParameter(GenericParameterDto parameter) {
+    genericParameters.add(parameter);
+  }
+
   public JavadocDto getJavadoc() {
     return javadoc;
-  }
-
-  public BuilderNestedKind getKind() {
-    return kind;
-  }
-
-  public List<BuilderMethodDto> getMethods() {
-    return methods;
-  }
-
-  public String getTypeName() {
-    return typeName;
-  }
-
-  public AccessModifier getVisibility() {
-    return visibility;
-  }
-
-  public void addMethod(BuilderMethodDto method) {
-    this.methods.add(method);
   }
 
   public void setJavadoc(JavadocDto javadoc) {
     this.javadoc = javadoc;
   }
 
+  public BuilderNestedKind getKind() {
+    return kind;
+  }
+
   public void setKind(BuilderNestedKind kind) {
     this.kind = kind;
   }
 
+  public List<BuilderMethodDto> getMethods() {
+    return methods;
+  }
+
+  public void addMethod(BuilderMethodDto method) {
+    this.methods.add(method);
+  }
+
+  public String getTypeName() {
+    return typeName;
+  }
+
   public void setTypeName(String typeName) {
     this.typeName = typeName;
+  }
+
+  public AccessModifier getVisibility() {
+    return visibility;
   }
 
   public void setVisibility(AccessModifier visibility) {

@@ -130,6 +130,18 @@ public final class ClassDeclarationDtoBuilder
     this.isFinal = initialValue(instance.isFinal());
   }
 
+  /** {@inheritDoc} */
+  @Override
+  protected void applyKindMembers(ClassDeclarationDto result) {
+    generics.ifSet(values -> result.getGenerics().addAll(values));
+    superType.ifSet(result::setSuperType);
+    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
+    fields.ifSet(values -> result.getFields().addAll(values));
+    constructors.ifSet(values -> result.getConstructors().addAll(values));
+    isStatic.ifSet(result::setStatic);
+    isFinal.ifSet(result::setFinal);
+  }
+
   /**
    * Appends one entry to constructors.
    *
@@ -551,6 +563,18 @@ public final class ClassDeclarationDtoBuilder
     return isStatic(true);
   }
 
+  /** {@inheritDoc} */
+  @Override
+  protected ClassDeclarationDto newDeclaration() {
+    return new ClassDeclarationDto();
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected ClassDeclarationDtoBuilder self() {
+    return this;
+  }
+
   /**
    * Sets the superclass.
    *
@@ -633,30 +657,6 @@ public final class ClassDeclarationDtoBuilder
    */
   public ClassDeclarationDtoBuilder superTypeGeneric(TypeName outerType, TypeName... arguments) {
     return superType(TypeNameGeneric.of(outerType, arguments));
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected void applyKindMembers(ClassDeclarationDto result) {
-    generics.ifSet(values -> result.getGenerics().addAll(values));
-    superType.ifSet(result::setSuperType);
-    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
-    fields.ifSet(values -> result.getFields().addAll(values));
-    constructors.ifSet(values -> result.getConstructors().addAll(values));
-    isStatic.ifSet(result::setStatic);
-    isFinal.ifSet(result::setFinal);
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected ClassDeclarationDto newDeclaration() {
-    return new ClassDeclarationDto();
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected ClassDeclarationDtoBuilder self() {
-    return this;
   }
 
   @Override

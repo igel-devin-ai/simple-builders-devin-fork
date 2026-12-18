@@ -51,20 +51,24 @@ public final class GenerationTargetDto implements GenerationTargetDtoBuilder.Wit
     return declaration;
   }
 
+  public void setDeclaration(TypeDeclarationDto declaration) {
+    this.declaration = Objects.requireNonNull(declaration);
+  }
+
   public FormattingMode getFormattingMode() {
     return formattingMode;
   }
 
-  public Set<ImportStatement> getImports() {
-    return imports;
-  }
-
-  public String getPackageName() {
-    return packageName;
+  public void setFormattingMode(FormattingMode formattingMode) {
+    this.formattingMode = formattingMode;
   }
 
   public TypeName getTypeName() {
     return new TypeName(packageName, declaration.getName());
+  }
+
+  public Set<ImportStatement> getImports() {
+    return imports;
   }
 
   public void addImport(ImportStatement value) {
@@ -79,12 +83,8 @@ public final class GenerationTargetDto implements GenerationTargetDtoBuilder.Wit
     addImport(TypeName.of(value));
   }
 
-  public void setDeclaration(TypeDeclarationDto declaration) {
-    this.declaration = Objects.requireNonNull(declaration);
-  }
-
-  public void setFormattingMode(FormattingMode formattingMode) {
-    this.formattingMode = formattingMode;
+  public String getPackageName() {
+    return packageName;
   }
 
   public void setPackageName(String packageName) {

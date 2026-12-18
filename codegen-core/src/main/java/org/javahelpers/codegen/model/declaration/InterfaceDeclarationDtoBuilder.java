@@ -116,6 +116,14 @@ public final class InterfaceDeclarationDtoBuilder
     this.constantFields = initialValue(new ArrayList<>(instance.getConstantFields()));
   }
 
+  /** {@inheritDoc} */
+  @Override
+  protected void applyKindMembers(InterfaceDeclarationDto result) {
+    generics.ifSet(values -> result.getGenerics().addAll(values));
+    extendedInterfaces.ifSet(values -> result.getExtendedInterfaces().addAll(values));
+    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
+  }
+
   /**
    * Appends one entry to constant fields.
    *
@@ -399,14 +407,6 @@ public final class InterfaceDeclarationDtoBuilder
       Consumer<GenericParameterDtoBuilder>... consumers) {
     for (Consumer<GenericParameterDtoBuilder> consumer : consumers) genericParameter(consumer);
     return this;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected void applyKindMembers(InterfaceDeclarationDto result) {
-    generics.ifSet(values -> result.getGenerics().addAll(values));
-    extendedInterfaces.ifSet(values -> result.getExtendedInterfaces().addAll(values));
-    constantFields.ifSet(values -> result.getConstantFields().addAll(values));
   }
 
   /** {@inheritDoc} */

@@ -115,24 +115,6 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Adds an annotation to this method.
-   *
-   * @param annotation the annotation to add
-   */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  /**
-   * Adds a generic type parameter to this method.
-   *
-   * @param genericParameter the generic parameter to add
-   */
-  public void addGenericParameter(GenericParameterDto genericParameter) {
-    this.genericParameters.add(genericParameter);
-  }
-
-  /**
    * Returns the list of annotations on this method.
    *
    * @return list of annotations
@@ -141,8 +123,21 @@ public class MethodDto implements MethodDtoBuilder.With {
     return annotations;
   }
 
+  /**
+   * Adds an annotation to this method.
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
+  }
+
   public ValueExpression getDefaultValue() {
     return defaultValue;
+  }
+
+  public void setDefaultValue(ValueExpression defaultValue) {
+    this.defaultValue = defaultValue;
   }
 
   /**
@@ -154,53 +149,13 @@ public class MethodDto implements MethodDtoBuilder.With {
     return genericParameters;
   }
 
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
   /**
-   * Getter for inner implementation of method.
+   * Adds a generic type parameter to this method.
    *
-   * @return {@code MethodCodeDto} containing definition of implementation
+   * @param genericParameter the generic parameter to add
    */
-  public MethodCodeDto getMethodCodeDto() {
-    return methodCodeDto;
-  }
-
-  /**
-   * Getting name of method.
-   *
-   * @return name with type {@code java.lang.String}
-   */
-  public String getMethodName() {
-    return methodName;
-  }
-
-  /**
-   * Getting the access modifier for method. Optional for usage in stream-notation.
-   *
-   * @return modifier {@code java.util.Optional} access modifier of type {@code AccessModifier}
-   */
-  public Optional<AccessModifier> getModifier() {
-    return modifier;
-  }
-
-  /**
-   * Getting a list of parameters of method.
-   *
-   * @return List of parameters
-   */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  /**
-   * Gets the return type of the method.
-   *
-   * @return the return type as TypeName
-   */
-  public TypeName getReturnType() {
-    return returnType;
+  public void addGenericParameter(GenericParameterDto genericParameter) {
+    this.genericParameters.add(genericParameter);
   }
 
   /**
@@ -234,26 +189,16 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Adding a further parameter of method.
+   * Sets whether this method is static.
    *
-   * @param paramDto parameter to be added
+   * @param isStatic true if the method should be static, false otherwise
    */
-  public void addParameter(MethodParameterDto paramDto) {
-    this.parameters.add(paramDto);
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
   }
 
-  /**
-   * Setting the inner implementation of a method. Supports placeholders which has to be set by
-   * addArgument.
-   *
-   * @param codeFormat Codeformat with placeholders
-   */
-  public void setCode(String codeFormat) {
-    methodCodeDto.setCodeFormat(codeFormat);
-  }
-
-  public void setDefaultValue(ValueExpression defaultValue) {
-    this.defaultValue = defaultValue;
+  public JavadocDto getJavadoc() {
+    return javadoc;
   }
 
   /**
@@ -266,12 +211,39 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
+   * Getter for inner implementation of method.
+   *
+   * @return {@code MethodCodeDto} containing definition of implementation
+   */
+  public MethodCodeDto getMethodCodeDto() {
+    return methodCodeDto;
+  }
+
+  /**
+   * Getting name of method.
+   *
+   * @return name with type {@code java.lang.String}
+   */
+  public String getMethodName() {
+    return methodName;
+  }
+
+  /**
    * Setting name of method.
    *
    * @param methodName name with type {@code java.lang.String}
    */
   public void setMethodName(String methodName) {
     this.methodName = methodName;
+  }
+
+  /**
+   * Getting the access modifier for method. Optional for usage in stream-notation.
+   *
+   * @return modifier {@code java.util.Optional} access modifier of type {@code AccessModifier}
+   */
+  public Optional<AccessModifier> getModifier() {
+    return modifier;
   }
 
   /**
@@ -284,6 +256,33 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
+   * Getting a list of parameters of method.
+   *
+   * @return List of parameters
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  /**
+   * Adding a further parameter of method.
+   *
+   * @param paramDto parameter to be added
+   */
+  public void addParameter(MethodParameterDto paramDto) {
+    this.parameters.add(paramDto);
+  }
+
+  /**
+   * Gets the return type of the method.
+   *
+   * @return the return type as TypeName
+   */
+  public TypeName getReturnType() {
+    return returnType;
+  }
+
+  /**
    * Sets the return type of the method.
    *
    * @param returnType the return type as TypeName
@@ -293,12 +292,13 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Sets whether this method is static.
+   * Setting the inner implementation of a method. Supports placeholders which has to be set by
+   * addArgument.
    *
-   * @param isStatic true if the method should be static, false otherwise
+   * @param codeFormat Codeformat with placeholders
    */
-  public void setStatic(boolean isStatic) {
-    this.isStatic = isStatic;
+  public void setCode(String codeFormat) {
+    methodCodeDto.setCodeFormat(codeFormat);
   }
 
   @Override

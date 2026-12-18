@@ -59,33 +59,16 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
   /** Constructor annotations. */
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
   public List<AnnotationDto> getAnnotations() {
     return annotations;
   }
 
-  public JavadocDto getJavadoc() {
-    return javadoc;
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
-  /**
-   * Gets the constructor body as MethodCodeDto.
-   *
-   * @return the method code DTO containing body and type placeholders
-   */
-  public MethodCodeDto getMethodCodeDto() {
-    return methodCodeDto;
-  }
-
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  public AccessModifier getVisibility() {
-    return visibility;
+  public void setCompact(boolean compact) {
+    this.compact = compact;
   }
 
   /**
@@ -101,16 +84,21 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
     return compact;
   }
 
-  public void addParameter(MethodParameterDto parameter) {
-    this.parameters.add(parameter);
-  }
-
-  public void setCompact(boolean compact) {
-    this.compact = compact;
+  public JavadocDto getJavadoc() {
+    return javadoc;
   }
 
   public void setJavadoc(JavadocDto javadoc) {
     this.javadoc = javadoc;
+  }
+
+  /**
+   * Gets the constructor body as MethodCodeDto.
+   *
+   * @return the method code DTO containing body and type placeholders
+   */
+  public MethodCodeDto getMethodCodeDto() {
+    return methodCodeDto;
   }
 
   /**
@@ -120,6 +108,18 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
    */
   public void setMethodCodeDto(MethodCodeDto methodCodeDto) {
     this.methodCodeDto = methodCodeDto;
+  }
+
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  public void addParameter(MethodParameterDto parameter) {
+    this.parameters.add(parameter);
+  }
+
+  public AccessModifier getVisibility() {
+    return visibility;
   }
 
   public void setVisibility(AccessModifier visibility) {

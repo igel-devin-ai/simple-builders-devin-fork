@@ -124,6 +124,16 @@ public final class RecordDeclarationDtoBuilder
     this.staticFields = initialValue(new ArrayList<>(instance.getStaticFields()));
   }
 
+  /** {@inheritDoc} */
+  @Override
+  protected void applyKindMembers(RecordDeclarationDto result) {
+    generics.ifSet(values -> result.getGenerics().addAll(values));
+    components.ifSet(values -> result.getComponents().addAll(values));
+    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
+    constructors.ifSet(values -> result.getConstructors().addAll(values));
+    staticFields.ifSet(values -> result.getStaticFields().addAll(values));
+  }
+
   /**
    * Appends one entry to record components.
    *
@@ -481,6 +491,18 @@ public final class RecordDeclarationDtoBuilder
     return interfaces(new ArrayList<>(new LinkedHashSet<>(Arrays.asList(values))));
   }
 
+  /** {@inheritDoc} */
+  @Override
+  protected RecordDeclarationDto newDeclaration() {
+    return new RecordDeclarationDto();
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  protected RecordDeclarationDtoBuilder self() {
+    return this;
+  }
+
   /**
    * Appends one entry to static fields.
    *
@@ -551,28 +573,6 @@ public final class RecordDeclarationDtoBuilder
   public final RecordDeclarationDtoBuilder staticFields(
       Consumer<ClassFieldDtoBuilder>... consumers) {
     for (Consumer<ClassFieldDtoBuilder> consumer : consumers) staticField(consumer);
-    return this;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected void applyKindMembers(RecordDeclarationDto result) {
-    generics.ifSet(values -> result.getGenerics().addAll(values));
-    components.ifSet(values -> result.getComponents().addAll(values));
-    interfaces.ifSet(values -> result.getInterfaces().addAll(values));
-    constructors.ifSet(values -> result.getConstructors().addAll(values));
-    staticFields.ifSet(values -> result.getStaticFields().addAll(values));
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected RecordDeclarationDto newDeclaration() {
-    return new RecordDeclarationDto();
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  protected RecordDeclarationDtoBuilder self() {
     return this;
   }
 

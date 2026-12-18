@@ -252,6 +252,38 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   }
 
   /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public BuilderNestedTypeDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<BuilderNestedTypeDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public BuilderNestedTypeDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<BuilderNestedTypeDtoBuilder> trueCase,
+      Consumer<BuilderNestedTypeDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
    * Adds a generic parameter element to <code>genericParameters</code>.
    *
    * @param element the element to add
@@ -662,38 +694,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    */
   public BuilderNestedTypeDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
-    return this;
-  }
-
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public BuilderNestedTypeDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<BuilderNestedTypeDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public BuilderNestedTypeDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<BuilderNestedTypeDtoBuilder> trueCase,
-      Consumer<BuilderNestedTypeDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
     return this;
   }
 

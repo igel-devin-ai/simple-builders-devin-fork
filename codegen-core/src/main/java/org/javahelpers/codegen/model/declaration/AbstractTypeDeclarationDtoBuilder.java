@@ -217,6 +217,55 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
+   * Copies configured kind-specific members into the destination declaration.
+   *
+   * @param result the destination declaration
+   */
+  protected void applyKindMembers(T result) {}
+
+  /**
+   * Evaluates the condition once and configures this builder with the matching consumer. A null
+   * false-case consumer leaves it unchanged when the condition is false.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").conditional(() -> true, b -> b.name("Enabled"));
+   * }</pre>
+   *
+   * @param condition the condition evaluated once
+   * @param trueCase configures this builder when true
+   * @return this builder
+   */
+  public B conditional(BooleanSupplier condition, Consumer<B> trueCase) {
+    return conditional(condition, trueCase, null);
+  }
+
+  /**
+   * Evaluates the condition once and configures this builder with the matching consumer. A null
+   * false-case consumer leaves it unchanged when the condition is false.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").conditional(() -> true, b -> b.name("Enabled"), b -> b.name("Disabled"));
+   * }</pre>
+   *
+   * @param condition the condition evaluated once
+   * @param trueCase configures this builder when true
+   * @param falseCase configures this builder when false, or null
+   * @return this builder
+   */
+  public B conditional(BooleanSupplier condition, Consumer<B> trueCase, Consumer<B> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(self());
+    } else if (falseCase != null) {
+      falseCase.accept(self());
+    }
+    return self();
+  }
+
+  /**
    * Sets the declaration Javadoc.
    *
    * <h4>Example:</h4>
@@ -374,108 +423,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Appends one entry to nested declarations.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedType(ClassDeclarationDtoBuilder.create().name("Nested").build());
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public B nestedType(TypeDeclarationDto value) {
-    List<TypeDeclarationDto> values = new ArrayList<>(nestedTypes.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
-    this.nestedTypes = changedValue(values);
-    return self();
-  }
-
-  /**
-   * Replaces nested declarations, copying the collection container.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Nested").build()));
-   * }</pre>
-   *
-   * @param values the values to use
-   * @return this builder
-   */
-  public B nestedTypes(List<TypeDeclarationDto> values) {
-    this.nestedTypes = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
-    return self();
-  }
-
-  /**
-   * Sets declaration visibility; Java nesting rules are validated separately.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").visibility(AccessModifier.PUBLIC);
-   * }</pre>
-   *
-   * @param value the value to use
-   * @return this builder
-   */
-  public B visibility(AccessModifier value) {
-    this.visibility = changedValue(value);
-    return self();
-  }
-
-  /**
-   * Copies configured kind-specific members into the destination declaration.
-   *
-   * @param result the destination declaration
-   */
-  protected void applyKindMembers(T result) {}
-
-  /**
-   * Evaluates the condition once and configures this builder with the matching consumer. A null
-   * false-case consumer leaves it unchanged when the condition is false.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").conditional(() -> true, b -> b.name("Enabled"));
-   * }</pre>
-   *
-   * @param condition the condition evaluated once
-   * @param trueCase configures this builder when true
-   * @return this builder
-   */
-  public B conditional(BooleanSupplier condition, Consumer<B> trueCase) {
-    return conditional(condition, trueCase, null);
-  }
-
-  /**
-   * Evaluates the condition once and configures this builder with the matching consumer. A null
-   * false-case consumer leaves it unchanged when the condition is false.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").conditional(() -> true, b -> b.name("Enabled"), b -> b.name("Disabled"));
-   * }</pre>
-   *
-   * @param condition the condition evaluated once
-   * @param trueCase configures this builder when true
-   * @param falseCase configures this builder when false, or null
-   * @return this builder
-   */
-  public B conditional(BooleanSupplier condition, Consumer<B> trueCase, Consumer<B> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(self());
-    } else if (falseCase != null) {
-      falseCase.accept(self());
-    }
-    return self();
-  }
-
-  /**
    * Appends a nested annotation type declaration configured by a consumer.
    *
    * <h4>Example:</h4>
@@ -566,6 +513,42 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
+   * Appends one entry to nested declarations.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedType(ClassDeclarationDtoBuilder.create().name("Nested").build());
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public B nestedType(TypeDeclarationDto value) {
+    List<TypeDeclarationDto> values = new ArrayList<>(nestedTypes.valueOr(List.of()));
+    values.add(Objects.requireNonNull(value));
+    this.nestedTypes = changedValue(values);
+    return self();
+  }
+
+  /**
+   * Replaces nested declarations, copying the collection container.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Nested").build()));
+   * }</pre>
+   *
+   * @param values the values to use
+   * @return this builder
+   */
+  public B nestedTypes(List<TypeDeclarationDto> values) {
+    this.nestedTypes = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    return self();
+  }
+
+  /**
    * Creates an empty declaration of the concrete kind.
    *
    * @return a new declaration
@@ -578,6 +561,23 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * @return this builder
    */
   protected abstract B self();
+
+  /**
+   * Sets declaration visibility; Java nesting rules are validated separately.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").visibility(AccessModifier.PUBLIC);
+   * }</pre>
+   *
+   * @param value the value to use
+   * @return this builder
+   */
+  public B visibility(AccessModifier value) {
+    this.visibility = changedValue(value);
+    return self();
+  }
 
   /**
    * Builds a new DTO from the configured values without changing the builder.

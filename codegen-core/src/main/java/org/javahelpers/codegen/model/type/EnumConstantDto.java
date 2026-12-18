@@ -42,6 +42,15 @@ public class EnumConstantDto {
   private final List<ValueExpression> arguments = new ArrayList<>();
 
   /**
+   * Gets the constructor argument expressions.
+   *
+   * @return mutable list of argument expressions in source syntax
+   */
+  public List<ValueExpression> getArguments() {
+    return arguments;
+  }
+
+  /**
    * Adds a constructor argument expression.
    *
    * @param argument argument in source syntax, e.g. {@code "100"} or {@code "Mode.FAST"}
@@ -57,15 +66,6 @@ public class EnumConstantDto {
    */
   public void addArgument(String expression) {
     addArgument(new ValueExpression(expression, ValueExpression.Kind.RAW));
-  }
-
-  /**
-   * Gets the constructor argument expressions.
-   *
-   * @return mutable list of argument expressions in source syntax
-   */
-  public List<ValueExpression> getArguments() {
-    return arguments;
   }
 
   /**

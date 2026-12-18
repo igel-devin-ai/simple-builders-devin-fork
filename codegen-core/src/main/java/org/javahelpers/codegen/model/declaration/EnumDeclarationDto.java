@@ -53,28 +53,28 @@ public final class EnumDeclarationDto extends TypeDeclarationDto
     return visitor.visitEnum(this);
   }
 
-  public void addConstant(EnumConstantDto value) {
-    constants.add(Objects.requireNonNull(value));
-  }
-
-  public void addConstructor(ConstructorDto value) {
-    constructors.add(Objects.requireNonNull(value));
-  }
-
-  public void addField(ClassFieldDto value) {
-    fields.add(Objects.requireNonNull(value));
-  }
-
   public List<EnumConstantDto> getConstants() {
     return constants;
+  }
+
+  public void addConstant(EnumConstantDto value) {
+    constants.add(Objects.requireNonNull(value));
   }
 
   public List<ConstructorDto> getConstructors() {
     return constructors;
   }
 
+  public void addConstructor(ConstructorDto value) {
+    constructors.add(Objects.requireNonNull(value));
+  }
+
   public List<ClassFieldDto> getFields() {
     return fields;
+  }
+
+  public void addField(ClassFieldDto value) {
+    fields.add(Objects.requireNonNull(value));
   }
 
   public List<InterfaceName> getInterfaces() {

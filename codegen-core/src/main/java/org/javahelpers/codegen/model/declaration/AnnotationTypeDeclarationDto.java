@@ -49,12 +49,12 @@ public final class AnnotationTypeDeclarationDto extends TypeDeclarationDto
     addMethod(element);
   }
 
-  public void addConstantField(ClassFieldDto value) {
-    constantFields.add(Objects.requireNonNull(value));
-  }
-
   public List<ClassFieldDto> getConstantFields() {
     return constantFields;
+  }
+
+  public void addConstantField(ClassFieldDto value) {
+    constantFields.add(Objects.requireNonNull(value));
   }
 
   public List<MethodDto> getElements() {
