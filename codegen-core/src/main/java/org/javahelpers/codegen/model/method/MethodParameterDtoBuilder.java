@@ -84,6 +84,21 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   private TrackedValue<TypeName> parameterTypeName = unsetValue();
 
   /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodParameterDtoBuilder builder = MethodParameterDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}
+   */
+  public static MethodParameterDtoBuilder create() {
+    return new MethodParameterDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.codegen.model.method.MethodParameterDto}.
    */
@@ -215,41 +230,6 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   }
 
   /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodParameterDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public MethodParameterDto build() {
-    if (!this.parameterName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'parameterName' must be set before calling build()");
-    }
-    if (this.parameterName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'parameterName' is marked as non-null but null value was provided");
-    }
-    if (!this.parameterTypeName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'parameterTypeName' must be set before calling build()");
-    }
-    if (this.parameterTypeName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'parameterTypeName' is marked as non-null but null value was provided");
-    }
-    MethodParameterDto result = new MethodParameterDto();
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    this.parameterName.ifSet(result::setParameterName);
-    this.parameterTypeName.ifSet(result::setParameterTypeName);
-    return result;
-  }
-
-  /**
    * Conditionally applies builder modifications if the condition is true.
    *
    * @param condition the condition to evaluate
@@ -279,21 +259,6 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodParameterDtoBuilder builder = MethodParameterDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}
-   */
-  public static MethodParameterDtoBuilder create() {
-    return new MethodParameterDtoBuilder();
   }
 
   /**
@@ -540,6 +505,41 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    */
   public MethodParameterDtoBuilder parameterTypeNameSet(TypeName elementType) {
     return parameterTypeName(TypeNameSet.of(elementType));
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodParameterDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public MethodParameterDto build() {
+    if (!this.parameterName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'parameterName' must be set before calling build()");
+    }
+    if (this.parameterName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'parameterName' is marked as non-null but null value was provided");
+    }
+    if (!this.parameterTypeName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'parameterTypeName' must be set before calling build()");
+    }
+    if (this.parameterTypeName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'parameterTypeName' is marked as non-null but null value was provided");
+    }
+    MethodParameterDto result = new MethodParameterDto();
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    this.parameterName.ifSet(result::setParameterName);
+    this.parameterTypeName.ifSet(result::setParameterTypeName);
+    return result;
   }
 
   @Override

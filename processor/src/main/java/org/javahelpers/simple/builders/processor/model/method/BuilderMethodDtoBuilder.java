@@ -154,6 +154,23 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   private TrackedValue<MethodCodeDto> methodCodeDto = unsetValue();
 
   /**
+   * Creating a new builder for {@code
+   * org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderMethodDtoBuilder builder = BuilderMethodDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code
+   *     org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}
+   */
+  public static BuilderMethodDtoBuilder create() {
+    return new BuilderMethodDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}.
    */
@@ -294,59 +311,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   public BuilderMethodDtoBuilder annotations(List<AnnotationDto> annotations) {
     this.annotations = changedValue(annotations);
     return this;
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderMethodDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public BuilderMethodDto build() {
-    if (this.constructorField.isSet() && this.constructorField.value() == null) {
-      throw new IllegalStateException(
-          "Field 'constructorField' is marked as non-null but null value was provided");
-    }
-    if (this.ordering.isSet() && this.ordering.value() == null) {
-      throw new IllegalStateException(
-          "Field 'ordering' is marked as non-null but null value was provided");
-    }
-    if (this.priority.isSet() && this.priority.value() == null) {
-      throw new IllegalStateException(
-          "Field 'priority' is marked as non-null but null value was provided");
-    }
-    if (this.isStatic.isSet() && this.isStatic.value() == null) {
-      throw new IllegalStateException(
-          "Field 'isStatic' is marked as non-null but null value was provided");
-    }
-    BuilderMethodDto result =
-        new BuilderMethodDto(this.methodName.value(), this.returnType.value());
-    this.methodCodeDto.ifSet(
-        body -> {
-          result.getMethodCodeDto().setCodeFormat(body.getCodeFormat());
-          body.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
-          result.getMethodCodeDto().getCodeBlockImports().addAll(body.getCodeBlockImports());
-        });
-    this.code.ifSet(result::setCode);
-    this.constructorField.ifSet(result::setConstructorField);
-    this.exampleChainFragment.ifSet(result::setExampleChainFragment);
-    this.javadoc.ifSet(result::setJavadoc);
-    this.modifier.ifSet(result::setModifier);
-    this.ordering.ifSet(result::setOrdering);
-    this.priority.ifSet(result::setPriority);
-    this.sourceDescription.ifSet(result::setSourceDescription);
-    this.sourceFieldName.ifSet(result::setSourceFieldName);
-    this.isStatic.ifSet(result::setStatic);
-    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
-    this.genericParameters.ifSet(
-        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    return result;
   }
 
   /**
@@ -499,23 +463,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   public BuilderMethodDtoBuilder constructorField(boolean constructorField) {
     this.constructorField = changedValue(constructorField);
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code
-   * org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderMethodDtoBuilder builder = BuilderMethodDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code
-   *     org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}
-   */
-  public static BuilderMethodDtoBuilder create() {
-    return new BuilderMethodDtoBuilder();
   }
 
   /**
@@ -1471,6 +1418,59 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   public BuilderMethodDtoBuilder sourceFieldName(String sourceFieldName) {
     this.sourceFieldName = changedValue(sourceFieldName);
     return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderMethodDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public BuilderMethodDto build() {
+    if (this.constructorField.isSet() && this.constructorField.value() == null) {
+      throw new IllegalStateException(
+          "Field 'constructorField' is marked as non-null but null value was provided");
+    }
+    if (this.ordering.isSet() && this.ordering.value() == null) {
+      throw new IllegalStateException(
+          "Field 'ordering' is marked as non-null but null value was provided");
+    }
+    if (this.priority.isSet() && this.priority.value() == null) {
+      throw new IllegalStateException(
+          "Field 'priority' is marked as non-null but null value was provided");
+    }
+    if (this.isStatic.isSet() && this.isStatic.value() == null) {
+      throw new IllegalStateException(
+          "Field 'isStatic' is marked as non-null but null value was provided");
+    }
+    BuilderMethodDto result =
+        new BuilderMethodDto(this.methodName.value(), this.returnType.value());
+    this.methodCodeDto.ifSet(
+        body -> {
+          result.getMethodCodeDto().setCodeFormat(body.getCodeFormat());
+          body.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
+          result.getMethodCodeDto().getCodeBlockImports().addAll(body.getCodeBlockImports());
+        });
+    this.code.ifSet(result::setCode);
+    this.constructorField.ifSet(result::setConstructorField);
+    this.exampleChainFragment.ifSet(result::setExampleChainFragment);
+    this.javadoc.ifSet(result::setJavadoc);
+    this.modifier.ifSet(result::setModifier);
+    this.ordering.ifSet(result::setOrdering);
+    this.priority.ifSet(result::setPriority);
+    this.sourceDescription.ifSet(result::setSourceDescription);
+    this.sourceFieldName.ifSet(result::setSourceFieldName);
+    this.isStatic.ifSet(result::setStatic);
+    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    return result;
   }
 
   @Override

@@ -41,17 +41,6 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
   private final List<TypeName> upperBounds = new LinkedList<>();
 
   /**
-   * Add an upper bound.
-   *
-   * @param bound the upper bound type to add
-   */
-  public void addUpperBound(TypeName bound) {
-    if (bound != null) {
-      upperBounds.add(bound);
-    }
-  }
-
-  /**
    * Gets the name of the generic parameter.
    *
    * @return the name (e.g., "T", "K", "V")
@@ -76,6 +65,17 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
    */
   public void setName(String name) {
     this.name = name;
+  }
+
+  /**
+   * Add an upper bound.
+   *
+   * @param bound the upper bound type to add
+   */
+  public void addUpperBound(TypeName bound) {
+    if (bound != null) {
+      upperBounds.add(bound);
+    }
   }
 
   @Override

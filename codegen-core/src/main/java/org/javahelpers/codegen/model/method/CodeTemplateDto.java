@@ -78,28 +78,6 @@ public class CodeTemplateDto {
     addCodeBlockImport(value);
   }
 
-  public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
-    codeArguments.add(placeholder);
-  }
-
-  /**
-   * Adding an import for a type used in the code block.
-   *
-   * @param typeName type to import
-   */
-  public void addCodeBlockImport(TypeName typeName) {
-    this.codeBlockImports.addAll(ImportStatement.forType(typeName));
-  }
-
-  /**
-   * Adding an import for a type used in the code block (convenience overload accepting Class).
-   *
-   * @param clazz the class to import
-   */
-  public void addCodeBlockImport(Class<?> clazz) {
-    addCodeBlockImport(TypeName.of(clazz));
-  }
-
   /**
    * Adds a static import for a method/field used in the code block (convenience method).
    *
@@ -150,6 +128,28 @@ public class CodeTemplateDto {
     } else {
       codeFormat += "\n" + formattedCode;
     }
+  }
+
+  public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
+    codeArguments.add(placeholder);
+  }
+
+  /**
+   * Adding an import for a type used in the code block.
+   *
+   * @param typeName type to import
+   */
+  public void addCodeBlockImport(TypeName typeName) {
+    this.codeBlockImports.addAll(ImportStatement.forType(typeName));
+  }
+
+  /**
+   * Adding an import for a type used in the code block (convenience overload accepting Class).
+   *
+   * @param clazz the class to import
+   */
+  public void addCodeBlockImport(Class<?> clazz) {
+    addCodeBlockImport(TypeName.of(clazz));
   }
 
   /**

@@ -152,6 +152,23 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   private TrackedValue<List<BuilderMethodDto>> methods = unsetValue();
 
   /**
+   * Creating a new builder for {@code
+   * org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDtoBuilder builder = BuilderFieldDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code
+   *     org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto}
+   */
+  public static BuilderFieldDtoBuilder create() {
+    return new BuilderFieldDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto}.
    */
@@ -177,38 +194,6 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     this.parameterAnnotations = initialValue(instance.getParameterAnnotations());
     this.methods = initialValue(instance.getMethods());
     this.setterName = initialValueOf(instance.getSetterName());
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderFieldDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public BuilderFieldDto build() {
-    if (this.nonNullable.isSet() && this.nonNullable.value() == null) {
-      throw new IllegalStateException(
-          "Field 'nonNullable' is marked as non-null but null value was provided");
-    }
-    BuilderFieldDto result = new BuilderFieldDto();
-    this.defaultValue.ifSet(result::setDefaultValue);
-    this.deprecationInfo.ifSet(result::setDeprecationInfo);
-    this.fieldGenerics.ifSet(result::setFieldGenerics);
-    this.fieldNameInBuilder.ifSet(result::setFieldNameInBuilder);
-    this.fieldType.ifSet(result::setFieldType);
-    this.getterInfo.ifSet(result::setGetterInfo);
-    this.javaDoc.ifSet(result::setJavaDoc);
-    this.nonNullable.ifSet(result::setNonNullable);
-    this.originalFieldName.ifSet(result::setOriginalFieldName);
-    this.originalJavaDocDescription.ifSet(result::setOriginalJavaDocDescription);
-    this.parameterAnnotations.ifSet(result::setParameterAnnotations);
-    this.setterName.ifSet(result::setSetterName);
-    this.methods.ifSet(values -> Objects.requireNonNull(values).forEach(result::addMethod));
-    return result;
   }
 
   /**
@@ -241,23 +226,6 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code
-   * org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderFieldDtoBuilder builder = BuilderFieldDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code
-   *     org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto}
-   */
-  public static BuilderFieldDtoBuilder create() {
-    return new BuilderFieldDtoBuilder();
   }
 
   /**
@@ -1350,6 +1318,38 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   public BuilderFieldDtoBuilder setterName(String setterName) {
     this.setterName = changedValue(setterName);
     return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public BuilderFieldDto build() {
+    if (this.nonNullable.isSet() && this.nonNullable.value() == null) {
+      throw new IllegalStateException(
+          "Field 'nonNullable' is marked as non-null but null value was provided");
+    }
+    BuilderFieldDto result = new BuilderFieldDto();
+    this.defaultValue.ifSet(result::setDefaultValue);
+    this.deprecationInfo.ifSet(result::setDeprecationInfo);
+    this.fieldGenerics.ifSet(result::setFieldGenerics);
+    this.fieldNameInBuilder.ifSet(result::setFieldNameInBuilder);
+    this.fieldType.ifSet(result::setFieldType);
+    this.getterInfo.ifSet(result::setGetterInfo);
+    this.javaDoc.ifSet(result::setJavaDoc);
+    this.nonNullable.ifSet(result::setNonNullable);
+    this.originalFieldName.ifSet(result::setOriginalFieldName);
+    this.originalJavaDocDescription.ifSet(result::setOriginalJavaDocDescription);
+    this.parameterAnnotations.ifSet(result::setParameterAnnotations);
+    this.setterName.ifSet(result::setSetterName);
+    this.methods.ifSet(values -> Objects.requireNonNull(values).forEach(result::addMethod));
+    return result;
   }
 
   @Override

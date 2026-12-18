@@ -70,6 +70,21 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   private TrackedValue<List<TypeName>> upperBounds = unsetValue();
 
   /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.type.GenericParameterDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenericParameterDtoBuilder builder = GenericParameterDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.type.GenericParameterDto}
+   */
+  public static GenericParameterDtoBuilder create() {
+    return new GenericParameterDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.codegen.model.type.GenericParameterDto}.
    */
@@ -84,24 +99,6 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   public GenericParameterDtoBuilder(GenericParameterDto instance) {
     this.name = initialValue(instance.getName());
     this.upperBounds = initialValue(instance.getUpperBounds());
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenericParameterDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public GenericParameterDto build() {
-    GenericParameterDto result = new GenericParameterDto();
-    this.name.ifSet(result::setName);
-    this.upperBounds.ifSet(
-        values -> result.getUpperBounds().addAll(Objects.requireNonNull(values)));
-    return result;
   }
 
   /**
@@ -134,21 +131,6 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.type.GenericParameterDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenericParameterDtoBuilder builder = GenericParameterDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.type.GenericParameterDto}
-   */
-  public static GenericParameterDtoBuilder create() {
-    return new GenericParameterDtoBuilder();
   }
 
   /**
@@ -329,6 +311,24 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   public GenericParameterDtoBuilder upperBounds(List<TypeName> upperBounds) {
     this.upperBounds = changedValue(upperBounds);
     return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenericParameterDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public GenericParameterDto build() {
+    GenericParameterDto result = new GenericParameterDto();
+    this.name.ifSet(result::setName);
+    this.upperBounds.ifSet(
+        values -> result.getUpperBounds().addAll(Objects.requireNonNull(values)));
+    return result;
   }
 
   @Override

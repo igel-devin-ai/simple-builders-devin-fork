@@ -77,6 +77,21 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /** Tracked value for <code>tags</code>: the replacement collection (not null). */
   private TrackedValue<List<JavadocTagDto>> tags = unsetValue();
 
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * JavadocDtoBuilder builder = JavadocDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}
+   */
+  public static JavadocDtoBuilder create() {
+    return new JavadocDtoBuilder();
+  }
+
   /** Empty constructor of builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}. */
   public JavadocDtoBuilder() {}
 
@@ -90,27 +105,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
     this.description = initialValue(instance.getDescription());
     this.exampleUsageCodeBlock = initialValue(instance.getExampleUsageCodeBlock());
     this.tags = initialValue(instance.getTags());
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public JavadocDto build() {
-    JavadocDto result = new JavadocDto();
-    this.description.ifSet(result::setDescription);
-    this.exampleUsageCodeBlock.ifSet(
-        body ->
-            result.setExampleUsageCodeBlock(
-                body == null ? null : new JavadocCodeBlockDtoBuilder(body).build()));
-    this.tags.ifSet(values -> result.getTags().addAll(Objects.requireNonNull(values)));
-    return result;
   }
 
   /**
@@ -143,21 +137,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocDtoBuilder builder = JavadocDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}
-   */
-  public static JavadocDtoBuilder create() {
-    return new JavadocDtoBuilder();
   }
 
   /**
@@ -462,6 +441,27 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
     return tag(
         new JavadocTagDto(
             JavadocTag.THROWS, exceptionName + " " + String.format(descriptionFormat, args)));
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * JavadocDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public JavadocDto build() {
+    JavadocDto result = new JavadocDto();
+    this.description.ifSet(result::setDescription);
+    this.exampleUsageCodeBlock.ifSet(
+        body ->
+            result.setExampleUsageCodeBlock(
+                body == null ? null : new JavadocCodeBlockDtoBuilder(body).build()));
+    this.tags.ifSet(values -> result.getTags().addAll(Objects.requireNonNull(values)));
+    return result;
   }
 
   @Override

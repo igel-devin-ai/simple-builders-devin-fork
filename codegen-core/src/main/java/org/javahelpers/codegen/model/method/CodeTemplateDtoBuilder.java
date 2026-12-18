@@ -80,6 +80,21 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   private TrackedValue<String> codeFormat = unsetValue();
 
   /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}
+   */
+  public static CodeTemplateDtoBuilder create() {
+    return new CodeTemplateDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}.
    */
   public CodeTemplateDtoBuilder() {}
@@ -94,26 +109,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
     this.codeArguments = initialValue(instance.getCodeArguments());
     this.codeBlockImports = initialValue(instance.getCodeBlockImports());
     this.codeFormat = initialValue(instance.getCodeFormat());
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * CodeTemplateDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public CodeTemplateDto build() {
-    CodeTemplateDto result = new CodeTemplateDto();
-    this.codeArguments.ifSet(
-        values -> Objects.requireNonNull(values).forEach(result::addCodeArgument));
-    this.codeBlockImports.ifSet(
-        values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
-    this.codeFormat.ifSet(result::setCodeFormat);
-    return result;
   }
 
   /**
@@ -441,21 +436,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   }
 
   /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}
-   */
-  public static CodeTemplateDtoBuilder create() {
-    return new CodeTemplateDtoBuilder();
-  }
-
-  /**
    * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
    * CodeTemplateDto#addStaticImport}).
    *
@@ -465,6 +445,26 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    */
   public CodeTemplateDtoBuilder staticImport(Class<?> clazz, String memberName) {
     return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * CodeTemplateDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public CodeTemplateDto build() {
+    CodeTemplateDto result = new CodeTemplateDto();
+    this.codeArguments.ifSet(
+        values -> Objects.requireNonNull(values).forEach(result::addCodeArgument));
+    this.codeBlockImports.ifSet(
+        values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
+    this.codeFormat.ifSet(result::setCodeFormat);
+    return result;
   }
 
   @Override

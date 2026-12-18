@@ -109,6 +109,21 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /** Tracked value for <code>visibility</code>: visibility. */
   private TrackedValue<AccessModifier> visibility = unsetValue();
 
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}
+   */
+  public static ClassFieldDtoBuilder create() {
+    return new ClassFieldDtoBuilder();
+  }
+
   /** Empty constructor of builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}. */
   public ClassFieldDtoBuilder() {}
 
@@ -127,46 +142,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.visibility = initialValue(instance.getVisibility());
     this.isStatic = initialValue(instance.isStatic());
     this.isFinal = initialValue(instance.isFinal());
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public ClassFieldDto build() {
-    if (!this.fieldName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'fieldName' must be set before calling build()");
-    }
-    if (this.fieldName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'fieldName' is marked as non-null but null value was provided");
-    }
-    if (!this.fieldType.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'fieldType' must be set before calling build()");
-    }
-    if (this.fieldType.value() == null) {
-      throw new IllegalStateException(
-          "Field 'fieldType' is marked as non-null but null value was provided");
-    }
-    ClassFieldDto result = new ClassFieldDto();
-    this.fieldName.ifSet(result::setFieldName);
-    this.isFinal.ifSet(result::setFinal);
-    this.isStatic.ifSet(result::setStatic);
-    this.fieldType.ifSet(result::setFieldType);
-    this.fieldTypeImports.ifSet(
-        values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));
-    this.javadoc.ifSet(result::setJavadoc);
-    this.literalInitializer.ifSet(result::setLiteralInitializer);
-    this.visibility.ifSet(result::setVisibility);
-    return result;
   }
 
   /**
@@ -199,21 +174,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}
-   */
-  public static ClassFieldDtoBuilder create() {
-    return new ClassFieldDtoBuilder();
   }
 
   /**
@@ -860,6 +820,46 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
     return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public ClassFieldDto build() {
+    if (!this.fieldName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'fieldName' must be set before calling build()");
+    }
+    if (this.fieldName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'fieldName' is marked as non-null but null value was provided");
+    }
+    if (!this.fieldType.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'fieldType' must be set before calling build()");
+    }
+    if (this.fieldType.value() == null) {
+      throw new IllegalStateException(
+          "Field 'fieldType' is marked as non-null but null value was provided");
+    }
+    ClassFieldDto result = new ClassFieldDto();
+    this.fieldName.ifSet(result::setFieldName);
+    this.isFinal.ifSet(result::setFinal);
+    this.isStatic.ifSet(result::setStatic);
+    this.fieldType.ifSet(result::setFieldType);
+    this.fieldTypeImports.ifSet(
+        values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));
+    this.javadoc.ifSet(result::setJavadoc);
+    this.literalInitializer.ifSet(result::setLiteralInitializer);
+    this.visibility.ifSet(result::setVisibility);
+    return result;
   }
 
   @Override

@@ -69,6 +69,22 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   private TrackedValue<Boolean> deprecated = unsetValue();
 
   /**
+   * Creating a new builder for {@code
+   * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDtoBuilder builder = GetterInfoDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}
+   */
+  public static GetterInfoDtoBuilder create() {
+    return new GetterInfoDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}.
    */
@@ -83,28 +99,6 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   public GetterInfoDtoBuilder(GetterInfoDto instance) {
     this.getterName = initialValue(instance.getGetterName());
     this.deprecated = initialValue(instance.deprecated());
-  }
-
-  /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GetterInfoDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public GetterInfoDto build() {
-    if (!this.deprecated.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'deprecated' must be set before calling build()");
-    }
-    if (this.deprecated.value() == null) {
-      throw new IllegalStateException(
-          "Field 'deprecated' is marked as non-null but null value was provided");
-    }
-    return new GetterInfoDto(this.getterName.value(), this.deprecated.value());
   }
 
   /**
@@ -137,22 +131,6 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code
-   * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GetterInfoDtoBuilder builder = GetterInfoDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}
-   */
-  public static GetterInfoDtoBuilder create() {
-    return new GetterInfoDtoBuilder();
   }
 
   /**
@@ -277,6 +255,28 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   public GetterInfoDtoBuilder getterName(String getterName) {
     this.getterName = changedValue(getterName);
     return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public GetterInfoDto build() {
+    if (!this.deprecated.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'deprecated' must be set before calling build()");
+    }
+    if (this.deprecated.value() == null) {
+      throw new IllegalStateException(
+          "Field 'deprecated' is marked as non-null but null value was provided");
+    }
+    return new GetterInfoDto(this.getterName.value(), this.deprecated.value());
   }
 
   @Override
