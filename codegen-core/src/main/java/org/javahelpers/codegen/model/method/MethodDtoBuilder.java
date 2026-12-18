@@ -536,6 +536,145 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Adds a single element to <code>parameters</code>.
+   *
+   * <p>Configures {@link MethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(MethodParameterDto element) {
+    List<MethodParameterDto> newCollection;
+    if (this.parameters.isSet()) {
+      newCollection = new ArrayList<>(this.parameters.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.parameters = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>parameters</code>, configured through its builder.
+   *
+   * @param parameterBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
+    MethodParameterDtoBuilder elementBuilder = MethodParameterDtoBuilder.create();
+    parameterBuilderConsumer.accept(elementBuilder);
+    return parameter(elementBuilder.build());
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(Class<?> type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Adds a parameter with the given type and name.
+   *
+   * @param type the parameter type
+   * @param name the parameter name
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameter(TypeName type, String name) {
+    return parameter(
+        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
+  }
+
+  /**
+   * Appends elements to <code>parameters</code>, each configured through its builder.
+   *
+   * @param parameterBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final MethodDtoBuilder parameters(
+      Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
+    for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
+      parameter(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>parameters</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link MethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * }</pre>
+   *
+   * @param parametersSupplier supplier for the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameters(Supplier<List<MethodParameterDto>> parametersSupplier) {
+    this.parameters = changedValue(parametersSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>parameters</code>.
+   *
+   * <p>Configures {@link MethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * }</pre>
+   *
+   * @param parameters the replacement collection (not null)
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder parameters(List<MethodParameterDto> parameters) {
+    this.parameters = changedValue(parameters);
+    return this;
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeGeneric(Class<?> outerType, Class<?>... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public MethodDtoBuilder returnTypeGeneric(TypeName outerType, TypeName... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
    * Marks the member as static by setting <code>isStatic</code> to true.
    *
    * <p>Generated from setter {@link MethodDto#setStatic(boolean)}
@@ -814,121 +953,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Adds a single element to <code>parameters</code>.
-   *
-   * <p>Configures {@link MethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(MethodParameterDto element) {
-    List<MethodParameterDto> newCollection;
-    if (this.parameters.isSet()) {
-      newCollection = new ArrayList<>(this.parameters.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.parameters = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Appends one element to <code>parameters</code>, configured through its builder.
-   *
-   * @param parameterBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
-    MethodParameterDtoBuilder elementBuilder = MethodParameterDtoBuilder.create();
-    parameterBuilderConsumer.accept(elementBuilder);
-    return parameter(elementBuilder.build());
-  }
-
-  /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(Class<?> type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
-   * Adds a parameter with the given type and name.
-   *
-   * @param type the parameter type
-   * @param name the parameter name
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameter(TypeName type, String name) {
-    return parameter(
-        MethodParameterDtoBuilder.create().parameterTypeName(type).parameterName(name).build());
-  }
-
-  /**
-   * Appends elements to <code>parameters</code>, each configured through its builder.
-   *
-   * @param parameterBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final MethodDtoBuilder parameters(
-      Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
-    for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
-      parameter(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>parameters</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link MethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
-   * }</pre>
-   *
-   * @param parametersSupplier supplier for the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameters(Supplier<List<MethodParameterDto>> parametersSupplier) {
-    this.parameters = changedValue(parametersSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>parameters</code>.
-   *
-   * <p>Configures {@link MethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
-   * }</pre>
-   *
-   * @param parameters the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public MethodDtoBuilder parameters(List<MethodParameterDto> parameters) {
-    this.parameters = changedValue(parameters);
-    return this;
-  }
-
-  /**
    * Sets the value for <code>returnType</code> by invoking the provided supplier.
    *
    * <p>Generated from parameter in constructor {@link MethodDto#MethodDto(String, TypeName)
@@ -995,30 +1019,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder returnTypeArray(TypeName innerType) {
     return returnType(TypeNameArray.of(innerType));
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
-   *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
-   * @return fluent {@code builder} instance
-   */
-  public MethodDtoBuilder returnTypeGeneric(Class<?> outerType, Class<?>... innerTypeArguments) {
-    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
-   *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
-   * @return fluent {@code builder} instance
-   */
-  public MethodDtoBuilder returnTypeGeneric(TypeName outerType, TypeName... innerTypeArguments) {
-    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
   }
 
   /**

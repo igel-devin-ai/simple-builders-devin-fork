@@ -230,16 +230,6 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Getting a list of parameters of method.
-   *
-   * @return List of parameters of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
-   */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  /**
    * Adds a generic type parameter to this method.
    *
    * @param genericParameter the generic parameter to add
@@ -380,6 +370,16 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public void setOrdering(int ordering) {
     this.ordering = ordering;
+  }
+
+  /**
+   * Getting a list of parameters of method.
+   *
+   * @return List of parameters of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
   }
 
   /**

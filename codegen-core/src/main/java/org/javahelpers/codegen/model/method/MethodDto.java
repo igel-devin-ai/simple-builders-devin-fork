@@ -150,15 +150,6 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Getting a list of parameters of method.
-   *
-   * @return List of parameters
-   */
-  public List<MethodParameterDto> getParameters() {
-    return parameters;
-  }
-
-  /**
    * Adds a generic type parameter to this method.
    *
    * @param genericParameter the generic parameter to add
@@ -271,6 +262,15 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public void setModifier(AccessModifier modifier) {
     this.modifier = Optional.ofNullable(modifier);
+  }
+
+  /**
+   * Getting a list of parameters of method.
+   *
+   * @return List of parameters
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
   }
 
   /**

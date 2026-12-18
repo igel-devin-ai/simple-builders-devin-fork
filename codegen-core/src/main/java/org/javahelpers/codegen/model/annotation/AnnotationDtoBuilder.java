@@ -103,6 +103,24 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   }
 
   /**
+   * Adds a nested annotation as member value, configured through its builder.
+   *
+   * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
+   * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
+   * text is passed through verbatim and cannot contain nested ANNOTATION values.
+   *
+   * @param key member name
+   * @param annotationConsumer consumer configuring the nested annotation
+   * @return current instance of builder
+   */
+  public AnnotationDtoBuilder addMemberAnnotation(
+      String key, Consumer<AnnotationDtoBuilder> annotationConsumer) {
+    AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
+    annotationConsumer.accept(nested);
+    return member(key, new ValueExpression(nested.build()));
+  }
+
+  /**
    * Sets the value for <code>annotationType</code> by invoking the provided supplier.
    *
    * <p>Generated from setter {@link AnnotationDto#setAnnotationType(TypeName)
@@ -297,24 +315,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     newMap.put(key, new ValueExpression(value, referencedType, kind));
     this.members = changedValue(newMap);
     return this;
-  }
-
-  /**
-   * Adds a nested annotation as member value, configured through its builder.
-   *
-   * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
-   * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
-   * text is passed through verbatim and cannot contain nested ANNOTATION values.
-   *
-   * @param key member name
-   * @param annotationConsumer consumer configuring the nested annotation
-   * @return current instance of builder
-   */
-  public AnnotationDtoBuilder addMemberAnnotation(
-      String key, Consumer<AnnotationDtoBuilder> annotationConsumer) {
-    AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
-    annotationConsumer.accept(nested);
-    return member(key, new ValueExpression(nested.build()));
   }
 
   /**

@@ -143,11 +143,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
     return buildingTargetTypeName;
   }
 
-  @Override
-  public TypeName getTypeName() {
-    return getBuilderTypeName();
-  }
-
   /**
    * Setting type of builder.
    *
@@ -164,10 +159,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
    */
   public void setBuildingTargetTypeName(TypeName buildingTargetTypeName) {
     this.buildingTargetTypeName = buildingTargetTypeName;
-  }
-
-  public void setTypeName(TypeName typeName) {
-    setBuilderTypeName(typeName);
   }
 
   @Override
@@ -193,15 +184,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
 
   public List<ClassFieldDto> getClassFields() {
     return classFields;
-  }
-
-  /**
-   * Adds multiple field definitions to the builder.
-   *
-   * @param fields the list of fields to add
-   */
-  public void addAllFields(List<BuilderFieldDto> fields) {
-    this.fields.addAll(fields);
   }
 
   public void addClassField(ClassFieldDto classField) {
@@ -245,6 +227,15 @@ public class BuilderDefinitionDto implements CodegenDefinition {
 
   public List<ConstructorDto> getConstructors() {
     return constructors;
+  }
+
+  /**
+   * Adds multiple field definitions to the builder.
+   *
+   * @param fields the list of fields to add
+   */
+  public void addAllFields(List<BuilderFieldDto> fields) {
+    this.fields.addAll(fields);
   }
 
   /**
@@ -394,6 +385,15 @@ public class BuilderDefinitionDto implements CodegenDefinition {
 
   public void setSuperType(TypeName superType) {
     this.superType = superType;
+  }
+
+  @Override
+  public TypeName getTypeName() {
+    return getBuilderTypeName();
+  }
+
+  public void setTypeName(TypeName typeName) {
+    setBuilderTypeName(typeName);
   }
 
   @Override
