@@ -82,6 +82,21 @@ public final class ClassDeclarationDtoBuilder
   private TrackedValue<Boolean> isFinal = unsetValue();
 
   /**
+   * Creates a new empty builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create();
+   * }</pre>
+   *
+   * @return a new builder
+   */
+  public static ClassDeclarationDtoBuilder create() {
+    return new ClassDeclarationDtoBuilder();
+  }
+
+  /**
    * Creates an empty builder; configure required properties before building.
    *
    * <h4>Example:</h4>
@@ -198,21 +213,6 @@ public final class ClassDeclarationDtoBuilder
       Consumer<ConstructorDtoBuilder>... consumers) {
     for (Consumer<ConstructorDtoBuilder> consumer : consumers) constructor(consumer);
     return this;
-  }
-
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static ClassDeclarationDtoBuilder create() {
-    return new ClassDeclarationDtoBuilder();
   }
 
   /**

@@ -137,72 +137,6 @@ public class ImportCollector {
   }
 
   /**
-   * Adds an import statement if it should not be skipped.
-   *
-   * <p>This method contains the business logic for filtering imports.
-   *
-   * @param importStatement the import statement to add
-   */
-  private void addImport(ImportStatement importStatement) {
-    if (importStatement == null) {
-      return;
-    }
-    // Track every concrete type usage by its simple name so callers can detect collisions
-    // between types of different packages (e.g. java.util.Date vs java.sql.Date). Tracking
-    // happens before the import filter: same-package and java.lang types resolve by simple
-    // name without an import and still participate in name binding.
-    if (importStatement instanceof RegularImport regularImport) {
-      TypeName usedType = regularImport.getType();
-      typeUsageBySimpleName
-          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
-          .add(usedType.getRawQualifiedName());
-    }
-    if (shouldSkipImport(importStatement)) {
-      return;
-    }
-    imports.add(importStatement);
-  }
-
-  /**
-   * Adds a regular import for a type.
-   *
-   * @param type the type to import
-   */
-  private void addImport(TypeName type) {
-    if (type == null) {
-      return;
-    }
-
-    if (type instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(this::addTypeImports);
-      return;
-    }
-
-    if (type instanceof TypeNameArray arrayType) {
-      addImport(arrayType.getTypeOfArray());
-      return;
-    }
-
-    if (type instanceof TypeNameGeneric genericType) {
-      // Add the raw generic type (without type parameters)
-      addImport(genericType.getRawType());
-
-      // Add inner type arguments
-      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
-      return;
-    }
-
-    if (type instanceof TypeNameNested nestedType) {
-      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
-      addImport(new RegularImport(rawNestedType(nestedType)));
-      return;
-    }
-
-    // Add the concrete type
-    addImport(new RegularImport(type));
-  }
-
-  /**
    * Adds imports for an interface.
    *
    * @param interfaceName the interface to add imports for
@@ -372,6 +306,72 @@ public class ImportCollector {
     return getImports().stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
+  }
+
+  /**
+   * Adds an import statement if it should not be skipped.
+   *
+   * <p>This method contains the business logic for filtering imports.
+   *
+   * @param importStatement the import statement to add
+   */
+  private void addImport(ImportStatement importStatement) {
+    if (importStatement == null) {
+      return;
+    }
+    // Track every concrete type usage by its simple name so callers can detect collisions
+    // between types of different packages (e.g. java.util.Date vs java.sql.Date). Tracking
+    // happens before the import filter: same-package and java.lang types resolve by simple
+    // name without an import and still participate in name binding.
+    if (importStatement instanceof RegularImport regularImport) {
+      TypeName usedType = regularImport.getType();
+      typeUsageBySimpleName
+          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
+          .add(usedType.getRawQualifiedName());
+    }
+    if (shouldSkipImport(importStatement)) {
+      return;
+    }
+    imports.add(importStatement);
+  }
+
+  /**
+   * Adds a regular import for a type.
+   *
+   * @param type the type to import
+   */
+  private void addImport(TypeName type) {
+    if (type == null) {
+      return;
+    }
+
+    if (type instanceof TypeNameWildcard wildcard) {
+      wildcard.getBound().ifPresent(this::addTypeImports);
+      return;
+    }
+
+    if (type instanceof TypeNameArray arrayType) {
+      addImport(arrayType.getTypeOfArray());
+      return;
+    }
+
+    if (type instanceof TypeNameGeneric genericType) {
+      // Add the raw generic type (without type parameters)
+      addImport(genericType.getRawType());
+
+      // Add inner type arguments
+      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
+      return;
+    }
+
+    if (type instanceof TypeNameNested nestedType) {
+      addEnclosingTypeArgumentImports(nestedType.getEnclosingType());
+      addImport(new RegularImport(rawNestedType(nestedType)));
+      return;
+    }
+
+    // Add the concrete type
+    addImport(new RegularImport(type));
   }
 
   private static TypeNameNested rawNestedType(TypeNameNested type) {

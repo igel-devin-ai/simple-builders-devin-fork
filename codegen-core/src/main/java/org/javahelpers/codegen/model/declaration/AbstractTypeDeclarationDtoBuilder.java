@@ -224,33 +224,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   protected void applyKindMembers(T result) {}
 
   /**
-   * Builds a new DTO from the configured values without changing the builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").build();
-   * }</pre>
-   *
-   * @return the newly built DTO
-   * @throws IllegalStateException if the name is missing or blank
-   */
-  @Override
-  public T build() {
-    if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank())
-      throw new IllegalStateException("Required field 'name' must be set before calling build()");
-    T result = newDeclaration();
-    name.ifSet(result::setName);
-    visibility.ifSet(result::setVisibility);
-    javadoc.ifSet(result::setJavadoc);
-    annotations.ifSet(values -> result.getAnnotations().addAll(values));
-    methods.ifSet(values -> result.getMethods().addAll(values));
-    nestedTypes.ifSet(values -> result.getNestedTypes().addAll(values));
-    applyKindMembers(result);
-    return result;
-  }
-
-  /**
    * Evaluates the condition once and configures this builder with the matching consumer. A null
    * false-case consumer leaves it unchanged when the condition is false.
    *
@@ -604,6 +577,33 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   public B visibility(AccessModifier value) {
     this.visibility = changedValue(value);
     return self();
+  }
+
+  /**
+   * Builds a new DTO from the configured values without changing the builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").build();
+   * }</pre>
+   *
+   * @return the newly built DTO
+   * @throws IllegalStateException if the name is missing or blank
+   */
+  @Override
+  public T build() {
+    if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank())
+      throw new IllegalStateException("Required field 'name' must be set before calling build()");
+    T result = newDeclaration();
+    name.ifSet(result::setName);
+    visibility.ifSet(result::setVisibility);
+    javadoc.ifSet(result::setJavadoc);
+    annotations.ifSet(values -> result.getAnnotations().addAll(values));
+    methods.ifSet(values -> result.getMethods().addAll(values));
+    nestedTypes.ifSet(values -> result.getNestedTypes().addAll(values));
+    applyKindMembers(result);
+    return result;
   }
 
   @Override

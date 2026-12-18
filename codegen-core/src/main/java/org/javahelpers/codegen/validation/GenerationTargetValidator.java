@@ -88,10 +88,6 @@ public final class GenerationTargetValidator {
     this.context = target.getTypeName().getFullQualifiedName();
   }
 
-  private void addViolation(String messageTemplate, Object... arguments) {
-    violations.add(messageTemplate.strip().formatted(arguments));
-  }
-
   private void registerSimpleName(
       TypeName type, Map<String, String> simpleNameToFqn, Set<String> reported) {
     String packageName = type.getPackageName();
@@ -465,5 +461,9 @@ public final class GenerationTargetValidator {
     } else if (type instanceof TypeNameWildcard wildcard) {
       wildcard.getBound().ifPresent(t -> validateTypeAnnotations(t, element, visited));
     }
+  }
+
+  private void addViolation(String messageTemplate, Object... arguments) {
+    violations.add(messageTemplate.strip().formatted(arguments));
   }
 }

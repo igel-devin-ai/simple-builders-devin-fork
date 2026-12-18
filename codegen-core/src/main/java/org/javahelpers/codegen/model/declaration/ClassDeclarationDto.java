@@ -72,10 +72,6 @@ public final class ClassDeclarationDto extends TypeDeclarationDto
     generics.add(Objects.requireNonNull(value));
   }
 
-  public void addInterfaceType(InterfaceName value) {
-    interfaces.add(Objects.requireNonNull(value));
-  }
-
   public List<ConstructorDto> getConstructors() {
     return constructors;
   }
@@ -94,6 +90,10 @@ public final class ClassDeclarationDto extends TypeDeclarationDto
 
   public TypeName getSuperType() {
     return superType;
+  }
+
+  public void addInterfaceType(InterfaceName value) {
+    interfaces.add(Objects.requireNonNull(value));
   }
 
   public boolean isFinal() {

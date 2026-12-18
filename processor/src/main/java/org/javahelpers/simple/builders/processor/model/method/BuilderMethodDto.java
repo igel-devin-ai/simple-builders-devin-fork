@@ -131,15 +131,6 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Adds an annotation to this method.
-   *
-   * @param annotation the annotation to add
-   */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  /**
    * Adding the value for a text - placeholder.
    *
    * @param name name of placeholder
@@ -160,22 +151,21 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Adds an annotation to this method.
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
+  }
+
+  /**
    * Adds a generic type parameter to this method.
    *
    * @param genericParameter the generic parameter to add
    */
   public void addGenericParameter(GenericParameterDto genericParameter) {
     this.genericParameters.add(genericParameter);
-  }
-
-  /**
-   * Adding a further parameter of method.
-   *
-   * @param paramDto parameter to be added of type {@code
-   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
-   */
-  public void addParameter(MethodParameterDto paramDto) {
-    this.parameters.add(paramDto);
   }
 
   /**
@@ -329,6 +319,16 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public boolean isStatic() {
     return isStatic;
+  }
+
+  /**
+   * Adding a further parameter of method.
+   *
+   * @param paramDto parameter to be added of type {@code
+   *     org.javahelpers.simple.builders.internal.dtos.MethodParameterDto}
+   */
+  public void addParameter(MethodParameterDto paramDto) {
+    this.parameters.add(paramDto);
   }
 
   /**

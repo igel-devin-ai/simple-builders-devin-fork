@@ -74,6 +74,21 @@ public final class EnumDeclarationDtoBuilder
   private TrackedValue<List<ConstructorDto>> constructors = unsetValue();
 
   /**
+   * Creates a new empty builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create();
+   * }</pre>
+   *
+   * @return a new builder
+   */
+  public static EnumDeclarationDtoBuilder create() {
+    return new EnumDeclarationDtoBuilder();
+  }
+
+  /**
    * Creates an empty builder; configure required properties before building.
    *
    * <h4>Example:</h4>
@@ -278,21 +293,6 @@ public final class EnumDeclarationDtoBuilder
       Consumer<ConstructorDtoBuilder>... consumers) {
     for (Consumer<ConstructorDtoBuilder> consumer : consumers) constructor(consumer);
     return this;
-  }
-
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * EnumDeclarationDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static EnumDeclarationDtoBuilder create() {
-    return new EnumDeclarationDtoBuilder();
   }
 
   /**

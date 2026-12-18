@@ -99,6 +99,23 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
   /**
+   * Creating a new builder for {@code
+   * org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedTypeDtoBuilder builder = BuilderNestedTypeDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code
+   *     org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}
+   */
+  public static BuilderNestedTypeDtoBuilder create() {
+    return new BuilderNestedTypeDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
    */
@@ -235,30 +252,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   }
 
   /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderNestedTypeDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public BuilderNestedTypeDto build() {
-    BuilderNestedTypeDto result = new BuilderNestedTypeDto();
-    this.genericParameters.ifSet(
-        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
-    this.javadoc.ifSet(result::setJavadoc);
-    this.kind.ifSet(result::setKind);
-    this.typeName.ifSet(result::setTypeName);
-    this.visibility.ifSet(result::setVisibility);
-    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    return result;
-  }
-
-  /**
    * Conditionally applies builder modifications if the condition is true.
    *
    * @param condition the condition to evaluate
@@ -288,23 +281,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code
-   * org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderNestedTypeDtoBuilder builder = BuilderNestedTypeDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code
-   *     org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}
-   */
-  public static BuilderNestedTypeDtoBuilder create() {
-    return new BuilderNestedTypeDtoBuilder();
   }
 
   /**
@@ -719,6 +695,30 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   public BuilderNestedTypeDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
     return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedTypeDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public BuilderNestedTypeDto build() {
+    BuilderNestedTypeDto result = new BuilderNestedTypeDto();
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
+    this.javadoc.ifSet(result::setJavadoc);
+    this.kind.ifSet(result::setKind);
+    this.typeName.ifSet(result::setTypeName);
+    this.visibility.ifSet(result::setVisibility);
+    this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    return result;
   }
 
   @Override

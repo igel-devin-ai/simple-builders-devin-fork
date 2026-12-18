@@ -734,4 +734,5 @@ public abstract class AbstractCodegenProcessor<
    */
   protected record PlannedGeneration<K extends CodegenConfiguration, D>(
       CodegenTask<K> task, D definition, GenerationTargetDto target) {}
+
 }

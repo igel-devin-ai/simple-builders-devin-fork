@@ -79,10 +79,6 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
     genericParameters.add(parameter);
   }
 
-  public void addMethod(BuilderMethodDto method) {
-    this.methods.add(method);
-  }
-
   public List<AnnotationDto> getAnnotations() {
     return annotations;
   }
@@ -109,6 +105,10 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
   public AccessModifier getVisibility() {
     return visibility;
+  }
+
+  public void addMethod(BuilderMethodDto method) {
+    this.methods.add(method);
   }
 
   public void setJavadoc(JavadocDto javadoc) {

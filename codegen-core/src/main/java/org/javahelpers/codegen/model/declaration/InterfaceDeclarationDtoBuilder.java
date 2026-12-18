@@ -72,6 +72,21 @@ public final class InterfaceDeclarationDtoBuilder
   private TrackedValue<List<ClassFieldDto>> constantFields = unsetValue();
 
   /**
+   * Creates a new empty builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * InterfaceDeclarationDtoBuilder.create();
+   * }</pre>
+   *
+   * @return a new builder
+   */
+  public static InterfaceDeclarationDtoBuilder create() {
+    return new InterfaceDeclarationDtoBuilder();
+  }
+
+  /**
    * Creates an empty builder; configure required properties before building.
    *
    * <h4>Example:</h4>
@@ -180,21 +195,6 @@ public final class InterfaceDeclarationDtoBuilder
       Consumer<ClassFieldDtoBuilder>... consumers) {
     for (Consumer<ClassFieldDtoBuilder> consumer : consumers) constantField(consumer);
     return this;
-  }
-
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static InterfaceDeclarationDtoBuilder create() {
-    return new InterfaceDeclarationDtoBuilder();
   }
 
   /**

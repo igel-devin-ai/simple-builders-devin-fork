@@ -78,6 +78,21 @@ public final class RecordDeclarationDtoBuilder
   private TrackedValue<List<ClassFieldDto>> staticFields = unsetValue();
 
   /**
+   * Creates a new empty builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * RecordDeclarationDtoBuilder.create();
+   * }</pre>
+   *
+   * @return a new builder
+   */
+  public static RecordDeclarationDtoBuilder create() {
+    return new RecordDeclarationDtoBuilder();
+  }
+
+  /**
    * Creates an empty builder; configure required properties before building.
    *
    * <h4>Example:</h4>
@@ -262,21 +277,6 @@ public final class RecordDeclarationDtoBuilder
       Consumer<ConstructorDtoBuilder>... consumers) {
     for (Consumer<ConstructorDtoBuilder> consumer : consumers) constructor(consumer);
     return this;
-  }
-
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * RecordDeclarationDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static RecordDeclarationDtoBuilder create() {
-    return new RecordDeclarationDtoBuilder();
   }
 
   /**

@@ -95,15 +95,6 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
-   * Adds an annotation to this method.
-   *
-   * @param annotation the annotation to add
-   */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  /**
    * Adding the value for a text - placeholder.
    *
    * @param name name of placeholder
@@ -124,21 +115,21 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
+   * Adds an annotation to this method.
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
+  }
+
+  /**
    * Adds a generic type parameter to this method.
    *
    * @param genericParameter the generic parameter to add
    */
   public void addGenericParameter(GenericParameterDto genericParameter) {
     this.genericParameters.add(genericParameter);
-  }
-
-  /**
-   * Adding a further parameter of method.
-   *
-   * @param paramDto parameter to be added
-   */
-  public void addParameter(MethodParameterDto paramDto) {
-    this.parameters.add(paramDto);
   }
 
   /**
@@ -240,6 +231,15 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public boolean isStatic() {
     return isStatic;
+  }
+
+  /**
+   * Adding a further parameter of method.
+   *
+   * @param paramDto parameter to be added
+   */
+  public void addParameter(MethodParameterDto paramDto) {
+    this.parameters.add(paramDto);
   }
 
   /**

@@ -47,18 +47,6 @@ public final class GenerationTargetDto implements GenerationTargetDtoBuilder.Wit
 
   private FormattingMode formattingMode;
 
-  public void addImport(ImportStatement value) {
-    imports.add(value);
-  }
-
-  public void addImport(TypeName value) {
-    imports.addAll(ImportStatement.forType(value));
-  }
-
-  public void addImport(Class<?> value) {
-    addImport(TypeName.of(value));
-  }
-
   public TypeDeclarationDto getDeclaration() {
     return declaration;
   }
@@ -77,6 +65,18 @@ public final class GenerationTargetDto implements GenerationTargetDtoBuilder.Wit
 
   public TypeName getTypeName() {
     return new TypeName(packageName, declaration.getName());
+  }
+
+  public void addImport(ImportStatement value) {
+    imports.add(value);
+  }
+
+  public void addImport(TypeName value) {
+    imports.addAll(ImportStatement.forType(value));
+  }
+
+  public void addImport(Class<?> value) {
+    addImport(TypeName.of(value));
   }
 
   public void setDeclaration(TypeDeclarationDto declaration) {

@@ -65,10 +65,6 @@ public final class EnumDeclarationDto extends TypeDeclarationDto
     fields.add(Objects.requireNonNull(value));
   }
 
-  public void addInterfaceType(InterfaceName value) {
-    interfaces.add(Objects.requireNonNull(value));
-  }
-
   public List<EnumConstantDto> getConstants() {
     return constants;
   }
@@ -83,6 +79,10 @@ public final class EnumDeclarationDto extends TypeDeclarationDto
 
   public List<InterfaceName> getInterfaces() {
     return interfaces;
+  }
+
+  public void addInterfaceType(InterfaceName value) {
+    interfaces.add(Objects.requireNonNull(value));
   }
 
   @Override

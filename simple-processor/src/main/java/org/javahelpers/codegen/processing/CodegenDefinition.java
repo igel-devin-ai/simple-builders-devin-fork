@@ -46,4 +46,5 @@ public interface CodegenDefinition {
    * @return the generated target type's name
    */
   TypeName targetTypeName();
+
 }

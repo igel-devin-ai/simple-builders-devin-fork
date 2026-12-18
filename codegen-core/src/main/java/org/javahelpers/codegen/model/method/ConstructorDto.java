@@ -63,10 +63,6 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
     this.annotations.add(annotation);
   }
 
-  public void addParameter(MethodParameterDto parameter) {
-    this.parameters.add(parameter);
-  }
-
   public List<AnnotationDto> getAnnotations() {
     return annotations;
   }
@@ -103,6 +99,10 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
 
   public boolean isCompact() {
     return compact;
+  }
+
+  public void addParameter(MethodParameterDto parameter) {
+    this.parameters.add(parameter);
   }
 
   public void setCompact(boolean compact) {

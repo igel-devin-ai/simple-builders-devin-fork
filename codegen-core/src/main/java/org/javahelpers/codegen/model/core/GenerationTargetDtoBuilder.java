@@ -77,6 +77,21 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   private TrackedValue<FormattingMode> formattingMode = unsetValue();
 
   /**
+   * Creates a new empty builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create();
+   * }</pre>
+   *
+   * @return a new builder
+   */
+  public static GenerationTargetDtoBuilder create() {
+    return new GenerationTargetDtoBuilder();
+  }
+
+  /**
    * Creates an empty builder; configure required properties before building.
    *
    * <h4>Example:</h4>
@@ -123,31 +138,6 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
     AnnotationTypeDeclarationDtoBuilder builder = AnnotationTypeDeclarationDtoBuilder.create();
     consumer.accept(builder);
     return declaration(builder.build());
-  }
-
-  /**
-   * Builds a new DTO from the configured values without changing the builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).build();
-   * }</pre>
-   *
-   * @return the newly built DTO
-   * @throws IllegalStateException if no declaration is configured
-   */
-  @Override
-  public GenerationTargetDto build() {
-    if (!declaration.isSet())
-      throw new IllegalStateException(
-          "Required field 'declaration' must be set before calling build()");
-    GenerationTargetDto result = new GenerationTargetDto();
-    packageName.ifSet(result::setPackageName);
-    imports.ifSet(values -> result.getImports().addAll(values));
-    declaration.ifSet(result::setDeclaration);
-    formattingMode.ifSet(result::setFormattingMode);
-    return result;
   }
 
   /**
@@ -213,21 +203,6 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creates a new empty builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GenerationTargetDtoBuilder.create();
-   * }</pre>
-   *
-   * @return a new builder
-   */
-  public static GenerationTargetDtoBuilder create() {
-    return new GenerationTargetDtoBuilder();
   }
 
   /**
@@ -456,6 +431,31 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
     RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
     consumer.accept(builder);
     return declaration(builder.build());
+  }
+
+  /**
+   * Builds a new DTO from the configured values without changing the builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Sample")).build();
+   * }</pre>
+   *
+   * @return the newly built DTO
+   * @throws IllegalStateException if no declaration is configured
+   */
+  @Override
+  public GenerationTargetDto build() {
+    if (!declaration.isSet())
+      throw new IllegalStateException(
+          "Required field 'declaration' must be set before calling build()");
+    GenerationTargetDto result = new GenerationTargetDto();
+    packageName.ifSet(result::setPackageName);
+    imports.ifSet(values -> result.getImports().addAll(values));
+    declaration.ifSet(result::setDeclaration);
+    formattingMode.ifSet(result::setFormattingMode);
+    return result;
   }
 
   @Override

@@ -49,6 +49,24 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   private final Map<String, ValueExpression> members = new LinkedHashMap<>();
 
   /**
+   * Gets the annotation type.
+   *
+   * @return the type of the annotation
+   */
+  public TypeName getAnnotationType() {
+    return annotationType;
+  }
+
+  /**
+   * Gets the annotation members (parameters) keyed by member name.
+   *
+   * @return map of member names to their values
+   */
+  public Map<String, ValueExpression> getMembers() {
+    return members;
+  }
+
+  /**
    * Adds an annotation member (parameter) with a raw source expression value.
    *
    * @param name the member name
@@ -81,24 +99,6 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
    */
   public void addMemberAnnotation(String name, AnnotationDto annotation) {
     this.members.put(name, new ValueExpression(annotation));
-  }
-
-  /**
-   * Gets the annotation type.
-   *
-   * @return the type of the annotation
-   */
-  public TypeName getAnnotationType() {
-    return annotationType;
-  }
-
-  /**
-   * Gets the annotation members (parameters) keyed by member name.
-   *
-   * @return map of member names to their values
-   */
-  public Map<String, ValueExpression> getMembers() {
-    return members;
   }
 
   /**

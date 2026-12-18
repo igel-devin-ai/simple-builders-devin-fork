@@ -76,6 +76,36 @@ public class JacksonModuleGenerator {
 
   private final boolean jacksonAvailable;
 
+  private static ConstructorDto createConstructor(Set<JacksonModuleEntryDto> entries) {
+    ConstructorDto constructor =
+        ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build();
+
+    MethodCodeDto code = new MethodCodeDto();
+    int index = 0;
+    for (JacksonModuleEntryDto entry : entries) {
+      String dtoLabel = "dto" + index;
+      String mixinLabel = "mixin" + index;
+      code.addArgument(dtoLabel, entry.dtoType());
+      code.addArgument(mixinLabel, entry.dtoType().getClassName() + "Mixin");
+      code.append("setMixInAnnotation($%s:T.class, $%s:L.class);", dtoLabel, mixinLabel);
+      index++;
+    }
+
+    constructor.setMethodCodeDto(code);
+    return constructor;
+  }
+
+  private static InterfaceDeclarationDto createMixinInterface(JacksonModuleEntryDto entry) {
+    return InterfaceDeclarationDtoBuilder.create()
+        .name(entry.dtoType().getClassName() + "Mixin")
+        .visibility(AccessModifier.PRIVATE)
+        .annotation(
+            a ->
+                a.annotationType(JSON_DESERIALIZE_TYPE)
+                    .addMemberClass("builder", entry.generatedType()))
+        .build();
+  }
+
   public JacksonModuleGenerator(
       ProcessingEnvironment processingEnv,
       ProcessingLogger logger,
@@ -146,36 +176,6 @@ public class JacksonModuleGenerator {
 
   private void clear() {
     entriesByPackage.clear();
-  }
-
-  private static ConstructorDto createConstructor(Set<JacksonModuleEntryDto> entries) {
-    ConstructorDto constructor =
-        ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build();
-
-    MethodCodeDto code = new MethodCodeDto();
-    int index = 0;
-    for (JacksonModuleEntryDto entry : entries) {
-      String dtoLabel = "dto" + index;
-      String mixinLabel = "mixin" + index;
-      code.addArgument(dtoLabel, entry.dtoType());
-      code.addArgument(mixinLabel, entry.dtoType().getClassName() + "Mixin");
-      code.append("setMixInAnnotation($%s:T.class, $%s:L.class);", dtoLabel, mixinLabel);
-      index++;
-    }
-
-    constructor.setMethodCodeDto(code);
-    return constructor;
-  }
-
-  private static InterfaceDeclarationDto createMixinInterface(JacksonModuleEntryDto entry) {
-    return InterfaceDeclarationDtoBuilder.create()
-        .name(entry.dtoType().getClassName() + "Mixin")
-        .visibility(AccessModifier.PRIVATE)
-        .annotation(
-            a ->
-                a.annotationType(JSON_DESERIALIZE_TYPE)
-                    .addMemberClass("builder", entry.generatedType()))
-        .build();
   }
 
   /**

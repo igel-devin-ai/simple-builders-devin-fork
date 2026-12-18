@@ -67,14 +67,6 @@ public final class RecordDeclarationDto extends TypeDeclarationDto
     generics.add(Objects.requireNonNull(value));
   }
 
-  public void addInterfaceType(InterfaceName value) {
-    interfaces.add(Objects.requireNonNull(value));
-  }
-
-  public void addStaticField(ClassFieldDto value) {
-    staticFields.add(Objects.requireNonNull(value));
-  }
-
   public List<ClassFieldDto> getComponents() {
     return components;
   }
@@ -93,6 +85,14 @@ public final class RecordDeclarationDto extends TypeDeclarationDto
 
   public List<ClassFieldDto> getStaticFields() {
     return staticFields;
+  }
+
+  public void addInterfaceType(InterfaceName value) {
+    interfaces.add(Objects.requireNonNull(value));
+  }
+
+  public void addStaticField(ClassFieldDto value) {
+    staticFields.add(Objects.requireNonNull(value));
   }
 
   @Override

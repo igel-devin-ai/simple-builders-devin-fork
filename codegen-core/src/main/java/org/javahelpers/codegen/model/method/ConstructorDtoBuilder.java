@@ -97,6 +97,21 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   private TrackedValue<AccessModifier> visibility = unsetValue();
 
   /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ConstructorDtoBuilder builder = ConstructorDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}
+   */
+  public static ConstructorDtoBuilder create() {
+    return new ConstructorDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}.
    */
   public ConstructorDtoBuilder() {}
@@ -230,30 +245,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   }
 
   /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ConstructorDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public ConstructorDto build() {
-    ConstructorDto result = new ConstructorDto();
-    this.compact.ifSet(result::setCompact);
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    this.javadoc.ifSet(result::setJavadoc);
-    this.methodCodeDto.ifSet(
-        body ->
-            result.setMethodCodeDto(body == null ? null : new MethodCodeDtoBuilder(body).build()));
-    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
-    this.visibility.ifSet(result::setVisibility);
-    return result;
-  }
-
-  /**
    * Sets the constructor body code (shortcut for configuring the method code DTO).
    *
    * @param code codeformat with placeholders
@@ -314,21 +305,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ConstructorDtoBuilder builder = ConstructorDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}
-   */
-  public static ConstructorDtoBuilder create() {
-    return new ConstructorDtoBuilder();
   }
 
   /**
@@ -605,6 +581,30 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
   public ConstructorDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
     return this;
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ConstructorDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public ConstructorDto build() {
+    ConstructorDto result = new ConstructorDto();
+    this.compact.ifSet(result::setCompact);
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    this.javadoc.ifSet(result::setJavadoc);
+    this.methodCodeDto.ifSet(
+        body ->
+            result.setMethodCodeDto(body == null ? null : new MethodCodeDtoBuilder(body).build()));
+    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
+    this.visibility.ifSet(result::setVisibility);
+    return result;
   }
 
   @Override

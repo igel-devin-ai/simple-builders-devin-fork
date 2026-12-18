@@ -138,6 +138,21 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDtoBuilder builder = MethodDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.MethodDto}
+   */
+  public static MethodDtoBuilder create() {
+    return new MethodDtoBuilder();
+  }
+
   /** Empty constructor of builder for {@code org.javahelpers.codegen.model.method.MethodDto}. */
   public MethodDtoBuilder() {}
 
@@ -273,50 +288,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Builds the configured DTO instance.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodDto result = builder.build();
-   * }</pre>
-   */
-  @Override
-  public MethodDto build() {
-    if (!this.methodName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'methodName' must be set before calling build()");
-    }
-    if (this.methodName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'methodName' is marked as non-null but null value was provided");
-    }
-    if (this.isStatic.isSet() && this.isStatic.value() == null) {
-      throw new IllegalStateException(
-          "Field 'isStatic' is marked as non-null but null value was provided");
-    }
-    MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
-    this.annotations.ifSet(
-        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
-    this.code.ifSet(result::setCode);
-    this.genericParameters.ifSet(
-        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
-    this.javadoc.ifSet(result::setJavadoc);
-    this.methodCodeDto.ifSet(
-        methodCode -> {
-          Objects.requireNonNull(methodCode, "methodCode");
-          result.getMethodCodeDto().setCodeFormat(methodCode.getCodeFormat());
-          methodCode.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
-          result.getMethodCodeDto().getCodeBlockImports().addAll(methodCode.getCodeBlockImports());
-        });
-    this.modifier.ifSet(result::setModifier);
-    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
-    this.isStatic.ifSet(result::setStatic);
-    this.defaultValue.ifSet(result::setDefaultValue);
-    return result;
-  }
-
-  /**
    * Sets the value for <code>code</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link MethodDto#setCode(String) setCode(String code)}
@@ -426,21 +397,6 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
       falseCase.accept(this);
     }
     return this;
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * MethodDtoBuilder builder = MethodDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.MethodDto}
-   */
-  public static MethodDtoBuilder create() {
-    return new MethodDtoBuilder();
   }
 
   public MethodDtoBuilder defaultValue(ValueExpression value) {
@@ -1125,6 +1081,50 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder returnTypeSet(TypeName elementType) {
     return returnType(TypeNameSet.of(elementType));
+  }
+
+  /**
+   * Builds the configured DTO instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result = builder.build();
+   * }</pre>
+   */
+  @Override
+  public MethodDto build() {
+    if (!this.methodName.isSet()) {
+      throw new IllegalStateException(
+          "Required field 'methodName' must be set before calling build()");
+    }
+    if (this.methodName.value() == null) {
+      throw new IllegalStateException(
+          "Field 'methodName' is marked as non-null but null value was provided");
+    }
+    if (this.isStatic.isSet() && this.isStatic.value() == null) {
+      throw new IllegalStateException(
+          "Field 'isStatic' is marked as non-null but null value was provided");
+    }
+    MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
+    this.annotations.ifSet(
+        values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
+    this.code.ifSet(result::setCode);
+    this.genericParameters.ifSet(
+        values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
+    this.javadoc.ifSet(result::setJavadoc);
+    this.methodCodeDto.ifSet(
+        methodCode -> {
+          Objects.requireNonNull(methodCode, "methodCode");
+          result.getMethodCodeDto().setCodeFormat(methodCode.getCodeFormat());
+          methodCode.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
+          result.getMethodCodeDto().getCodeBlockImports().addAll(methodCode.getCodeBlockImports());
+        });
+    this.modifier.ifSet(result::setModifier);
+    this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
+    this.isStatic.ifSet(result::setStatic);
+    this.defaultValue.ifSet(result::setDefaultValue);
+    return result;
   }
 
   @Override
