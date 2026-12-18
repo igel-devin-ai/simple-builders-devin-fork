@@ -50,21 +50,21 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
   }
 
   /**
-   * Returns all upper bounds (possibly empty).
-   *
-   * @return the list of upper bound types
-   */
-  public List<TypeName> getUpperBounds() {
-    return upperBounds;
-  }
-
-  /**
    * Sets the name of the generic parameter.
    *
    * @param name the name to set (e.g., "T", "K", "V")
    */
   public void setName(String name) {
     this.name = name;
+  }
+
+  /**
+   * Returns all upper bounds (possibly empty).
+   *
+   * @return the list of upper bound types
+   */
+  public List<TypeName> getUpperBounds() {
+    return upperBounds;
   }
 
   /**

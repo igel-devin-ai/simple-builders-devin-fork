@@ -93,6 +93,70 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     this.fieldTypeImports.addAll(ImportStatement.forType(typeName));
   }
 
+  public String getFieldName() {
+    return fieldName;
+  }
+
+  public void setFieldName(String fieldName) {
+    this.fieldName = fieldName;
+  }
+
+  /**
+   * Returns the field type.
+   *
+   * @return the field type
+   */
+  public TypeName getFieldType() {
+    return fieldType;
+  }
+
+  public void setFieldType(TypeName fieldType) {
+    this.fieldType = fieldType;
+  }
+
+  public Set<ImportStatement> getFieldTypeImports() {
+    return fieldTypeImports;
+  }
+
+  // Convenience methods for adding imports without creating DTOs
+
+  /**
+   * Returns whether the field is final.
+   *
+   * @return true when final
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether the field is final.
+   *
+   * @param isFinal true when final
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
+  }
+
+  /**
+   * Returns whether the field is static.
+   *
+   * @return true when static
+   */
+  public boolean isStatic() {
+    return isStatic;
+  }
+
+  /**
+   * Sets whether the field is static — static final fields are constants (the only legal field kind
+   * in interfaces and annotation types).
+   *
+   * @param isStatic true when static
+   */
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
+  }
+
   /**
    * Adds a static import for this field (convenience method accepting Class and member name).
    *
@@ -114,74 +178,16 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     this.fieldTypeImports.add(new StaticImport(typeRaw, memberName));
   }
 
-  public String getFieldName() {
-    return fieldName;
-  }
-
-  /**
-   * Returns the field type.
-   *
-   * @return the field type
-   */
-  public TypeName getFieldType() {
-    return fieldType;
-  }
-
-  public Set<ImportStatement> getFieldTypeImports() {
-    return fieldTypeImports;
-  }
-
-  // Convenience methods for adding imports without creating DTOs
-
   public JavadocDto getJavadoc() {
     return javadoc;
   }
 
-  public ValueExpression getLiteralInitializer() {
-    return literalInitializer;
-  }
-
-  public AccessModifier getVisibility() {
-    return visibility;
-  }
-
-  /**
-   * Returns whether the field is final.
-   *
-   * @return true when final
-   */
-  public boolean isFinal() {
-    return isFinal;
-  }
-
-  /**
-   * Returns whether the field is static.
-   *
-   * @return true when static
-   */
-  public boolean isStatic() {
-    return isStatic;
-  }
-
-  public void setFieldName(String fieldName) {
-    this.fieldName = fieldName;
-  }
-
-  public void setFieldType(TypeName fieldType) {
-    this.fieldType = fieldType;
-  }
-
-  /**
-   * Sets whether the field is final.
-   *
-   * @param isFinal true when final
-   */
-  public void setFinal(boolean isFinal) {
-    this.isFinal = isFinal;
-  }
-
   public void setJavadoc(JavadocDto javadoc) {
     this.javadoc = javadoc;
+  }
+
+  public ValueExpression getLiteralInitializer() {
+    return literalInitializer;
   }
 
   public void setLiteralInitializer(ValueExpression literalInitializer) {
@@ -198,14 +204,8 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
         expression == null ? null : new ValueExpression(expression, ValueExpression.Kind.RAW));
   }
 
-  /**
-   * Sets whether the field is static — static final fields are constants (the only legal field kind
-   * in interfaces and annotation types).
-   *
-   * @param isStatic true when static
-   */
-  public void setStatic(boolean isStatic) {
-    this.isStatic = isStatic;
+  public AccessModifier getVisibility() {
+    return visibility;
   }
 
   public void setVisibility(AccessModifier visibility) {

@@ -143,15 +143,6 @@ public class TypeNameGeneric extends TypeName {
   }
 
   /**
-   * Returns the list of inner generic type arguments.
-   *
-   * @return an unmodifiable list of inner type arguments
-   */
-  public List<TypeName> getInnerTypeArguments() {
-    return innerTypeArguments;
-  }
-
-  /**
    * Returns the raw type (without type parameters).
    *
    * @return the raw type
@@ -193,6 +184,15 @@ public class TypeNameGeneric extends TypeName {
   @Override
   public boolean hasWildcardArguments() {
     return innerTypeArguments.stream().anyMatch(TypeNameWildcard.class::isInstance);
+  }
+
+  /**
+   * Returns the list of inner generic type arguments.
+   *
+   * @return an unmodifiable list of inner type arguments
+   */
+  public List<TypeName> getInnerTypeArguments() {
+    return innerTypeArguments;
   }
 
   @Override

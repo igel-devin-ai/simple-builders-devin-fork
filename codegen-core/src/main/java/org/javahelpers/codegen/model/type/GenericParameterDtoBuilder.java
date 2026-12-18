@@ -102,6 +102,38 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
   }
 
   /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public GenericParameterDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<GenericParameterDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public GenericParameterDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<GenericParameterDtoBuilder> trueCase,
+      Consumer<GenericParameterDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
    * Sets the value for <code>name</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link GenericParameterDto#setName(String) setName(String name)}
@@ -278,38 +310,6 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    */
   public GenericParameterDtoBuilder upperBounds(List<TypeName> upperBounds) {
     this.upperBounds = changedValue(upperBounds);
-    return this;
-  }
-
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public GenericParameterDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<GenericParameterDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public GenericParameterDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<GenericParameterDtoBuilder> trueCase,
-      Consumer<GenericParameterDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
     return this;
   }
 

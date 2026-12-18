@@ -79,15 +79,6 @@ public class TypeNameArray extends TypeName {
   }
 
   /**
-   * Helper function to return the type of objects in array.
-   *
-   * @return the TypeName of the array element type
-   */
-  public TypeName getTypeOfArray() {
-    return typeOfArray;
-  }
-
-  /**
    * Creates an array type with the given element type.
    *
    * @param innerType the array element type
@@ -105,6 +96,15 @@ public class TypeNameArray extends TypeName {
    */
   public static TypeNameArray of(Class<?> innerClass) {
     return new TypeNameArray(TypeName.of(innerClass));
+  }
+
+  /**
+   * Helper function to return the type of objects in array.
+   *
+   * @return the TypeName of the array element type
+   */
+  public TypeName getTypeOfArray() {
+    return typeOfArray;
   }
 
   @Override

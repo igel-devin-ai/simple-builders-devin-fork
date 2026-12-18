@@ -145,6 +145,38 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public ClassFieldDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<ClassFieldDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public ClassFieldDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<ClassFieldDtoBuilder> trueCase,
+      Consumer<ClassFieldDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
    * Sets the value for <code>fieldName</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link ClassFieldDto#setFieldName(String) setFieldName(String
@@ -739,6 +771,30 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(Class, String)}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
+   *
+   * @param type the type containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
+    return fieldTypeImport(new StaticImport(type, memberName));
+  }
+
+  /**
    * Sets the value for <code>visibility</code> by invoking the provided supplier.
    *
    * <p>Generated from setter {@link ClassFieldDto#setVisibility(AccessModifier)
@@ -764,62 +820,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
     return this;
-  }
-
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public ClassFieldDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<ClassFieldDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public ClassFieldDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<ClassFieldDtoBuilder> trueCase,
-      Consumer<ClassFieldDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(Class, String)}).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
-   *
-   * @param type the type containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
-    return fieldTypeImport(new StaticImport(type, memberName));
   }
 
   /**

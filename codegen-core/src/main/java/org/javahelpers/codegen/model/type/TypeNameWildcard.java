@@ -51,6 +51,14 @@ public final class TypeNameWildcard extends TypeName {
     this.bound = Objects.requireNonNull(bound, "bound");
   }
 
+  public Optional<TypeName> getBound() {
+    return Optional.ofNullable(bound);
+  }
+
+  public BoundKind getBoundKind() {
+    return boundKind;
+  }
+
   /**
    * Creates an upper-bounded wildcard.
    *
@@ -69,14 +77,6 @@ public final class TypeNameWildcard extends TypeName {
    */
   public static TypeNameWildcard extendsBound(Class<?> bound) {
     return extendsBound(TypeName.of(bound));
-  }
-
-  public Optional<TypeName> getBound() {
-    return Optional.ofNullable(bound);
-  }
-
-  public BoundKind getBoundKind() {
-    return boundKind;
   }
 
   @Override

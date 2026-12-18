@@ -46,21 +46,21 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
   /**
-   * Adds an annotation to be applied to this parameter.
-   *
-   * @param annotation the annotation to add
-   */
-  public void addAnnotation(AnnotationDto annotation) {
-    this.annotations.add(annotation);
-  }
-
-  /**
    * Returns the list of annotations to be applied to this parameter.
    *
    * @return the list of annotations
    */
   public List<AnnotationDto> getAnnotations() {
     return annotations;
+  }
+
+  /**
+   * Adds an annotation to be applied to this parameter.
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   /**
@@ -73,21 +73,21 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   }
 
   /**
-   * Getting type of parameter
-   *
-   * @return type of parameter
-   */
-  public TypeName getParameterType() {
-    return parameterType;
-  }
-
-  /**
    * Setting name of parameter
    *
    * @param parameterName parameter name
    */
   public void setParameterName(String parameterName) {
     this.parameterName = parameterName;
+  }
+
+  /**
+   * Getting type of parameter
+   *
+   * @return type of parameter
+   */
+  public TypeName getParameterType() {
+    return parameterType;
   }
 
   /**

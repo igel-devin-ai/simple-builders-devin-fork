@@ -75,36 +75,6 @@ public class TypeNameMap extends TypeNameGeneric {
   }
 
   /**
-   * Gets the key type of this Map.
-   *
-   * <p>For a parameterized Map like {@code Map<String, Integer>}, this returns the String type.
-   *
-   * @return the key type (first type argument)
-   * @throws IllegalStateException if this is a raw Map with no type arguments
-   */
-  public TypeName getKeyType() {
-    if (keyType == null) {
-      throw new IllegalStateException("Cannot get key type from raw Map type: " + getClassName());
-    }
-    return keyType;
-  }
-
-  /**
-   * Gets the value type of this Map.
-   *
-   * <p>For a parameterized Map like {@code Map<String, Integer>}, this returns the Integer type.
-   *
-   * @return the value type (second type argument)
-   * @throws IllegalStateException if this is a raw Map with no type arguments
-   */
-  public TypeName getValueType() {
-    if (valueType == null) {
-      throw new IllegalStateException("Cannot get value type from raw Map type: " + getClassName());
-    }
-    return valueType;
-  }
-
-  /**
    * Checks if this is a concrete Map implementation (not the interface itself).
    *
    * @return {@code true} for concrete implementations like HashMap, TreeMap, etc., {@code false} if
@@ -138,6 +108,21 @@ public class TypeNameMap extends TypeNameGeneric {
   }
 
   /**
+   * Gets the key type of this Map.
+   *
+   * <p>For a parameterized Map like {@code Map<String, Integer>}, this returns the String type.
+   *
+   * @return the key type (first type argument)
+   * @throws IllegalStateException if this is a raw Map with no type arguments
+   */
+  public TypeName getKeyType() {
+    if (keyType == null) {
+      throw new IllegalStateException("Cannot get key type from raw Map type: " + getClassName());
+    }
+    return keyType;
+  }
+
+  /**
    * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
    * given key and value types.
    *
@@ -159,6 +144,21 @@ public class TypeNameMap extends TypeNameGeneric {
    */
   public static TypeNameMap of(Class<?> keyClass, Class<?> valueClass) {
     return of(TypeName.of(keyClass), TypeName.of(valueClass));
+  }
+
+  /**
+   * Gets the value type of this Map.
+   *
+   * <p>For a parameterized Map like {@code Map<String, Integer>}, this returns the Integer type.
+   *
+   * @return the value type (second type argument)
+   * @throws IllegalStateException if this is a raw Map with no type arguments
+   */
+  public TypeName getValueType() {
+    if (valueType == null) {
+      throw new IllegalStateException("Cannot get value type from raw Map type: " + getClassName());
+    }
+    return valueType;
   }
 
   @Override

@@ -78,6 +78,11 @@ public class TypeNameNested extends TypeName {
   }
 
   @Override
+  public boolean isNestedType() {
+    return true;
+  }
+
+  @Override
   public String getSimpleName() {
     return simpleName;
   }
@@ -85,11 +90,6 @@ public class TypeNameNested extends TypeName {
   @Override
   public String getSimpleNameWithGenerics() {
     return enclosingType.getSimpleNameWithGenerics() + "." + simpleName;
-  }
-
-  @Override
-  public boolean isNestedType() {
-    return true;
   }
 
   @Override

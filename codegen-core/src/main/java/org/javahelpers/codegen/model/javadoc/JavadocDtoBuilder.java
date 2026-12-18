@@ -108,6 +108,53 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   }
 
   /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public JavadocDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<JavadocDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public JavadocDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<JavadocDtoBuilder> trueCase,
+      Consumer<JavadocDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Adds a deprecation tag with formatted description (shortcut mirroring {@link
+   * JavadocDto#addDeprecated}).
+   *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code deprecated("100%%")}.
+   *
+   * @param descriptionFormat the format string for the deprecation description
+   * @param args optional arguments referenced by format specifiers
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder deprecated(String descriptionFormat, Object... args) {
+    return tag(new JavadocTagDto(JavadocTag.DEPRECATED, String.format(descriptionFormat, args)));
+  }
+
+  /**
    * Sets the literal <code>description</code> by executing the provided consumer.
    *
    * <p>Uses {@link JavadocDto#setDescription(String)} without formatting the result.
@@ -256,6 +303,39 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   }
 
   /**
+   * Adds a {@code @param} tag with formatted description (shortcut mirroring {@link
+   * JavadocDto#addParam}).
+   *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code param("rate", "100%%")}.
+   *
+   * @param paramName the parameter name
+   * @param descriptionFormat the format string for the parameter description
+   * @param args optional arguments referenced by format specifiers
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder param(String paramName, String descriptionFormat, Object... args) {
+    return tag(
+        new JavadocTagDto(
+            JavadocTag.PARAM, paramName + " " + String.format(descriptionFormat, args)));
+  }
+
+  /**
+   * Adds a {@code @return} tag with formatted description (shortcut mirroring {@link
+   * JavadocDto#addReturn}).
+   *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code returns("100%%")}.
+   *
+   * @param descriptionFormat the format string for the return description
+   * @param args optional arguments referenced by format specifiers
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder returns(String descriptionFormat, Object... args) {
+    return tag(new JavadocTagDto(JavadocTag.RETURN, String.format(descriptionFormat, args)));
+  }
+
+  /**
    * Adds a single element to <code>tags</code>.
    *
    * <p>Configures {@link JavadocDto#getTags()}.
@@ -342,86 +422,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   public JavadocDtoBuilder tags(List<JavadocTagDto> tags) {
     this.tags = changedValue(tags);
     return this;
-  }
-
-  /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public JavadocDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<JavadocDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public JavadocDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<JavadocDtoBuilder> trueCase,
-      Consumer<JavadocDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a deprecation tag with formatted description (shortcut mirroring {@link
-   * JavadocDto#addDeprecated}).
-   *
-   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
-   * percent sign must be written as {@code %%}, e.g. {@code deprecated("100%%")}.
-   *
-   * @param descriptionFormat the format string for the deprecation description
-   * @param args optional arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder deprecated(String descriptionFormat, Object... args) {
-    return tag(new JavadocTagDto(JavadocTag.DEPRECATED, String.format(descriptionFormat, args)));
-  }
-
-  /**
-   * Adds a {@code @param} tag with formatted description (shortcut mirroring {@link
-   * JavadocDto#addParam}).
-   *
-   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
-   * percent sign must be written as {@code %%}, e.g. {@code param("rate", "100%%")}.
-   *
-   * @param paramName the parameter name
-   * @param descriptionFormat the format string for the parameter description
-   * @param args optional arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder param(String paramName, String descriptionFormat, Object... args) {
-    return tag(
-        new JavadocTagDto(
-            JavadocTag.PARAM, paramName + " " + String.format(descriptionFormat, args)));
-  }
-
-  /**
-   * Adds a {@code @return} tag with formatted description (shortcut mirroring {@link
-   * JavadocDto#addReturn}).
-   *
-   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
-   * percent sign must be written as {@code %%}, e.g. {@code returns("100%%")}.
-   *
-   * @param descriptionFormat the format string for the return description
-   * @param args optional arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder returns(String descriptionFormat, Object... args) {
-    return tag(new JavadocTagDto(JavadocTag.RETURN, String.format(descriptionFormat, args)));
   }
 
   /**
