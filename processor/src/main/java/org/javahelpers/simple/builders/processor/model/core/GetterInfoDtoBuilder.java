@@ -102,38 +102,6 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public GetterInfoDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<GetterInfoDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public GetterInfoDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<GetterInfoDtoBuilder> trueCase,
-      Consumer<GetterInfoDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
    * Sets the value for <code>deprecated</code> by invoking the provided supplier.
    *
    * <p>Generated from parameter in constructor {@link GetterInfoDto#GetterInfoDto(String, boolean)
@@ -254,6 +222,38 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    */
   public GetterInfoDtoBuilder getterName(String getterName) {
     this.getterName = changedValue(getterName);
+    return this;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public GetterInfoDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<GetterInfoDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public GetterInfoDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<GetterInfoDtoBuilder> trueCase,
+      Consumer<GetterInfoDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
     return this;
   }
 

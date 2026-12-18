@@ -145,38 +145,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public ClassFieldDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<ClassFieldDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public ClassFieldDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<ClassFieldDtoBuilder> trueCase,
-      Consumer<ClassFieldDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
    * Sets the value for <code>fieldName</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link ClassFieldDto#setFieldName(String) setFieldName(String
@@ -354,6 +322,68 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementClass the list element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
+    return fieldType(TypeNameList.of(elementClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeList(TypeName elementType) {
+    return fieldType(TypeNameList.of(elementType));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyClass the map key and value types
+   * @param valueClass the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeMap(Class<?> keyClass, Class<?> valueClass) {
+    return fieldType(TypeNameMap.of(keyClass, valueClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyType the map key and value types
+   * @param valueType the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeMap(TypeName keyType, TypeName valueType) {
+    return fieldType(TypeNameMap.of(keyType, valueType));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementClass the set element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
+    return fieldType(TypeNameSet.of(elementClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeSet(TypeName elementType) {
+    return fieldType(TypeNameSet.of(elementType));
+  }
+
+  /**
    * Adds a single element to <code>fieldTypeImports</code>.
    *
    * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
@@ -465,68 +495,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder fieldTypeImports(Set<ImportStatement> fieldTypeImports) {
     this.fieldTypeImports = changedValue(fieldTypeImports);
     return this;
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
-   *
-   * @param elementClass the list element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
-    return fieldType(TypeNameList.of(elementClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
-   *
-   * @param elementType the list element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeList(TypeName elementType) {
-    return fieldType(TypeNameList.of(elementType));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
-   *
-   * @param keyClass the map key and value types
-   * @param valueClass the map key and value types
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeMap(Class<?> keyClass, Class<?> valueClass) {
-    return fieldType(TypeNameMap.of(keyClass, valueClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
-   *
-   * @param keyType the map key and value types
-   * @param valueType the map key and value types
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeMap(TypeName keyType, TypeName valueType) {
-    return fieldType(TypeNameMap.of(keyType, valueType));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementClass the set element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
-    return fieldType(TypeNameSet.of(elementClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeSet(TypeName elementType) {
-    return fieldType(TypeNameSet.of(elementType));
   }
 
   /**
@@ -771,30 +739,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(Class, String)}).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
-   *
-   * @param type the type containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
-    return fieldTypeImport(new StaticImport(type, memberName));
-  }
-
-  /**
    * Sets the value for <code>visibility</code> by invoking the provided supplier.
    *
    * <p>Generated from setter {@link ClassFieldDto#setVisibility(AccessModifier)
@@ -820,6 +764,62 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder visibility(AccessModifier visibility) {
     this.visibility = changedValue(visibility);
     return this;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public ClassFieldDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<ClassFieldDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public ClassFieldDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<ClassFieldDtoBuilder> trueCase,
+      Consumer<ClassFieldDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
+  }
+
+  /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(Class, String)}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
+   *
+   * @param type the type containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
+    return fieldTypeImport(new StaticImport(type, memberName));
   }
 
   /**
