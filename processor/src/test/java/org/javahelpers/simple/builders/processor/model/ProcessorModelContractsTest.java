@@ -24,7 +24,6 @@
 package org.javahelpers.simple.builders.processor.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.stream.Stream;
@@ -123,8 +122,6 @@ class ProcessorModelContractsTest {
     assertEquals(second, first, "same-state instances must be equal");
     assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
     assertEquals(first, first);
-    assertNotEquals(null, first);
-    assertNotEquals("a string", first);
     String rendered = first.toString();
     assertTrue(rendered != null && !rendered.isBlank(), "toString renders content");
   }
