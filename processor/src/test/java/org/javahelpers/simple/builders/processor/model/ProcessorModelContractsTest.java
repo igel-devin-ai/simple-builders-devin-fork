@@ -85,15 +85,10 @@ class ProcessorModelContractsTest {
   static Stream<Class<?>> modelClasses() {
     return scanModelClasses()
         .filter(t -> !t.isRecord())
-        .filter(ProcessorModelContractsTest::declaresEquals)
-        .filter(
-            c ->
-                c != org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto.class);
+        .filter(ProcessorModelContractsTest::declaresEquals);
   }
 
   private static boolean declaresEquals(Class<?> type) {
-    // classes whose equals/hashCode/toString were split into the mechanical ordering PR are
-    // excluded here; after both PRs merge the filter becomes a no-op and can be removed
     for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
       try {
         c.getDeclaredMethod("equals", Object.class);

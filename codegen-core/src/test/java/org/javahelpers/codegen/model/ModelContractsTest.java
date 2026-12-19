@@ -77,22 +77,10 @@ class ModelContractsTest {
   }
 
   static Stream<Class<?>> modelClasses() {
-    return scanModelClasses()
-        .filter(t -> !t.isRecord())
-        .filter(ModelContractsTest::declaresEquals)
-        .filter(
-            c ->
-                c != org.javahelpers.codegen.model.method.ConstructorDto.class
-                    && c != org.javahelpers.codegen.model.method.MethodDto.class
-                    && c != org.javahelpers.codegen.model.method.AnnotationElementDto.class);
+    return scanModelClasses().filter(t -> !t.isRecord()).filter(ModelContractsTest::declaresEquals);
   }
 
   private static boolean declaresEquals(Class<?> type) {
-    // classes whose equals/hashCode/toString were split into the mechanical ordering PR are
-    // excluded here; ConstructorDto/MethodDto/AnnotationElementDto embed a non-null MethodCodeDto
-    // whose equality
-    // lives in the mechanical PR, so they cannot pass standalone. After both PRs merge the
-    // filters become no-ops and can be removed
     for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
       try {
         c.getDeclaredMethod("equals", Object.class);

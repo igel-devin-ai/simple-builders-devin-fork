@@ -464,6 +464,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   @FunctionalInterface
   private interface RenderingOperation {
+    // the wildcard is intentional: the operation renders class, interface, enum, record or
+    // annotation sources depending on the visited kind, and callers only need the shared source
+    @SuppressWarnings("java:S1452")
     JavaSource<?> render() throws CodeGenerationException;
   }
 
