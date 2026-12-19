@@ -186,12 +186,16 @@ public class ImportCollector {
 
   private void collectDeclarationImports(
       TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited) {
-    if (!visited.add(declaration)) return;
+    if (!visited.add(declaration)) {
+      return;
+    }
     JavaSignatures.generics(declaration)
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
     JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
     declaration.getAnnotations().forEach(this::addAnnotationImports);
-    if (declaration instanceof ClassDeclarationDto clazz) addTypeImports(clazz.getSuperType());
+    if (declaration instanceof ClassDeclarationDto clazz) {
+      addTypeImports(clazz.getSuperType());
+    }
     if (declaration instanceof EnumDeclarationDto enumeration)
       enumeration
           .getConstants()
@@ -206,7 +210,9 @@ public class ImportCollector {
       constructor.getAnnotations().forEach(this::addAnnotationImports);
       constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
       for (MethodCodePlaceholder<?> argument : constructor.getMethodCodeDto().getCodeArguments()) {
-        if (argument instanceof MethodCodeTypePlaceholder type) addTypeImports(type.getValue());
+        if (argument instanceof MethodCodeTypePlaceholder type) {
+          addTypeImports(type.getValue());
+        }
       }
     }
     declaration.getMethods().forEach(this::addMethodImports);
@@ -239,9 +245,13 @@ public class ImportCollector {
   }
 
   private void addExpressionImports(ValueExpression expression) {
-    if (expression == null) return;
+    if (expression == null) {
+      return;
+    }
     addTypeImports(expression.getReferencedType());
-    if (expression.getAnnotation() != null) addAnnotationImports(expression.getAnnotation());
+    if (expression.getAnnotation() != null) {
+      addAnnotationImports(expression.getAnnotation());
+    }
   }
 
   /**

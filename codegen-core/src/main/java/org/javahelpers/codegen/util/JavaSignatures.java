@@ -60,17 +60,31 @@ public final class JavaSignatures {
   private JavaSignatures() {}
 
   public static List<ConstructorDto> constructors(TypeDeclarationDto declaration) {
-    if (declaration instanceof ClassDeclarationDto value) return value.getConstructors();
-    if (declaration instanceof EnumDeclarationDto value) return value.getConstructors();
-    if (declaration instanceof RecordDeclarationDto value) return value.getConstructors();
+    if (declaration instanceof ClassDeclarationDto value) {
+      return value.getConstructors();
+    }
+    if (declaration instanceof EnumDeclarationDto value) {
+      return value.getConstructors();
+    }
+    if (declaration instanceof RecordDeclarationDto value) {
+      return value.getConstructors();
+    }
     return List.of();
   }
 
   public static List<ClassFieldDto> fields(TypeDeclarationDto declaration) {
-    if (declaration instanceof ClassDeclarationDto value) return value.getFields();
-    if (declaration instanceof InterfaceDeclarationDto value) return value.getConstantFields();
-    if (declaration instanceof AnnotationTypeDeclarationDto value) return value.getConstantFields();
-    if (declaration instanceof EnumDeclarationDto value) return value.getFields();
+    if (declaration instanceof ClassDeclarationDto value) {
+      return value.getFields();
+    }
+    if (declaration instanceof InterfaceDeclarationDto value) {
+      return value.getConstantFields();
+    }
+    if (declaration instanceof AnnotationTypeDeclarationDto value) {
+      return value.getConstantFields();
+    }
+    if (declaration instanceof EnumDeclarationDto value) {
+      return value.getFields();
+    }
     if (declaration instanceof RecordDeclarationDto value) {
       List<ClassFieldDto> fields = new ArrayList<>(value.getComponents());
       fields.addAll(value.getStaticFields());
@@ -80,17 +94,31 @@ public final class JavaSignatures {
   }
 
   public static List<GenericParameterDto> generics(TypeDeclarationDto declaration) {
-    if (declaration instanceof ClassDeclarationDto value) return value.getGenerics();
-    if (declaration instanceof InterfaceDeclarationDto value) return value.getGenerics();
-    if (declaration instanceof RecordDeclarationDto value) return value.getGenerics();
+    if (declaration instanceof ClassDeclarationDto value) {
+      return value.getGenerics();
+    }
+    if (declaration instanceof InterfaceDeclarationDto value) {
+      return value.getGenerics();
+    }
+    if (declaration instanceof RecordDeclarationDto value) {
+      return value.getGenerics();
+    }
     return List.of();
   }
 
   public static List<InterfaceName> interfaces(TypeDeclarationDto declaration) {
-    if (declaration instanceof ClassDeclarationDto value) return value.getInterfaces();
-    if (declaration instanceof InterfaceDeclarationDto value) return value.getExtendedInterfaces();
-    if (declaration instanceof RecordDeclarationDto value) return value.getInterfaces();
-    if (declaration instanceof EnumDeclarationDto value) return value.getInterfaces();
+    if (declaration instanceof ClassDeclarationDto value) {
+      return value.getInterfaces();
+    }
+    if (declaration instanceof InterfaceDeclarationDto value) {
+      return value.getExtendedInterfaces();
+    }
+    if (declaration instanceof RecordDeclarationDto value) {
+      return value.getInterfaces();
+    }
+    if (declaration instanceof EnumDeclarationDto value) {
+      return value.getInterfaces();
+    }
     return List.of();
   }
 

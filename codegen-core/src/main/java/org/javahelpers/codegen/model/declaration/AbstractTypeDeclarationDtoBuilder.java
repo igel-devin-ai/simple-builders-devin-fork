@@ -597,8 +597,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    */
   @Override
   public T build() {
-    if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank())
+    if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank()) {
       throw new IllegalStateException("Required field 'name' must be set before calling build()");
+    }
     T result = newDeclaration();
     name.ifSet(result::setName);
     visibility.ifSet(result::setVisibility);

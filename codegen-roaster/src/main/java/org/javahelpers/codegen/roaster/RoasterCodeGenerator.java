@@ -616,7 +616,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    */
   private String renderGenericHeader(
       List<GenericParameterDto> genericParameters, Set<String> collidingSimpleNames) {
-    if (genericParameters.isEmpty()) return "";
+    if (genericParameters.isEmpty()) {
+      return "";
+    }
     StringBuilder header = new StringBuilder("<");
     for (int i = 0; i < genericParameters.size(); i++) {
       if (i > 0) {
@@ -704,7 +706,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         else source.setPackage(target.getPackageName());
         for (ImportStatement value : imports) {
           var imported = source.addImport(value.getFullyQualifiedName());
-          if (value.isStatic()) imported.setStatic(true);
+          if (value.isStatic()) {
+            imported.setStatic(true);
+          }
         }
       }
       return source;
@@ -715,15 +719,18 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       boolean topLevelClass = parent == null && source instanceof JavaClassSource;
       applyJavadoc(source, declaration.getJavadoc(), collisions);
       if (source instanceof MethodHolderSource<?>) {
-        if (topLevelClass) performanceTracker.startPhase();
+        if (topLevelClass) {
+          performanceTracker.startPhase();
+        }
         if (topLevelClass && !declaration.getMethods().isEmpty())
           logger.debugStartOperation(
               "Generating %d method candidates", declaration.getMethods().size());
         List<MethodDto> methods =
             resolveMethodConflicts(
                 declaration.getMethods(), JavaSignatures.typeVariableUpperBounds(declaration));
-        if (topLevelClass && !declaration.getMethods().isEmpty())
+        if (topLevelClass && !declaration.getMethods().isEmpty()) {
           logger.debug("Resolved to %d methods after conflict resolution", methods.size());
+        }
         for (MethodDto method : methods) {
           if (parent == null && source instanceof JavaClassSource classSource) {
             appendMethod(classSource, method, false, false, collisions);
@@ -731,11 +738,16 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             appendNestedMethod(source, method, collisions);
           }
         }
-        if (topLevelClass && !declaration.getMethods().isEmpty())
+        if (topLevelClass && !declaration.getMethods().isEmpty()) {
           logger.debugEndOperation("Methods added: %d", methods.size());
-        if (topLevelClass) performanceTracker.endPhase(PHASE_METHODS);
+        }
+        if (topLevelClass) {
+          performanceTracker.endPhase(PHASE_METHODS);
+        }
       }
-      if (topLevelClass) performanceTracker.startPhase();
+      if (topLevelClass) {
+        performanceTracker.startPhase();
+      }
       if (topLevelClass && !declaration.getNestedTypes().isEmpty())
         logger.debugStartOperation(
             "Generating %d nested type(s)", declaration.getNestedTypes().size());
@@ -744,18 +756,24 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             .accept(
                 new DeclarationRenderer(target, (TypeHolderSource<?>) source, Set.of(), collisions))
             .render();
-        if (topLevelClass) logger.debug("Generated nested type: %s", nested.getName());
+        if (topLevelClass) {
+          logger.debug("Generated nested type: %s", nested.getName());
+        }
       }
-      if (topLevelClass && !declaration.getNestedTypes().isEmpty())
+      if (topLevelClass && !declaration.getNestedTypes().isEmpty()) {
         logger.debugEndOperation("Nested types added");
+      }
       if (topLevelClass) {
         performanceTracker.endPhase(PHASE_NESTED_TYPES);
         performanceTracker.startPhase();
       }
       applyAnnotations(source, declaration.getAnnotations(), collisions);
-      if (topLevelClass && !declaration.getAnnotations().isEmpty())
+      if (topLevelClass && !declaration.getAnnotations().isEmpty()) {
         logger.debug("Class-level annotations added");
-      if (topLevelClass) performanceTracker.endPhase(PHASE_CLASS_ANNOTATIONS);
+      }
+      if (topLevelClass) {
+        performanceTracker.endPhase(PHASE_CLASS_ANNOTATIONS);
+      }
       return source;
     }
 
@@ -784,14 +802,16 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           logger.debug("Class metadata added");
           performanceTracker.endPhase(PHASE_CLASS_METADATA);
           performanceTracker.startPhase();
-          if (!declaration.getFields().isEmpty())
+          if (!declaration.getFields().isEmpty()) {
             logger.debugStartOperation("Generating %d fields", declaration.getFields().size());
+          }
         }
         for (ClassFieldDto field : declaration.getFields())
           appendClassField(source, field, collisions);
         if (parent == null) {
-          if (!declaration.getFields().isEmpty())
+          if (!declaration.getFields().isEmpty()) {
             logger.debugEndOperation("Fields added: %d fields", source.getFields().size());
+          }
           performanceTracker.endPhase(PHASE_FIELDS);
           performanceTracker.startPhase();
           if (!declaration.getConstructors().isEmpty())
@@ -874,7 +894,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           else source.setPackage(target.getPackageName());
           for (ImportStatement value : imports) {
             var imported = source.addImport(value.getFullyQualifiedName());
-            if (value.isStatic()) imported.setStatic(true);
+            if (value.isStatic()) {
+              imported.setStatic(true);
+            }
           }
         } else source = parent.addNestedType(parsed);
         applyVisibility(source, declaration.getVisibility());

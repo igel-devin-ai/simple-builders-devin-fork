@@ -257,8 +257,9 @@ public final class GenerationTargetValidator {
               || declaration.getVisibility() == AccessModifier.PROTECTED))
         addViolation("Top-level type '%s' cannot be private or protected", declaration.getName());
       if (declaration instanceof ClassDeclarationDto clazz) {
-        if (!nested && clazz.isStatic())
+        if (!nested && clazz.isStatic()) {
           addViolation("Top-level class '%s' cannot be static", clazz.getName());
+        }
         validateTypeAnnotations(clazz.getSuperType(), "supertype");
       }
       for (var iface : JavaSignatures.interfaces(declaration)) {
@@ -277,8 +278,9 @@ public final class GenerationTargetValidator {
       }
       if (declaration instanceof RecordDeclarationDto record) {
         for (ClassFieldDto field : record.getStaticFields())
-          if (!field.isStatic())
+          if (!field.isStatic()) {
             addViolation("Record field '%s' in %s must be static", field.getFieldName(), context);
+          }
         for (ClassFieldDto component : record.getComponents())
           if (component.getLiteralInitializer() != null || component.isStatic())
             addViolation(
@@ -302,8 +304,9 @@ public final class GenerationTargetValidator {
       }
       validateConstructors(JavaSignatures.constructors(declaration));
       validateMethods(declaration.getMethods());
-      if (declaration instanceof AnnotationTypeDeclarationDto)
+      if (declaration instanceof AnnotationTypeDeclarationDto) {
         validateAnnotationElements(declaration.getMethods(), declaration.getName(), context);
+      }
       Set<String> names = new HashSet<>();
       Set<String> ancestors = new HashSet<>(enclosingNames);
       ancestors.add(declaration.getName());
