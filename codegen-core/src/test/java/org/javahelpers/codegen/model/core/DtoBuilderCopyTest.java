@@ -338,9 +338,15 @@ class DtoBuilderCopyTest {
     for (Field field : fields(dto)) {
       Object value = field.get(dto);
       assertNotNull(value, field.toString());
-      if (value instanceof Collection<?> values) assertFalse(values.isEmpty(), field.toString());
-      if (value instanceof Map<?, ?> values) assertFalse(values.isEmpty(), field.toString());
-      if (value instanceof Optional<?> optional) assertTrue(optional.isPresent(), field.toString());
+      if (value instanceof Collection<?> values) {
+        assertFalse(values.isEmpty(), field.toString());
+      }
+      if (value instanceof Map<?, ?> values) {
+        assertFalse(values.isEmpty(), field.toString());
+      }
+      if (value instanceof Optional<?> optional) {
+        assertTrue(optional.isPresent(), field.toString());
+      }
     }
   }
 

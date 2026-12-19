@@ -116,8 +116,11 @@ class SealedDeclarationsTest {
             nested
                 ? ClassDeclarationDtoBuilder.create().name("Host").nestedType(declaration).build()
                 : declaration;
-        if (isStatic && isFinal && initialized) assertDoesNotThrow(() -> validate(input));
-        else fails("must be static, final and initialized", input);
+        if (isStatic && isFinal && initialized) {
+          assertDoesNotThrow(() -> validate(input));
+        } else {
+          fails("must be static, final and initialized", input);
+        }
       }
     }
   }

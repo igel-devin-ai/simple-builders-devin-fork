@@ -98,15 +98,21 @@ public final class GenerationTargetValidator {
   }
 
   private void run() throws CodeGenerationException {
-    if (!target.getPackageName().isEmpty() && !SourceVersion.isName(target.getPackageName()))
-      addViolation("Illegal package name '%s'", target.getPackageName());
+    validatePackageName();
     validateDeclaration(target.getDeclaration(), false, Set.of(), Map.of());
     validateImportCollisions();
-    if (!violations.isEmpty())
+    if (!violations.isEmpty()) {
       throw new CodeGenerationException(
           "Invalid generation target %s:%n - %s"
               .formatted(
                   target.getTypeName().getFullQualifiedName(), String.join("\n - ", violations)));
+    }
+  }
+
+  private void validatePackageName() {
+    if (!target.getPackageName().isEmpty() && !SourceVersion.isName(target.getPackageName())) {
+      addViolation("Illegal package name '%s'", target.getPackageName());
+    }
   }
 
   private void validateFields(List<ClassFieldDto> fields) {
@@ -243,40 +249,35 @@ public final class GenerationTargetValidator {
     typeVariableUpperBounds = new HashMap<>(outerBounds);
     JavaSignatures.addTypeVariableUpperBounds(
         JavaSignatures.generics(declaration), typeVariableUpperBounds);
-    try {
-      validateTypeSignature(declaration, nested);
-      List<ClassFieldDto> fields = JavaSignatures.fields(declaration);
-      validateFields(fields);
-      validateConstantFields(declaration, fields);
-      if (declaration instanceof RecordDeclarationDto rec) {
-        validateRecordRules(rec);
-      }
-      if (declaration instanceof EnumDeclarationDto enumeration) {
-        validateEnumRules(enumeration, fields);
-      }
-      validateConstructors(JavaSignatures.constructors(declaration));
-      validateMethods(declaration.getMethods());
-      if (declaration instanceof AnnotationTypeDeclarationDto) {
-        validateAnnotationElements(declaration.getMethods(), declaration.getName(), context);
-      }
-      validateNestedTypes(declaration, enclosingNames, previousContext);
-    } finally {
-      currentDeclaration = previousDeclaration;
-      typeVariableUpperBounds = previousBounds;
-      context = previousContext;
-      declarationPath.remove(declaration);
+    validateTypeSignature(declaration, nested);
+    List<ClassFieldDto> fields = JavaSignatures.fields(declaration);
+    validateFields(fields);
+    validateConstantFields(declaration, fields);
+    if (declaration instanceof RecordDeclarationDto rec) {
+      validateRecordRules(rec);
     }
+    if (declaration instanceof EnumDeclarationDto enumeration) {
+      validateEnumRules(enumeration, fields);
+    }
+    validateConstructors(JavaSignatures.constructors(declaration));
+    validateMethods(declaration.getMethods());
+    if (declaration instanceof AnnotationTypeDeclarationDto) {
+      validateAnnotationElements(declaration.getMethods(), declaration.getName(), context);
+    }
+    validateNestedTypes(declaration, enclosingNames, previousContext);
+    currentDeclaration = previousDeclaration;
+    typeVariableUpperBounds = previousBounds;
+    context = previousContext;
+    declarationPath.remove(declaration);
   }
 
   private void validateTypeSignature(TypeDeclarationDto declaration, boolean nested) {
     validateName(declaration.getName(), "type name");
     validateAnnotations(declaration.getAnnotations(), "type '" + declaration.getName() + "'");
     validateGenericNames(JavaSignatures.generics(declaration));
-    JavaSignatures.generics(declaration)
-        .forEach(
-            g ->
-                g.getUpperBounds()
-                    .forEach(t -> validateTypeAnnotations(t, "type parameter bound")));
+    JavaSignatures.generics(declaration).stream()
+        .flatMap(g -> g.getUpperBounds().stream())
+        .forEach(t -> validateTypeAnnotations(t, "type parameter bound"));
     if (!nested
         && (declaration.getVisibility() == AccessModifier.PRIVATE
             || declaration.getVisibility() == AccessModifier.PROTECTED)) {
@@ -299,28 +300,30 @@ public final class GenerationTargetValidator {
         && !(declaration instanceof AnnotationTypeDeclarationDto)) {
       return;
     }
-    for (ClassFieldDto field : fields) {
-      if (!field.isStatic() || !field.isFinal() || field.getLiteralInitializer() == null) {
-        addViolation(
-            "Constant field '%s' in %s must be static, final and initialized",
-            field.getFieldName(), context);
-      }
-    }
+    fields.stream()
+        .filter(
+            field -> !field.isStatic() || !field.isFinal() || field.getLiteralInitializer() == null)
+        .forEach(
+            field ->
+                addViolation(
+                    "Constant field '%s' in %s must be static, final and initialized",
+                    field.getFieldName(), context));
   }
 
   private void validateRecordRules(RecordDeclarationDto recordDeclaration) {
-    for (ClassFieldDto field : recordDeclaration.getStaticFields()) {
-      if (!field.isStatic()) {
-        addViolation("Record field '%s' in %s must be static", field.getFieldName(), context);
-      }
-    }
-    for (ClassFieldDto component : recordDeclaration.getComponents()) {
-      if (component.getLiteralInitializer() != null || component.isStatic()) {
-        addViolation(
-            "Record component '%s' in %s cannot be static or initialized",
-            component.getFieldName(), context);
-      }
-    }
+    recordDeclaration.getStaticFields().stream()
+        .filter(field -> !field.isStatic())
+        .forEach(
+            field ->
+                addViolation(
+                    "Record field '%s' in %s must be static", field.getFieldName(), context));
+    recordDeclaration.getComponents().stream()
+        .filter(component -> component.getLiteralInitializer() != null || component.isStatic())
+        .forEach(
+            component ->
+                addViolation(
+                    "Record component '%s' in %s cannot be static or initialized",
+                    component.getFieldName(), context));
   }
 
   private void validateEnumRules(EnumDeclarationDto enumeration, List<ClassFieldDto> fields) {
@@ -332,13 +335,15 @@ public final class GenerationTargetValidator {
         addViolation("Duplicate enum constant '%s' in %s", constant.getName(), context);
       }
     }
-    for (ConstructorDto constructor : enumeration.getConstructors()) {
-      if (constructor.getVisibility() == AccessModifier.PUBLIC
-          || constructor.getVisibility() == AccessModifier.PROTECTED
-          || constructor.getVisibility() == AccessModifier.DEFAULT) {
-        addViolation("Enum constructors cannot be public or protected in %s", context);
-      }
-    }
+    enumeration.getConstructors().stream()
+        .filter(
+            constructor ->
+                constructor.getVisibility() == AccessModifier.PUBLIC
+                    || constructor.getVisibility() == AccessModifier.PROTECTED
+                    || constructor.getVisibility() == AccessModifier.DEFAULT)
+        .forEach(
+            constructor ->
+                addViolation("Enum constructors cannot be public or protected in %s", context));
   }
 
   private void validateNestedTypes(
@@ -411,12 +416,14 @@ public final class GenerationTargetValidator {
   private void validateAnnotationElements(
       List<MethodDto> elements, String ownerName, String elementContext) {
     for (MethodDto element : elements) {
-      if (element.hasCode())
+      if (element.hasCode()) {
         addViolation(
             "Annotation element '%s' in %s cannot have a body", element.getMethodName(), context);
-      if (element.isStatic())
+      }
+      if (element.isStatic()) {
         addViolation(
             "Annotation element '%s' in %s cannot be static", element.getMethodName(), context);
+      }
       if (!element.getParameters().isEmpty()) {
         addViolation(
             "Annotation type '%s' in %s declares element '%s' with parameters, but"

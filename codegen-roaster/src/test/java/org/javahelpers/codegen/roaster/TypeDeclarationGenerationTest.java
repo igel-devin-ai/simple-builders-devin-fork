@@ -869,8 +869,11 @@ class TypeDeclarationGenerationTest {
     EnumConstantDto constant = new EnumConstantDto();
     constant.setName(name);
     for (Object argument : arguments) {
-      if (argument instanceof ValueExpression expression) constant.addArgument(expression);
-      else constant.addArgument((String) argument);
+      if (argument instanceof ValueExpression expression) {
+        constant.addArgument(expression);
+      } else {
+        constant.addArgument((String) argument);
+      }
     }
     return constant;
   }

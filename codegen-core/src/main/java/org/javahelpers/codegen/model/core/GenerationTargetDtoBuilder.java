@@ -479,9 +479,10 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
    */
   @Override
   public GenerationTargetDto build() {
-    if (!declaration.isSet())
+    if (!declaration.isSet()) {
       throw new IllegalStateException(
           "Required field 'declaration' must be set before calling build()");
+    }
     GenerationTargetDto result = new GenerationTargetDto();
     packageName.ifSet(result::setPackageName);
     imports.ifSet(values -> result.getImports().addAll(values));

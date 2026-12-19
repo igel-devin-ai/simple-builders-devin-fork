@@ -100,10 +100,12 @@ class ProcessorDtoBuilderCopyTest {
                       for (Field field : fields(source)) {
                         Object value = field.get(source);
                         assertNotNull(value, field.toString());
-                        if (value instanceof Collection<?> values)
+                        if (value instanceof Collection<?> values) {
                           assertFalse(values.isEmpty(), field.toString());
-                        if (value instanceof Optional<?> optional)
+                        }
+                        if (value instanceof Optional<?> optional) {
                           assertTrue(optional.isPresent(), field.toString());
+                        }
                       }
                       Class<?> builder = Class.forName(source.getClass().getName() + "Builder");
                       Object fromConstructor =
