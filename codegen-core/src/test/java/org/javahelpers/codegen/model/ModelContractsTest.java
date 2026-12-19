@@ -129,8 +129,8 @@ class ModelContractsTest {
     assertEquals(second, first, "same-state instances must be equal");
     assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
     assertEquals(first, first);
-    assertNotEquals(first, null);
-    assertNotEquals(first, "a string");
+    assertNotEquals(null, first);
+    assertNotEquals("a string", first);
     String rendered = first.toString();
     assertTrue(rendered != null && !rendered.isBlank(), "toString renders content");
   }
