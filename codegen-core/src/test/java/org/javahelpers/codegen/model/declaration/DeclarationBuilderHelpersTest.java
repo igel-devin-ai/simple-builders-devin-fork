@@ -219,7 +219,7 @@ class DeclarationBuilderHelpersTest {
     ImportStatement[] input = {pi, pi};
     GenerationTargetDtoBuilder builder =
         GenerationTargetDtoBuilder.create()
-            .classDeclaration(c -> c.name("Sample"))
+            .name("Sample")
             .importStatic(Math.class, "E")
             .imports(input);
     input[0] = new StaticImport(TypeName.of(Math.class), "E");

@@ -166,8 +166,7 @@ class BuilderCollectionContractTest {
     }
     if (builder instanceof AbstractTypeDeclarationDtoBuilder<?, ?> declaration)
       declaration.name("Target");
-    if (builder instanceof GenerationTargetDtoBuilder target)
-      target.classDeclaration(c -> c.name("Target"));
+    if (builder instanceof GenerationTargetDtoBuilder target) target.name("Target");
     return builder;
   }
 

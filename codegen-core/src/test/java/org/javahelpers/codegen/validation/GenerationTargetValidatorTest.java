@@ -479,7 +479,7 @@ class GenerationTargetValidatorTest {
         "Simple name collision",
         GenerationTargetDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(c -> c.name("Target"))
+            .name("Target")
             .importType(new TypeName("java.util", "Date"))
             .importType(new TypeName("java.sql", "Date"))
             .build());
@@ -492,7 +492,7 @@ class GenerationTargetValidatorTest {
         "Static import collision",
         GenerationTargetDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(c -> c.name("Target"))
+            .name("Target")
             .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
             .importStatement(new StaticImport(TypeName.of(Integer.class), "valueOf"))
             .build());
@@ -506,7 +506,7 @@ class GenerationTargetValidatorTest {
             validate(
                 GenerationTargetDtoBuilder.create()
                     .packageName("com.example")
-                    .classDeclaration(c -> c.name("Target"))
+                    .name("Target")
                     .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
                     .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
                     .build()));

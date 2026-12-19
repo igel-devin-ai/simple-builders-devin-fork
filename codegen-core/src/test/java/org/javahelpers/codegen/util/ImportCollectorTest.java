@@ -130,7 +130,7 @@ class ImportCollectorTest {
     GenerationTargetDto target =
         GenerationTargetDtoBuilder.create()
             .packageName("test")
-            .classDeclaration(c -> c.name("Target"))
+            .name("Target")
             .importType(new TypeNameWildcard())
             .importType(INSTANT_EXTENDS_WILDCARD)
             .build();
@@ -190,7 +190,7 @@ class ImportCollectorTest {
         expected,
         fqnsText(
             GenerationTargetDtoBuilder.create()
-                .classDeclaration(c -> c.name("Target"))
+                .name("Target")
                 .importType(type)
                 .build()
                 .getImports()));

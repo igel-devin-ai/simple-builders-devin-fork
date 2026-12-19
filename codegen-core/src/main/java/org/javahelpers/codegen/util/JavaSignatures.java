@@ -144,6 +144,33 @@ public final class JavaSignatures {
   }
 
   /**
+   * Returns the parameters a constructor effectively conflicts on: a constructor without parameters
+   * on a record is the compact constructor, which is the canonical constructor — so it conflicts
+   * with any constructor declared with the full component parameter list, even though it is written
+   * without parameters. All other constructors conflict on their declared parameters.
+   *
+   * @param declaration type declaration the constructor belongs to
+   * @param constructor constructor to inspect
+   * @return component-derived parameters for compact record constructors, declared parameters
+   *     otherwise
+   */
+  public static List<MethodParameterDto> effectiveConstructorParameters(
+      TypeDeclarationDto declaration, ConstructorDto constructor) {
+    if (declaration instanceof RecordDeclarationDto rec && constructor.getParameters().isEmpty()) {
+      return rec.getComponents().stream()
+          .map(
+              field -> {
+                MethodParameterDto parameter = new MethodParameterDto();
+                parameter.setParameterName(field.getFieldName());
+                parameter.setParameterTypeName(field.getFieldType());
+                return parameter;
+              })
+          .toList();
+    }
+    return constructor.getParameters();
+  }
+
+  /**
    * Returns the signature of a method using type erasure for its declared type variables.
    *
    * @param method method model

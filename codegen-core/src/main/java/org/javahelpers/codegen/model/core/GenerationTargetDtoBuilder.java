@@ -219,6 +219,23 @@ public final class GenerationTargetDtoBuilder implements IBuilderBase<Generation
   }
 
   /**
+   * Shorthand for a top-level class declaration that only needs a name: the most common target
+   * shape, so it should not need a lambda.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GenerationTargetDtoBuilder.create().packageName("com.example").name("Target");
+   * }</pre>
+   *
+   * @param value simple name of the top-level class
+   * @return this builder
+   */
+  public GenerationTargetDtoBuilder name(String value) {
+    return classDeclaration(c -> c.name(value));
+  }
+
+  /**
    * Replaces the top-level class declaration configured by a consumer.
    *
    * <h4>Example:</h4>
