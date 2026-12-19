@@ -59,6 +59,13 @@ public final class JavaSignatures {
 
   private JavaSignatures() {}
 
+  /**
+   * Returns the constructors a declaration kind supports: classes, enums and records may declare
+   * constructors, interfaces and annotation types may not.
+   *
+   * @param declaration type declaration
+   * @return constructors of the declaration, empty for kinds without constructor support
+   */
   public static List<ConstructorDto> constructors(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getConstructors();
@@ -71,6 +78,13 @@ public final class JavaSignatures {
     }
   }
 
+  /**
+   * Returns the fields a declaration kind carries: class and enum fields, interface and annotation
+   * type constants, and for records the components together with the static fields.
+   *
+   * @param declaration type declaration
+   * @return fields of the declaration, empty for kinds without field support
+   */
   public static List<ClassFieldDto> fields(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getFields();
@@ -89,6 +103,13 @@ public final class JavaSignatures {
     }
   }
 
+  /**
+   * Returns the generic type parameters a declaration kind supports: classes, interfaces and
+   * records may be generic, enums and annotation types may not.
+   *
+   * @param declaration type declaration
+   * @return generic type parameters of the declaration, empty for non-generic kinds
+   */
   public static List<GenericParameterDto> generics(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getGenerics();
@@ -101,6 +122,13 @@ public final class JavaSignatures {
     }
   }
 
+  /**
+   * Returns the interfaces a declaration kind relates to: implemented interfaces of classes,
+   * records and enums, and the extended interfaces of interface declarations.
+   *
+   * @param declaration type declaration
+   * @return interfaces of the declaration, empty for annotation types
+   */
   public static List<InterfaceName> interfaces(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getInterfaces();
@@ -183,6 +211,12 @@ public final class JavaSignatures {
     return typeVariableUpperBounds(generics(target.getDeclaration()));
   }
 
+  /**
+   * Creates a lookup of type-variable names to their first upper bound for a type declaration.
+   *
+   * @param declaration type declaration
+   * @return upper bounds by type-variable name
+   */
   public static Map<String, TypeName> typeVariableUpperBounds(TypeDeclarationDto declaration) {
     return typeVariableUpperBounds(generics(declaration));
   }
