@@ -62,64 +62,57 @@ public final class JavaSignatures {
   public static List<ConstructorDto> constructors(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getConstructors();
-    }
-    if (declaration instanceof EnumDeclarationDto value) {
+    } else if (declaration instanceof EnumDeclarationDto value) {
       return value.getConstructors();
-    }
-    if (declaration instanceof RecordDeclarationDto value) {
+    } else if (declaration instanceof RecordDeclarationDto value) {
       return value.getConstructors();
+    } else {
+      return List.of();
     }
-    return List.of();
   }
 
   public static List<ClassFieldDto> fields(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getFields();
-    }
-    if (declaration instanceof InterfaceDeclarationDto value) {
+    } else if (declaration instanceof InterfaceDeclarationDto value) {
       return value.getConstantFields();
-    }
-    if (declaration instanceof AnnotationTypeDeclarationDto value) {
+    } else if (declaration instanceof AnnotationTypeDeclarationDto value) {
       return value.getConstantFields();
-    }
-    if (declaration instanceof EnumDeclarationDto value) {
+    } else if (declaration instanceof EnumDeclarationDto value) {
       return value.getFields();
-    }
-    if (declaration instanceof RecordDeclarationDto value) {
+    } else if (declaration instanceof RecordDeclarationDto value) {
       List<ClassFieldDto> fields = new ArrayList<>(value.getComponents());
       fields.addAll(value.getStaticFields());
       return fields;
+    } else {
+      return List.of();
     }
-    return List.of();
   }
 
   public static List<GenericParameterDto> generics(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getGenerics();
-    }
-    if (declaration instanceof InterfaceDeclarationDto value) {
+    } else if (declaration instanceof InterfaceDeclarationDto value) {
       return value.getGenerics();
-    }
-    if (declaration instanceof RecordDeclarationDto value) {
+    } else if (declaration instanceof RecordDeclarationDto value) {
       return value.getGenerics();
+    } else {
+      return List.of();
     }
-    return List.of();
   }
 
   public static List<InterfaceName> interfaces(TypeDeclarationDto declaration) {
     if (declaration instanceof ClassDeclarationDto value) {
       return value.getInterfaces();
-    }
-    if (declaration instanceof InterfaceDeclarationDto value) {
+    } else if (declaration instanceof InterfaceDeclarationDto value) {
       return value.getExtendedInterfaces();
-    }
-    if (declaration instanceof RecordDeclarationDto value) {
+    } else if (declaration instanceof RecordDeclarationDto value) {
       return value.getInterfaces();
-    }
-    if (declaration instanceof EnumDeclarationDto value) {
+    } else if (declaration instanceof EnumDeclarationDto value) {
       return value.getInterfaces();
+    } else {
+      return List.of();
     }
-    return List.of();
   }
 
   /**
@@ -200,6 +193,18 @@ public final class JavaSignatures {
    * @param generics type variables
    * @param typeVariableUpperBounds target lookup
    */
+  /**
+   * Creates a lookup of type-variable names to their first upper bound.
+   *
+   * @param generics type variables
+   * @return upper bounds by type-variable name
+   */
+  public static Map<String, TypeName> typeVariableUpperBounds(List<GenericParameterDto> generics) {
+    Map<String, TypeName> result = new HashMap<>();
+    addTypeVariableUpperBounds(generics, result);
+    return result;
+  }
+
   public static void addTypeVariableUpperBounds(
       List<GenericParameterDto> generics, Map<String, TypeName> typeVariableUpperBounds) {
     for (GenericParameterDto generic : generics) {
@@ -236,17 +241,5 @@ public final class JavaSignatures {
       return typeErasure(arrayType.getTypeOfArray(), typeVariableUpperBounds) + "[]";
     }
     return type.getRawQualifiedName();
-  }
-
-  /**
-   * Creates a lookup of type-variable names to their first upper bound.
-   *
-   * @param generics type variables
-   * @return upper bounds by type-variable name
-   */
-  public static Map<String, TypeName> typeVariableUpperBounds(List<GenericParameterDto> generics) {
-    Map<String, TypeName> result = new HashMap<>();
-    addTypeVariableUpperBounds(generics, result);
-    return result;
   }
 }

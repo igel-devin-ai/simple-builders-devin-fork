@@ -244,88 +244,120 @@ public final class GenerationTargetValidator {
     JavaSignatures.addTypeVariableUpperBounds(
         JavaSignatures.generics(declaration), typeVariableUpperBounds);
     try {
-      validateName(declaration.getName(), "type name");
-      validateAnnotations(declaration.getAnnotations(), "type '" + declaration.getName() + "'");
-      validateGenericNames(JavaSignatures.generics(declaration));
-      JavaSignatures.generics(declaration)
-          .forEach(
-              g ->
-                  g.getUpperBounds()
-                      .forEach(t -> validateTypeAnnotations(t, "type parameter bound")));
-      if (!nested
-          && (declaration.getVisibility() == AccessModifier.PRIVATE
-              || declaration.getVisibility() == AccessModifier.PROTECTED))
-        addViolation("Top-level type '%s' cannot be private or protected", declaration.getName());
-      if (declaration instanceof ClassDeclarationDto clazz) {
-        if (!nested && clazz.isStatic()) {
-          addViolation("Top-level class '%s' cannot be static", clazz.getName());
-        }
-        validateTypeAnnotations(clazz.getSuperType(), "supertype");
-      }
-      for (var iface : JavaSignatures.interfaces(declaration)) {
-        validateAnnotations(iface.getAnnotations(), "interface '" + iface.getSimpleName() + "'");
-        iface.getTypeParameters().forEach(t -> validateTypeAnnotations(t, "interface"));
-      }
+      validateTypeSignature(declaration, nested);
       List<ClassFieldDto> fields = JavaSignatures.fields(declaration);
       validateFields(fields);
-      if (declaration instanceof InterfaceDeclarationDto
-          || declaration instanceof AnnotationTypeDeclarationDto) {
-        for (ClassFieldDto field : fields)
-          if (!field.isStatic() || !field.isFinal() || field.getLiteralInitializer() == null)
-            addViolation(
-                "Constant field '%s' in %s must be static, final and initialized",
-                field.getFieldName(), context);
-      }
+      validateConstantFields(declaration, fields);
       if (declaration instanceof RecordDeclarationDto record) {
-        for (ClassFieldDto field : record.getStaticFields())
-          if (!field.isStatic()) {
-            addViolation("Record field '%s' in %s must be static", field.getFieldName(), context);
-          }
-        for (ClassFieldDto component : record.getComponents())
-          if (component.getLiteralInitializer() != null || component.isStatic())
-            addViolation(
-                "Record component '%s' in %s cannot be static or initialized",
-                component.getFieldName(), context);
+        validateRecordRules(record);
       }
       if (declaration instanceof EnumDeclarationDto enumeration) {
-        Set<String> constants = new HashSet<>();
-        for (EnumConstantDto constant : enumeration.getConstants()) {
-          validateName(constant.getName(), "enum constant name");
-          if (!constants.add(constant.getName())
-              || fields.stream()
-                  .anyMatch(f -> Objects.equals(f.getFieldName(), constant.getName())))
-            addViolation("Duplicate enum constant '%s' in %s", constant.getName(), context);
-        }
-        for (ConstructorDto constructor : enumeration.getConstructors())
-          if (constructor.getVisibility() == AccessModifier.PUBLIC
-              || constructor.getVisibility() == AccessModifier.PROTECTED
-              || constructor.getVisibility() == AccessModifier.DEFAULT)
-            addViolation("Enum constructors cannot be public or protected in %s", context);
+        validateEnumRules(enumeration, fields);
       }
       validateConstructors(JavaSignatures.constructors(declaration));
       validateMethods(declaration.getMethods());
       if (declaration instanceof AnnotationTypeDeclarationDto) {
         validateAnnotationElements(declaration.getMethods(), declaration.getName(), context);
       }
-      Set<String> names = new HashSet<>();
-      Set<String> ancestors = new HashSet<>(enclosingNames);
-      ancestors.add(declaration.getName());
-      for (TypeDeclarationDto child : declaration.getNestedTypes()) {
-        if (!names.add(child.getName()))
-          addViolation("Duplicate nested type name '%s' in %s", child.getName(), context);
-        if (ancestors.contains(child.getName()))
-          addViolation(
-              "Nested type '%s' collides with an enclosing type name in %s",
-              child.getName(), context);
-        context = previousContext + "." + child.getName();
-        validateDeclaration(child, true, ancestors, typeVariableUpperBounds);
-        context = previousContext;
-      }
+      validateNestedTypes(declaration, enclosingNames, previousContext);
     } finally {
       currentDeclaration = previousDeclaration;
       typeVariableUpperBounds = previousBounds;
       context = previousContext;
       declarationPath.remove(declaration);
+    }
+  }
+
+  private void validateTypeSignature(TypeDeclarationDto declaration, boolean nested) {
+    validateName(declaration.getName(), "type name");
+    validateAnnotations(declaration.getAnnotations(), "type '" + declaration.getName() + "'");
+    validateGenericNames(JavaSignatures.generics(declaration));
+    JavaSignatures.generics(declaration)
+        .forEach(
+            g ->
+                g.getUpperBounds()
+                    .forEach(t -> validateTypeAnnotations(t, "type parameter bound")));
+    if (!nested
+        && (declaration.getVisibility() == AccessModifier.PRIVATE
+            || declaration.getVisibility() == AccessModifier.PROTECTED)) {
+      addViolation("Top-level type '%s' cannot be private or protected", declaration.getName());
+    }
+    if (declaration instanceof ClassDeclarationDto clazz) {
+      if (!nested && clazz.isStatic()) {
+        addViolation("Top-level class '%s' cannot be static", clazz.getName());
+      }
+      validateTypeAnnotations(clazz.getSuperType(), "supertype");
+    }
+    for (var iface : JavaSignatures.interfaces(declaration)) {
+      validateAnnotations(iface.getAnnotations(), "interface '" + iface.getSimpleName() + "'");
+      iface.getTypeParameters().forEach(t -> validateTypeAnnotations(t, "interface"));
+    }
+  }
+
+  private void validateConstantFields(TypeDeclarationDto declaration, List<ClassFieldDto> fields) {
+    if (!(declaration instanceof InterfaceDeclarationDto)
+        && !(declaration instanceof AnnotationTypeDeclarationDto)) {
+      return;
+    }
+    for (ClassFieldDto field : fields) {
+      if (!field.isStatic() || !field.isFinal() || field.getLiteralInitializer() == null) {
+        addViolation(
+            "Constant field '%s' in %s must be static, final and initialized",
+            field.getFieldName(), context);
+      }
+    }
+  }
+
+  private void validateRecordRules(RecordDeclarationDto record) {
+    for (ClassFieldDto field : record.getStaticFields()) {
+      if (!field.isStatic()) {
+        addViolation("Record field '%s' in %s must be static", field.getFieldName(), context);
+      }
+    }
+    for (ClassFieldDto component : record.getComponents()) {
+      if (component.getLiteralInitializer() != null || component.isStatic()) {
+        addViolation(
+            "Record component '%s' in %s cannot be static or initialized",
+            component.getFieldName(), context);
+      }
+    }
+  }
+
+  private void validateEnumRules(EnumDeclarationDto enumeration, List<ClassFieldDto> fields) {
+    Set<String> constants = new HashSet<>();
+    for (EnumConstantDto constant : enumeration.getConstants()) {
+      validateName(constant.getName(), "enum constant name");
+      if (!constants.add(constant.getName())
+          || fields.stream().anyMatch(f -> Objects.equals(f.getFieldName(), constant.getName()))) {
+        addViolation("Duplicate enum constant '%s' in %s", constant.getName(), context);
+      }
+    }
+    for (ConstructorDto constructor : enumeration.getConstructors()) {
+      if (constructor.getVisibility() == AccessModifier.PUBLIC
+          || constructor.getVisibility() == AccessModifier.PROTECTED
+          || constructor.getVisibility() == AccessModifier.DEFAULT) {
+        addViolation("Enum constructors cannot be public or protected in %s", context);
+      }
+    }
+  }
+
+  private void validateNestedTypes(
+      TypeDeclarationDto declaration, Set<String> enclosingNames, String outerContext) {
+    Set<String> names = new HashSet<>();
+    Set<String> ancestors = new HashSet<>(enclosingNames);
+    ancestors.add(declaration.getName());
+    for (TypeDeclarationDto child : declaration.getNestedTypes()) {
+      if (!names.add(child.getName())) {
+        addViolation("Duplicate nested type name '%s' in %s", child.getName(), context);
+      }
+      if (ancestors.contains(child.getName())) {
+        addViolation(
+            "Nested type '%s' collides with an enclosing type name in %s",
+            child.getName(), context);
+      }
+      context = outerContext + "." + child.getName();
+      validateDeclaration(child, true, ancestors, typeVariableUpperBounds);
+      context = outerContext;
     }
   }
 

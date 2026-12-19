@@ -196,27 +196,45 @@ public class ImportCollector {
     if (declaration instanceof ClassDeclarationDto clazz) {
       addTypeImports(clazz.getSuperType());
     }
-    if (declaration instanceof EnumDeclarationDto enumeration)
-      enumeration
-          .getConstants()
-          .forEach(constant -> constant.getArguments().forEach(this::addExpressionImports));
-    for (ClassFieldDto field : JavaSignatures.fields(declaration)) {
-      addTypeImports(field.getFieldType());
-      field.getFieldTypeImports().forEach(this::addImport);
-      addExpressionImports(field.getLiteralInitializer());
+    if (declaration instanceof EnumDeclarationDto enumeration) {
+      enumeration.getConstants().stream()
+          .flatMap(constant -> constant.getArguments().stream())
+          .forEach(this::addExpressionImports);
     }
-    for (ConstructorDto constructor : JavaSignatures.constructors(declaration)) {
-      constructor.getParameters().forEach(this::addParameterImports);
-      constructor.getAnnotations().forEach(this::addAnnotationImports);
-      constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
-      for (MethodCodePlaceholder<?> argument : constructor.getMethodCodeDto().getCodeArguments()) {
-        if (argument instanceof MethodCodeTypePlaceholder type) {
-          addTypeImports(type.getValue());
-        }
-      }
-    }
+
+    // Add field and constructor imports
+    JavaSignatures.fields(declaration).forEach(this::addFieldImports);
+    JavaSignatures.constructors(declaration).forEach(this::addConstructorImports);
+
     declaration.getMethods().forEach(this::addMethodImports);
     declaration.getNestedTypes().forEach(child -> collectDeclarationImports(child, visited));
+  }
+
+  /**
+   * Adds imports required by a field: its type, additional type imports and initializer expression.
+   *
+   * @param field the field to analyze
+   */
+  private void addFieldImports(ClassFieldDto field) {
+    addTypeImports(field.getFieldType());
+    field.getFieldTypeImports().forEach(this::addImport);
+    addExpressionImports(field.getLiteralInitializer());
+  }
+
+  /**
+   * Adds imports required by a constructor: parameters, annotations, code block imports and body
+   * argument types.
+   *
+   * @param constructor the constructor to analyze
+   */
+  private void addConstructorImports(ConstructorDto constructor) {
+    constructor.getParameters().forEach(this::addParameterImports);
+    constructor.getAnnotations().forEach(this::addAnnotationImports);
+    constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
+    constructor.getMethodCodeDto().getCodeArguments().stream()
+        .filter(MethodCodeTypePlaceholder.class::isInstance)
+        .map(MethodCodeTypePlaceholder.class::cast)
+        .forEach(type -> addTypeImports(type.getValue()));
   }
 
   /** Collects imports recursively from the compilation unit and its declarations. */

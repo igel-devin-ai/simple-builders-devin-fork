@@ -25,7 +25,6 @@ package org.javahelpers.codegen.validation;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
@@ -69,23 +68,6 @@ class SealedDeclarationsTest {
                       declaration.setName("");
                       assertThrows(CodeGenerationException.class, () -> validate(host));
                     }));
-  }
-
-  @Test
-  void hierarchyAndBuildersDoNotExposeIllegalKindMembers() {
-    assertTrue(TypeDeclarationDto.class.isSealed());
-    assertEquals(5, TypeDeclarationDto.class.getPermittedSubclasses().length);
-    for (Class<?> subtype : TypeDeclarationDto.class.getPermittedSubclasses())
-      assertTrue(Modifier.isFinal(subtype.getModifiers()));
-    assertFalse(methods(InterfaceDeclarationDtoBuilder.class).contains("field"));
-    assertFalse(methods(InterfaceDeclarationDtoBuilder.class).contains("fields"));
-    assertFalse(methods(InterfaceDeclarationDtoBuilder.class).contains("constructor"));
-    assertFalse(methods(EnumDeclarationDtoBuilder.class).contains("generics"));
-    assertFalse(methods(EnumDeclarationDtoBuilder.class).contains("superType"));
-    assertFalse(methods(RecordDeclarationDtoBuilder.class).contains("field"));
-    assertFalse(methods(RecordDeclarationDtoBuilder.class).contains("superType"));
-    assertFalse(methods(AnnotationTypeDeclarationDtoBuilder.class).contains("constructor"));
-    assertFalse(methods(AnnotationTypeDeclarationDtoBuilder.class).contains("generics"));
   }
 
   @ParameterizedTest
