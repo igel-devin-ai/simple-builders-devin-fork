@@ -61,19 +61,14 @@ public class JacksonModuleGenerator {
 
   private static final TypeName SIMPLE_MODULE_TYPE =
       new TypeName("com.fasterxml.jackson.databind.module", "SimpleModule");
-
   private static final TypeName JSON_DESERIALIZE_TYPE =
       new TypeName("com.fasterxml.jackson.databind.annotation", "JsonDeserialize");
 
   private final ProcessingEnvironment processingEnv;
-
   private final ProcessingLogger logger;
-
   private final BuilderConfiguration globalConfiguration;
-
   private final SetValuedMap<String, JacksonModuleEntryDto> entriesByPackage =
       new HashSetValuedHashMap<>();
-
   private final boolean jacksonAvailable;
 
   public JacksonModuleGenerator(
