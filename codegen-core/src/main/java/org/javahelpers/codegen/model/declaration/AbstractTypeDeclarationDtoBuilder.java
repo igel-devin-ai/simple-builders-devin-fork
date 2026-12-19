@@ -597,18 +597,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Builds a new DTO from the configured values without changing the builder.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").build();
-   * }</pre>
-   *
-   * @return the newly built DTO
-   * @throws IllegalStateException if the name is missing or blank
-   */
-  /**
    * Sets the package of the compilation unit for {@link #buildTarget()}.
    *
    * <h4>Example:</h4>
@@ -741,6 +729,18 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * @throws IllegalStateException if no name is configured
    */
   @Override
+  /**
+   * Builds a new DTO from the configured values without changing the builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").build();
+   * }</pre>
+   *
+   * @return the newly built DTO
+   * @throws IllegalStateException if the name is missing or blank
+   */
   public T build() {
     if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank()) {
       throw new IllegalStateException("Required field 'name' must be set before calling build()");
