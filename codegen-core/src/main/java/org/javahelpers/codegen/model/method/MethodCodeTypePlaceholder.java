@@ -24,6 +24,10 @@
 
 package org.javahelpers.codegen.model.method;
 
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
@@ -40,5 +44,26 @@ public class MethodCodeTypePlaceholder extends MethodCodePlaceholder<TypeName> {
    */
   public MethodCodeTypePlaceholder(String label, TypeName value) {
     super(label, value);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).appendSuper(super.hashCode()).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE).toString();
   }
 }

@@ -28,6 +28,8 @@ import static org.javahelpers.codegen.enums.AccessModifier.PRIVATE;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -94,77 +96,6 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
     this.fieldType = fieldType;
   }
 
-  public AccessModifier getVisibility() {
-    return visibility;
-  }
-
-  public void setVisibility(AccessModifier visibility) {
-    this.visibility = visibility;
-  }
-
-  public ValueExpression getLiteralInitializer() {
-    return literalInitializer;
-  }
-
-  public void setLiteralInitializer(ValueExpression literalInitializer) {
-    this.literalInitializer = literalInitializer;
-  }
-
-  /**
-   * Sets the literal initializer as raw source expression, rendered verbatim.
-   *
-   * @param expression initializer in source syntax
-   */
-  public void setLiteralInitializer(String expression) {
-    setLiteralInitializer(
-        expression == null ? null : new ValueExpression(expression, ValueExpression.Kind.RAW));
-  }
-
-  /**
-   * Returns whether the field is static.
-   *
-   * @return true when static
-   */
-  public boolean isStatic() {
-    return isStatic;
-  }
-
-  /**
-   * Sets whether the field is static — static final fields are constants (the only legal field kind
-   * in interfaces and annotation types).
-   *
-   * @param isStatic true when static
-   */
-  public void setStatic(boolean isStatic) {
-    this.isStatic = isStatic;
-  }
-
-  /**
-   * Returns whether the field is final.
-   *
-   * @return true when final
-   */
-  public boolean isFinal() {
-    return isFinal;
-  }
-
-  /**
-   * Sets whether the field is final.
-   *
-   * @param isFinal true when final
-   */
-  public void setFinal(boolean isFinal) {
-    this.isFinal = isFinal;
-  }
-
-  public JavadocDto getJavadoc() {
-    return javadoc;
-  }
-
-  public void setJavadoc(JavadocDto javadoc) {
-    this.javadoc = javadoc;
-  }
-
   public Set<ImportStatement> getFieldTypeImports() {
     return fieldTypeImports;
   }
@@ -208,6 +139,112 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   public void addStaticImport(TypeName type, String memberName) {
     TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
     this.fieldTypeImports.add(new StaticImport(typeRaw, memberName));
+  }
+
+  /**
+   * Returns whether the field is final.
+   *
+   * @return true when final
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether the field is final.
+   *
+   * @param isFinal true when final
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
+  }
+
+  /**
+   * Returns whether the field is static.
+   *
+   * @return true when static
+   */
+  public boolean isStatic() {
+    return isStatic;
+  }
+
+  /**
+   * Sets whether the field is static — static final fields are constants (the only legal field kind
+   * in interfaces and annotation types).
+   *
+   * @param isStatic true when static
+   */
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
+  }
+
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  public void setJavadoc(JavadocDto javadoc) {
+    this.javadoc = javadoc;
+  }
+
+  public ValueExpression getLiteralInitializer() {
+    return literalInitializer;
+  }
+
+  public void setLiteralInitializer(ValueExpression literalInitializer) {
+    this.literalInitializer = literalInitializer;
+  }
+
+  /**
+   * Sets the literal initializer as raw source expression, rendered verbatim.
+   *
+   * @param expression initializer in source syntax
+   */
+  public void setLiteralInitializer(String expression) {
+    setLiteralInitializer(
+        expression == null ? null : new ValueExpression(expression, ValueExpression.Kind.RAW));
+  }
+
+  public AccessModifier getVisibility() {
+    return visibility;
+  }
+
+  public void setVisibility(AccessModifier visibility) {
+    this.visibility = visibility;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ClassFieldDto that = (ClassFieldDto) o;
+    return new EqualsBuilder()
+        .append(fieldName, that.fieldName)
+        .append(fieldType, that.fieldType)
+        .append(visibility, that.visibility)
+        .append(literalInitializer, that.literalInitializer)
+        .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
+        .append(javadoc, that.javadoc)
+        .append(fieldTypeImports, that.fieldTypeImports)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(fieldName)
+        .append(fieldType)
+        .append(visibility)
+        .append(literalInitializer)
+        .append(isStatic)
+        .append(isFinal)
+        .append(javadoc)
+        .append(fieldTypeImports)
+        .toHashCode();
   }
 
   /**
