@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +83,7 @@ import org.jboss.forge.roaster.model.source.AnnotationTargetSource;
 import org.jboss.forge.roaster.model.source.EnumConstantSource;
 import org.jboss.forge.roaster.model.source.FieldHolderSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
+import org.jboss.forge.roaster.model.source.GenericCapableSource;
 import org.jboss.forge.roaster.model.source.InterfaceCapableSource;
 import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
@@ -282,15 +284,30 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
 
-    private void appendFields(FieldHolderSource<?> source, List<ClassFieldDto> fields) {
+    private void appendFields(JavaSource<?> source, TypeDeclarationDto declaration) {
+      // Records carry their instance fields as header components (rendered in appendKindMembers)
+      // and static fields are rejected for them, so only the other kinds have body fields.
+      if (declaration instanceof RecordDeclarationDto) {
+        return;
+      }
+      List<ClassFieldDto> fields = JavaSignatures.fields(declaration);
       if (isTopLevel()) {
         performanceTracker.startPhase();
         if (!fields.isEmpty()) {
           logger.debugStartOperation("Generating %d fields", fields.size());
         }
       }
+      // Interface and annotation constants are implicitly public static final (JLS 9.3, 9.6.1),
+      // so no modifiers are rendered for them; class and enum fields carry explicit modifiers.
+      boolean implicitConstants =
+          declaration instanceof InterfaceDeclarationDto
+              || declaration instanceof AnnotationTypeDeclarationDto;
       for (ClassFieldDto field : fields) {
-        appendClassField(source, field, collisions);
+        if (implicitConstants) {
+          appendInterfaceConstant((FieldHolderSource<?>) source, field, collisions);
+        } else {
+          appendClassField((FieldHolderSource<?>) source, field, collisions);
+        }
       }
       if (isTopLevel()) {
         if (!fields.isEmpty()) {
@@ -300,8 +317,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
 
-    private void appendConstructors(
-        MethodHolderSource<?> source, List<ConstructorDto> constructors) {
+    private void appendConstructors(JavaSource<?> source, TypeDeclarationDto declaration) {
+      if (!(source instanceof MethodHolderSource<?> methodHolder)) {
+        return;
+      }
+      List<ConstructorDto> constructors = JavaSignatures.constructors(declaration);
       if (isTopLevel()) {
         performanceTracker.startPhase();
         if (!constructors.isEmpty()) {
@@ -309,7 +329,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         }
       }
       for (ConstructorDto constructor : constructors) {
-        appendConstructor(source, constructor, collisions);
+        appendConstructor(
+            methodHolder,
+            constructor,
+            JavaSignatures.effectiveConstructorParameters(declaration, constructor),
+            collisions);
       }
       if (isTopLevel()) {
         if (!constructors.isEmpty()) {
@@ -320,6 +344,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private void appendMethods(JavaSource<?> source, TypeDeclarationDto declaration) {
+      // Annotation type members are elements with optional defaults, not plain methods.
+      if (declaration instanceof AnnotationTypeDeclarationDto annotationType) {
+        appendAnnotationElements((JavaAnnotationSource) source, annotationType, collisions);
+        return;
+      }
       if (!(source instanceof MethodHolderSource<?>)) {
         return;
       }
@@ -390,89 +419,96 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
 
-    private JavaSource<?> finish(JavaSource<?> source, TypeDeclarationDto declaration)
+    /**
+     * Renders all members of a declaration into its source in the same order for every kind,
+     * mirroring the single-class flow: metadata first, then fields, constructors, methods, nested
+     * types and annotations. Kind differences are localized in small type checks; member access
+     * goes through {@link JavaSignatures} so the flow itself stays kind-independent.
+     */
+    private JavaSource<?> renderDeclaration(JavaSource<?> source, TypeDeclarationDto declaration)
         throws CodeGenerationException {
-      applyJavadoc(source, declaration.getJavadoc(), collisions);
+      applyTypeMetadata(source, declaration);
+      appendKindMembers(source, declaration);
+      appendFields(source, declaration);
+      appendConstructors(source, declaration);
       appendMethods(source, declaration);
       appendNestedTypes(source, declaration);
       applyTypeAnnotations(source, declaration);
       return source;
     }
 
-    @Override
-    public RenderingOperation visitClass(ClassDeclarationDto declaration) {
-      return () -> {
-        if (isTopLevel()) {
-          performanceTracker.startPhase();
-          if (!declaration.getGenerics().isEmpty()) {
-            logger.debug(
-                "Class has %d generic type parameter(s)", declaration.getGenerics().size());
-          }
-        }
-        JavaClassSource source = create(JavaClassSource.class, declaration);
-        addGenericDeclarations(source, declaration.getGenerics(), collisions);
-        if (isTopLevel()) {
-          logger.debug("JavaClassSource created");
-          performanceTracker.endPhase(PHASE_CLASS_CREATION);
-        }
-        applyClassMetadata(source, declaration);
-        appendFields(source, declaration.getFields());
-        appendConstructors(source, declaration.getConstructors());
-        return finish(source, declaration);
-      };
-    }
-
-    private void applyClassMetadata(JavaClassSource source, ClassDeclarationDto declaration) {
+    private void applyTypeMetadata(JavaSource<?> source, TypeDeclarationDto declaration) {
       if (isTopLevel()) {
         performanceTracker.startPhase();
       }
-      applySuperType(source, declaration.getSuperType(), collisions);
-      source.setStatic(declaration.isStatic());
-      source.setFinal(declaration.isFinal());
-      appendInterfaces(source, declaration.getInterfaces());
+      applyJavadoc(source, declaration.getJavadoc(), collisions);
+      if (source instanceof GenericCapableSource<?, ?> genericCapable) {
+        addGenericDeclarations(genericCapable, JavaSignatures.generics(declaration), collisions);
+      }
+      if (source instanceof InterfaceCapableSource<?> interfaceCapable) {
+        appendInterfaces(interfaceCapable, JavaSignatures.interfaces(declaration));
+      }
+      if (declaration instanceof ClassDeclarationDto classDeclaration
+          && source instanceof JavaClassSource classSource) {
+        applySuperType(classSource, classDeclaration.getSuperType(), collisions);
+        classSource.setStatic(classDeclaration.isStatic());
+        classSource.setFinal(classDeclaration.isFinal());
+      }
       if (isTopLevel()) {
         logger.debug("Class metadata added");
         performanceTracker.endPhase(PHASE_CLASS_METADATA);
       }
     }
 
+    /**
+     * Renders the members only a specific kind has: enum constants, record components and the
+     * backend rejections for records and annotation types.
+     */
+    private void appendKindMembers(JavaSource<?> source, TypeDeclarationDto declaration)
+        throws CodeGenerationException {
+      if (declaration instanceof EnumDeclarationDto enumDeclaration) {
+        appendEnumConstants((JavaEnumSource) source, enumDeclaration, collisions);
+      }
+      if (declaration instanceof RecordDeclarationDto recordDeclaration) {
+        validateRecordGeneratable(recordDeclaration);
+        appendRecordComponents((JavaRecordSource) source, recordDeclaration, collisions);
+      }
+      if (declaration instanceof AnnotationTypeDeclarationDto annotationType
+          && !annotationType.getConstantFields().isEmpty()) {
+        throw new CodeGenerationException(
+            "Roaster cannot generate annotation constants for annotation type '"
+                + qualifiedName(declaration)
+                + "'");
+      }
+    }
+
     @Override
-    public RenderingOperation visitInterface(InterfaceDeclarationDto declaration) {
+    public RenderingOperation visitClass(ClassDeclarationDto declaration) {
       return () -> {
-        JavaInterfaceSource source = create(JavaInterfaceSource.class, declaration);
-        for (GenericParameterDto generic : declaration.getGenerics()) {
-          var variable = source.addTypeVariable(generic.getName());
-          if (!generic.getUpperBounds().isEmpty()) {
-            variable.setBounds(
-                generic.getUpperBounds().stream()
-                    .map(bound -> mapType(bound, collisions))
-                    .toArray(String[]::new));
-          }
+        JavaClassSource source = create(JavaClassSource.class, declaration);
+        if (isTopLevel()) {
+          logger.debug("JavaClassSource created");
+          performanceTracker.endPhase(PHASE_CLASS_CREATION);
         }
-        appendInterfaces(source, declaration.getExtendedInterfaces());
-        for (ClassFieldDto field : declaration.getConstantFields()) {
-          appendInterfaceConstant(source, field, collisions);
-        }
-        return finish(source, declaration);
+        return renderDeclaration(source, declaration);
       };
     }
 
     @Override
+    public RenderingOperation visitInterface(InterfaceDeclarationDto declaration) {
+      return () -> renderDeclaration(create(JavaInterfaceSource.class, declaration), declaration);
+    }
+
+    @Override
     public RenderingOperation visitEnum(EnumDeclarationDto declaration) {
-      return () -> {
-        JavaEnumSource source = create(JavaEnumSource.class, declaration);
-        appendEnumConstants(source, declaration, collisions);
-        appendInterfaces(source, declaration.getInterfaces());
-        appendFields(source, declaration.getFields());
-        appendConstructors(source, declaration.getConstructors());
-        return finish(source, declaration);
-      };
+      return () -> renderDeclaration(create(JavaEnumSource.class, declaration), declaration);
     }
 
     @Override
     public RenderingOperation visitRecord(RecordDeclarationDto declaration) {
       return () -> {
-        validateRecordGeneratable(declaration);
+        // Roaster cannot create record sources directly, so an empty record is parsed and the
+        // components are added through the source API afterwards.
         JavaRecordSource parsed =
             Roaster.parse(
                 JavaRecordSource.class,
@@ -498,10 +534,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           source = parent.addNestedType(parsed);
         }
         applyVisibility(source, declaration.getVisibility());
-        appendRecordComponents(source, declaration, collisions);
-        appendInterfaces(source, declaration.getInterfaces());
-        appendConstructors(source, declaration.getConstructors());
-        return finish(source, declaration);
+        return renderDeclaration(source, declaration);
       };
     }
 
@@ -525,17 +558,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     @Override
     public RenderingOperation visitAnnotationType(AnnotationTypeDeclarationDto declaration) {
-      return () -> {
-        if (!declaration.getConstantFields().isEmpty()) {
-          throw new CodeGenerationException(
-              "Roaster cannot generate annotation constants for annotation type '"
-                  + qualifiedName(declaration)
-                  + "'");
-        }
-        JavaAnnotationSource source = create(JavaAnnotationSource.class, declaration);
-        appendAnnotationElements(source, declaration, collisions);
-        return finish(source, declaration);
-      };
+      return () -> renderDeclaration(create(JavaAnnotationSource.class, declaration), declaration);
     }
 
     /**
@@ -615,13 +638,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       return method;
     }
 
-    private void appendConstructor(
-        MethodHolderSource<?> source,
-        ConstructorDto constructor,
-        Set<String> collidingSimpleNames) {
-      appendConstructor(source, constructor, constructor.getParameters(), collidingSimpleNames);
-    }
-
     /**
      * Generic safety net for method conflict resolution, preventing the code generator from
      * producing invalid output (duplicate method signatures).
@@ -685,7 +701,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private void addGenericDeclarations(
-        MethodSource<?> source,
+        GenericCapableSource<?, ?> source,
         List<GenericParameterDto> generics,
         Set<String> collidingSimpleNames) {
       if (CollectionUtils.isEmpty(generics)) {
@@ -693,25 +709,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
       for (GenericParameterDto generic : generics) {
         TypeVariableSource<?> typeVariable = source.addTypeVariable(generic.getName());
-        if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {
-          typeVariable.setBounds(
-              generic.getUpperBounds().stream()
-                  .map(type -> mapType(type, collidingSimpleNames))
-                  .toArray(String[]::new));
-        }
-      }
-    }
-
-    private void addGenericDeclarations(
-        JavaClassSource source,
-        List<GenericParameterDto> generics,
-        Set<String> collidingSimpleNames) {
-      if (CollectionUtils.isEmpty(generics)) {
-        return;
-      }
-      for (GenericParameterDto generic : generics) {
-        TypeVariableSource<JavaClassSource> typeVariable =
-            source.addTypeVariable(generic.getName());
         if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {
           typeVariable.setBounds(
               generic.getUpperBounds().stream()
@@ -872,7 +869,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private void applyLiteralInitializer(
         FieldSource<?> field,
         ValueExpression literalInitializer,
-        java.util.Set<String> collidingSimpleNames) {
+        Set<String> collidingSimpleNames) {
       if (literalInitializer != null) {
         field.setLiteralInitializer(
             RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
@@ -928,7 +925,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     private void applyAnnotations(
         AnnotationTargetSource<?, ?> source,
-        java.util.Collection<AnnotationDto> annotations,
+        Collection<AnnotationDto> annotations,
         Set<String> collidingSimpleNames) {
       if (CollectionUtils.isEmpty(annotations)) {
         return;
