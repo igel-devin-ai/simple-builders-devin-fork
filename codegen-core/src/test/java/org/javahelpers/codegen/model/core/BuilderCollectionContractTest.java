@@ -40,13 +40,17 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
+import org.javahelpers.codegen.model.method.AnnotationElementDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
@@ -54,7 +58,9 @@ import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
+import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.junit.jupiter.api.DynamicTest;
@@ -164,9 +170,12 @@ class BuilderCollectionContractTest {
     } else if (builder instanceof AnnotationDtoBuilder annotation) {
       annotation.annotationType(Deprecated.class);
     }
-    if (builder instanceof AbstractTypeDeclarationDtoBuilder<?, ?> declaration)
+    if (builder instanceof AbstractTypeDeclarationDtoBuilder<?, ?> declaration) {
       declaration.name("Target");
-    if (builder instanceof GenerationTargetDtoBuilder target) target.name("Target");
+    }
+    if (builder instanceof GenerationTargetDtoBuilder target) {
+      target.name("Target");
+    }
     return builder;
   }
 
@@ -194,8 +203,7 @@ class BuilderCollectionContractTest {
               ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
           case "constructors" -> new ConstructorDto();
           case "methods" -> new MethodDto("run", null);
-          case "elements" ->
-              new org.javahelpers.codegen.model.method.AnnotationElementDto("run", null);
+          case "elements" -> new AnnotationElementDto("run", null);
           case "parameters" ->
               MethodParameterDtoBuilder.create()
                   .parameterName("value")
@@ -255,15 +263,15 @@ class BuilderCollectionContractTest {
   @Test
   void collectionReferencesAreFinal() {
     Stream.of(
-            org.javahelpers.codegen.model.annotation.AnnotationDto.class,
+            AnnotationDto.class,
             ClassFieldDto.class,
             ClassDeclarationDto.class,
-            org.javahelpers.codegen.model.javadoc.JavadocDto.class,
-            org.javahelpers.codegen.model.method.CodeTemplateDto.class,
+            JavadocDto.class,
+            CodeTemplateDto.class,
             ConstructorDto.class,
             MethodDto.class,
-            org.javahelpers.codegen.model.method.MethodParameterDto.class,
-            org.javahelpers.codegen.model.type.GenericParameterDto.class,
+            MethodParameterDto.class,
+            GenericParameterDto.class,
             ClassDeclarationDto.class)
         .flatMap(type -> Arrays.stream(type.getDeclaredFields()))
         .filter(

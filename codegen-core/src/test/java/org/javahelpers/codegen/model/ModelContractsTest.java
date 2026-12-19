@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Modifier;
 import java.util.stream.Stream;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -103,8 +104,8 @@ class ModelContractsTest {
     try {
       return type.getDeclaredConstructor().newInstance();
     } catch (NoSuchMethodException e) {
-      if (type == org.javahelpers.codegen.model.expression.ValueExpression.class) {
-        return new org.javahelpers.codegen.model.expression.ValueExpression("example");
+      if (type == ValueExpression.class) {
+        return new ValueExpression("example");
       }
       // immutable types without a no-arg constructor: use the first constructor with nulls/zeros
       var constructor = type.getDeclaredConstructors()[0];

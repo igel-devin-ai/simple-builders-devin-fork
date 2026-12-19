@@ -181,7 +181,9 @@ public final class EnumDeclarationDtoBuilder
   public EnumDeclarationDtoBuilder constant(String name, String... arguments) {
     EnumConstantDto value = new EnumConstantDto();
     value.setName(name);
-    for (String argument : arguments) value.addArgument(argument);
+    for (String argument : arguments) {
+      value.addArgument(argument);
+    }
     return constant(value);
   }
 
@@ -201,7 +203,9 @@ public final class EnumDeclarationDtoBuilder
   public EnumDeclarationDtoBuilder constant(String name, ValueExpression... arguments) {
     EnumConstantDto value = new EnumConstantDto();
     value.setName(name);
-    for (ValueExpression argument : arguments) value.addArgument(argument);
+    for (ValueExpression argument : arguments) {
+      value.addArgument(argument);
+    }
     return constant(value);
   }
 

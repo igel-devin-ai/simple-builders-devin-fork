@@ -33,7 +33,9 @@ import org.javahelpers.codegen.model.core.*;
 import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.*;
+import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.*;
+import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -108,8 +110,7 @@ class SealedDeclarationsTest {
       field.setStatic(isStatic);
       field.setFinal(isFinal);
       if (!initialized) {
-        field.setLiteralInitializer(
-            (org.javahelpers.codegen.model.expression.ValueExpression) null);
+        field.setLiteralInitializer((ValueExpression) null);
       }
       for (boolean nested : List.of(false, true)) {
         TypeDeclarationDto input =
@@ -142,7 +143,9 @@ class SealedDeclarationsTest {
       fails(
           "constructors cannot be public or protected",
           ClassDeclarationDtoBuilder.create().name("Host").nestedType(declaration).build());
-    } else assertDoesNotThrow(() -> validate(declaration));
+    } else {
+      assertDoesNotThrow(() -> validate(declaration));
+    }
   }
 
   @Test
@@ -248,13 +251,12 @@ class SealedDeclarationsTest {
     voidElement.setReturnType(TypeNamePrimitive.VOID);
     AnnotationElementDto parameterElement = element();
     parameterElement.addParameter(
-        org.javahelpers.codegen.model.method.MethodParameterDtoBuilder.create()
+        MethodParameterDtoBuilder.create()
             .parameterName("input")
             .parameterTypeName(String.class)
             .build());
     AnnotationElementDto genericElement = element();
-    genericElement.addGenericParameter(
-        org.javahelpers.codegen.model.type.GenericParameterDtoBuilder.create().name("T").build());
+    genericElement.addGenericParameter(GenericParameterDtoBuilder.create().name("T").build());
     AnnotationElementDto codeElement = element();
     codeElement.setCode("return \"value\";");
     AnnotationElementDto staticElement = element();

@@ -42,6 +42,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
+import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -154,8 +155,7 @@ class ProcessorDtoBuilderCopyTest {
   private static void assertUnset(Object builder, String name) throws Exception {
     Field field = builder.getClass().getDeclaredField(name);
     field.setAccessible(true);
-    assertFalse(
-        ((org.javahelpers.simple.builders.core.util.TrackedValue<?>) field.get(builder)).isSet());
+    assertFalse(((TrackedValue<?>) field.get(builder)).isSet());
   }
 
   private static AnnotationDto annotation() {

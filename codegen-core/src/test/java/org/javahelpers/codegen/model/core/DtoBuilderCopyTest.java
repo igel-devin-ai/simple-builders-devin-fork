@@ -38,10 +38,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.*;
+import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -213,7 +215,7 @@ class DtoBuilderCopyTest {
     MethodDtoBuilder builder = new MethodDtoBuilder(source);
     Field modifier = MethodDtoBuilder.class.getDeclaredField("modifier");
     modifier.setAccessible(true);
-    assertFalse(((org.javahelpers.codegen.builders.TrackedValue<?>) modifier.get(builder)).isSet());
+    assertFalse(((TrackedValue<?>) modifier.get(builder)).isSet());
     assertEquals(Optional.empty(), builder.build().getModifier());
     assertNull(
         ConstructorDtoBuilder.create()
@@ -224,7 +226,7 @@ class DtoBuilderCopyTest {
     assertNull(
         JavadocDtoBuilder.create()
             .description((String) null)
-            .exampleUsageCodeBlock((org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto) null)
+            .exampleUsageCodeBlock((JavadocCodeBlockDto) null)
             .build()
             .with(b -> {})
             .getExampleUsageCodeBlock());

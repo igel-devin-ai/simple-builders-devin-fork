@@ -686,12 +686,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     private void addGenericDeclarations(
         MethodSource<?> source,
-        List<org.javahelpers.codegen.model.type.GenericParameterDto> generics,
+        List<GenericParameterDto> generics,
         Set<String> collidingSimpleNames) {
       if (CollectionUtils.isEmpty(generics)) {
         return;
       }
-      for (org.javahelpers.codegen.model.type.GenericParameterDto generic : generics) {
+      for (GenericParameterDto generic : generics) {
         TypeVariableSource<?> typeVariable = source.addTypeVariable(generic.getName());
         if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {
           typeVariable.setBounds(
@@ -704,12 +704,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     private void addGenericDeclarations(
         JavaClassSource source,
-        List<org.javahelpers.codegen.model.type.GenericParameterDto> generics,
+        List<GenericParameterDto> generics,
         Set<String> collidingSimpleNames) {
       if (CollectionUtils.isEmpty(generics)) {
         return;
       }
-      for (org.javahelpers.codegen.model.type.GenericParameterDto generic : generics) {
+      for (GenericParameterDto generic : generics) {
         TypeVariableSource<JavaClassSource> typeVariable =
             source.addTypeVariable(generic.getName());
         if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {

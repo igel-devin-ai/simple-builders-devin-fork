@@ -41,9 +41,13 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.declaration.*;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -291,7 +295,7 @@ class GenerationTargetValidatorTest {
   void incompleteInterfaceConstantsFail(boolean isStatic, boolean isFinal, boolean initialized) {
     // the builder coerces the language-implied flags, so incomplete constants can only
     // exist on directly assembled DTOs: build complete, then break the flags afterwards
-    org.javahelpers.codegen.model.declaration.ClassDeclarationDto target =
+    ClassDeclarationDto target =
         ClassDeclarationDtoBuilder.create()
             .name("Target")
             .nestedInterface(
@@ -303,15 +307,12 @@ class GenerationTargetValidatorTest {
                                     .fieldType(String.class)
                                     .literalInitializer("\"hi\"")))
             .build();
-    org.javahelpers.codegen.model.core.ClassFieldDto field =
-        ((org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto)
-                target.getNestedTypes().get(0))
-            .getConstantFields()
-            .get(0);
+    ClassFieldDto field =
+        ((InterfaceDeclarationDto) target.getNestedTypes().get(0)).getConstantFields().get(0);
     field.setStatic(isStatic);
     field.setFinal(isFinal);
     if (!initialized) {
-      field.setLiteralInitializer((org.javahelpers.codegen.model.expression.ValueExpression) null);
+      field.setLiteralInitializer((ValueExpression) null);
     }
     assertFailsValidationWithMessage("must be static, final and initialized", target);
   }

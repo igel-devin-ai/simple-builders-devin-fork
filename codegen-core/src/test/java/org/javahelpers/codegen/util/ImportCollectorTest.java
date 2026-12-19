@@ -42,6 +42,7 @@ import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
@@ -103,7 +104,7 @@ class ImportCollectorTest {
     assertEquals(
         """
         other.Outer.Inner""",
-        new org.javahelpers.codegen.model.imports.RegularImport(first).getFullyQualifiedName());
+        new RegularImport(first).getFullyQualifiedName());
   }
 
   @Test
@@ -432,9 +433,7 @@ class ImportCollectorTest {
                                     .element(
                                         m ->
                                             m.methodName("value")
-                                                .returnType(
-                                                    new org.javahelpers.codegen.model.type.TypeName(
-                                                        "elements", "Element")))))
+                                                .returnType(new TypeName("elements", "Element")))))
             .build();
     List<String> names =
         ImportCollector.collectAndSortImports(target(declaration)).stream()
