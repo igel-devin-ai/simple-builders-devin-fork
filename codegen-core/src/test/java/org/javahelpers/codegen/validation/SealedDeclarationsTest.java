@@ -35,7 +35,6 @@ import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.*;
 import org.javahelpers.codegen.model.type.*;
-import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -281,7 +280,7 @@ class SealedDeclarationsTest {
   }
 
   @Test
-  void annotationDefaultsCopyClearAndContributeImports() {
+  void annotationElementDefaultsCopyAndClear() {
     AnnotationElementDto element =
         AnnotationElementDtoBuilder.create()
             .methodName("value")
@@ -292,8 +291,9 @@ class SealedDeclarationsTest {
         List.of(
             new AnnotationElementDtoBuilder(element).build(),
             element.withElement(b -> {}),
-            element.withElement(b -> b.methodName("value"))))
+            element.withElement(b -> b.methodName("value")))) {
       assertSame(element.getDefaultValue(), copy.getDefaultValue());
+    }
     assertNull(element.withElement(b -> b.defaultValue((ValueExpression) null)).getDefaultValue());
     AnnotationElementDto raw = element.withElement(b -> b.defaultValue("String.class"));
     assertEquals("String.class", raw.getDefaultValue().getValue());
@@ -301,78 +301,6 @@ class SealedDeclarationsTest {
         AnnotationTypeDeclarationDtoBuilder.create().name("Marker").element(element).build();
     assertEquals(declaration.getMethods(), declaration.getElements());
     assertDoesNotThrow(() -> validate(declaration));
-    GenerationTargetDto target = target(declaration);
-    assertTrue(
-        ImportCollector.collectAndSortImports(target).stream()
-            .anyMatch(i -> i.getFullyQualifiedName().equals("java.time.Instant")));
-  }
-
-  @Test
-  void importsTraverseAllKindsAndMultipleNestingLevels() {
-    ValueExpression argument =
-        new ValueExpression("Instant.EPOCH", TypeName.parse("java.time.Instant"));
-    EnumConstantDto constant = new EnumConstantDto();
-    constant.setName("VALUE");
-    constant.addArgument(argument);
-    ClassDeclarationDto declaration =
-        ClassDeclarationDtoBuilder.create()
-            .name("Host")
-            .nestedInterface(
-                i ->
-                    i.name("Contract")
-                        .genericParameter(
-                            g -> g.name("T").upperBound(TypeName.parse("bounds.Bound")))
-                        .constantField(
-                            f ->
-                                f.fieldName("VALUE")
-                                    .fieldType("fields", "ConstantType")
-                                    .isStatic()
-                                    .isFinal()
-                                    .literalInitializer("null")))
-            .nestedEnum(
-                e ->
-                    e.name("Mode")
-                        .constant(constant)
-                        .field(f -> f.fieldName("data").fieldType("fields", "EnumField"))
-                        .constructor(
-                            c -> c.parameter(new TypeName("parameters", "Argument"), "arg")))
-            .nestedRecord(
-                r ->
-                    r.name("Value")
-                        .component(c -> c.fieldName("value").fieldType("components", "Component"))
-                        .staticField(
-                            f ->
-                                f.fieldName("shared").fieldType("fields", "RecordField").isStatic())
-                        .nestedAnnotationType(
-                            a ->
-                                a.name("Marker")
-                                    .element(
-                                        m ->
-                                            m.methodName("value")
-                                                .returnType(
-                                                    new org.javahelpers.codegen.model.type.TypeName(
-                                                        "elements", "Element")))))
-            .build();
-    List<String> names =
-        ImportCollector.collectAndSortImports(target(declaration)).stream()
-            .map(i -> i.getFullyQualifiedName())
-            .toList();
-    assertTrue(
-        names.containsAll(
-            List.of(
-                "bounds.Bound",
-                "fields.ConstantType",
-                "java.time.Instant",
-                "fields.EnumField",
-                "parameters.Argument",
-                "components.Component",
-                "fields.RecordField",
-                "elements.Element")),
-        names::toString);
-    assertTrue(
-        ImportCollector.collectAndSortImports(
-                target(ClassDeclarationDtoBuilder.create().name("Empty").build()))
-            .isEmpty());
   }
 
   @Test

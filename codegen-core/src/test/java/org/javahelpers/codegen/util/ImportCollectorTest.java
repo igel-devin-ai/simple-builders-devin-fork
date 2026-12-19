@@ -37,11 +37,16 @@ import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -382,6 +387,81 @@ class ImportCollectorTest {
     return GenerationTargetDtoBuilder.create()
         .packageName(pkg)
         .classDeclaration(c -> c.name(name))
+        .build();
+  }
+
+  @Test
+  void importsTraverseAllKindsAndMultipleNestingLevels() {
+    ValueExpression argument =
+        new ValueExpression("Instant.EPOCH", TypeName.parse("java.time.Instant"));
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName("VALUE");
+    constant.addArgument(argument);
+    ClassDeclarationDto declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Host")
+            .nestedInterface(
+                i ->
+                    i.name("Contract")
+                        .genericParameter(
+                            g -> g.name("T").upperBound(TypeName.parse("bounds.Bound")))
+                        .constantField(
+                            f ->
+                                f.fieldName("VALUE")
+                                    .fieldType("fields", "ConstantType")
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer("null")))
+            .nestedEnum(
+                e ->
+                    e.name("Mode")
+                        .constant(constant)
+                        .field(f -> f.fieldName("data").fieldType("fields", "EnumField"))
+                        .constructor(
+                            c -> c.parameter(new TypeName("parameters", "Argument"), "arg")))
+            .nestedRecord(
+                r ->
+                    r.name("Value")
+                        .component(c -> c.fieldName("value").fieldType("components", "Component"))
+                        .staticField(
+                            f ->
+                                f.fieldName("shared").fieldType("fields", "RecordField").isStatic())
+                        .nestedAnnotationType(
+                            a ->
+                                a.name("Marker")
+                                    .element(
+                                        m ->
+                                            m.methodName("value")
+                                                .returnType(
+                                                    new org.javahelpers.codegen.model.type.TypeName(
+                                                        "elements", "Element")))))
+            .build();
+    List<String> names =
+        ImportCollector.collectAndSortImports(target(declaration)).stream()
+            .map(i -> i.getFullyQualifiedName())
+            .toList();
+    assertTrue(
+        names.containsAll(
+            List.of(
+                "bounds.Bound",
+                "fields.ConstantType",
+                "java.time.Instant",
+                "fields.EnumField",
+                "parameters.Argument",
+                "components.Component",
+                "fields.RecordField",
+                "elements.Element")),
+        names::toString);
+    assertTrue(
+        ImportCollector.collectAndSortImports(
+                target(ClassDeclarationDtoBuilder.create().name("Empty").build()))
+            .isEmpty());
+  }
+
+  private static GenerationTargetDto target(TypeDeclarationDto declaration) {
+    return GenerationTargetDtoBuilder.create()
+        .packageName("example")
+        .declaration(declaration)
         .build();
   }
 }
