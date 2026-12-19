@@ -190,145 +190,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     return source;
   }
 
-  private void applyVisibility(VisibilityScopedSource<?> source, AccessModifier modifier) {
-    if (modifier == null) {
-      source.setPackagePrivate();
-      return;
-    }
-    switch (modifier) {
-      case PUBLIC -> source.setPublic();
-      case PROTECTED -> source.setProtected();
-      case PRIVATE -> source.setPrivate();
-      case PACKAGE_PRIVATE -> source.setPackagePrivate();
-      case DEFAULT -> source.setPackagePrivate(); // DEFAULT maps to PACKAGE_PRIVATE
-    }
-  }
-
-  private void applyLiteralInitializer(
-      FieldSource<?> field,
-      ValueExpression literalInitializer,
-      java.util.Set<String> collidingSimpleNames) {
-    if (literalInitializer != null) {
-      field.setLiteralInitializer(
-          RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
-    }
-  }
-
-  private void applyJavadoc(
-      JavaDocCapableSource<?> source, JavadocDto javadoc, Set<String> collidingSimpleNames) {
-    if (javadoc == null || !javadoc.hasContent()) {
-      return;
-    }
-
-    // Note: source.getJavaDoc() never returns null - Roaster creates the JavaDoc if it doesn't
-    // exist
-    // The early return above ensures we only create JavaDoc when there's actual content to set
-
-    // Set description text
-    if (StringUtils.isNotBlank(javadoc.getDescription())) {
-      source.getJavaDoc().setText(javadoc.getDescription());
-    }
-
-    // Remove existing tags and add new ones
-    source.getJavaDoc().removeAllTags();
-    for (JavadocTagDto tag : javadoc.getTags()) {
-      if (tag.hasValue()) {
-        source.getJavaDoc().addTagValue(tag.getFullTagName(), tag.tagValue());
-      } else {
-        source.getJavaDoc().addTagValue(tag.getFullTagName(), "");
-      }
-    }
-
-    // Render the code example block
-    JavadocCodeBlockDto codeBlock = javadoc.getExampleUsageCodeBlock();
-    if (codeBlock != null && codeBlock.hasCode()) {
-      // Resolve placeholders in the code block
-      String resolvedCode = resolveCodeTemplate(codeBlock, collidingSimpleNames);
-      // Pre-prefix every line of the code body with " * " so it survives Roaster's
-      // preformatted-block handling (Roaster does not auto-add asterisk prefix inside <pre>).
-      String prefixedCode =
-          Arrays.stream(resolvedCode.split("\n", -1))
-              .map(line -> " * " + line)
-              .collect(Collectors.joining("\n"));
-      // Add the code example to the Javadoc with a blank line separator before <h4>.
-      String currentText = source.getJavaDoc().getText();
-      String exampleText = "<h4>Example:</h4><pre>{@code\n" + prefixedCode + "\n * }</pre>";
-      if (StringUtils.isNotBlank(currentText)) {
-        source.getJavaDoc().setText(currentText + "\n\n" + exampleText);
-      } else {
-        source.getJavaDoc().setText(exampleText);
-      }
-    }
-  }
-
-  private void applyAnnotations(
-      AnnotationTargetSource<?, ?> source,
-      java.util.Collection<AnnotationDto> annotations,
-      Set<String> collidingSimpleNames) {
-    if (CollectionUtils.isEmpty(annotations)) {
-      return;
-    }
-    for (AnnotationDto annotationDto : annotations) {
-      TypeName type = annotationDto.getAnnotationType();
-      // Use the simple name for java.lang annotations (e.g. @SuppressWarnings, @Deprecated) so
-      // Roaster renders them without the java.lang prefix. Other annotations use their FQN.
-      String annotationName =
-          "java.lang".equals(type.getPackageName())
-              ? type.getClassName()
-              : type.getFullQualifiedName();
-      AnnotationSource<?> annotation = source.addAnnotation(annotationName);
-      for (Map.Entry<String, ValueExpression> member : annotationDto.getMembers().entrySet()) {
-        String value = RoasterMapper.mapAnnotationMemberValue(member, collidingSimpleNames);
-        if ("value".equals(member.getKey())) {
-          annotation.setLiteralValue(value);
-        } else {
-          annotation.setLiteralValue(member.getKey(), value);
-        }
-      }
-    }
-  }
-
-  private void addParameter(
-      MethodSource<?> method,
-      MethodParameterDto paramDto,
-      boolean lastParameter,
-      Set<String> collidingSimpleNames) {
-    boolean varArgs = lastParameter && paramDto.getParameterType() instanceof TypeNameArray;
-    TypeName parameterType =
-        varArgs
-            ? ((TypeNameArray) paramDto.getParameterType()).getTypeOfArray()
-            : paramDto.getParameterType();
-    String typeSource = mapType(parameterType, collidingSimpleNames);
-    ParameterSource<?> parameter;
-    if (typeSource.contains(">.")) {
-      parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);
-    } else {
-      parameter = method.addParameter(typeSource, paramDto.getParameterName());
-    }
-    if (varArgs) {
-      parameter.setVarArgs(true);
-    }
-    applyAnnotations(parameter, paramDto.getAnnotations(), collidingSimpleNames);
-  }
-
   // Roaster's addParameter cannot split generics on both an owner and its member.
-
-  private ParameterSource<?> addParameterWithNestedGenerics(
-      MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
-    String existing =
-        method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
-    String parameter = String.join(" ", typeSource, paramDto.getParameterName());
-    method.setParameters(existing.isEmpty() ? parameter : String.join(", ", existing, parameter));
-    return method.getParameters().get(method.getParameters().size() - 1);
-  }
-
-  private String mapType(TypeName typeName, Set<String> collidingSimpleNames) {
-    return RoasterMapper.mapType(typeName, collidingSimpleNames);
-  }
-
-  private String resolveCodeTemplate(CodeTemplateDto codeDto, Set<String> collidingSimpleNames) {
-    return RoasterMapper.resolveCodeTemplate(codeDto, collidingSimpleNames);
-  }
 
   private String formatSource(String rawSource, SourceFormatter formatter) {
     return formatter.format(rawSource);
@@ -991,6 +853,144 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         boolean lastParameter = i == methodDto.getParameters().size() - 1;
         addParameter(method, paramDto, lastParameter, collidingSimpleNames);
       }
+    }
+
+    private void applyVisibility(VisibilityScopedSource<?> source, AccessModifier modifier) {
+      if (modifier == null) {
+        source.setPackagePrivate();
+        return;
+      }
+      switch (modifier) {
+        case PUBLIC -> source.setPublic();
+        case PROTECTED -> source.setProtected();
+        case PRIVATE -> source.setPrivate();
+        case PACKAGE_PRIVATE -> source.setPackagePrivate();
+        case DEFAULT -> source.setPackagePrivate(); // DEFAULT maps to PACKAGE_PRIVATE
+      }
+    }
+
+    private void applyLiteralInitializer(
+        FieldSource<?> field,
+        ValueExpression literalInitializer,
+        java.util.Set<String> collidingSimpleNames) {
+      if (literalInitializer != null) {
+        field.setLiteralInitializer(
+            RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
+      }
+    }
+
+    private void applyJavadoc(
+        JavaDocCapableSource<?> source, JavadocDto javadoc, Set<String> collidingSimpleNames) {
+      if (javadoc == null || !javadoc.hasContent()) {
+        return;
+      }
+
+      // Note: source.getJavaDoc() never returns null - Roaster creates the JavaDoc if it doesn't
+      // exist
+      // The early return above ensures we only create JavaDoc when there's actual content to set
+
+      // Set description text
+      if (StringUtils.isNotBlank(javadoc.getDescription())) {
+        source.getJavaDoc().setText(javadoc.getDescription());
+      }
+
+      // Remove existing tags and add new ones
+      source.getJavaDoc().removeAllTags();
+      for (JavadocTagDto tag : javadoc.getTags()) {
+        if (tag.hasValue()) {
+          source.getJavaDoc().addTagValue(tag.getFullTagName(), tag.tagValue());
+        } else {
+          source.getJavaDoc().addTagValue(tag.getFullTagName(), "");
+        }
+      }
+
+      // Render the code example block
+      JavadocCodeBlockDto codeBlock = javadoc.getExampleUsageCodeBlock();
+      if (codeBlock != null && codeBlock.hasCode()) {
+        // Resolve placeholders in the code block
+        String resolvedCode = resolveCodeTemplate(codeBlock, collidingSimpleNames);
+        // Pre-prefix every line of the code body with " * " so it survives Roaster's
+        // preformatted-block handling (Roaster does not auto-add asterisk prefix inside <pre>).
+        String prefixedCode =
+            Arrays.stream(resolvedCode.split("\n", -1))
+                .map(line -> " * " + line)
+                .collect(Collectors.joining("\n"));
+        // Add the code example to the Javadoc with a blank line separator before <h4>.
+        String currentText = source.getJavaDoc().getText();
+        String exampleText = "<h4>Example:</h4><pre>{@code\n" + prefixedCode + "\n * }</pre>";
+        if (StringUtils.isNotBlank(currentText)) {
+          source.getJavaDoc().setText(currentText + "\n\n" + exampleText);
+        } else {
+          source.getJavaDoc().setText(exampleText);
+        }
+      }
+    }
+
+    private void applyAnnotations(
+        AnnotationTargetSource<?, ?> source,
+        java.util.Collection<AnnotationDto> annotations,
+        Set<String> collidingSimpleNames) {
+      if (CollectionUtils.isEmpty(annotations)) {
+        return;
+      }
+      for (AnnotationDto annotationDto : annotations) {
+        TypeName type = annotationDto.getAnnotationType();
+        // Use the simple name for java.lang annotations (e.g. @SuppressWarnings, @Deprecated) so
+        // Roaster renders them without the java.lang prefix. Other annotations use their FQN.
+        String annotationName =
+            "java.lang".equals(type.getPackageName())
+                ? type.getClassName()
+                : type.getFullQualifiedName();
+        AnnotationSource<?> annotation = source.addAnnotation(annotationName);
+        for (Map.Entry<String, ValueExpression> member : annotationDto.getMembers().entrySet()) {
+          String value = RoasterMapper.mapAnnotationMemberValue(member, collidingSimpleNames);
+          if ("value".equals(member.getKey())) {
+            annotation.setLiteralValue(value);
+          } else {
+            annotation.setLiteralValue(member.getKey(), value);
+          }
+        }
+      }
+    }
+
+    private void addParameter(
+        MethodSource<?> method,
+        MethodParameterDto paramDto,
+        boolean lastParameter,
+        Set<String> collidingSimpleNames) {
+      boolean varArgs = lastParameter && paramDto.getParameterType() instanceof TypeNameArray;
+      TypeName parameterType =
+          varArgs
+              ? ((TypeNameArray) paramDto.getParameterType()).getTypeOfArray()
+              : paramDto.getParameterType();
+      String typeSource = mapType(parameterType, collidingSimpleNames);
+      ParameterSource<?> parameter;
+      if (typeSource.contains(">.")) {
+        parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);
+      } else {
+        parameter = method.addParameter(typeSource, paramDto.getParameterName());
+      }
+      if (varArgs) {
+        parameter.setVarArgs(true);
+      }
+      applyAnnotations(parameter, paramDto.getAnnotations(), collidingSimpleNames);
+    }
+
+    private ParameterSource<?> addParameterWithNestedGenerics(
+        MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
+      String existing =
+          method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
+      String parameter = String.join(" ", typeSource, paramDto.getParameterName());
+      method.setParameters(existing.isEmpty() ? parameter : String.join(", ", existing, parameter));
+      return method.getParameters().get(method.getParameters().size() - 1);
+    }
+
+    private String mapType(TypeName typeName, Set<String> collidingSimpleNames) {
+      return RoasterMapper.mapType(typeName, collidingSimpleNames);
+    }
+
+    private String resolveCodeTemplate(CodeTemplateDto codeDto, Set<String> collidingSimpleNames) {
+      return RoasterMapper.resolveCodeTemplate(codeDto, collidingSimpleNames);
     }
   }
 }
