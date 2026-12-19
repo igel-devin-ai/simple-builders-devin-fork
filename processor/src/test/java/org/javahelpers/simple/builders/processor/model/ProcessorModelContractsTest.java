@@ -38,16 +38,53 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class ProcessorModelContractsTest {
 
+  /**
+   * Scans the classpath for all model DTOs and builders below the processor model package, so newly
+   * added types are covered automatically instead of requiring a hand-maintained list.
+   *
+   * @return stream of model classes
+   */
+  static Stream<Class<?>> scanModelClasses() {
+    String prefix = "org/javahelpers/simple/builders/processor/model";
+    try {
+      java.util.List<Class<?>> classes = new java.util.ArrayList<>();
+      java.util.Enumeration<java.net.URL> resources =
+          ProcessorModelContractsTest.class.getClassLoader().getResources(prefix);
+      while (resources.hasMoreElements()) {
+        java.net.URL root = resources.nextElement();
+        if (!"file".equals(root.getProtocol())) {
+          continue;
+        }
+        java.nio.file.Path rootPath = java.nio.file.Path.of(root.toURI());
+        try (Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(rootPath)) {
+          walk.filter(p -> p.toString().endsWith(".class"))
+              .map(rootPath::relativize)
+              .map(java.nio.file.Path::toString)
+              .filter(p -> !p.contains("$"))
+              .map(p -> p.substring(0, p.length() - ".class".length()))
+              .map(p -> prefix.replace('/', '.') + "." + p.replace(java.io.File.separatorChar, '.'))
+              .filter(n -> n.endsWith("Dto") || n.endsWith("DtoBuilder"))
+              .map(ProcessorModelContractsTest::load)
+              .forEach(classes::add);
+        }
+      }
+      return classes.stream();
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static Class<?> load(String name) {
+    try {
+      return Class.forName(name);
+    } catch (ClassNotFoundException e) {
+      throw new IllegalStateException(name, e);
+    }
+  }
+
   static Stream<Class<?>> modelClasses() {
-    return Stream.<Class<?>>of(
-            org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto.class,
-            org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto.class,
-            org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder.class,
-            org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder.class,
-            org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto.class,
-            org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder.class,
-            org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.class,
-            org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder.class)
+    return scanModelClasses()
+        .filter(t -> !t.isRecord())
         .filter(ProcessorModelContractsTest::declaresEquals)
         .filter(c -> !c.getSimpleName().equals("BuilderMethodDto"));
   }
@@ -66,11 +103,25 @@ class ProcessorModelContractsTest {
     return false;
   }
 
+  private static Object instantiate(Class<?> type) throws Exception {
+    try {
+      return type.getDeclaredConstructor().newInstance();
+    } catch (NoSuchMethodException e) {
+      // immutable types without a no-arg constructor: use the first constructor with nulls/zeros
+      var constructor = type.getDeclaredConstructors()[0];
+      Object[] args =
+          java.util.Arrays.stream(constructor.getParameterTypes())
+              .map(t -> t.isPrimitive() ? (t == boolean.class ? false : 0) : null)
+              .toArray();
+      return constructor.newInstance(args);
+    }
+  }
+
   @ParameterizedTest(name = "{0}")
   @MethodSource("modelClasses")
   void equalsHashCodeToStringContractsHold(Class<?> type) throws Exception {
-    Object first = type.getDeclaredConstructor().newInstance();
-    Object second = type.getDeclaredConstructor().newInstance();
+    Object first = instantiate(type);
+    Object second = instantiate(type);
 
     assertEquals(first, second, "same-state instances must be equal");
     assertEquals(first.hashCode(), second.hashCode(), "equal instances share the hash code");

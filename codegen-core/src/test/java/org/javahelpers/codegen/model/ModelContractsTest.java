@@ -40,59 +40,58 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class ModelContractsTest {
 
-  private static final String[] MODEL_CLASSES = {
-    "org.javahelpers.codegen.model.annotation.AnnotationDto",
-    "org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder",
-    "org.javahelpers.codegen.model.core.ClassFieldDto",
-    "org.javahelpers.codegen.model.core.ClassFieldDtoBuilder",
-    "org.javahelpers.codegen.model.core.GenerationTargetDto",
-    "org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder",
-    "org.javahelpers.codegen.model.declaration.AbstractTypeDeclarationDtoBuilder",
-    "org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDto",
-    "org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDtoBuilder",
-    "org.javahelpers.codegen.model.declaration.ClassDeclarationDto",
-    "org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder",
-    "org.javahelpers.codegen.model.declaration.EnumDeclarationDto",
-    "org.javahelpers.codegen.model.declaration.EnumDeclarationDtoBuilder",
-    "org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto",
-    "org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder",
-    "org.javahelpers.codegen.model.declaration.RecordDeclarationDto",
-    "org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder",
-    "org.javahelpers.codegen.model.declaration.TypeDeclarationDto",
-    "org.javahelpers.codegen.model.expression.ValueExpression",
-    "org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto",
-    "org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder",
-    "org.javahelpers.codegen.model.javadoc.JavadocDto",
-    "org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder",
-    "org.javahelpers.codegen.model.method.CodeTemplateDto",
-    "org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder",
-    "org.javahelpers.codegen.model.method.ConstructorDto",
-    "org.javahelpers.codegen.model.method.ConstructorDtoBuilder",
-    "org.javahelpers.codegen.model.method.MethodCodeDto",
-    "org.javahelpers.codegen.model.method.MethodCodeDtoBuilder",
-    "org.javahelpers.codegen.model.method.MethodCodePlaceholder",
-    "org.javahelpers.codegen.model.method.MethodDto",
-    "org.javahelpers.codegen.model.method.MethodDtoBuilder",
-    "org.javahelpers.codegen.model.method.MethodParameterDto",
-    "org.javahelpers.codegen.model.method.MethodParameterDtoBuilder",
-    "org.javahelpers.codegen.model.type.EnumConstantDto",
-    "org.javahelpers.codegen.model.type.GenericParameterDto",
-    "org.javahelpers.codegen.model.type.GenericParameterDtoBuilder",
-  };
+  /**
+   * Scans the classpath for all model DTOs and builders below {@code
+   * org.javahelpers.codegen.model}, so newly added types are covered automatically instead of
+   * requiring a hand-maintained list.
+   *
+   * @return stream of model classes
+   */
+  static Stream<Class<?>> scanModelClasses() {
+    String prefix = "org/javahelpers/codegen/model";
+    try {
+      java.util.List<Class<?>> classes = new java.util.ArrayList<>();
+      java.util.Enumeration<java.net.URL> resources =
+          ModelContractsTest.class.getClassLoader().getResources(prefix);
+      while (resources.hasMoreElements()) {
+        java.net.URL root = resources.nextElement();
+        if (!"file".equals(root.getProtocol())) {
+          continue;
+        }
+        java.nio.file.Path rootPath = java.nio.file.Path.of(root.toURI());
+        try (Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(rootPath)) {
+          walk.filter(p -> p.toString().endsWith(".class"))
+              .map(rootPath::relativize)
+              .map(java.nio.file.Path::toString)
+              .filter(p -> !p.contains("$"))
+              .map(p -> p.substring(0, p.length() - ".class".length()))
+              .map(p -> prefix.replace('/', '.') + "." + p.replace(java.io.File.separatorChar, '.'))
+              .filter(n -> n.endsWith("Dto") || n.endsWith("DtoBuilder"))
+              .map(ModelContractsTest::load)
+              .forEach(classes::add);
+        }
+      }
+      return classes.stream();
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+  }
 
   static Stream<Class<?>> modelClasses() {
-    return Stream.of(MODEL_CLASSES)
-        .map(ModelContractsTest::load)
+    return scanModelClasses()
+        .filter(t -> !t.isRecord())
         .filter(ModelContractsTest::declaresEquals)
         .filter(
             c ->
                 !c.getSimpleName().equals("ConstructorDto")
-                    && !c.getSimpleName().equals("MethodDto"));
+                    && !c.getSimpleName().equals("MethodDto")
+                    && !c.getSimpleName().equals("AnnotationElementDto"));
   }
 
   private static boolean declaresEquals(Class<?> type) {
     // classes whose equals/hashCode/toString were split into the mechanical ordering PR are
-    // excluded here; ConstructorDto/MethodDto embed a non-null MethodCodeDto whose equality
+    // excluded here; ConstructorDto/MethodDto/AnnotationElementDto embed a non-null MethodCodeDto
+    // whose equality
     // lives in the mechanical PR, so they cannot pass standalone. After both PRs merge the
     // filters become no-ops and can be removed
     for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
