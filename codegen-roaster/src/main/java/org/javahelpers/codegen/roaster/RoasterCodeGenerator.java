@@ -190,63 +190,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     return source;
   }
 
-  /**
-   * Adds the methods of a nested annotation type as annotation elements.
-   *
-   * @param annotationSource roaster annotation source
-   * @param nestedType nested type model
-   * @param collidingSimpleNames simple names that must not be imported
-   */
-  private void appendAnnotationElements(
-      JavaAnnotationSource annotationSource,
-      AnnotationTypeDeclarationDto nestedType,
-      Set<String> collidingSimpleNames) {
-    for (MethodDto methodDto : nestedType.getMethods()) {
-      AnnotationElementSource element = annotationSource.addAnnotationElement();
-      element.setName(methodDto.getMethodName());
-      element.setType(
-          methodDto.getReturnType() == null
-              ? "void"
-              : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
-      if (methodDto instanceof AnnotationElementDto annotationElement
-          && annotationElement.getDefaultValue() != null) {
-        element
-            .getDefaultValue()
-            .setLiteral(
-                RoasterMapper.mapValueExpression(
-                    annotationElement.getDefaultValue(), collidingSimpleNames));
-      }
-      applyJavadoc(element, methodDto.getJavadoc(), collidingSimpleNames);
-      applyAnnotations(element, methodDto.getAnnotations(), collidingSimpleNames);
-    }
-  }
-
-  private void appendClassField(
-      FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
-    FieldSource<?> field = appendFieldContent(source, fieldDto, collidingSimpleNames);
-    applyVisibility(field, fieldDto.getVisibility());
-    field.setStatic(fieldDto.isStatic());
-    field.setFinal(fieldDto.isFinal());
-  }
-
-  private void appendInterfaceConstant(
-      FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
-    appendFieldContent(source, fieldDto, collidingSimpleNames);
-  }
-
-  private void appendEnumConstants(
-      JavaEnumSource enumSource, EnumDeclarationDto nestedType, Set<String> collidingSimpleNames) {
-    for (EnumConstantDto constant : nestedType.getConstants()) {
-      EnumConstantSource constantSource = enumSource.addEnumConstant(constant.getName());
-      if (!constant.getArguments().isEmpty()) {
-        constantSource.setConstructorArguments(
-            constant.getArguments().stream()
-                .map(argument -> RoasterMapper.mapValueExpression(argument, collidingSimpleNames))
-                .toArray(String[]::new));
-      }
-    }
-  }
-
   private FieldSource<?> appendFieldContent(
       FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
     String typeSource = mapType(fieldDto.getFieldType(), collidingSimpleNames);
@@ -267,84 +210,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     return field;
   }
 
-  private MethodSource<?> appendConstructor(
-      MethodHolderSource<?> source,
-      ConstructorDto constructor,
-      List<MethodParameterDto> parameters,
-      Set<String> collidingSimpleNames) {
-    MethodSource<?> method = source.addMethod();
-    method.setConstructor(true);
-    applyVisibility(method, constructor.getVisibility());
-    for (MethodParameterDto param : parameters) {
-      method.addParameter(
-          mapType(param.getParameterType(), collidingSimpleNames), param.getParameterName());
-    }
-    applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
-    applyAnnotations(method, constructor.getAnnotations(), collidingSimpleNames);
-    applyCodeBlock(method, constructor.getMethodCodeDto(), collidingSimpleNames);
-    return method;
-  }
-
-  private void appendConstructor(
-      MethodHolderSource<?> source, ConstructorDto constructor, Set<String> collidingSimpleNames) {
-    appendConstructor(source, constructor, constructor.getParameters(), collidingSimpleNames);
-  }
-
-  /**
-   * Generic safety net for method conflict resolution, preventing the code generator from producing
-   * invalid output (duplicate method signatures).
-   *
-   * <p>This is a generation-level check that operates on {@link MethodDto} (rendering-side DTO)
-   * which no longer carries field-origin metadata. Domain-specific conflict resolution with
-   * field-origin logging is expected to happen earlier, before the rendering DTOs reach this
-   * generator.
-   *
-   * <p>Since conflicts should already be resolved by the domain-specific step, this safety net
-   * simply keeps the first occurrence for any remaining duplicate signatures and reports it as a
-   * warning (an error in strict mode).
-   */
-  private List<MethodDto> resolveMethodConflicts(
-      List<MethodDto> methods, Map<String, TypeName> typeVariableUpperBounds) {
-    Set<String> seenSignatures = new HashSet<>();
-    List<MethodDto> deduplicated = new ArrayList<>(methods.size());
-    for (MethodDto method : methods) {
-      String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
-      if (seenSignatures.add(signature)) {
-        deduplicated.add(method);
-      } else {
-        issueReporter.report(
-            "Unexpected duplicate method signature: '%s' — keeping first occurrence (safety net)",
-            signature);
-      }
-    }
-    return deduplicated;
-  }
-
-  private void appendMethod(
-      JavaClassSource source,
-      MethodDto methodDto,
-      boolean nestedTypeMethod,
-      boolean interfaceMethod,
-      Set<String> collidingSimpleNames) {
-    MethodSource<?> method = createMethod(source, methodDto, collidingSimpleNames);
-    configureMethod(method, methodDto, nestedTypeMethod, interfaceMethod, collidingSimpleNames);
-    applyCodeBlock(method, methodDto.getMethodCodeDto(), collidingSimpleNames);
-  }
-
-  private void appendNestedMethod(
-      JavaSource<?> source, MethodDto methodDto, Set<String> collidingSimpleNames) {
-    MethodHolderSource<?> methodHolder = (MethodHolderSource<?>) source;
-    MethodSource<?> method = createMethod(methodHolder, methodDto, collidingSimpleNames);
-    configureMethod(
-        method, methodDto, true, source instanceof JavaInterfaceSource, collidingSimpleNames);
-    if (methodDto.getMethodCodeDto() != null
-        && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
-      method.setBody(resolveCodeTemplate(methodDto.getMethodCodeDto(), collidingSimpleNames));
-    } else {
-      method.setAbstract(true);
-    }
-  }
-
   private void applyVisibility(VisibilityScopedSource<?> source, AccessModifier modifier) {
     if (modifier == null) {
       source.setPackagePrivate();
@@ -359,13 +224,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
   }
 
-  private void applySuperType(
-      JavaClassSource source, TypeName superType, Set<String> collidingSimpleNames) {
-    if (superType != null) {
-      source.setSuperType(mapType(superType, collidingSimpleNames));
-    }
-  }
-
   private void applyLiteralInitializer(
       FieldSource<?> field,
       ValueExpression literalInitializer,
@@ -373,24 +231,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     if (literalInitializer != null) {
       field.setLiteralInitializer(
           RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
-    }
-  }
-
-  private void addGenericDeclarations(
-      JavaClassSource source,
-      List<org.javahelpers.codegen.model.type.GenericParameterDto> generics,
-      Set<String> collidingSimpleNames) {
-    if (CollectionUtils.isEmpty(generics)) {
-      return;
-    }
-    for (org.javahelpers.codegen.model.type.GenericParameterDto generic : generics) {
-      TypeVariableSource<JavaClassSource> typeVariable = source.addTypeVariable(generic.getName());
-      if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {
-        typeVariable.setBounds(
-            generic.getUpperBounds().stream()
-                .map(type -> mapType(type, collidingSimpleNames))
-                .toArray(String[]::new));
-      }
     }
   }
 
@@ -466,25 +306,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       } else {
         source.getJavaDoc().setText(exampleText);
       }
-    }
-  }
-
-  /**
-   * Adds the record components of a nested record: the fields of a record are its components (JLS
-   * 8.10), so they are rendered in the record header instead of as field declarations.
-   *
-   * @param recordSource roaster record source
-   * @param nestedType nested type model
-   * @param collidingSimpleNames simple names that must not be imported
-   */
-  private void appendRecordComponents(
-      JavaRecordSource recordSource,
-      RecordDeclarationDto nestedType,
-      Set<String> collidingSimpleNames) {
-    for (ClassFieldDto component : nestedType.getComponents()) {
-      recordSource.addRecordComponent(
-          RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
-          component.getFieldName());
     }
   }
 
@@ -608,34 +429,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   private String mapType(TypeName typeName, Set<String> collidingSimpleNames) {
     return RoasterMapper.mapType(typeName, collidingSimpleNames);
-  }
-
-  /**
-   * Renders a generic type-parameter header like {@code <T extends Comparable<T>, R>} for the
-   * parsed record declaration. This text is needed only because {@link JavaRecordSource} does not
-   * expose a type-variable mutation API; bounds are still mapped through {@link RoasterMapper}.
-   */
-  private String renderGenericHeader(
-      List<GenericParameterDto> genericParameters, Set<String> collidingSimpleNames) {
-    if (genericParameters.isEmpty()) {
-      return "";
-    }
-    StringBuilder header = new StringBuilder("<");
-    for (int i = 0; i < genericParameters.size(); i++) {
-      if (i > 0) {
-        header.append(", ");
-      }
-      var generic = genericParameters.get(i);
-      header.append(generic.getName());
-      if (!generic.getUpperBounds().isEmpty()) {
-        header.append(" extends ");
-        header.append(
-            generic.getUpperBounds().stream()
-                .map(bound -> RoasterMapper.mapType(bound, collidingSimpleNames))
-                .collect(Collectors.joining(" & ")));
-      }
-    }
-    return header.append(">").toString();
   }
 
   private String resolveCodeTemplate(CodeTemplateDto codeDto, Set<String> collidingSimpleNames) {
@@ -983,6 +776,218 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         appendAnnotationElements(source, declaration, collisions);
         return finish(source, declaration);
       };
+    }
+
+    /**
+     * Adds the methods of a nested annotation type as annotation elements.
+     *
+     * @param annotationSource roaster annotation source
+     * @param nestedType nested type model
+     * @param collidingSimpleNames simple names that must not be imported
+     */
+    private void appendAnnotationElements(
+        JavaAnnotationSource annotationSource,
+        AnnotationTypeDeclarationDto nestedType,
+        Set<String> collidingSimpleNames) {
+      for (MethodDto methodDto : nestedType.getMethods()) {
+        AnnotationElementSource element = annotationSource.addAnnotationElement();
+        element.setName(methodDto.getMethodName());
+        element.setType(
+            methodDto.getReturnType() == null
+                ? "void"
+                : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames));
+        if (methodDto instanceof AnnotationElementDto annotationElement
+            && annotationElement.getDefaultValue() != null) {
+          element
+              .getDefaultValue()
+              .setLiteral(
+                  RoasterMapper.mapValueExpression(
+                      annotationElement.getDefaultValue(), collidingSimpleNames));
+        }
+        applyJavadoc(element, methodDto.getJavadoc(), collidingSimpleNames);
+        applyAnnotations(element, methodDto.getAnnotations(), collidingSimpleNames);
+      }
+    }
+
+    private void appendClassField(
+        FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
+      FieldSource<?> field = appendFieldContent(source, fieldDto, collidingSimpleNames);
+      applyVisibility(field, fieldDto.getVisibility());
+      field.setStatic(fieldDto.isStatic());
+      field.setFinal(fieldDto.isFinal());
+    }
+
+    private void appendInterfaceConstant(
+        FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
+      appendFieldContent(source, fieldDto, collidingSimpleNames);
+    }
+
+    private void appendEnumConstants(
+        JavaEnumSource enumSource,
+        EnumDeclarationDto nestedType,
+        Set<String> collidingSimpleNames) {
+      for (EnumConstantDto constant : nestedType.getConstants()) {
+        EnumConstantSource constantSource = enumSource.addEnumConstant(constant.getName());
+        if (!constant.getArguments().isEmpty()) {
+          constantSource.setConstructorArguments(
+              constant.getArguments().stream()
+                  .map(argument -> RoasterMapper.mapValueExpression(argument, collidingSimpleNames))
+                  .toArray(String[]::new));
+        }
+      }
+    }
+
+    private MethodSource<?> appendConstructor(
+        MethodHolderSource<?> source,
+        ConstructorDto constructor,
+        List<MethodParameterDto> parameters,
+        Set<String> collidingSimpleNames) {
+      MethodSource<?> method = source.addMethod();
+      method.setConstructor(true);
+      applyVisibility(method, constructor.getVisibility());
+      for (MethodParameterDto param : parameters) {
+        method.addParameter(
+            mapType(param.getParameterType(), collidingSimpleNames), param.getParameterName());
+      }
+      applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
+      applyAnnotations(method, constructor.getAnnotations(), collidingSimpleNames);
+      applyCodeBlock(method, constructor.getMethodCodeDto(), collidingSimpleNames);
+      return method;
+    }
+
+    private void appendConstructor(
+        MethodHolderSource<?> source,
+        ConstructorDto constructor,
+        Set<String> collidingSimpleNames) {
+      appendConstructor(source, constructor, constructor.getParameters(), collidingSimpleNames);
+    }
+
+    /**
+     * Generic safety net for method conflict resolution, preventing the code generator from
+     * producing invalid output (duplicate method signatures).
+     *
+     * <p>This is a generation-level check that operates on {@link MethodDto} (rendering-side DTO)
+     * which no longer carries field-origin metadata. Domain-specific conflict resolution with
+     * field-origin logging is expected to happen earlier, before the rendering DTOs reach this
+     * generator.
+     *
+     * <p>Since conflicts should already be resolved by the domain-specific step, this safety net
+     * simply keeps the first occurrence for any remaining duplicate signatures and reports it as a
+     * warning (an error in strict mode).
+     */
+    private List<MethodDto> resolveMethodConflicts(
+        List<MethodDto> methods, Map<String, TypeName> typeVariableUpperBounds) {
+      Set<String> seenSignatures = new HashSet<>();
+      List<MethodDto> deduplicated = new ArrayList<>(methods.size());
+      for (MethodDto method : methods) {
+        String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
+        if (seenSignatures.add(signature)) {
+          deduplicated.add(method);
+        } else {
+          issueReporter.report(
+              "Unexpected duplicate method signature: '%s' — keeping first occurrence (safety net)",
+              signature);
+        }
+      }
+      return deduplicated;
+    }
+
+    private void appendMethod(
+        JavaClassSource source,
+        MethodDto methodDto,
+        boolean nestedTypeMethod,
+        boolean interfaceMethod,
+        Set<String> collidingSimpleNames) {
+      MethodSource<?> method = createMethod(source, methodDto, collidingSimpleNames);
+      configureMethod(method, methodDto, nestedTypeMethod, interfaceMethod, collidingSimpleNames);
+      applyCodeBlock(method, methodDto.getMethodCodeDto(), collidingSimpleNames);
+    }
+
+    private void appendNestedMethod(
+        JavaSource<?> source, MethodDto methodDto, Set<String> collidingSimpleNames) {
+      MethodHolderSource<?> methodHolder = (MethodHolderSource<?>) source;
+      MethodSource<?> method = createMethod(methodHolder, methodDto, collidingSimpleNames);
+      configureMethod(
+          method, methodDto, true, source instanceof JavaInterfaceSource, collidingSimpleNames);
+      if (methodDto.getMethodCodeDto() != null
+          && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
+        method.setBody(resolveCodeTemplate(methodDto.getMethodCodeDto(), collidingSimpleNames));
+      } else {
+        method.setAbstract(true);
+      }
+    }
+
+    private void applySuperType(
+        JavaClassSource source, TypeName superType, Set<String> collidingSimpleNames) {
+      if (superType != null) {
+        source.setSuperType(mapType(superType, collidingSimpleNames));
+      }
+    }
+
+    private void addGenericDeclarations(
+        JavaClassSource source,
+        List<org.javahelpers.codegen.model.type.GenericParameterDto> generics,
+        Set<String> collidingSimpleNames) {
+      if (CollectionUtils.isEmpty(generics)) {
+        return;
+      }
+      for (org.javahelpers.codegen.model.type.GenericParameterDto generic : generics) {
+        TypeVariableSource<JavaClassSource> typeVariable =
+            source.addTypeVariable(generic.getName());
+        if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {
+          typeVariable.setBounds(
+              generic.getUpperBounds().stream()
+                  .map(type -> mapType(type, collidingSimpleNames))
+                  .toArray(String[]::new));
+        }
+      }
+    }
+
+    /**
+     * Adds the record components of a nested record: the fields of a record are its components (JLS
+     * 8.10), so they are rendered in the record header instead of as field declarations.
+     *
+     * @param recordSource roaster record source
+     * @param nestedType nested type model
+     * @param collidingSimpleNames simple names that must not be imported
+     */
+    private void appendRecordComponents(
+        JavaRecordSource recordSource,
+        RecordDeclarationDto nestedType,
+        Set<String> collidingSimpleNames) {
+      for (ClassFieldDto component : nestedType.getComponents()) {
+        recordSource.addRecordComponent(
+            RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
+            component.getFieldName());
+      }
+    }
+
+    /**
+     * Renders a generic type-parameter header like {@code <T extends Comparable<T>, R>} for the
+     * parsed record declaration. This text is needed only because {@link JavaRecordSource} does not
+     * expose a type-variable mutation API; bounds are still mapped through {@link RoasterMapper}.
+     */
+    private String renderGenericHeader(
+        List<GenericParameterDto> genericParameters, Set<String> collidingSimpleNames) {
+      if (genericParameters.isEmpty()) {
+        return "";
+      }
+      StringBuilder header = new StringBuilder("<");
+      for (int i = 0; i < genericParameters.size(); i++) {
+        if (i > 0) {
+          header.append(", ");
+        }
+        var generic = genericParameters.get(i);
+        header.append(generic.getName());
+        if (!generic.getUpperBounds().isEmpty()) {
+          header.append(" extends ");
+          header.append(
+              generic.getUpperBounds().stream()
+                  .map(bound -> RoasterMapper.mapType(bound, collidingSimpleNames))
+                  .collect(Collectors.joining(" & ")));
+        }
+      }
+      return header.append(">").toString();
     }
   }
 }

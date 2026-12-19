@@ -188,12 +188,6 @@ public final class JavaSignatures {
   }
 
   /**
-   * Adds type-variable names and their first upper bounds to a lookup.
-   *
-   * @param generics type variables
-   * @param typeVariableUpperBounds target lookup
-   */
-  /**
    * Creates a lookup of type-variable names to their first upper bound.
    *
    * @param generics type variables
@@ -205,6 +199,12 @@ public final class JavaSignatures {
     return result;
   }
 
+  /**
+   * Adds type-variable names and their first upper bounds to a lookup.
+   *
+   * @param generics type variables
+   * @param typeVariableUpperBounds target lookup
+   */
   public static void addTypeVariableUpperBounds(
       List<GenericParameterDto> generics, Map<String, TypeName> typeVariableUpperBounds) {
     for (GenericParameterDto generic : generics) {

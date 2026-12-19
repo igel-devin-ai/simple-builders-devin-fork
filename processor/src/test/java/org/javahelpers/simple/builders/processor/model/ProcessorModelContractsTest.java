@@ -86,7 +86,9 @@ class ProcessorModelContractsTest {
     return scanModelClasses()
         .filter(t -> !t.isRecord())
         .filter(ProcessorModelContractsTest::declaresEquals)
-        .filter(c -> !c.getSimpleName().equals("BuilderMethodDto"));
+        .filter(
+            c ->
+                c != org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto.class);
   }
 
   private static boolean declaresEquals(Class<?> type) {
@@ -123,8 +125,8 @@ class ProcessorModelContractsTest {
     Object first = instantiate(type);
     Object second = instantiate(type);
 
-    assertEquals(first, second, "same-state instances must be equal");
-    assertEquals(first.hashCode(), second.hashCode(), "equal instances share the hash code");
+    assertEquals(second, first, "same-state instances must be equal");
+    assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
     assertEquals(first, first);
     assertNotEquals(first, null);
     assertNotEquals(first, "a string");

@@ -24,7 +24,6 @@
 package org.javahelpers.codegen.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -83,9 +82,9 @@ class ModelContractsTest {
         .filter(ModelContractsTest::declaresEquals)
         .filter(
             c ->
-                !c.getSimpleName().equals("ConstructorDto")
-                    && !c.getSimpleName().equals("MethodDto")
-                    && !c.getSimpleName().equals("AnnotationElementDto"));
+                c != org.javahelpers.codegen.model.method.ConstructorDto.class
+                    && c != org.javahelpers.codegen.model.method.MethodDto.class
+                    && c != org.javahelpers.codegen.model.method.AnnotationElementDto.class);
   }
 
   private static boolean declaresEquals(Class<?> type) {
@@ -117,7 +116,7 @@ class ModelContractsTest {
     try {
       return type.getDeclaredConstructor().newInstance();
     } catch (NoSuchMethodException e) {
-      if (type.getSimpleName().equals("ValueExpression")) {
+      if (type == org.javahelpers.codegen.model.expression.ValueExpression.class) {
         return new org.javahelpers.codegen.model.expression.ValueExpression("example");
       }
       // immutable types without a no-arg constructor: use the first constructor with nulls/zeros
@@ -139,12 +138,11 @@ class ModelContractsTest {
     Object first = instantiate(type);
     Object second = instantiate(type);
 
-    assertEquals(first, second, "same-state instances must be equal");
-    assertEquals(first.hashCode(), second.hashCode(), "equal instances share the hash code");
+    assertEquals(second, first, "same-state instances must be equal");
+    assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
     assertEquals(first, first);
     assertNotEquals(first, null);
     assertNotEquals(first, "a string");
-    assertFalse(first.equals(null));
     String rendered = first.toString();
     assertTrue(rendered != null && !rendered.isBlank(), "toString renders content");
   }

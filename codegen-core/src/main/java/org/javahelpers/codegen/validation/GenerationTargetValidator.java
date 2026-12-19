@@ -145,8 +145,8 @@ public final class GenerationTargetValidator {
       validateParameters(constructor.getParameters(), "constructor");
       String signature =
           JavaSignatures.constructorSignature(
-              compact && currentDeclaration instanceof RecordDeclarationDto record
-                  ? record.getComponents().stream()
+              compact && currentDeclaration instanceof RecordDeclarationDto rec
+                  ? rec.getComponents().stream()
                       .map(
                           field -> {
                             MethodParameterDto parameter = new MethodParameterDto();
@@ -248,8 +248,8 @@ public final class GenerationTargetValidator {
       List<ClassFieldDto> fields = JavaSignatures.fields(declaration);
       validateFields(fields);
       validateConstantFields(declaration, fields);
-      if (declaration instanceof RecordDeclarationDto record) {
-        validateRecordRules(record);
+      if (declaration instanceof RecordDeclarationDto rec) {
+        validateRecordRules(rec);
       }
       if (declaration instanceof EnumDeclarationDto enumeration) {
         validateEnumRules(enumeration, fields);
@@ -308,13 +308,13 @@ public final class GenerationTargetValidator {
     }
   }
 
-  private void validateRecordRules(RecordDeclarationDto record) {
-    for (ClassFieldDto field : record.getStaticFields()) {
+  private void validateRecordRules(RecordDeclarationDto recordDeclaration) {
+    for (ClassFieldDto field : recordDeclaration.getStaticFields()) {
       if (!field.isStatic()) {
         addViolation("Record field '%s' in %s must be static", field.getFieldName(), context);
       }
     }
-    for (ClassFieldDto component : record.getComponents()) {
+    for (ClassFieldDto component : recordDeclaration.getComponents()) {
       if (component.getLiteralInitializer() != null || component.isStatic()) {
         addViolation(
             "Record component '%s' in %s cannot be static or initialized",

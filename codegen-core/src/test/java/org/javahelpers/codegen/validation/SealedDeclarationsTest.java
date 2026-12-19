@@ -25,7 +25,6 @@ package org.javahelpers.codegen.validation;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.CodeGenerationException;
@@ -219,15 +218,16 @@ class SealedDeclarationsTest {
     // a constructor without parameters on a record is the compact constructor: inference needs
     // no flag, and it collides with the canonical constructor signature
     ConstructorDto compact = ConstructorDtoBuilder.create().code("value = value.trim();").build();
-    RecordDeclarationDto record =
+    RecordDeclarationDto recordDeclaration =
         RecordDeclarationDtoBuilder.create()
             .name("Value")
             .component(c -> c.fieldName("value").fieldType(String.class))
             .constructor(compact)
             .build();
-    assertDoesNotThrow(() -> validate(record));
-    record.addConstructor(ConstructorDtoBuilder.create().parameter(String.class, "value").build());
-    fails("Duplicate constructor signature", record);
+    assertDoesNotThrow(() -> validate(recordDeclaration));
+    recordDeclaration.addConstructor(
+        ConstructorDtoBuilder.create().parameter(String.class, "value").build());
+    fails("Duplicate constructor signature", recordDeclaration);
   }
 
   private static AnnotationElementDto element() {
@@ -358,10 +358,6 @@ class SealedDeclarationsTest {
         EnumDeclarationDtoBuilder.create(),
         RecordDeclarationDtoBuilder.create(),
         AnnotationTypeDeclarationDtoBuilder.create());
-  }
-
-  private static List<String> methods(Class<?> builder) {
-    return Arrays.stream(builder.getMethods()).map(m -> m.getName()).toList();
   }
 
   private static GenerationTargetDto target(TypeDeclarationDto declaration) {

@@ -44,7 +44,6 @@ import org.javahelpers.codegen.model.type.TypeName;
 public class AnnotationElementDtoBuilder {
 
   private final AnnotationElementDto instance = new AnnotationElementDto();
-  private boolean methodNameSet = false;
 
   /**
    * Creates a new builder instance.
@@ -65,7 +64,6 @@ public class AnnotationElementDtoBuilder {
    */
   public AnnotationElementDtoBuilder(AnnotationElementDto source) {
     instance.setMethodName(source.getMethodName());
-    methodNameSet = source.getMethodName() != null;
     instance.setReturnType(source.getReturnType());
     instance.setJavadoc(source.getJavadoc());
     instance.setDefaultValue(source.getDefaultValue());
@@ -79,8 +77,7 @@ public class AnnotationElementDtoBuilder {
    * @return current instance of builder
    */
   public AnnotationElementDtoBuilder methodName(String methodName) {
-    instance.setMethodName(methodName);
-    methodNameSet = true;
+    instance.setMethodName(Objects.requireNonNull(methodName, "methodName"));
     return this;
   }
 
@@ -154,11 +151,10 @@ public class AnnotationElementDtoBuilder {
    * @return the element
    */
   public AnnotationElementDto build() {
-    if (!methodNameSet) {
+    if (instance.getMethodName() == null) {
       throw new IllegalStateException(
           "Required field 'methodName' must be set before calling build()");
     }
-    Objects.requireNonNull(instance.getMethodName(), "methodName");
     return instance;
   }
 }

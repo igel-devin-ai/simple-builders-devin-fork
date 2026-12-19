@@ -208,9 +208,9 @@ class DeclarationBuilderHelpersTest {
     assertSame(argument, value.getConstants().get(1).getArguments().get(0));
     assertTrue(value.getConstants().get(2).getArguments().isEmpty());
     assertTrue(value.getConstants().get(3).getArguments().isEmpty());
+    EnumDeclarationDtoBuilder enumBuilder = EnumDeclarationDtoBuilder.create();
     assertThrows(
-        NullPointerException.class,
-        () -> EnumDeclarationDtoBuilder.create().constant("BAD", (ValueExpression) null));
+        NullPointerException.class, () -> enumBuilder.constant("BAD", (ValueExpression) null));
   }
 
   @Test

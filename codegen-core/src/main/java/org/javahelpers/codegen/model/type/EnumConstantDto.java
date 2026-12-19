@@ -104,8 +104,9 @@ public class EnumConstantDto {
 
   @Override
   public String toString() {
-    return name == null
-        ? super.toString()
-        : arguments.isEmpty() ? name : name + "(" + arguments.size() + " args)";
+    if (name == null) {
+      return super.toString();
+    }
+    return arguments.isEmpty() ? name : name + "(" + arguments.size() + " args)";
   }
 }

@@ -105,9 +105,10 @@ class GenerationTargetDtoBuilderTest {
 
   @Test
   void requiresADeclarationButAllowsUnnamedPackageAndEmptyImports() {
-    assertThrows(IllegalStateException.class, () -> GenerationTargetDtoBuilder.create().build());
-    assertThrows(
-        NullPointerException.class, () -> GenerationTargetDtoBuilder.create().declaration(null));
+    GenerationTargetDtoBuilder emptyBuilder = GenerationTargetDtoBuilder.create();
+    assertThrows(IllegalStateException.class, () -> emptyBuilder.build());
+    GenerationTargetDtoBuilder nullTargetBuilder = GenerationTargetDtoBuilder.create();
+    assertThrows(NullPointerException.class, () -> nullTargetBuilder.declaration(null));
     GenerationTargetDto target =
         GenerationTargetDtoBuilder.create().classDeclaration(c -> c.name("Target")).build();
     assertEquals("", target.getPackageName());
