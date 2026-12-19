@@ -34,7 +34,6 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
-import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
@@ -217,29 +216,27 @@ class DeclarationBuilderHelpersTest {
   void targetHelpersReplaceImportsAndEvaluateOnlySelectedBranches() {
     StaticImport pi = new StaticImport(TypeName.of(Math.class), "PI");
     ImportStatement[] input = {pi, pi};
-    GenerationTargetDtoBuilder builder =
-        GenerationTargetDtoBuilder.create()
+    ClassDeclarationDtoBuilder builder =
+        ClassDeclarationDtoBuilder.create()
             .name("Sample")
             .importStatic(Math.class, "E")
             .imports(input);
     input[0] = new StaticImport(TypeName.of(Math.class), "E");
-    assertEquals(1, builder.build().getImports().size());
-    assertTrue(builder.build().getImports().contains(pi));
+    assertEquals(1, builder.buildTarget().getImports().size());
+    assertTrue(builder.buildTarget().getImports().contains(pi));
     assertSame(builder, builder.conditional(() -> true, b -> b.packageName("selected")));
     builder.conditional(() -> false, b -> fail("wrong branch"));
     builder.conditional(() -> false, b -> fail("wrong branch"), null);
     builder.conditional(() -> false, b -> fail("wrong branch"), b -> b.packageName("other"));
-    assertEquals("other", builder.build().getPackageName());
-    assertTrue(builder.toString().contains("imports="));
-    assertEquals(builder.build().getImports(), builder.build().with().build().getImports());
-    assertTrue(builder.imports(new ImportStatement[0]).build().getImports().isEmpty());
+    assertEquals("other", builder.buildTarget().getPackageName());
+    assertTrue(builder.imports(new ImportStatement[0]).buildTarget().getImports().isEmpty());
     assertThrows(NullPointerException.class, () -> builder.imports((ImportStatement[]) null));
   }
 
   @TestFactory
   Stream<DynamicTest> supplierOverloadsStayRemoved() {
     return Stream.concat(
-            builders().map(Object::getClass), Stream.of(GenerationTargetDtoBuilder.class))
+            builders().map(Object::getClass), Stream.of(ClassDeclarationDtoBuilder.class))
         .map(
             type ->
                 DynamicTest.dynamicTest(

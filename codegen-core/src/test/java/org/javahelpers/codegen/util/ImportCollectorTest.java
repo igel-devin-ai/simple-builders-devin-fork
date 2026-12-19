@@ -36,7 +36,6 @@ import java.util.stream.Collectors;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
@@ -129,12 +128,12 @@ class ImportCollectorTest {
   @Test
   void builderImportShortcutsTraverseWildcardBounds() {
     GenerationTargetDto target =
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("test")
             .name("Target")
             .importType(new TypeNameWildcard())
             .importType(INSTANT_EXTENDS_WILDCARD)
-            .build();
+            .buildTarget();
     ClassFieldDto field =
         ClassFieldDtoBuilder.create()
             .fieldName("value")
@@ -190,10 +189,10 @@ class ImportCollectorTest {
     assertEquals(
         expected,
         fqnsText(
-            GenerationTargetDtoBuilder.create()
+            ClassDeclarationDtoBuilder.create()
                 .name("Target")
                 .importType(type)
-                .build()
+                .buildTarget()
                 .getImports()));
     assertEquals(
         expected,
@@ -227,7 +226,7 @@ class ImportCollectorTest {
     ClassFieldDto field =
         ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
     CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
-    var targetBuilder = GenerationTargetDtoBuilder.create();
+    var targetBuilder = ClassDeclarationDtoBuilder.create();
     var fieldBuilder = ClassFieldDtoBuilder.create();
     var codeBuilder = CodeTemplateDtoBuilder.create();
     var methodCodeBuilder = MethodCodeDtoBuilder.create();
@@ -276,16 +275,14 @@ class ImportCollectorTest {
   @Test
   void skipsJavaLangAndSamePackageTypes() {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(
-                c ->
-                    c.name("Dto")
-                        .fields(
-                            f -> f.fieldName("samePackage").fieldType("com.example", "Sibling"),
-                            f -> f.fieldName("langType").fieldType("java.lang", "String"),
-                            f -> f.fieldName("needed").fieldType("java.util", "Optional")))
-            .build();
+            .name("Dto")
+            .fields(
+                f -> f.fieldName("samePackage").fieldType("com.example", "Sibling"),
+                f -> f.fieldName("langType").fieldType("java.lang", "String"),
+                f -> f.fieldName("needed").fieldType("java.util", "Optional"))
+            .buildTarget();
 
     assertEquals(List.of("java.util.Optional"), fqns(classDef));
   }
@@ -293,16 +290,12 @@ class ImportCollectorTest {
   @Test
   void importsTypedValueExpressionTypes() {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(
-                c ->
-                    c.name("Dto")
-                        .annotation(
-                            a ->
-                                a.annotationType("com.example", "Anno")
-                                    .addMemberClass("type", File.class)))
-            .build();
+            .name("Dto")
+            .annotation(
+                a -> a.annotationType("com.example", "Anno").addMemberClass("type", File.class))
+            .buildTarget();
 
     assertEquals(List.of("java.io.File"), fqns(classDef));
   }
@@ -311,11 +304,11 @@ class ImportCollectorTest {
   void importsNestedTypesForSimpleNameUse() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(
-                c -> c.name("Dto").field(f -> f.fieldName("nested").fieldType(nested)))
-            .build();
+            .name("Dto")
+            .field(f -> f.fieldName("nested").fieldType(nested))
+            .buildTarget();
 
     assertEquals(List.of("com.example.Outer.Inner"), fqns(classDef));
   }
@@ -332,16 +325,14 @@ class ImportCollectorTest {
   @Test
   void importsSortedAlphabetically() {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(
-                c ->
-                    c.name("Dto")
-                        .fields(
-                            f -> f.fieldName("z").fieldType("java.util", "TreeSet"),
-                            f -> f.fieldName("a").fieldType("java.util", "ArrayDeque"),
-                            f -> f.fieldName("m").fieldType("java.time", "Instant")))
-            .build();
+            .name("Dto")
+            .fields(
+                f -> f.fieldName("z").fieldType("java.util", "TreeSet"),
+                f -> f.fieldName("a").fieldType("java.util", "ArrayDeque"),
+                f -> f.fieldName("m").fieldType("java.time", "Instant"))
+            .buildTarget();
 
     assertEquals(
         List.of("java.time.Instant", "java.util.ArrayDeque", "java.util.TreeSet"), fqns(classDef));
@@ -350,14 +341,12 @@ class ImportCollectorTest {
   @Test
   void toleratesNullImportStatements() {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(
-                c ->
-                    c.name("Dto")
-                        .field(f -> f.fieldName("needed").fieldType("java.util", "Optional")))
+            .name("Dto")
+            .field(f -> f.fieldName("needed").fieldType("java.util", "Optional"))
             .importStatement((ImportStatement) null)
-            .build();
+            .buildTarget();
 
     assertEquals(List.of("java.util.Optional"), fqns(classDef));
   }
@@ -365,30 +354,23 @@ class ImportCollectorTest {
   @Test
   void genericTypeImportsRawTypeAndArguments() {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
-            .classDeclaration(
-                c ->
-                    c.name("Dto")
-                        .field(
-                            f ->
-                                f.fieldName("mapping").fieldType("com.example", "StringIntegerMap"))
-                        .method(
-                            m ->
-                                m.methodName("values")
-                                    .returnType("java.util", "Collection")
-                                    .parameter(new TypeName("com.other", "KeyDto"), "key")))
-            .build();
+            .name("Dto")
+            .field(f -> f.fieldName("mapping").fieldType("com.example", "StringIntegerMap"))
+            .method(
+                m ->
+                    m.methodName("values")
+                        .returnType("java.util", "Collection")
+                        .parameter(new TypeName("com.other", "KeyDto"), "key"))
+            .buildTarget();
 
     assertTrue(fqns(classDef).contains("java.util.Collection"));
     assertTrue(fqns(classDef).contains("com.other.KeyDto"));
   }
 
   private static GenerationTargetDto classDef(String pkg, String name) {
-    return GenerationTargetDtoBuilder.create()
-        .packageName(pkg)
-        .classDeclaration(c -> c.name(name))
-        .build();
+    return ClassDeclarationDtoBuilder.create().packageName(pkg).name(name).buildTarget();
   }
 
   @Test
@@ -458,9 +440,9 @@ class ImportCollectorTest {
   }
 
   private static GenerationTargetDto target(TypeDeclarationDto declaration) {
-    return GenerationTargetDtoBuilder.create()
-        .packageName("example")
-        .declaration(declaration)
-        .build();
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName("example");
+    target.setDeclaration(declaration);
+    return target;
   }
 }

@@ -74,7 +74,6 @@ class BuilderCollectionContractTest {
     return Stream.of(
             AnnotationDtoBuilder.class,
             ClassFieldDtoBuilder.class,
-            GenerationTargetDtoBuilder.class,
             InterfaceDeclarationDtoBuilder.class,
             EnumDeclarationDtoBuilder.class,
             RecordDeclarationDtoBuilder.class,
@@ -94,8 +93,11 @@ class BuilderCollectionContractTest {
                     .filter(m -> m.getParameterCount() == 1)
                     .filter(
                         method ->
-                            Collection.class.isAssignableFrom(method.getParameterTypes()[0])
-                                || Map.class.isAssignableFrom(method.getParameterTypes()[0]))
+                            (Collection.class.isAssignableFrom(method.getParameterTypes()[0])
+                                    || Map.class.isAssignableFrom(method.getParameterTypes()[0]))
+                                && !(method.getName().equals("imports")
+                                    && AbstractTypeDeclarationDtoBuilder.class.isAssignableFrom(
+                                        type)))
                     .map(
                         property ->
                             DynamicTest.dynamicTest(
@@ -151,8 +153,7 @@ class BuilderCollectionContractTest {
     InvocationTargetException explicitNull =
         assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, false));
     assertInstanceOf(NullPointerException.class, explicitNull.getCause());
-    if (!AbstractTypeDeclarationDtoBuilder.class.isAssignableFrom(type)
-        && type != GenerationTargetDtoBuilder.class) {
+    if (!AbstractTypeDeclarationDtoBuilder.class.isAssignableFrom(type)) {
       InvocationTargetException suppliedNull =
           assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, true));
       assertInstanceOf(NullPointerException.class, suppliedNull.getCause());
@@ -172,9 +173,6 @@ class BuilderCollectionContractTest {
     }
     if (builder instanceof AbstractTypeDeclarationDtoBuilder<?, ?> declaration) {
       declaration.name("Target");
-    }
-    if (builder instanceof GenerationTargetDtoBuilder target) {
-      target.name("Target");
     }
     return builder;
   }

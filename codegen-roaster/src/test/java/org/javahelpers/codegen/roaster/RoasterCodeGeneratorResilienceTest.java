@@ -33,8 +33,8 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
@@ -64,22 +64,20 @@ class RoasterCodeGeneratorResilienceTest {
   @Test
   void shouldWrapRenderingRuntimeExceptionInCodeGenerationException() {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("FailingBuilder")
-                    .visibility(AccessModifier.PUBLIC)
-                    .constructor(
-                        c ->
-                            c.visibility(AccessModifier.PUBLIC)
-                                .methodCodeDto(
-                                    code ->
-                                        code.codeFormat("return $value:X;")
-                                            .codeArgument(
-                                                new UnsupportedPlaceholder("value", "irrelevant"))))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("FailingBuilder")
+                .visibility(AccessModifier.PUBLIC)
+                .constructor(
+                    c ->
+                        c.visibility(AccessModifier.PUBLIC)
+                            .methodCodeDto(
+                                code ->
+                                    code.codeFormat("return $value:X;")
+                                        .codeArgument(
+                                            new UnsupportedPlaceholder("value", "irrelevant"))))
+                .build());
 
     ProcessingLogger logger = CapturingProcessingLogger.create().logger();
     RoasterCodeGenerator generator =
@@ -102,17 +100,15 @@ class RoasterCodeGeneratorResilienceTest {
   @Test
   void shouldKeepFirstMethodAndWarnOnDuplicateSignature() {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .formattingMode(FormattingMode.NONE)
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("DuplicateSignatureBuilder")
-                    .visibility(AccessModifier.PUBLIC)
-                    .method(duplicateSignatureMethod("first"))
-                    .method(duplicateSignatureMethod("second"))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("DuplicateSignatureBuilder")
+                .visibility(AccessModifier.PUBLIC)
+                .method(duplicateSignatureMethod("first"))
+                .method(duplicateSignatureMethod("second"))
+                .build(),
+            FormattingMode.NONE);
 
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     RoasterCodeGenerator generator =
@@ -134,5 +130,19 @@ class RoasterCodeGeneratorResilienceTest {
         .code("return this; // " + marker)
         .parameter(String.class, "value")
         .build();
+  }
+
+  private static GenerationTargetDto target(String packageName, TypeDeclarationDto declaration) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName(packageName);
+    target.setDeclaration(declaration);
+    return target;
+  }
+
+  private static GenerationTargetDto target(
+      String packageName, TypeDeclarationDto declaration, FormattingMode formattingMode) {
+    GenerationTargetDto target = target(packageName, declaration);
+    target.setFormattingMode(formattingMode);
+    return target;
   }
 }

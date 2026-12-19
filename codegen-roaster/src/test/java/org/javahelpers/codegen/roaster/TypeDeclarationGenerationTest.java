@@ -41,7 +41,6 @@ import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.EnumDeclarationDtoBuilder;
@@ -165,28 +164,26 @@ class TypeDeclarationGenerationTest {
   @Test
   void rejectsNestedAnnotationConstantsInsteadOfDroppingThem() throws Exception {
     GenerationTargetDto target =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Host")
-                    .nestedAnnotationType(
-                        n ->
-                            n.name("Marker")
-                                .visibility(AccessModifier.PUBLIC)
-                                .constantField(
-                                    f ->
-                                        f.fieldName("VALUE")
-                                            .fieldType(String.class)
-                                            .isStatic()
-                                            .isFinal()
-                                            .literalInitializer(
-                                                """
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Host")
+                .nestedAnnotationType(
+                    n ->
+                        n.name("Marker")
+                            .visibility(AccessModifier.PUBLIC)
+                            .constantField(
+                                f ->
+                                    f.fieldName("VALUE")
+                                        .fieldType(String.class)
+                                        .isStatic()
+                                        .isFinal()
+                                        .literalInitializer(
+                                            """
                                         "value"
                                         """
-                                                    .strip())))
-                    .build())
-            .build();
+                                                .strip())))
+                .build());
     GenerationTargetValidator.validate(target);
 
     CodeGenerationException error =
@@ -201,19 +198,17 @@ class TypeDeclarationGenerationTest {
   @Test
   void rendersNestedEnumWithConstants() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedEnum(
-                        n ->
-                            n.name("Mode")
-                                .visibility(AccessModifier.PUBLIC)
-                                .constant(enumConstant("FAST"))
-                                .constant(enumConstant("SLOW")))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedEnum(
+                    n ->
+                        n.name("Mode")
+                            .visibility(AccessModifier.PUBLIC)
+                            .constant(enumConstant("FAST"))
+                            .constant(enumConstant("SLOW")))
+                .build());
 
     assertGeneratedSource(
         """
@@ -230,19 +225,17 @@ class TypeDeclarationGenerationTest {
   @Test
   void rendersNestedRecordWithComponents() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedRecord(
-                        n ->
-                            n.name("Point")
-                                .visibility(AccessModifier.PUBLIC)
-                                .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
-                                .component(f -> f.fieldName("y").fieldType(TypeNamePrimitive.INT)))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedRecord(
+                    n ->
+                        n.name("Point")
+                            .visibility(AccessModifier.PUBLIC)
+                            .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+                            .component(f -> f.fieldName("y").fieldType(TypeNamePrimitive.INT)))
+                .build());
 
     assertGeneratedSource(
         """
@@ -259,31 +252,29 @@ class TypeDeclarationGenerationTest {
   @Test
   void rendersRecordConstructorAsDeclared() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedRecord(
-                        n ->
-                            n.name("Point")
-                                .visibility(AccessModifier.PUBLIC)
-                                .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
-                                .constructor(
-                                    c ->
-                                        c.visibility(AccessModifier.PUBLIC)
-                                            .parameter(
-                                                p ->
-                                                    p.parameterName("x")
-                                                        .parameterTypeName(TypeNamePrimitive.INT))
-                                            .code(
-                                                """
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedRecord(
+                    n ->
+                        n.name("Point")
+                            .visibility(AccessModifier.PUBLIC)
+                            .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+                            .constructor(
+                                c ->
+                                    c.visibility(AccessModifier.PUBLIC)
+                                        .parameter(
+                                            p ->
+                                                p.parameterName("x")
+                                                    .parameterTypeName(TypeNamePrimitive.INT))
+                                        .code(
+                                            """
                                         if (x < 0) {
                                           throw new IllegalArgumentException();
                                         }
                                         this.x = x;""")))
-                    .build())
-            .build();
+                .build());
 
     assertGeneratedSource(
         """
@@ -306,18 +297,16 @@ class TypeDeclarationGenerationTest {
   @Test
   void rendersNestedAnnotationType() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedAnnotationType(
-                        n ->
-                            n.name("Marker")
-                                .visibility(AccessModifier.PUBLIC)
-                                .method(m -> m.methodName("value").returnType(String.class)))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedAnnotationType(
+                    n ->
+                        n.name("Marker")
+                            .visibility(AccessModifier.PUBLIC)
+                            .method(m -> m.methodName("value").returnType(String.class)))
+                .build());
 
     assertGeneratedSource(
         """
@@ -335,29 +324,27 @@ class TypeDeclarationGenerationTest {
   @Test
   void annotationElementsPreserveJavadocAndAnnotations() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedAnnotationType(
-                        n ->
-                            n.name("Marker")
-                                .visibility(AccessModifier.PUBLIC)
-                                .method(
-                                    m ->
-                                        m.methodName("value")
-                                            .returnType(String.class)
-                                            .javadoc(
-                                                j ->
-                                                    j.description(
-                                                        "the marker value, see the owning annotation"))
-                                            .annotation(
-                                                AnnotationDtoBuilder.create()
-                                                    .annotationType(TypeName.of(Deprecated.class))
-                                                    .build())))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedAnnotationType(
+                    n ->
+                        n.name("Marker")
+                            .visibility(AccessModifier.PUBLIC)
+                            .method(
+                                m ->
+                                    m.methodName("value")
+                                        .returnType(String.class)
+                                        .javadoc(
+                                            j ->
+                                                j.description(
+                                                    "the marker value, see the owning annotation"))
+                                        .annotation(
+                                            AnnotationDtoBuilder.create()
+                                                .annotationType(TypeName.of(Deprecated.class))
+                                                .build())))
+                .build());
 
     assertGeneratedSource(
         """
@@ -380,25 +367,23 @@ class TypeDeclarationGenerationTest {
   @Test
   void rejectsParameterlessRecordConstructorAsCompactForm() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedRecord(
-                        n ->
-                            n.name("Point")
-                                .visibility(AccessModifier.PUBLIC)
-                                .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
-                                .component(f -> f.fieldName("y").fieldType(TypeNamePrimitive.INT))
-                                .constructor(
-                                    c ->
-                                        c.code(
-                                            """
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedRecord(
+                    n ->
+                        n.name("Point")
+                            .visibility(AccessModifier.PUBLIC)
+                            .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+                            .component(f -> f.fieldName("y").fieldType(TypeNamePrimitive.INT))
+                            .constructor(
+                                c ->
+                                    c.code(
+                                        """
                                     int sum = x + y;
                                     """)))
-                    .build())
-            .build();
+                .build());
 
     // a parameterless constructor on a record is the compact constructor (records cannot declare
     // a no-arg constructor); Roaster cannot render the compact form and must reject explicitly
@@ -434,24 +419,22 @@ class TypeDeclarationGenerationTest {
   @Test
   void rendersEnumConstantTypedArgumentsWithImports() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedEnum(
-                        n ->
-                            n.name("Mode")
-                                .visibility(AccessModifier.PUBLIC)
-                                .constant(
-                                    enumConstant(
-                                        "FAST",
-                                        new ValueExpression(
-                                            "RetentionPolicy.RUNTIME",
-                                            TypeName.of(java.lang.annotation.RetentionPolicy.class),
-                                            ValueExpression.Kind.ENUM_CONSTANT))))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedEnum(
+                    n ->
+                        n.name("Mode")
+                            .visibility(AccessModifier.PUBLIC)
+                            .constant(
+                                enumConstant(
+                                    "FAST",
+                                    new ValueExpression(
+                                        "RetentionPolicy.RUNTIME",
+                                        TypeName.of(java.lang.annotation.RetentionPolicy.class),
+                                        ValueExpression.Kind.ENUM_CONSTANT))))
+                .build());
 
     assertGeneratedSource(
         """
@@ -472,30 +455,28 @@ class TypeDeclarationGenerationTest {
   @Test
   void genericNestedRecordPreservesLiteralAndJavadocText() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .visibility(AccessModifier.PUBLIC)
-                    .nestedRecord(
-                        n ->
-                            n.name("Box")
-                                .visibility(AccessModifier.PUBLIC)
-                                .genericParameter(g -> g.name("T"))
-                                .component(
-                                    f -> f.fieldName("value").fieldType(new TypeNameVariable("T")))
-                                .javadoc(j -> j.description("A record Box holds a value."))
-                                .method(
-                                    m ->
-                                        m.methodName("label")
-                                            .returnType(String.class)
-                                            .code(
-                                                """
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedRecord(
+                    n ->
+                        n.name("Box")
+                            .visibility(AccessModifier.PUBLIC)
+                            .genericParameter(g -> g.name("T"))
+                            .component(
+                                f -> f.fieldName("value").fieldType(new TypeNameVariable("T")))
+                            .javadoc(j -> j.description("A record Box holds a value."))
+                            .method(
+                                m ->
+                                    m.methodName("label")
+                                        .returnType(String.class)
+                                        .code(
+                                            """
                                         return "record Box";
                                         """)))
-                    .build())
-            .build();
+                .build());
 
     GenerationTargetValidator.validate(classDef);
     assertGeneratedSource(
@@ -529,28 +510,26 @@ class TypeDeclarationGenerationTest {
   @Test
   void genericRecordBoundsAreScopedToTheirDeclaration() throws Exception {
     GenerationTargetDto target =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .visibility(AccessModifier.PUBLIC)
-                    .nestedRecord(
-                        n ->
-                            n.name("Box")
-                                .visibility(AccessModifier.PUBLIC)
-                                .genericParameter(g -> g.name("T").upperBound(Number.class))
-                                .component(
-                                    f -> f.fieldName("value").fieldType(new TypeNameVariable("T"))))
-                    .nestedRecord(
-                        n ->
-                            n.name("Boxed")
-                                .visibility(AccessModifier.PUBLIC)
-                                .genericParameter(g -> g.name("T").upperBound(CharSequence.class))
-                                .component(
-                                    f -> f.fieldName("value").fieldType(new TypeNameVariable("T"))))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedRecord(
+                    n ->
+                        n.name("Box")
+                            .visibility(AccessModifier.PUBLIC)
+                            .genericParameter(g -> g.name("T").upperBound(Number.class))
+                            .component(
+                                f -> f.fieldName("value").fieldType(new TypeNameVariable("T"))))
+                .nestedRecord(
+                    n ->
+                        n.name("Boxed")
+                            .visibility(AccessModifier.PUBLIC)
+                            .genericParameter(g -> g.name("T").upperBound(CharSequence.class))
+                            .component(
+                                f -> f.fieldName("value").fieldType(new TypeNameVariable("T"))))
+                .build());
 
     GenerationTargetValidator.validate(target);
     assertGeneratedSource(
@@ -579,43 +558,39 @@ class TypeDeclarationGenerationTest {
   @Test
   void nestedAnnotationCanAnnotateAConsumer() throws Exception {
     GenerationTargetDto target =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .visibility(AccessModifier.PUBLIC)
-                    .nestedAnnotationType(
-                        n ->
-                            n.name("Marker")
-                                .visibility(AccessModifier.PUBLIC)
-                                .annotation(
-                                    AnnotationDtoBuilder.create()
-                                        .annotationType(java.lang.annotation.Retention.class)
-                                        .addMemberEnum(
-                                            "value", java.lang.annotation.RetentionPolicy.RUNTIME)
-                                        .build())
-                                .javadoc(j -> j.description("A usable marker."))
-                                .method(
-                                    m ->
-                                        m.methodName("value")
-                                            .returnType(String.class)
-                                            .annotation(Deprecated.class)
-                                            .javadoc(j -> j.description("Marker text.")))
-                                .method(
-                                    m -> m.methodName("count").returnType(TypeNamePrimitive.INT))
-                                .method(m -> m.methodName("type").returnType(Class.class))
-                                .method(
-                                    m ->
-                                        m.methodName("policy")
-                                            .returnType(java.lang.annotation.RetentionPolicy.class))
-                                .method(
-                                    m ->
-                                        m.methodName("names")
-                                            .returnType(
-                                                new TypeNameArray(TypeName.of(String.class)))))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedAnnotationType(
+                    n ->
+                        n.name("Marker")
+                            .visibility(AccessModifier.PUBLIC)
+                            .annotation(
+                                AnnotationDtoBuilder.create()
+                                    .annotationType(java.lang.annotation.Retention.class)
+                                    .addMemberEnum(
+                                        "value", java.lang.annotation.RetentionPolicy.RUNTIME)
+                                    .build())
+                            .javadoc(j -> j.description("A usable marker."))
+                            .method(
+                                m ->
+                                    m.methodName("value")
+                                        .returnType(String.class)
+                                        .annotation(Deprecated.class)
+                                        .javadoc(j -> j.description("Marker text.")))
+                            .method(m -> m.methodName("count").returnType(TypeNamePrimitive.INT))
+                            .method(m -> m.methodName("type").returnType(Class.class))
+                            .method(
+                                m ->
+                                    m.methodName("policy")
+                                        .returnType(java.lang.annotation.RetentionPolicy.class))
+                            .method(
+                                m ->
+                                    m.methodName("names")
+                                        .returnType(new TypeNameArray(TypeName.of(String.class)))))
+                .build());
 
     GenerationTargetValidator.validate(target);
     assertGeneratedSource(
@@ -664,34 +639,30 @@ class TypeDeclarationGenerationTest {
   @Test
   void generatedRecordCompiles() throws Exception {
     GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName("com.example")
-            .declaration(
-                ClassDeclarationDtoBuilder.create()
-                    .name("Dto")
-                    .nestedRecord(
-                        n ->
-                            n.name("Point")
-                                .visibility(AccessModifier.PUBLIC)
-                                .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT)))
-                    .build())
-            .build();
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedRecord(
+                    n ->
+                        n.name("Point")
+                            .visibility(AccessModifier.PUBLIC)
+                            .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT)))
+                .build());
 
     assertCompiles(generate(classDef));
   }
 
   private static GenerationTargetDto target(TypeDeclarationDto declaration, boolean nested) {
-    return GenerationTargetDtoBuilder.create()
-        .packageName("com.example")
-        .declaration(
-            nested
-                ? ClassDeclarationDtoBuilder.create()
-                    .name("Host")
-                    .visibility(AccessModifier.PUBLIC)
-                    .nestedType(declaration)
-                    .build()
-                : declaration)
-        .build();
+    return target(
+        "com.example",
+        nested
+            ? ClassDeclarationDtoBuilder.create()
+                .name("Host")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedType(declaration)
+                .build()
+            : declaration);
   }
 
   private static Stream<Arguments> declarationCases() {
@@ -906,29 +877,41 @@ class TypeDeclarationGenerationTest {
   }
 
   private static GenerationTargetDto speedEnumDefinition() {
-    return GenerationTargetDtoBuilder.create()
-        .packageName("com.example")
-        .declaration(
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .nestedEnum(
-                    n ->
-                        n.name("Speed")
-                            .visibility(AccessModifier.PUBLIC)
-                            .constant(enumConstant("FAST", "100"))
-                            .constant(enumConstant("SLOW", "10"))
-                            .field(f -> f.fieldName("velocity").fieldType(TypeNamePrimitive.INT))
-                            .constructor(
-                                c ->
-                                    c.parameter(
-                                            p ->
-                                                p.parameterName("velocity")
-                                                    .parameterTypeName(TypeNamePrimitive.INT))
-                                        .code(
-                                            """
+    return target(
+        "com.example",
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .nestedEnum(
+                n ->
+                    n.name("Speed")
+                        .visibility(AccessModifier.PUBLIC)
+                        .constant(enumConstant("FAST", "100"))
+                        .constant(enumConstant("SLOW", "10"))
+                        .field(f -> f.fieldName("velocity").fieldType(TypeNamePrimitive.INT))
+                        .constructor(
+                            c ->
+                                c.parameter(
+                                        p ->
+                                            p.parameterName("velocity")
+                                                .parameterTypeName(TypeNamePrimitive.INT))
+                                    .code(
+                                        """
                                     this.velocity = velocity;
                                     """)))
-                .build())
-        .build();
+            .build());
+  }
+
+  private static GenerationTargetDto target(String packageName, TypeDeclarationDto declaration) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName(packageName);
+    target.setDeclaration(declaration);
+    return target;
+  }
+
+  private static GenerationTargetDto target(
+      String packageName, TypeDeclarationDto declaration, FormattingMode formattingMode) {
+    GenerationTargetDto target = target(packageName, declaration);
+    target.setFormattingMode(formattingMode);
+    return target;
   }
 }

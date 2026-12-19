@@ -29,8 +29,10 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import org.apache.commons.lang3.builder.EqualsBuilder;
@@ -39,12 +41,17 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeName;
 
 /**
  * Shared builder for {@link TypeDeclarationDto} names, visibility, annotations (including
@@ -78,6 +85,12 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   private TrackedValue<List<MethodDto>> methods = unsetValue();
 
   private TrackedValue<List<TypeDeclarationDto>> nestedTypes = unsetValue();
+
+  private TrackedValue<String> unitPackageName = unsetValue();
+
+  private TrackedValue<Set<ImportStatement>> unitImports = unsetValue();
+
+  private TrackedValue<FormattingMode> unitFormattingMode = unsetValue();
 
   /**
    * Creates an empty builder; configure required properties before building.
@@ -595,6 +608,138 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * @return the newly built DTO
    * @throws IllegalStateException if the name is missing or blank
    */
+  /**
+   * Sets the package of the compilation unit for {@link #buildTarget()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").packageName("com.example");
+   * }</pre>
+   *
+   * @param value package of the generated unit, empty for the default package
+   * @return this builder
+   */
+  public B packageName(String value) {
+    unitPackageName = changedValue(Objects.requireNonNull(value));
+    return self();
+  }
+
+  /**
+   * Sets the formatting mode of the compilation unit for {@link #buildTarget()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").formattingMode(FormattingMode.ADAPTIVE);
+   * }</pre>
+   *
+   * @param value formatting mode of the generated unit
+   * @return this builder
+   */
+  public B formattingMode(FormattingMode value) {
+    unitFormattingMode = changedValue(Objects.requireNonNull(value));
+    return self();
+  }
+
+  /**
+   * Appends an import statement to the compilation unit for {@link #buildTarget()}.
+   *
+   * @param value the import to add
+   * @return this builder
+   */
+  public B importStatement(ImportStatement value) {
+    unitImportsCollector().add(value);
+    return self();
+  }
+
+  /**
+   * Appends a static import of a type member to the compilation unit for {@link #buildTarget()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create().name("Sample").importStatic(TypeName.of(String.class), "valueOf");
+   * }</pre>
+   *
+   * @param type owning type of the member
+   * @param member member name to import statically
+   * @return this builder
+   */
+  public B importStatic(TypeName type, String member) {
+    return importStatement(new StaticImport(type, member));
+  }
+
+  /**
+   * Appends a static import of a type member identified by its Java class to the compilation unit
+   * for {@link #buildTarget()}.
+   *
+   * @param type owning type of the member
+   * @param member member name to import statically
+   * @return this builder
+   */
+  public B importStatic(Class<?> type, String member) {
+    return importStatic(TypeName.of(type), member);
+  }
+
+  /**
+   * Appends a regular type import to the compilation unit for {@link #buildTarget()}.
+   *
+   * @param value the type to import
+   * @return this builder
+   */
+  public B importType(TypeName value) {
+    ImportStatement.forType(value).forEach(this::importStatement);
+    return self();
+  }
+
+  /**
+   * Appends a regular type import identified by its Java class to the compilation unit for {@link
+   * #buildTarget()}.
+   *
+   * @param value the type to import
+   * @return this builder
+   */
+  public B importType(Class<?> value) {
+    return importType(TypeName.of(value));
+  }
+
+  /**
+   * Replaces the imports of the compilation unit for {@link #buildTarget()}.
+   *
+   * @param values the imports to use
+   * @return this builder
+   */
+  public B imports(Set<ImportStatement> values) {
+    unitImports = changedValue(new LinkedHashSet<>(Objects.requireNonNull(values)));
+    return self();
+  }
+
+  /**
+   * Replaces the imports of the compilation unit for {@link #buildTarget()}.
+   *
+   * @param values the imports to use
+   * @return this builder
+   */
+  public B imports(ImportStatement... values) {
+    return imports(new LinkedHashSet<>(List.of(values)));
+  }
+
+  private Set<ImportStatement> unitImportsCollector() {
+    if (!unitImports.isSet()) {
+      unitImports = changedValue(new LinkedHashSet<>());
+    }
+    return unitImports.value();
+  }
+
+  /**
+   * Builds the declaration for use as a nested type or as input to further model processing. Use
+   * {@link #buildTarget()} instead when the declaration is the top-level type of a compilation unit
+   * to be generated.
+   *
+   * @return the newly built declaration
+   * @throws IllegalStateException if no name is configured
+   */
   @Override
   public T build() {
     if (!name.isSet() || name.valueOr(null) == null || name.value().isBlank()) {
@@ -608,6 +753,34 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
     methods.ifSet(values -> result.getMethods().addAll(values));
     nestedTypes.ifSet(values -> result.getNestedTypes().addAll(values));
     applyKindMembers(result);
+    return result;
+  }
+
+  /**
+   * Builds the compilation unit for generation: the declaration as top-level type plus the package,
+   * imports and formatting mode configured on this builder. Use {@link #build()} instead when the
+   * declaration is meant as a nested type, where package, imports and formatting mode have no
+   * meaning.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder.create()
+   *     .name("Sample")
+   *     .packageName("com.example")
+   *     .importType(java.io.File.class)
+   *     .buildTarget();
+   * }</pre>
+   *
+   * @return the newly built generation target
+   * @throws IllegalStateException if no name is configured
+   */
+  public GenerationTargetDto buildTarget() {
+    GenerationTargetDto result = new GenerationTargetDto();
+    unitPackageName.ifSet(result::setPackageName);
+    unitImports.ifSet(values -> result.getImports().addAll(values));
+    unitFormattingMode.ifSet(result::setFormattingMode);
+    result.setDeclaration(build());
     return result;
   }
 
@@ -627,6 +800,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
         .append(annotations, that.annotations)
         .append(methods, that.methods)
         .append(nestedTypes, that.nestedTypes)
+        .append(unitPackageName, that.unitPackageName)
+        .append(unitImports, that.unitImports)
+        .append(unitFormattingMode, that.unitFormattingMode)
         .isEquals();
   }
 
@@ -639,6 +815,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
         .append(annotations)
         .append(methods)
         .append(nestedTypes)
+        .append(unitPackageName)
+        .append(unitImports)
+        .append(unitFormattingMode)
         .toHashCode();
   }
 
@@ -663,6 +842,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
         .append("annotations", annotations)
         .append("methods", methods)
         .append("nestedTypes", nestedTypes)
+        .append("packageName", unitPackageName)
+        .append("imports", unitImports)
+        .append("formattingMode", unitFormattingMode)
         .toString();
   }
 }

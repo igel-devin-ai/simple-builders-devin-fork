@@ -43,7 +43,6 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
@@ -478,12 +477,12 @@ class GenerationTargetValidatorTest {
   void explicitImportCollisionFails() {
     assertFailsValidationWithMessage(
         "Simple name collision",
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Target")
             .importType(new TypeName("java.util", "Date"))
             .importType(new TypeName("java.sql", "Date"))
-            .build());
+            .buildTarget());
   }
 
   /** Two static imports of the same member name from different owners cannot both be used. */
@@ -491,12 +490,12 @@ class GenerationTargetValidatorTest {
   void staticImportCollisionFails() {
     assertFailsValidationWithMessage(
         "Static import collision",
-        GenerationTargetDtoBuilder.create()
+        ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Target")
             .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
             .importStatement(new StaticImport(TypeName.of(Integer.class), "valueOf"))
-            .build());
+            .buildTarget());
   }
 
   /** Repeated static imports of the very same member are not a collision. */
@@ -505,12 +504,12 @@ class GenerationTargetValidatorTest {
     assertDoesNotThrow(
         () ->
             validate(
-                GenerationTargetDtoBuilder.create()
+                ClassDeclarationDtoBuilder.create()
                     .packageName("com.example")
                     .name("Target")
                     .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
                     .importStatement(new StaticImport(TypeName.of(String.class), "valueOf"))
-                    .build()));
+                    .buildTarget()));
   }
 
   /** Method type variables are name-bearing and therefore validated as well. */
@@ -827,10 +826,10 @@ class GenerationTargetValidatorTest {
   }
 
   private static GenerationTargetDto target(TypeDeclarationDto declaration) {
-    return GenerationTargetDtoBuilder.create()
-        .packageName("com.example")
-        .declaration(declaration)
-        .build();
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName("com.example");
+    target.setDeclaration(declaration);
+    return target;
   }
 
   private static void assertFailsValidationWithMessage(

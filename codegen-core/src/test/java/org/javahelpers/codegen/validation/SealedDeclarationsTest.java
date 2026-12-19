@@ -366,10 +366,10 @@ class SealedDeclarationsTest {
   }
 
   private static GenerationTargetDto target(TypeDeclarationDto declaration) {
-    return GenerationTargetDtoBuilder.create()
-        .packageName("example")
-        .declaration(declaration)
-        .build();
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName("example");
+    target.setDeclaration(declaration);
+    return target;
   }
 
   private static void validate(TypeDeclarationDto declaration) throws CodeGenerationException {

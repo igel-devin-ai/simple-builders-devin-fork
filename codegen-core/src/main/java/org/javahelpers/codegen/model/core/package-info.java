@@ -32,8 +32,6 @@
  *
  * <ul>
  *   <li>{@link GenerationTargetDto} - Compilation unit containing one type declaration and imports
- *   <li>{@link GenerationTargetDtoBuilder} - Fluent builder for generation targets with per-kind
- *       declaration configuration
  *   <li>{@link ClassFieldDto} - Field definition with metadata for generation
  *   <li>{@link DeprecationInfoDto} - Deprecation metadata propagated onto generated types
  *   <li>{@link PackageScopes} - Package scoping rules for generated types

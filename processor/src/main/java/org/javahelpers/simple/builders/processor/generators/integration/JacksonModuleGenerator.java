@@ -35,7 +35,6 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
@@ -178,12 +177,10 @@ public class JacksonModuleGenerator {
             .visibility(AccessModifier.PUBLIC)
             .superType(SIMPLE_MODULE_TYPE)
             .build();
-    GenerationTargetDto classDef =
-        GenerationTargetDtoBuilder.create()
-            .packageName(packageName)
-            .declaration(declaration)
-            .formattingMode(formattingMode)
-            .build();
+    GenerationTargetDto classDef = new GenerationTargetDto();
+    classDef.setPackageName(packageName);
+    classDef.setDeclaration(declaration);
+    classDef.setFormattingMode(formattingMode);
 
     // Each entry becomes a private nested mixin interface annotated with @JsonDeserialize.
     for (JacksonModuleEntryDto entry : entries) {

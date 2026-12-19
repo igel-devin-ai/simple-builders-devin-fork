@@ -37,7 +37,7 @@ import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /** A compilation unit containing one top-level declaration. */
-public final class GenerationTargetDto implements GenerationTargetDtoBuilder.With {
+public final class GenerationTargetDto {
 
   private String packageName = "";
 

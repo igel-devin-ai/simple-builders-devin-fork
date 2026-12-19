@@ -36,7 +36,6 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.processing.AbstractCodegenProcessor;
@@ -138,19 +137,16 @@ public class MinimalProcessor
                   .parameter(
                       JavaLangMapper.map2MethodParameter(setter.getParameters().get(0), ctx)));
     }
-    return GenerationTargetDtoBuilder.create()
+    return builder
         .packageName(definition.builderTypeName().getPackageName())
         .formattingMode(FormattingMode.NONE)
-        .declaration(
-            builder
-                .method(
-                    m ->
-                        m.methodName("build")
-                            .returnType(definition.sourceTypeName())
-                            .modifier(AccessModifier.PUBLIC)
-                            .code("return target;"))
-                .build())
-        .build();
+        .method(
+            m ->
+                m.methodName("build")
+                    .returnType(definition.sourceTypeName())
+                    .modifier(AccessModifier.PUBLIC)
+                    .code("return target;"))
+        .buildTarget();
   }
 
   private static TypeName builderName(TypeElement target, AnnotationProcessingContext ctx) {
