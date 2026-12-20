@@ -271,7 +271,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
   }
 
   /**
-   * Appends one entry to constant fields.
+   * Appends one entry to constant fields and enforces the implicit {@code static} and {@code final}
+   * flags.
    *
    * <h4>Example:</h4>
    *
@@ -299,16 +300,22 @@ public final class AnnotationTypeDeclarationDtoBuilder
     return this;
   }
 
+  /**
+   * Enforces the {@code static} and {@code final} flags the Java language implies for constant
+   * fields in interfaces and annotation types, instead of rejecting valid input or silently
+   * generating wrong code.
+   *
+   * @param value field to adjust
+   */
   private static void applyConstantModifiers(ClassFieldDto value) {
-    // fields in interfaces and annotation types are implicitly static final: enforce the
-    // flags the language implies instead of rejecting or silently generating wrong code
     Objects.requireNonNull(value);
     value.setStatic(true);
     value.setFinal(true);
   }
 
   /**
-   * Appends a constant field with the given type, name and initializer value.
+   * Appends a constant field with the given type, name and initializer value, enforcing the
+   * implicit {@code static} and {@code final} flags.
    *
    * <h4>Example:</h4>
    *
@@ -334,7 +341,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
   }
 
   /**
-   * Appends constant fields configured by the consumer.
+   * Appends a constant field configured by the consumer and enforces the implicit {@code static}
+   * and {@code final} flags.
    *
    * <h4>Example:</h4>
    *
@@ -361,7 +369,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
   }
 
   /**
-   * Replaces constant fields, copying the collection container.
+   * Replaces constant fields, copying the collection container and enforcing the implicit {@code
+   * static} and {@code final} flags on every field.
    *
    * <h4>Example:</h4>
    *
@@ -390,7 +399,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
   }
 
   /**
-   * Appends constant fields configured by each consumer.
+   * Appends constant fields configured by each consumer and enforces the implicit {@code static}
+   * and {@code final} flags.
    *
    * <h4>Example:</h4>
    *
