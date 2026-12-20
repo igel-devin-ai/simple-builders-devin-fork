@@ -27,21 +27,13 @@ package org.javahelpers.codegen.model.type;
 import java.util.Optional;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /** TypeName is a specific array type. Holding name of class and package of inner type. */
 public class TypeNameArray extends TypeName {
-  private final TypeName typeOfArray;
 
-  /**
-   * Constructor for simple classes.
-   *
-   * @param packageName name of package
-   * @param className name of class, could not be null
-   */
-  public TypeNameArray(String packageName, String className) {
-    super(packageName, className);
-    this.typeOfArray = new TypeName(packageName, className);
-  }
+  private final TypeName typeOfArray;
 
   /**
    * Creates an array type with the given element type.
@@ -64,6 +56,17 @@ public class TypeNameArray extends TypeName {
   }
 
   /**
+   * Constructor for simple classes.
+   *
+   * @param packageName name of package
+   * @param className name of class, could not be null
+   */
+  public TypeNameArray(String packageName, String className) {
+    super(packageName, className);
+    this.typeOfArray = new TypeName(packageName, className);
+  }
+
+  /**
    * Constructor with innerType.
    *
    * @param innerType name of package
@@ -71,6 +74,11 @@ public class TypeNameArray extends TypeName {
   public TypeNameArray(TypeName innerType) {
     super(innerType.getPackageName(), innerType.getClassName());
     this.typeOfArray = innerType;
+  }
+
+  @Override
+  public String getFullQualifiedName() {
+    return typeOfArray.getFullQualifiedName() + "[]";
   }
 
   /**
@@ -85,6 +93,11 @@ public class TypeNameArray extends TypeName {
     return Optional.of(typeOfArray);
   }
 
+  @Override
+  public String getRawQualifiedName() {
+    return typeOfArray.getRawQualifiedName() + "[]";
+  }
+
   /**
    * Helper function to return the type of objects in array.
    *
@@ -92,16 +105,6 @@ public class TypeNameArray extends TypeName {
    */
   public TypeName getTypeOfArray() {
     return typeOfArray;
-  }
-
-  @Override
-  public String getFullQualifiedName() {
-    return typeOfArray.getFullQualifiedName() + "[]";
-  }
-
-  @Override
-  public String getRawQualifiedName() {
-    return typeOfArray.getRawQualifiedName() + "[]";
   }
 
   @Override
@@ -128,5 +131,12 @@ public class TypeNameArray extends TypeName {
         .appendSuper(super.hashCode())
         .append(typeOfArray)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("typeOfArray", typeOfArray)
+        .toString();
   }
 }

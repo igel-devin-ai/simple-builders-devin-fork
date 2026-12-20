@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -163,7 +164,7 @@ public final class RoasterMapper {
       String arguments =
           generic.getInnerTypeArguments().stream()
               .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
-              .collect(java.util.stream.Collectors.joining(", "));
+              .collect(Collectors.joining(", "));
       return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
           + (arguments.isEmpty() ? "" : "<" + arguments + ">");
     }
@@ -203,15 +204,19 @@ public final class RoasterMapper {
       AnnotationDto annotationDto, Set<String> collidingSimpleNames) {
     try {
       String annotationType = mapType(annotationDto.getAnnotationType(), collidingSimpleNames);
-      if (annotationDto.getMembers().isEmpty()) {
-        return "@" + annotationType;
+      int memberCount = annotationDto.getMembers().size();
+      if (memberCount == 0) {
+        return "@%s".formatted(annotationType);
+      } else if (memberCount == 1 && annotationDto.getMembers().containsKey("value")) {
+        String value =
+            mapValueExpression(annotationDto.getMembers().get("value"), collidingSimpleNames);
+        return "@%s(%s)".formatted(annotationType, value);
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
               .map(member -> mapAnnotationMember(member, collidingSimpleNames))
-              .reduce((a, b) -> a + ", " + b)
-              .orElse("");
-      return "@" + annotationType + "(" + members + ")";
+              .collect(Collectors.joining(", "));
+      return "@%s(%s)".formatted(annotationType, members);
     } catch (Exception e) {
       throw new RoasterMapperException(
           e,
@@ -258,6 +263,10 @@ public final class RoasterMapper {
    */
   public static String mapValueExpression(
       ValueExpression expression, Set<String> collidingSimpleNames) {
+    if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
+      // nested annotations render recursively, including their typed members
+      return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
+    }
     String value = expression.getValue();
     TypeName memberType = expression.getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
@@ -270,8 +279,7 @@ public final class RoasterMapper {
   }
 
   /**
-   * Maps one annotation member to its {@code key = value} source representation (or just the value
-   * for the special member named {@code value}).
+   * Maps one annotation member to its {@code key = value} source representation.
    *
    * @param member member entry
    * @param collidingSimpleNames colliding simple type names
@@ -280,9 +288,6 @@ public final class RoasterMapper {
   public static String mapAnnotationMember(
       Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
     String value = mapAnnotationMemberValue(member, collidingSimpleNames);
-    if ("value".equals(member.getKey())) {
-      return value;
-    }
     return member.getKey() + " = " + value;
   }
 

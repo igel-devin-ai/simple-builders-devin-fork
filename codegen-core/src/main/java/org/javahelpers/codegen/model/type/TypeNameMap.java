@@ -28,6 +28,8 @@ import java.util.Map;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Represents a type that implements the {@code java.util.Map} interface.
@@ -49,37 +51,10 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 public class TypeNameMap extends TypeNameGeneric {
 
   private final boolean isConcreteImplementation;
+
   private final TypeName keyType;
+
   private final TypeName valueType;
-
-  /**
-   * Checks if the given package and class name represent the {@code java.util.Map} interface.
-   *
-   * @param packageName the package name
-   * @param className the class name
-   * @return {@code true} if this is {@code java.util.Map}
-   */
-  private static boolean isMapInterface(String packageName, String className) {
-    return Strings.CI.equals(packageName, "java.util") && Strings.CI.equals(className, "Map");
-  }
-
-  /**
-   * Creates a {@code TypeNameMap} based on another {@code TypeName} as outer type and a list of
-   * inner type arguments.
-   *
-   * @param outerType the outer type to use for package and class name (the concrete Map
-   *     implementation)
-   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
-   * @param keyType the actual Map key type (extracted from Map interface)
-   * @param valueType the actual Map value type (extracted from Map interface)
-   */
-  public TypeNameMap(
-      TypeName outerType, List<TypeName> innerTypeArguments, TypeName keyType, TypeName valueType) {
-    super(outerType, innerTypeArguments);
-    this.isConcreteImplementation = !isMapInterface(getPackageName(), getClassName());
-    this.keyType = keyType;
-    this.valueType = valueType;
-  }
 
   /**
    * Creates a {@code TypeNameMap} for the {@code java.util.Map} interface parameterized with the
@@ -106,6 +81,24 @@ public class TypeNameMap extends TypeNameGeneric {
   }
 
   /**
+   * Creates a {@code TypeNameMap} based on another {@code TypeName} as outer type and a list of
+   * inner type arguments.
+   *
+   * @param outerType the outer type to use for package and class name (the concrete Map
+   *     implementation)
+   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
+   * @param keyType the actual Map key type (extracted from Map interface)
+   * @param valueType the actual Map value type (extracted from Map interface)
+   */
+  public TypeNameMap(
+      TypeName outerType, List<TypeName> innerTypeArguments, TypeName keyType, TypeName valueType) {
+    super(outerType, innerTypeArguments);
+    this.isConcreteImplementation = !isMapInterface(getPackageName(), getClassName());
+    this.keyType = keyType;
+    this.valueType = valueType;
+  }
+
+  /**
    * Checks if this is a concrete Map implementation (not the interface itself).
    *
    * @return {@code true} for concrete implementations like HashMap, TreeMap, etc., {@code false} if
@@ -113,6 +106,17 @@ public class TypeNameMap extends TypeNameGeneric {
    */
   public boolean isConcreteImplementation() {
     return isConcreteImplementation;
+  }
+
+  /**
+   * Checks if the given package and class name represent the {@code java.util.Map} interface.
+   *
+   * @param packageName the package name
+   * @param className the class name
+   * @return {@code true} if this is {@code java.util.Map}
+   */
+  private static boolean isMapInterface(String packageName, String className) {
+    return Strings.CI.equals(packageName, "java.util") && Strings.CI.equals(className, "Map");
   }
 
   /**
@@ -185,5 +189,14 @@ public class TypeNameMap extends TypeNameGeneric {
         .append(keyType)
         .append(valueType)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("isConcreteImplementation", isConcreteImplementation)
+        .append("keyType", keyType)
+        .append("valueType", valueType)
+        .toString();
   }
 }
