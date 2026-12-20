@@ -466,12 +466,10 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         throws CodeGenerationException {
       if (declaration instanceof EnumDeclarationDto enumDeclaration) {
         appendEnumConstants((JavaEnumSource) source, enumDeclaration, collisions);
-      }
-      if (declaration instanceof RecordDeclarationDto recordDeclaration) {
+      } else if (declaration instanceof RecordDeclarationDto recordDeclaration) {
         validateRecordGeneratable(recordDeclaration);
         appendRecordComponents((JavaRecordSource) source, recordDeclaration, collisions);
-      }
-      if (declaration instanceof AnnotationTypeDeclarationDto annotationType
+      } else if (declaration instanceof AnnotationTypeDeclarationDto annotationType
           && !annotationType.getConstantFields().isEmpty()) {
         throw new CodeGenerationException(
             "Roaster cannot generate annotation constants for annotation type '"
