@@ -36,25 +36,19 @@ import java.util.Set;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * Set<String> result =
- *     new HashSetBuilder<String>()
- *         .build();
- * Set<String> alternative1 =
+ * Set<String> names =
  *     new HashSetBuilder<String>()
  *         .add("Ada Lovelace")
+ *         .addAll(Set.of("Grace Hopper"))
  *         .build();
- * Set<String> alternative2 =
- *     new HashSetBuilder<String>()
- *         .addAll(Set.of("Ada Lovelace"))
- *         .build();
- * Set<String> copy =
- *     new HashSetBuilder<>(result)
+ * Set<String> copiedNames =
+ *     new HashSetBuilder<>(names)
  *         .build();
  * }</pre>
  *

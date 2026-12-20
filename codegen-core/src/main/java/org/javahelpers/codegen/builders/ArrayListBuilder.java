@@ -36,25 +36,19 @@ import java.util.List;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * List<String> result =
- *     new ArrayListBuilder<String>()
- *         .build();
- * List<String> alternative1 =
+ * List<String> names =
  *     new ArrayListBuilder<String>()
  *         .add("Ada Lovelace")
+ *         .addAll(List.of("Grace Hopper"))
  *         .build();
- * List<String> alternative2 =
- *     new ArrayListBuilder<String>()
- *         .addAll(List.of("Ada Lovelace"))
- *         .build();
- * List<String> copy =
- *     new ArrayListBuilder<>(result)
+ * List<String> copiedNames =
+ *     new ArrayListBuilder<>(names)
  *         .build();
  * }</pre>
  *

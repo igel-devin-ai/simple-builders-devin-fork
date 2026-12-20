@@ -36,33 +36,21 @@ import java.util.Map;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * Map<String, Integer> result =
+ * Map<String, Integer> agesByName =
  *     new HashMapBuilder<String, Integer>()
+ *         .put("Ada Lovelace", 37)
+ *         .putIfAbsent("Grace Hopper", 85)
+ *         .putIfValueNotNull("Alan Turing", 41)
+ *         .putAll(Map.of("Katherine Johnson", 101))
  *         .build();
- * Map<String, Integer> alternative1 =
- *     new HashMapBuilder<String, Integer>()
- *         .put("age", 37)
- *         .build();
- * Map<String, Integer> alternative2 =
- *     new HashMapBuilder<String, Integer>()
- *         .putIfAbsent("age", 37)
- *         .build();
- * Map<String, Integer> alternative3 =
- *     new HashMapBuilder<String, Integer>()
- *         .putIfValueNotNull("age", 37)
- *         .build();
- * Map<String, Integer> alternative4 =
- *     new HashMapBuilder<String, Integer>()
- *         .putAll(Map.of("age", 37))
- *         .build();
- * Map<String, Integer> copy =
- *     new HashMapBuilder<>(result)
+ * Map<String, Integer> copiedAges =
+ *     new HashMapBuilder<>(agesByName)
  *         .build();
  * }</pre>
  *
