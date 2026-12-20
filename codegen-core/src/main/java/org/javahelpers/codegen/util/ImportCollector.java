@@ -403,28 +403,37 @@ public class ImportCollector {
 
   /**
    * Returns the simple type names that are used with more than one distinct qualified name in the
-   * collected class definition. Usages of such types must be emitted fully qualified to keep the
-   * generated source compilable (e.g. {@code java.util.Date} next to {@code java.sql.Date}).
+   * collected class definition. The first single-type import in sorted order wins each colliding
+   * simple name and may remain unqualified; other usages must be fully qualified. Types whose
+   * imports are skipped cannot win. Without an eligible import, every colliding usage must be fully
+   * qualified.
    *
    * @return set of colliding simple names, empty if every simple name is unambiguous
    */
   public CollidingSimpleNames getCollidingSimpleNames() {
     CollidingSimpleNames result = new CollidingSimpleNames();
+    Set<ImportStatement> sortedImports = getSortedImports();
     typeUsageBySimpleName.forEach(
         (simpleName, qualifiedNames) -> {
           if (qualifiedNames.size() > 1) {
             result.add(simpleName);
-            result.addWinner(
-                simpleName, qualifiedNames.stream().sorted().findFirst().orElseThrow());
+            sortedImports.stream()
+                .filter(RegularImport.class::isInstance)
+                .map(RegularImport.class::cast)
+                .filter(value -> innermostSimpleName(value.getType()).equals(simpleName))
+                .map(ImportStatement::getFullyQualifiedName)
+                .findFirst()
+                .ifPresent(winner -> result.addWinner(simpleName, winner));
           }
         });
     return result;
   }
 
   /**
-   * Simple-name collisions with metadata about the one type that may keep using the simple name.
-   * Exactly one type can win the imported simple name; all other colliding types must be rendered
-   * fully qualified. The lexicographically first qualified name is used as a deterministic winner.
+   * Simple-name collisions with metadata about the one type that may keep using the simple name. At
+   * most one type can win the imported simple name; all other colliding types must be rendered
+   * fully qualified. The lexicographically first single-type import is the deterministic winner;
+   * without an eligible import, there is no winner.
    */
   public static final class CollidingSimpleNames extends AbstractSet<String> {
     private final Set<String> simpleNames = new LinkedHashSet<>();

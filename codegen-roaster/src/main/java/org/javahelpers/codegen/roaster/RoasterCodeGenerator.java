@@ -76,6 +76,7 @@ import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 import org.javahelpers.codegen.util.JavaSignatures;
@@ -809,15 +810,35 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       return false;
     }
 
+    private boolean requiresQualifiedType(TypeName type, CollidingSimpleNames collisions) {
+      if (type == null) {
+        return false;
+      } else if (type instanceof TypeNameArray array) {
+        return requiresQualifiedType(array.getTypeOfArray(), collisions);
+      } else if (type instanceof TypeNameGeneric generic) {
+        return requiresQualifiedType(generic.getRawType(), collisions)
+            || generic.getInnerTypeArguments().stream()
+                .anyMatch(argument -> requiresQualifiedType(argument, collisions));
+      } else if (type instanceof TypeNameWildcard wildcard) {
+        return wildcard
+            .getBound()
+            .map(bound -> requiresQualifiedType(bound, collisions))
+            .orElse(false);
+      }
+      return collisions.useFullQualifiedName(type)
+          || (type instanceof TypeNameNested nested
+              && requiresQualifiedType(nested.getEnclosingType(), collisions));
+    }
+
     private FieldSource<?> appendFieldContent(
         FieldHolderSource<?> source,
         ClassFieldDto fieldDto,
         CollidingSimpleNames collidingSimpleNames) {
       String typeSource = RoasterMapper.mapType(fieldDto.getFieldType(), collidingSimpleNames);
       FieldSource<?> field;
-      if (hasTypeUseAnnotations(fieldDto.getFieldType())) {
-        // Declaration form is needed for type-use annotations, but keeps qualified names literal
-        // (no normalization against imports).
+      if (hasTypeUseAnnotations(fieldDto.getFieldType())
+          || requiresQualifiedType(fieldDto.getFieldType(), collidingSimpleNames)) {
+        // Declaration form preserves type-use annotations and required qualification.
         field = source.addField(typeSource + " " + fieldDto.getFieldName() + ";");
       } else {
         // setType normalizes fully qualified names against imports, so a colliding type that is
@@ -849,9 +870,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           methodDto.getReturnType() == null
               ? "void"
               : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames);
-      if (hasTypeUseAnnotations(methodDto.getReturnType())) {
-        // Signature form is needed for type-use annotations, but keeps qualified names literal
-        // (no normalization against imports).
+      if (hasTypeUseAnnotations(methodDto.getReturnType())
+          || requiresQualifiedType(methodDto.getReturnType(), collidingSimpleNames)) {
+        // Signature form preserves type-use annotations and required qualification.
         return source.addMethod(returnTypeSource + " " + methodDto.getMethodName() + "();");
       }
       // setReturnType normalizes qualified names against imports, like the field path.
