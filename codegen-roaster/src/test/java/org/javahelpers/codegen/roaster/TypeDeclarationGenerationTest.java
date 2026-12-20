@@ -28,6 +28,7 @@ import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
@@ -943,6 +944,84 @@ class TypeDeclarationGenerationTest {
               nested));
     }
     return cases.stream();
+  }
+
+  @Test
+  void rendersEnumConstantBodyWithFieldsAndMethods() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedEnum(
+                    n ->
+                        n.name("Speed")
+                            .visibility(AccessModifier.PUBLIC)
+                            .constant(
+                                c ->
+                                    c.name("FAST")
+                                        .argument("100")
+                                        .field(
+                                            f ->
+                                                f.fieldName("cache")
+                                                    .fieldType(TypeNamePrimitive.INT))
+                                        .method(
+                                            m ->
+                                                m.methodName("speed")
+                                                    .modifier(AccessModifier.PUBLIC)
+                                                    .returnType(TypeNamePrimitive.INT)
+                                                    .code("return 100;")))
+                            .constant(c -> c.name("SLOW").argument("10"))
+                            .constructor(
+                                cn ->
+                                    cn.visibility(AccessModifier.PRIVATE)
+                                        .parameter(
+                                            p ->
+                                                p.parameterName("velocity")
+                                                    .parameterTypeName(TypeNamePrimitive.INT))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("FAST(100)"), generated);
+    assertTrue(generated.contains("int speed()"), generated);
+    assertTrue(generated.contains("return 100;"), generated);
+    assertCompiles(generated);
+  }
+
+  @Test
+  void rendersDeeplyNestedTypesAtDepthThree() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedClass(
+                    n ->
+                        n.name("Middle")
+                            .visibility(AccessModifier.PUBLIC)
+                            .isStatic(true)
+                            .nestedEnum(
+                                e ->
+                                    e.name("Inner")
+                                        .visibility(AccessModifier.PUBLIC)
+                                        .constant("ONE")
+                                        .constant("TWO"))
+                            .nestedRecord(
+                                r ->
+                                    r.name("Point")
+                                        .visibility(AccessModifier.PUBLIC)
+                                        .component(
+                                            c ->
+                                                c.fieldName("x").fieldType(TypeNamePrimitive.INT))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("class Middle"), generated);
+    assertTrue(generated.contains("enum Inner"), generated);
+    assertTrue(generated.contains("record Point"), generated);
+    assertCompiles(generated);
   }
 
   private static EnumConstantDto enumConstant(String name, Object... arguments) {

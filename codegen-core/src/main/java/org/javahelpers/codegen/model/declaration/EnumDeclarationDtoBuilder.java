@@ -45,6 +45,7 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
+import org.javahelpers.codegen.model.type.EnumConstantDtoBuilder;
 
 /**
  * Builder for {@link EnumDeclarationDto}.
@@ -207,6 +208,25 @@ public final class EnumDeclarationDtoBuilder
       value.addArgument(argument);
     }
     return constant(value);
+  }
+
+  /**
+   * Appends an enum constant with constructor arguments and an optional constant-specific class
+   * body, configured in a consumer.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * EnumDeclarationDtoBuilder.create().name("Speed").constant(c -> c.name("FAST").argument("100").method(m -> m.methodName("speed")));
+   * }</pre>
+   *
+   * @param consumer consumer of the constant builder
+   * @return this builder
+   */
+  public EnumDeclarationDtoBuilder constant(Consumer<EnumConstantDtoBuilder> consumer) {
+    EnumConstantDtoBuilder builder = EnumConstantDtoBuilder.create();
+    consumer.accept(builder);
+    return constant(builder.build());
   }
 
   /**

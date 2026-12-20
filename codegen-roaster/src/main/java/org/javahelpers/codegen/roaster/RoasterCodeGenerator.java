@@ -613,6 +613,15 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                   .map(argument -> RoasterMapper.mapValueExpression(argument, collidingSimpleNames))
                   .toArray(String[]::new));
         }
+        if (!constant.getFields().isEmpty() || !constant.getMethods().isEmpty()) {
+          EnumConstantSource.Body body = constantSource.getBody();
+          for (ClassFieldDto field : constant.getFields()) {
+            appendClassField((FieldHolderSource<?>) body, field, collidingSimpleNames);
+          }
+          for (MethodDto method : constant.getMethods()) {
+            appendMethod(body, method, collidingSimpleNames);
+          }
+        }
       }
     }
 
