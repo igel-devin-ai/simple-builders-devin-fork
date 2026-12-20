@@ -52,27 +52,37 @@ import org.javahelpers.codegen.model.type.TypeName;
  * <p>Supports generics, extended interfaces and static final initialized constant fields, plus
  * shared metadata, methods and nested types. Interfaces have no constructors or superclass.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * InterfaceDeclarationDto result =
+ * InterfaceDeclarationDto personView =
  *     InterfaceDeclarationDtoBuilder.create()
- *         .name("PersonView")
- *         .build();
- * InterfaceDeclarationDto alternative1 =
- *     InterfaceDeclarationDtoBuilder.create()
- *         .name("PersonView")
+ *         .nestedTypes(
+ *             List.of(ClassDeclarationDtoBuilder.create().name("PostalAddress").build()))
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .nestedAnnotationType(b -> b.name("AddressInfo"))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
- *         .javadoc(
- *             JavadocDtoBuilder.create().description("A read-only view of a person.").build())
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
  *         .method(
- *             MethodDtoBuilder.create().methodName("getName").returnType(String.class).build())
+ *             MethodDtoBuilder.create()
+ *                 .methodName("getName")
+ *                 .returnType(String.class)
+ *                 .code("return \"Ada Lovelace\";")
+ *                 .build())
+ *         .name("Person")
+ *         .nestedClass(b -> b.name("Address"))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("AddressState");
+ *               b.constant("READY");
+ *             })
+ *         .nestedInterface(b -> b.name("AddressView"))
+ *         .nestedRecord(b -> b.name("AddressRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("ContactAddress").build())
  *         .packageName("org.example")
  *         .formattingMode(FormattingMode.NONE)
  *         .importStatement(new RegularImport(String.class))
@@ -88,39 +98,38 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .genericParameter(
  *             new GenericParameterDto[] {GenericParameterDtoBuilder.create().name("T").build()})
  *         .build();
- * InterfaceDeclarationDto alternative2 =
- *     InterfaceDeclarationDtoBuilder.create()
+ * InterfaceDeclarationDto personViewFromConsumer =
+ *     new InterfaceDeclarationDtoBuilder()
  *         .name("PersonView")
  *         .annotation(b -> b.annotationType(Deprecated.class))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"),
  *             b -> b.visibility(AccessModifier.PUBLIC),
  *             b -> b.visibility(AccessModifier.PACKAGE_PRIVATE))
- *         .javadoc(b -> b.description("A read-only view of a person."))
+ *         .javadoc(b -> b.description("A person."))
  *         .method(
  *             b -> {
  *               b.methodName("getName");
- *               b.returnType(String.class);
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedClass(b -> b.name("Address"))
  *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
  *         .constantField(
  *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
  *         .extendedInterface(java.io.Serializable.class)
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .build();
- * InterfaceDeclarationDto alternative3 =
- *     InterfaceDeclarationDtoBuilder.create()
+ * InterfaceDeclarationDto personViewByClass =
+ *     new InterfaceDeclarationDtoBuilder(personView)
  *         .name("PersonView")
  *         .annotation(Deprecated.class)
- *         .javadoc("A read-only view of a person.")
+ *         .javadoc("A person.")
  *         .methods(
- *             List.of(MethodDtoBuilder.create().methodName("getName").returnType(String.class).build()))
- *         .nestedEnum(
- *             b -> {
- *               b.name("PersonState");
- *               b.constant("READY");
- *             })
+ *             List.of(
+ *                 MethodDtoBuilder.create()
+ *                     .methodName("getName")
+ *                     .returnType(String.class)
+ *                     .code("return \"Ada Lovelace\";")
+ *                     .build()))
  *         .visibility(AccessModifier.PUBLIC)
  *         .importStatic(java.util.Objects.class, "requireNonNull")
  *         .constantField(
@@ -131,17 +140,16 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .extendedInterface("java.io", "Serializable")
  *         .genericParameter(b -> b.name("T"))
  *         .build();
- * InterfaceDeclarationDto alternative4 =
+ * InterfaceDeclarationDto personViewByPackageAndName =
  *     InterfaceDeclarationDtoBuilder.create()
  *         .name("PersonView")
  *         .annotation("java.lang", "Deprecated")
- *         .javadoc("%s", "A read-only view of a person.")
+ *         .javadoc("%s", "A person.")
  *         .methods(
  *             b -> {
  *               b.methodName("getName");
- *               b.returnType(String.class);
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedInterface(b -> b.name("PersonView"))
  *         .importType(new TypeName("org.example", "Person"))
  *         .constantFields(
  *             List.of(
@@ -155,12 +163,11 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")))
  *         .genericParameterWithUpperBound("T", Number.class)
  *         .build();
- * InterfaceDeclarationDto alternative5 =
+ * InterfaceDeclarationDto personViewWithAnnotations =
  *     InterfaceDeclarationDtoBuilder.create()
  *         .name("PersonView")
  *         .annotations(
  *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .nestedRecord(b -> b.name("PersonRecord"))
  *         .importType(String.class)
  *         .constantFields(
  *             b -> {
@@ -170,40 +177,29 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .extendedInterfaces(new InterfaceName("java.io", "Serializable"))
  *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
  *         .build();
- * InterfaceDeclarationDto alternative6 =
+ * InterfaceDeclarationDto personViewWithImports =
  *     InterfaceDeclarationDtoBuilder.create()
  *         .name("PersonView")
  *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
  *         .imports(Set.of(new RegularImport(String.class)))
  *         .generics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
  *         .build();
- * InterfaceDeclarationDto alternative7 =
+ * InterfaceDeclarationDto personViewWithImportsFromImport =
  *     InterfaceDeclarationDtoBuilder.create()
  *         .name("PersonView")
- *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .imports(new RegularImport(String.class))
  *         .generics(b -> b.name("T"))
  *         .build();
- * InterfaceDeclarationDto fresh =
- *     new InterfaceDeclarationDtoBuilder()
- *         .name("PersonView")
- *         .build();
- * InterfaceDeclarationDto copy =
- *     new InterfaceDeclarationDtoBuilder(result)
- *         .build();
- * GenerationTargetDto target =
+ * GenerationTargetDto personTarget =
  *     InterfaceDeclarationDtoBuilder.create()
  *         .name("PersonView")
  *         .packageName("org.example")
  *         .buildTarget();
- * InterfaceDeclarationDto updated =
- *     result
- *         .with(b -> b.name("PersonDetails"));
- * InterfaceDeclarationDto edited =
- *     result
+ * InterfaceDeclarationDto revisedPersonView =
+ *     personView
+ *         .with(b -> b.name("PersonDetails"))
  *         .with()
- *         .name("PersonDetails")
+ *         .name("PersonSummary")
  *         .build();
  * }</pre>
  */
@@ -256,12 +252,12 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDto person =
+   * InterfaceDeclarationDto personView =
    *     InterfaceDeclarationDtoBuilder.create()
    *         .name("PersonView")
    *         .build();
    * InterfaceDeclarationDto copy =
-   *     new InterfaceDeclarationDtoBuilder(person)
+   *     new InterfaceDeclarationDtoBuilder(personView)
    *         .build();
    * }</pre>
    *
@@ -764,13 +760,12 @@ public final class InterfaceDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * InterfaceDeclarationDto person =
+   * InterfaceDeclarationDto personView =
    *     InterfaceDeclarationDtoBuilder.create()
    *         .name("PersonView")
    *         .build();
    * InterfaceDeclarationDto updated =
-   *     person
-   *         .with(b -> b.name("PersonDetails"));
+   *     personView.with(b -> b.name("PersonDetails"));
    * }</pre>
    */
   public interface With {
@@ -781,13 +776,12 @@ public final class InterfaceDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * InterfaceDeclarationDto person =
+     * InterfaceDeclarationDto personView =
      *     InterfaceDeclarationDtoBuilder.create()
      *         .name("PersonView")
      *         .build();
      * InterfaceDeclarationDto edited =
-     *     person
-     *         .with()
+     *     personView.with()
      *         .name("PersonDetails")
      *         .build();
      * }</pre>
@@ -804,13 +798,12 @@ public final class InterfaceDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * InterfaceDeclarationDto person =
+     * InterfaceDeclarationDto personView =
      *     InterfaceDeclarationDtoBuilder.create()
      *         .name("PersonView")
      *         .build();
      * InterfaceDeclarationDto updated =
-     *     person
-     *         .with(b -> b.name("PersonDetails"));
+     *     personView.with(b -> b.name("PersonDetails"));
      * }</pre>
      *
      * @param consumer configures the new value

@@ -54,35 +54,43 @@ import org.javahelpers.codegen.model.type.TypeName;
  * constructors) and static fields, plus shared metadata, methods and nested types. Backends check
  * support for individual features separately.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * RecordDeclarationDto result =
+ * RecordDeclarationDto personRecord =
  *     RecordDeclarationDtoBuilder.create()
- *         .name("PersonRecord")
- *         .build();
- * RecordDeclarationDto alternative1 =
- *     RecordDeclarationDtoBuilder.create()
- *         .name("PersonRecord")
+ *         .nestedTypes(
+ *             List.of(ClassDeclarationDtoBuilder.create().name("PostalAddress").build()))
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .nestedAnnotationType(b -> b.name("AddressInfo"))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
- *         .javadoc(JavadocDtoBuilder.create().description("An immutable person.").build())
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
  *         .method(
  *             MethodDtoBuilder.create()
  *                 .methodName("getName")
  *                 .returnType(String.class)
  *                 .code("return \"Ada Lovelace\";")
  *                 .build())
+ *         .name("Person")
+ *         .nestedClass(b -> b.name("Address"))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("AddressState");
+ *               b.constant("READY");
+ *             })
+ *         .nestedInterface(b -> b.name("AddressView"))
+ *         .nestedRecord(b -> b.name("AddressRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("ContactAddress").build())
  *         .packageName("org.example")
  *         .formattingMode(FormattingMode.NONE)
  *         .importStatement(new RegularImport(String.class))
  *         .component(
  *             ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+ *         .constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
  *         .genericParameter(
  *             new GenericParameterDto[] {GenericParameterDtoBuilder.create().name("T").build()})
  *         .interfaceType(new InterfaceName("java.io", "Serializable"))
@@ -95,27 +103,27 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 .literalInitializer("\"Unknown\"")
  *                 .build())
  *         .build();
- * RecordDeclarationDto alternative2 =
- *     RecordDeclarationDtoBuilder.create()
+ * RecordDeclarationDto personRecordFromConsumer =
+ *     new RecordDeclarationDtoBuilder()
  *         .name("PersonRecord")
  *         .annotation(b -> b.annotationType(Deprecated.class))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"),
  *             b -> b.visibility(AccessModifier.PUBLIC),
  *             b -> b.visibility(AccessModifier.PACKAGE_PRIVATE))
- *         .javadoc(b -> b.description("An immutable person."))
+ *         .javadoc(b -> b.description("A person."))
  *         .method(
  *             b -> {
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedClass(b -> b.name("Address"))
  *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
  *         .component(
  *             b -> {
  *               b.fieldName("name");
  *               b.fieldType(String.class);
  *             })
+ *         .constructor(b -> b.visibility(AccessModifier.PUBLIC))
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .interfaceType(java.io.Serializable.class)
  *         .staticField(
@@ -124,11 +132,11 @@ import org.javahelpers.codegen.model.type.TypeName;
  *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
  *             })
  *         .build();
- * RecordDeclarationDto alternative3 =
- *     RecordDeclarationDtoBuilder.create()
+ * RecordDeclarationDto personRecordByClass =
+ *     new RecordDeclarationDtoBuilder(personRecord)
  *         .name("PersonRecord")
  *         .annotation(Deprecated.class)
- *         .javadoc("An immutable person.")
+ *         .javadoc("A person.")
  *         .methods(
  *             List.of(
  *                 MethodDtoBuilder.create()
@@ -136,15 +144,12 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                     .returnType(String.class)
  *                     .code("return \"Ada Lovelace\";")
  *                     .build()))
- *         .nestedEnum(
- *             b -> {
- *               b.name("PersonState");
- *               b.constant("READY");
- *             })
  *         .visibility(AccessModifier.PUBLIC)
  *         .importStatic(java.util.Objects.class, "requireNonNull")
  *         .components(
  *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+ *         .constructors(
+ *             List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build()))
  *         .genericParameter(b -> b.name("T"))
  *         .interfaceType("java.io", "Serializable")
  *         .staticFields(
@@ -157,23 +162,23 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                     .literalInitializer("\"Unknown\"")
  *                     .build()))
  *         .build();
- * RecordDeclarationDto alternative4 =
+ * RecordDeclarationDto personRecordByPackageAndName =
  *     RecordDeclarationDtoBuilder.create()
  *         .name("PersonRecord")
  *         .annotation("java.lang", "Deprecated")
- *         .javadoc("%s", "An immutable person.")
+ *         .javadoc("%s", "A person.")
  *         .methods(
  *             b -> {
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedInterface(b -> b.name("PersonView"))
  *         .importType(new TypeName("org.example", "Person"))
  *         .components(
  *             b -> {
  *               b.fieldName("name");
  *               b.fieldType(String.class);
  *             })
+ *         .constructors(b -> b.visibility(AccessModifier.PUBLIC))
  *         .genericParameterWithUpperBound("T", Number.class)
  *         .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
  *         .staticFields(
@@ -182,59 +187,38 @@ import org.javahelpers.codegen.model.type.TypeName;
  *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
  *             })
  *         .build();
- * RecordDeclarationDto alternative5 =
+ * RecordDeclarationDto personRecordWithAnnotations =
  *     RecordDeclarationDtoBuilder.create()
  *         .name("PersonRecord")
  *         .annotations(
  *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .nestedRecord(b -> b.name("PersonRecord"))
  *         .importType(String.class)
- *         .constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
  *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
  *         .interfaces(new InterfaceName("java.io", "Serializable"))
  *         .build();
- * RecordDeclarationDto alternative6 =
+ * RecordDeclarationDto personRecordWithImports =
  *     RecordDeclarationDtoBuilder.create()
  *         .name("PersonRecord")
  *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
  *         .imports(Set.of(new RegularImport(String.class)))
- *         .constructor(b -> b.visibility(AccessModifier.PUBLIC))
  *         .generics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
  *         .build();
- * RecordDeclarationDto alternative7 =
+ * RecordDeclarationDto personRecordWithImportsFromImport =
  *     RecordDeclarationDtoBuilder.create()
  *         .name("PersonRecord")
- *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .imports(new RegularImport(String.class))
- *         .constructors(
- *             List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build()))
  *         .generics(b -> b.name("T"))
  *         .build();
- * RecordDeclarationDto alternative8 =
- *     RecordDeclarationDtoBuilder.create()
- *         .name("PersonRecord")
- *         .constructors(b -> b.visibility(AccessModifier.PUBLIC))
- *         .build();
- * RecordDeclarationDto fresh =
- *     new RecordDeclarationDtoBuilder()
- *         .name("PersonRecord")
- *         .build();
- * RecordDeclarationDto copy =
- *     new RecordDeclarationDtoBuilder(result)
- *         .build();
- * GenerationTargetDto target =
+ * GenerationTargetDto personTarget =
  *     RecordDeclarationDtoBuilder.create()
  *         .name("PersonRecord")
  *         .packageName("org.example")
  *         .buildTarget();
- * RecordDeclarationDto updated =
- *     result
- *         .with(b -> b.name("PersonSnapshot"));
- * RecordDeclarationDto edited =
- *     result
+ * RecordDeclarationDto revisedPersonRecord =
+ *     personRecord
+ *         .with(b -> b.name("PersonSnapshot"))
  *         .with()
- *         .name("PersonSnapshot")
+ *         .name("PersonSummary")
  *         .build();
  * }</pre>
  */
@@ -290,12 +274,12 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDto person =
+   * RecordDeclarationDto personRecord =
    *     RecordDeclarationDtoBuilder.create()
    *         .name("PersonRecord")
    *         .build();
    * RecordDeclarationDto copy =
-   *     new RecordDeclarationDtoBuilder(person)
+   *     new RecordDeclarationDtoBuilder(personRecord)
    *         .build();
    * }</pre>
    *
@@ -975,13 +959,12 @@ public final class RecordDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * RecordDeclarationDto person =
+   * RecordDeclarationDto personRecord =
    *     RecordDeclarationDtoBuilder.create()
    *         .name("PersonRecord")
    *         .build();
    * RecordDeclarationDto updated =
-   *     person
-   *         .with(b -> b.name("PersonSnapshot"));
+   *     personRecord.with(b -> b.name("PersonSnapshot"));
    * }</pre>
    */
   public interface With {
@@ -992,13 +975,12 @@ public final class RecordDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * RecordDeclarationDto person =
+     * RecordDeclarationDto personRecord =
      *     RecordDeclarationDtoBuilder.create()
      *         .name("PersonRecord")
      *         .build();
      * RecordDeclarationDto edited =
-     *     person
-     *         .with()
+     *     personRecord.with()
      *         .name("PersonSnapshot")
      *         .build();
      * }</pre>
@@ -1015,13 +997,12 @@ public final class RecordDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * RecordDeclarationDto person =
+     * RecordDeclarationDto personRecord =
      *     RecordDeclarationDtoBuilder.create()
      *         .name("PersonRecord")
      *         .build();
      * RecordDeclarationDto updated =
-     *     person
-     *         .with(b -> b.name("PersonSnapshot"));
+     *     personRecord.with(b -> b.name("PersonSnapshot"));
      * }</pre>
      *
      * @param consumer configures the new value
