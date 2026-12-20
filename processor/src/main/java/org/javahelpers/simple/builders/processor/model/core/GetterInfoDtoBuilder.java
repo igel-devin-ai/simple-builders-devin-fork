@@ -47,18 +47,52 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * the desired properties using the setter methods, and then call {@code build()} to create the
  * final DTO.
  *
+ * <p>The example shows alternative overloads on one builder, then builds and copies the result.
+ * Collection replacements select the final contents after the additive overload examples.
+ *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * GetterInfoDto result = GetterInfoDtoBuilder.create()
- *     .getterName("example getterName")
- *     .getterName("Hello %s", "World")
- *     .getterName(() -> "example getterName")
- *     .getterName(sb -> sb.append("text"))
- *     .deprecated(true)
+ * GetterInfoDtoBuilder builder =
+ *     GetterInfoDtoBuilder.create()
+ *         .getterName("getName")
+ *         .deprecated(false);
+ * builder
+ *     .conditional(
+ *         () -> true,
+ *         b -> {
+ *           b.getterName("getName");
+ *           b.deprecated(false);
+ *         })
+ *     .conditional(
+ *         () -> true,
+ *         b -> {
+ *           b.getterName("getName");
+ *           b.deprecated(false);
+ *         },
+ *         b -> {
+ *           b.getterName("getName");
+ *           b.deprecated(false);
+ *         })
  *     .deprecated(() -> true)
- *     .conditional(() -> true, builder -> builder.deprecated(true))
- *     .build();
+ *     .deprecated(true)
+ *     .getterName(sb -> sb.append("getName"))
+ *     .getterName(() -> "getName")
+ *     .getterName("%s", "getName")
+ *     .getterName("getName");
+ * GetterInfoDto result = builder.build();
+ * GetterInfoDtoBuilder empty = new GetterInfoDtoBuilder();
+ * GetterInfoDtoBuilder copy = new GetterInfoDtoBuilder(result);
+ * GetterInfoDto updated =
+ *     result.with(
+ *         b -> {
+ *           b.getterName("getName");
+ *           b.deprecated(false);
+ *         });
+ * GetterInfoDtoBuilder editing = result.with();
+ * builder.equals(builder);
+ * builder.hashCode();
+ * builder.toString();
  * }</pre>
  */
 public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
@@ -88,12 +122,29 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDtoBuilder builder = new GetterInfoDtoBuilder();
+   * }</pre>
    */
   public GetterInfoDtoBuilder() {}
 
   /**
    * Initialisation of builder for {@code
    * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto} by a instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDtoBuilder builder =
+   *     new GetterInfoDtoBuilder(
+   *         GetterInfoDtoBuilder.create()
+   *             .getterName("getName")
+   *             .deprecated(false)
+   *             .build());
+   * }</pre>
    *
    * @param instance object instance for initialisiation
    */
@@ -104,6 +155,21 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
 
   /**
    * Conditionally applies builder modifications if the condition is true.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
+   * builder.conditional(
+   *     () -> true,
+   *     b -> {
+   *       b.getterName("getName");
+   *       b.deprecated(false);
+   *     });
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param yesCondition the consumer to apply if condition is true
@@ -116,6 +182,25 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
 
   /**
    * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
+   * builder.conditional(
+   *     () -> true,
+   *     b -> {
+   *       b.getterName("getName");
+   *       b.deprecated(false);
+   *     },
+   *     b -> {
+   *       b.getterName("getName");
+   *       b.deprecated(false);
+   *     });
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param trueCase the consumer to apply if condition is true
@@ -143,6 +228,10 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
    * builder.deprecated(() -> true);
    * }</pre>
    *
@@ -163,6 +252,10 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
    * builder.deprecated(true);
    * }</pre>
    *
@@ -183,7 +276,11 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.getterName(sb -> sb.append("text"));
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
+   * builder.getterName(sb -> sb.append("getName"));
    * }</pre>
    *
    * @param getterNameStringBuilderConsumer consumer providing an instance of getterName
@@ -205,7 +302,11 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.getterName(() -> "example getterName");
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
+   * builder.getterName(() -> "getName");
    * }</pre>
    *
    * @param getterNameSupplier supplier for getterName
@@ -226,7 +327,11 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.getterName("Hello %s", "World");
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
+   * builder.getterName("%s", "getName");
    * }</pre>
    *
    * @param format A format string
@@ -247,7 +352,11 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.getterName("example getterName");
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
+   * builder.getterName("getName");
    * }</pre>
    *
    * @param getterName getterName
@@ -264,6 +373,10 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
+   * GetterInfoDtoBuilder builder =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false);
    * GetterInfoDto result = builder.build();
    * }</pre>
    */
@@ -281,6 +394,7 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -296,6 +410,7 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37).append(getterName).append(deprecated).toHashCode();
   }
@@ -319,6 +434,22 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
      * Initializes a builder from an instance of this class, using methods of this builder to change
      * values and returns the new built object.
      *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * GetterInfoDto person =
+     *     GetterInfoDtoBuilder.create()
+     *         .getterName("getName")
+     *         .deprecated(false)
+     *         .build();
+     * GetterInfoDto updated =
+     *     person.with(
+     *         b -> {
+     *           b.getterName("getName");
+     *           b.deprecated(false);
+     *         });
+     * }</pre>
+     *
      * @param b the consumer to apply modifications
      * @return the modified instance
      */
@@ -337,6 +468,17 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
 
     /**
      * Creates a builder initialized from this instance.
+     *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * GetterInfoDto person =
+     *     GetterInfoDtoBuilder.create()
+     *         .getterName("getName")
+     *         .deprecated(false)
+     *         .build();
+     * GetterInfoDtoBuilder builder = person.with();
+     * }</pre>
      *
      * @return a builder initialized with this instance's values
      */

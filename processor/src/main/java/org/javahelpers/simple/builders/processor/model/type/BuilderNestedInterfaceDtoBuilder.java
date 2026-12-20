@@ -61,18 +61,83 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  * configure the desired properties using the setter methods, and then call {@code build()} to
  * create the final DTO.
  *
+ * <p>The example shows alternative overloads on one builder, then builds and copies the result.
+ * Collection replacements select the final contents after the additive overload examples.
+ *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * BuilderNestedInterfaceDto result = BuilderNestedInterfaceDtoBuilder.create()
- *     .javadoc(new JavadocDto())
- *     .javadoc(JavadocDto::new)
- *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
- *     .typeName("example typeName")
- *     .typeName("Hello %s", "World")
- *     .typeName(() -> "example typeName")
- *     .typeName(sb -> sb.append("text"))
- *     .build();
+ * BuilderNestedInterfaceDtoBuilder builder =
+ *     BuilderNestedInterfaceDtoBuilder.create()
+ *         .typeName("PersonView");
+ * builder
+ *     .javadoc(b -> b.description("A person."))
+ *     .javadoc(() -> JavadocDtoBuilder.create()
+ *         .description("A person.")
+ *         .build())
+ *     .javadoc(JavadocDtoBuilder.create()
+ *         .description("A person.")
+ *         .build())
+ *     .typeName(sb -> sb.append("PersonView"))
+ *     .typeName(() -> "PersonView")
+ *     .typeName("%s", "PersonView")
+ *     .typeName("PersonView")
+ *     .visibility(() -> AccessModifier.PUBLIC)
+ *     .visibility(AccessModifier.PUBLIC)
+ *     .conditional(() -> true, b -> b.typeName("PersonView"))
+ *     .conditional(() -> true, b -> b.typeName("PersonView"), b -> b.typeName("PersonView"))
+ *     .method(BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .build())
+ *     .method(b -> b.methodName("name"))
+ *     .methods(b -> b.methodName("name"))
+ *     .methods(() -> List.of(BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .build()))
+ *     .methods(List.of(BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .build()))
+ *     .annotation(AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .build())
+ *     .annotation(Deprecated.class)
+ *     .annotation("java.lang", "Deprecated")
+ *     .annotation(b -> b.annotationType(Deprecated.class))
+ *     .annotations(b -> b.annotationType(Deprecated.class))
+ *     .annotations(
+ *         () -> List.of(AnnotationDtoBuilder.create()
+ *             .annotationType(Deprecated.class)
+ *             .build()))
+ *     .annotations(
+ *         List.of(AnnotationDtoBuilder.create()
+ *             .annotationType(Deprecated.class)
+ *             .build()))
+ *     .genericParameters(List.of(GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .build()))
+ *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .build()))
+ *     .genericParameter(
+ *         new GenericParameterDto[] {GenericParameterDtoBuilder.create()
+ *             .name("T")
+ *             .build()})
+ *     .genericParameter(b -> b.name("T"))
+ *     .genericParameters(b -> b.name("T"))
+ *     .genericParameter(GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .build())
+ *     .genericParameter("T")
+ *     .genericParameter("T", TypeName.of(Number.class))
+ *     .genericParameterWithUpperBound("T", Number.class);
+ * BuilderNestedInterfaceDto result = builder.build();
+ * BuilderNestedInterfaceDtoBuilder empty = new BuilderNestedInterfaceDtoBuilder();
+ * BuilderNestedInterfaceDtoBuilder copy = new BuilderNestedInterfaceDtoBuilder(result);
+ * BuilderNestedInterfaceDto updated = result.with(b -> b.typeName("PersonView"));
+ * BuilderNestedInterfaceDtoBuilder editing = result.with();
+ * builder.equals(builder);
+ * builder.hashCode();
+ * builder.toString();
  * }</pre>
  */
 public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNestedInterfaceDto> {
@@ -98,12 +163,28 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder = new BuilderNestedInterfaceDtoBuilder();
+   * }</pre>
    */
   public BuilderNestedInterfaceDtoBuilder() {}
 
   /**
    * Initialisation of builder for {@code
    * org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto} by a instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     new BuilderNestedInterfaceDtoBuilder(
+   *         BuilderNestedInterfaceDtoBuilder.create()
+   *             .typeName("PersonView")
+   *             .build());
+   * }</pre>
    *
    * @param instance object instance for initialisiation
    */
@@ -142,7 +223,10 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javadoc(javadocDtoBuilder -> javadocDtoBuilder);
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.javadoc(b -> b.description("A person."));
    * }</pre>
    *
    * @param javadocBuilderConsumer consumer providing an instance of a builder for javadoc
@@ -168,7 +252,12 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javadoc(JavadocDto::new);
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.javadoc(() -> JavadocDtoBuilder.create()
+   *     .description("A person.")
+   *     .build());
    * }</pre>
    *
    * @param javadocSupplier supplier for javadoc
@@ -188,7 +277,12 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javadoc(new JavadocDto());
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.javadoc(JavadocDtoBuilder.create()
+   *     .description("A person.")
+   *     .build());
    * }</pre>
    *
    * @param javadoc javadoc
@@ -208,7 +302,10 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.typeName(sb -> sb.append("text"));
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.typeName(sb -> sb.append("PersonView"));
    * }</pre>
    *
    * @param typeNameStringBuilderConsumer consumer providing an instance of typeName
@@ -231,7 +328,10 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.typeName(() -> "example typeName");
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.typeName(() -> "PersonView");
    * }</pre>
    *
    * @param typeNameSupplier supplier for typeName
@@ -252,7 +352,10 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.typeName("Hello %s", "World");
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.typeName("%s", "PersonView");
    * }</pre>
    *
    * @param format A format string
@@ -273,7 +376,10 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.typeName("example typeName");
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.typeName("PersonView");
    * }</pre>
    *
    * @param typeName typeName
@@ -290,6 +396,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <p>Generated from setter {@link BuilderNestedInterfaceDto#setVisibility(AccessModifier)
    * setVisibility(AccessModifier visibility)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.visibility(() -> AccessModifier.PUBLIC);
+   * }</pre>
+   *
    * @param visibilitySupplier supplier for visibility
    * @return current instance of builder
    */
@@ -304,6 +419,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <p>Generated from setter {@link BuilderNestedInterfaceDto#setVisibility(AccessModifier)
    * setVisibility(AccessModifier visibility)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.visibility(AccessModifier.PUBLIC);
+   * }</pre>
+   *
    * @param visibility visibility
    * @return current instance of builder
    */
@@ -314,6 +438,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Conditionally applies builder modifications if the condition is true.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.conditional(() -> true, b -> b.typeName("PersonView"));
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param yesCondition the consumer to apply if condition is true
@@ -326,6 +459,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.conditional(() -> true, b -> b.typeName("PersonView"), b -> b.typeName("PersonView"));
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param trueCase the consumer to apply if condition is true
@@ -352,7 +494,12 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.method(BuilderMethodDtoBuilder.create()
+   *     .methodName("name")
+   *     .build());
    * }</pre>
    *
    * @param element the element to add
@@ -373,6 +520,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Appends one element to <code>methods</code>, configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.method(b -> b.methodName("name"));
+   * }</pre>
+   *
    * @param methodBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -385,6 +541,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Appends elements to <code>methods</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.methods(b -> b.methodName("name"));
+   * }</pre>
    *
    * @param methodBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -406,7 +571,12 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create()
+   *     .methodName("name")
+   *     .build()));
    * }</pre>
    *
    * @param methodsSupplier supplier for methods
@@ -426,7 +596,12 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.methods(List.of(BuilderMethodDtoBuilder.create()
+   *     .methodName("name")
+   *     .build()));
    * }</pre>
    *
    * @param methods methods
@@ -445,7 +620,12 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.annotation(AnnotationDtoBuilder.create()
+   *     .annotationType(Deprecated.class)
+   *     .build());
    * }</pre>
    *
    * @param element the element to add
@@ -466,6 +646,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Adds one annotation of the given type to <code>annotations</code>.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.annotation(Deprecated.class);
+   * }</pre>
+   *
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
@@ -475,6 +664,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.annotation("java.lang", "Deprecated");
+   * }</pre>
    *
    * @param packageName package of the annotation type
    * @param className simple name of the annotation type
@@ -486,6 +684,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Appends one element to <code>annotations</code>, configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.annotation(b -> b.annotationType(Deprecated.class));
+   * }</pre>
    *
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
@@ -499,6 +706,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Appends elements to <code>annotations</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.annotations(b -> b.annotationType(Deprecated.class));
+   * }</pre>
    *
    * @param annotationBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -520,7 +736,13 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.annotations(
+   *     () -> List.of(AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build()));
    * }</pre>
    *
    * @param annotationsSupplier supplier for annotations
@@ -540,7 +762,13 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.annotations(
+   *     List.of(AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build()));
    * }</pre>
    *
    * @param annotations annotations
@@ -554,6 +782,17 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Sets the value for <code>genericParameters</code>.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameters(List.of(GenericParameterDtoBuilder.create()
+   *     .name("T")
+   *     .build()));
+   * }</pre>
+   *
    * @param parameters the replacement collection (not null)
    * @return current instance of builder
    */
@@ -565,6 +804,17 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameters(() -> List.of(GenericParameterDtoBuilder.create()
+   *     .name("T")
+   *     .build()));
+   * }</pre>
+   *
    * @param parameters supplier for the replacement collection (not null)
    * @return current instance of builder
    */
@@ -575,6 +825,17 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Adds a generic parameter element to <code>genericParameters</code>.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameter(GenericParameterDtoBuilder.create()
+   *     .name("T")
+   *     .build());
+   * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
@@ -594,6 +855,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Adds a generic parameter configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameter(b -> b.name("T"));
+   * }</pre>
+   *
    * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -606,6 +876,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Adds generic parameters, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameters(b -> b.name("T"));
+   * }</pre>
    *
    * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -622,6 +901,18 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Adds all elements to <code>genericParameters</code>.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameter(
+   *     new GenericParameterDto[] {GenericParameterDtoBuilder.create()
+   *         .name("T")
+   *         .build()});
+   * }</pre>
+   *
    * @param elements the elements to add
    * @return current instance of builder
    */
@@ -635,6 +926,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   /**
    * Adds a generic parameter with the given name.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameter("T");
+   * }</pre>
+   *
    * @param name the name of the generic parameter
    * @return current instance of builder
    */
@@ -644,6 +944,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Adds a generic parameter with the given name and upper bounds.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameter("T", TypeName.of(Number.class));
+   * }</pre>
    *
    * @param name the name of the generic parameter
    * @param upperBounds the upper bounds of the generic parameter
@@ -656,6 +965,15 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
   /**
    * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
+   * builder.genericParameterWithUpperBound("T", Number.class);
+   * }</pre>
    *
    * @param name the name of the generic parameter
    * @param upperBounds upper bound classes of the generic parameter
@@ -673,6 +991,9 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
    * <h4>Example:</h4>
    *
    * <pre>{@code
+   * BuilderNestedInterfaceDtoBuilder builder =
+   *     BuilderNestedInterfaceDtoBuilder.create()
+   *         .typeName("PersonView");
    * BuilderNestedInterfaceDto result = builder.build();
    * }</pre>
    */
@@ -691,6 +1012,7 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -710,6 +1032,7 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .append(genericParameters)
@@ -744,6 +1067,16 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
      * Initializes a builder from an instance of this class, using methods of this builder to change
      * values and returns the new built object.
      *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * BuilderNestedInterfaceDto person =
+     *     BuilderNestedInterfaceDtoBuilder.create()
+     *         .typeName("PersonView")
+     *         .build();
+     * BuilderNestedInterfaceDto updated = person.with(b -> b.typeName("PersonView"));
+     * }</pre>
+     *
      * @param b the consumer to apply modifications
      * @return the modified instance
      */
@@ -762,6 +1095,16 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
 
     /**
      * Creates a builder initialized from this instance.
+     *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * BuilderNestedInterfaceDto person =
+     *     BuilderNestedInterfaceDtoBuilder.create()
+     *         .typeName("PersonView")
+     *         .build();
+     * BuilderNestedInterfaceDtoBuilder builder = person.with();
+     * }</pre>
      *
      * @return a builder initialized with this instance's values
      */
