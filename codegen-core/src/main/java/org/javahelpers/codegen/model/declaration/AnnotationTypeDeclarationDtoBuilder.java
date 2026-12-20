@@ -50,31 +50,37 @@ import org.javahelpers.codegen.model.method.MethodDto;
  * and nested types. Elements must have annotation-compatible return types and no parameters,
  * generics or body. Backend limitations are checked separately.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * AnnotationTypeDeclarationDto result =
+ * AnnotationTypeDeclarationDto personAnnotation =
  *     AnnotationTypeDeclarationDtoBuilder.create()
- *         .name("PersonInfo")
- *         .build();
- * AnnotationTypeDeclarationDto alternative1 =
- *     AnnotationTypeDeclarationDtoBuilder.create()
- *         .name("PersonInfo")
+ *         .nestedTypes(
+ *             List.of(ClassDeclarationDtoBuilder.create().name("PostalAddress").build()))
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .nestedAnnotationType(b -> b.name("AddressInfo"))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
- *         .javadoc(
- *             JavadocDtoBuilder.create().description("Marks person-related declarations.").build())
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
  *         .method(
  *             MethodDtoBuilder.create()
  *                 .methodName("getName")
  *                 .returnType(String.class)
  *                 .code("return \"Ada Lovelace\";")
  *                 .build())
+ *         .name("Person")
+ *         .nestedClass(b -> b.name("Address"))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("AddressState");
+ *               b.constant("READY");
+ *             })
+ *         .nestedInterface(b -> b.name("AddressView"))
+ *         .nestedRecord(b -> b.name("AddressRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("ContactAddress").build())
  *         .packageName("org.example")
  *         .formattingMode(FormattingMode.NONE)
  *         .importStatement(new RegularImport(String.class))
@@ -89,21 +95,20 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .element(
  *             AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build())
  *         .build();
- * AnnotationTypeDeclarationDto alternative2 =
- *     AnnotationTypeDeclarationDtoBuilder.create()
+ * AnnotationTypeDeclarationDto personAnnotationFromConsumer =
+ *     new AnnotationTypeDeclarationDtoBuilder()
  *         .name("PersonInfo")
  *         .annotation(b -> b.annotationType(Deprecated.class))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"),
  *             b -> b.visibility(AccessModifier.PUBLIC),
  *             b -> b.visibility(AccessModifier.PACKAGE_PRIVATE))
- *         .javadoc(b -> b.description("Marks person-related declarations."))
+ *         .javadoc(b -> b.description("A person."))
  *         .method(
  *             b -> {
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedClass(b -> b.name("Address"))
  *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
  *         .constantField(
  *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
@@ -113,11 +118,11 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *               b.returnType(String.class);
  *             })
  *         .build();
- * AnnotationTypeDeclarationDto alternative3 =
- *     AnnotationTypeDeclarationDtoBuilder.create()
+ * AnnotationTypeDeclarationDto personAnnotationByClass =
+ *     new AnnotationTypeDeclarationDtoBuilder(personAnnotation)
  *         .name("PersonInfo")
  *         .annotation(Deprecated.class)
- *         .javadoc("Marks person-related declarations.")
+ *         .javadoc("A person.")
  *         .methods(
  *             List.of(
  *                 MethodDtoBuilder.create()
@@ -125,11 +130,6 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *                     .returnType(String.class)
  *                     .code("return \"Ada Lovelace\";")
  *                     .build()))
- *         .nestedEnum(
- *             b -> {
- *               b.name("PersonState");
- *               b.constant("READY");
- *             })
  *         .visibility(AccessModifier.PUBLIC)
  *         .importStatic(java.util.Objects.class, "requireNonNull")
  *         .constantField(
@@ -144,17 +144,16 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *                     .returnType(String.class)
  *                     .build()))
  *         .build();
- * AnnotationTypeDeclarationDto alternative4 =
+ * AnnotationTypeDeclarationDto personAnnotationByPackageAndName =
  *     AnnotationTypeDeclarationDtoBuilder.create()
  *         .name("PersonInfo")
  *         .annotation("java.lang", "Deprecated")
- *         .javadoc("%s", "Marks person-related declarations.")
+ *         .javadoc("%s", "A person.")
  *         .methods(
  *             b -> {
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedInterface(b -> b.name("PersonView"))
  *         .importType(new TypeName("org.example", "Person"))
  *         .constantFields(
  *             List.of(
@@ -166,12 +165,11 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *                     .literalInitializer("\"Unknown\"")
  *                     .build()))
  *         .build();
- * AnnotationTypeDeclarationDto alternative5 =
+ * AnnotationTypeDeclarationDto personAnnotationWithAnnotations =
  *     AnnotationTypeDeclarationDtoBuilder.create()
  *         .name("PersonInfo")
  *         .annotations(
  *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .nestedRecord(b -> b.name("PersonRecord"))
  *         .importType(String.class)
  *         .constantFields(
  *             b -> {
@@ -179,38 +177,27 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
  *             })
  *         .build();
- * AnnotationTypeDeclarationDto alternative6 =
+ * AnnotationTypeDeclarationDto personAnnotationWithImports =
  *     AnnotationTypeDeclarationDtoBuilder.create()
  *         .name("PersonInfo")
  *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
  *         .imports(Set.of(new RegularImport(String.class)))
  *         .build();
- * AnnotationTypeDeclarationDto alternative7 =
+ * AnnotationTypeDeclarationDto personAnnotationWithImportsFromImport =
  *     AnnotationTypeDeclarationDtoBuilder.create()
  *         .name("PersonInfo")
- *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .imports(new RegularImport(String.class))
  *         .build();
- * AnnotationTypeDeclarationDto fresh =
- *     new AnnotationTypeDeclarationDtoBuilder()
- *         .name("PersonInfo")
- *         .build();
- * AnnotationTypeDeclarationDto copy =
- *     new AnnotationTypeDeclarationDtoBuilder(result)
- *         .build();
- * GenerationTargetDto target =
+ * GenerationTargetDto personTarget =
  *     AnnotationTypeDeclarationDtoBuilder.create()
  *         .name("PersonInfo")
  *         .packageName("org.example")
  *         .buildTarget();
- * AnnotationTypeDeclarationDto updated =
- *     result
- *         .with(b -> b.name("PersonMetadata"));
- * AnnotationTypeDeclarationDto edited =
- *     result
+ * AnnotationTypeDeclarationDto revisedPersonAnnotation =
+ *     personAnnotation
+ *         .with(b -> b.name("PersonMetadata"))
  *         .with()
- *         .name("PersonMetadata")
+ *         .name("PersonDocumentation")
  *         .build();
  * }</pre>
  */
@@ -259,12 +246,12 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationTypeDeclarationDto person =
+   * AnnotationTypeDeclarationDto personAnnotation =
    *     AnnotationTypeDeclarationDtoBuilder.create()
    *         .name("PersonInfo")
    *         .build();
    * AnnotationTypeDeclarationDto copy =
-   *     new AnnotationTypeDeclarationDtoBuilder(person)
+   *     new AnnotationTypeDeclarationDtoBuilder(personAnnotation)
    *         .build();
    * }</pre>
    *
@@ -564,13 +551,12 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * AnnotationTypeDeclarationDto person =
+   * AnnotationTypeDeclarationDto personAnnotation =
    *     AnnotationTypeDeclarationDtoBuilder.create()
    *         .name("PersonInfo")
    *         .build();
    * AnnotationTypeDeclarationDto updated =
-   *     person
-   *         .with(b -> b.name("PersonMetadata"));
+   *     personAnnotation.with(b -> b.name("PersonMetadata"));
    * }</pre>
    */
   public interface With {
@@ -581,13 +567,12 @@ public final class AnnotationTypeDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * AnnotationTypeDeclarationDto person =
+     * AnnotationTypeDeclarationDto personAnnotation =
      *     AnnotationTypeDeclarationDtoBuilder.create()
      *         .name("PersonInfo")
      *         .build();
      * AnnotationTypeDeclarationDto edited =
-     *     person
-     *         .with()
+     *     personAnnotation.with()
      *         .name("PersonMetadata")
      *         .build();
      * }</pre>
@@ -604,13 +589,12 @@ public final class AnnotationTypeDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * AnnotationTypeDeclarationDto person =
+     * AnnotationTypeDeclarationDto personAnnotation =
      *     AnnotationTypeDeclarationDtoBuilder.create()
      *         .name("PersonInfo")
      *         .build();
      * AnnotationTypeDeclarationDto updated =
-     *     person
-     *         .with(b -> b.name("PersonMetadata"));
+     *     personAnnotation.with(b -> b.name("PersonMetadata"));
      * }</pre>
      *
      * @param consumer configures the new value

@@ -58,21 +58,18 @@ import org.javahelpers.codegen.model.type.TypeName;
  * duplicates), Javadoc, methods and nested declarations. Subclasses add kind-specific members;
  * Java-language constraints on method and field contents are validated separately.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * ClassDeclarationDto result =
+ * ClassDeclarationDto personType =
  *     ClassDeclarationDtoBuilder.create()
- *         .name("Person")
- *         .build();
- * ClassDeclarationDto alternative1 =
- *     ClassDeclarationDtoBuilder.create()
- *         .name("Person")
+ *         .nestedTypes(
+ *             List.of(ClassDeclarationDtoBuilder.create().name("PostalAddress").build()))
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .nestedAnnotationType(b -> b.name("AddressInfo"))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
  *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
@@ -82,11 +79,21 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 .returnType(String.class)
  *                 .code("return \"Ada Lovelace\";")
  *                 .build())
+ *         .name("Person")
+ *         .nestedClass(b -> b.name("Address"))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("AddressState");
+ *               b.constant("READY");
+ *             })
+ *         .nestedInterface(b -> b.name("AddressView"))
+ *         .nestedRecord(b -> b.name("AddressRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("ContactAddress").build())
  *         .packageName("org.example")
  *         .formattingMode(FormattingMode.NONE)
  *         .importStatement(new RegularImport(String.class))
  *         .build();
- * ClassDeclarationDto alternative2 =
+ * ClassDeclarationDto personTypeFromConsumer =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
  *         .annotation(b -> b.annotationType(Deprecated.class))
@@ -100,10 +107,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedClass(b -> b.name("Address"))
  *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
  *         .build();
- * ClassDeclarationDto alternative3 =
+ * ClassDeclarationDto personTypeByClass =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
  *         .annotation(Deprecated.class)
@@ -115,15 +121,10 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                     .returnType(String.class)
  *                     .code("return \"Ada Lovelace\";")
  *                     .build()))
- *         .nestedEnum(
- *             b -> {
- *               b.name("PersonState");
- *               b.constant("READY");
- *             })
  *         .visibility(AccessModifier.PUBLIC)
  *         .importStatic(java.util.Objects.class, "requireNonNull")
  *         .build();
- * ClassDeclarationDto alternative4 =
+ * ClassDeclarationDto personTypeByPackageAndName =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
  *         .annotation("java.lang", "Deprecated")
@@ -133,31 +134,27 @@ import org.javahelpers.codegen.model.type.TypeName;
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedInterface(b -> b.name("PersonView"))
  *         .importType(new TypeName("org.example", "Person"))
  *         .build();
- * ClassDeclarationDto alternative5 =
+ * ClassDeclarationDto personTypeWithAnnotations =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
  *         .annotations(
  *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .nestedRecord(b -> b.name("PersonRecord"))
  *         .importType(String.class)
  *         .build();
- * ClassDeclarationDto alternative6 =
+ * ClassDeclarationDto personTypeWithImports =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
  *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
  *         .imports(Set.of(new RegularImport(String.class)))
  *         .build();
- * ClassDeclarationDto alternative7 =
+ * ClassDeclarationDto personTypeWithImportsFromImport =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
- *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .imports(new RegularImport(String.class))
  *         .build();
- * GenerationTargetDto target =
+ * GenerationTargetDto personTarget =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
  *         .packageName("org.example")

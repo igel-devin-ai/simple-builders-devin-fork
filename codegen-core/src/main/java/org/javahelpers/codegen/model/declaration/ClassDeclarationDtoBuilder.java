@@ -54,21 +54,18 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  * <p>Supports generics, a superclass, implemented interfaces, fields, constructors, static nesting
  * and finality, plus shared metadata, methods and nested types. Only nested classes may be static.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * ClassDeclarationDto result =
+ * ClassDeclarationDto personClass =
  *     ClassDeclarationDtoBuilder.create()
- *         .name("Person")
- *         .build();
- * ClassDeclarationDto alternative1 =
- *     ClassDeclarationDtoBuilder.create()
- *         .name("PersonNames")
+ *         .nestedTypes(
+ *             List.of(ClassDeclarationDtoBuilder.create().name("PostalAddress").build()))
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .nestedAnnotationType(b -> b.name("AddressInfo"))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
  *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
@@ -78,6 +75,16 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *                 .returnType(String.class)
  *                 .code("return \"Ada Lovelace\";")
  *                 .build())
+ *         .name("Person")
+ *         .nestedClass(b -> b.name("Address"))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("AddressState");
+ *               b.constant("READY");
+ *             })
+ *         .nestedInterface(b -> b.name("AddressView"))
+ *         .nestedRecord(b -> b.name("AddressRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("ContactAddress").build())
  *         .packageName("org.example")
  *         .formattingMode(FormattingMode.NONE)
  *         .importStatement(new RegularImport(String.class))
@@ -88,10 +95,9 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *         .interfaceType(new InterfaceName("java.io", "Serializable"))
  *         .isFinal(true)
  *         .isStatic(true)
- *         .superType(TypeName.of(ArrayList.class))
  *         .build();
- * ClassDeclarationDto alternative2 =
- *     ClassDeclarationDtoBuilder.create()
+ * ClassDeclarationDto personNamesClass =
+ *     new ClassDeclarationDtoBuilder()
  *         .name("PersonNames")
  *         .annotation(b -> b.annotationType(Deprecated.class))
  *         .conditional(
@@ -104,7 +110,6 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedClass(b -> b.name("Address"))
  *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
  *         .constructor(b -> b.visibility(AccessModifier.PUBLIC))
  *         .field(
@@ -116,10 +121,10 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *         .interfaceType(java.io.Serializable.class)
  *         .isFinal()
  *         .isStatic()
- *         .superType(ArrayList.class)
+ *         .superType(TypeName.of(ArrayList.class))
  *         .build();
- * ClassDeclarationDto alternative3 =
- *     ClassDeclarationDtoBuilder.create()
+ * ClassDeclarationDto personNamesClassByClass =
+ *     new ClassDeclarationDtoBuilder(personClass)
  *         .name("PersonNames")
  *         .annotation(Deprecated.class)
  *         .javadoc("A person.")
@@ -130,11 +135,6 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *                     .returnType(String.class)
  *                     .code("return \"Ada Lovelace\";")
  *                     .build()))
- *         .nestedEnum(
- *             b -> {
- *               b.name("PersonState");
- *               b.constant("READY");
- *             })
  *         .visibility(AccessModifier.PUBLIC)
  *         .importStatic(java.util.Objects.class, "requireNonNull")
  *         .constructors(
@@ -143,9 +143,9 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
  *         .genericParameter(b -> b.name("T"))
  *         .interfaceType("java.io", "Serializable")
- *         .superType("java.util", "ArrayList")
+ *         .superType(ArrayList.class)
  *         .build();
- * ClassDeclarationDto alternative4 =
+ * ClassDeclarationDto personNamesClassByPackageAndName =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("PersonNames")
  *         .annotation("java.lang", "Deprecated")
@@ -155,7 +155,6 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *               b.methodName("getName");
  *               b.returnType(String.class).code("return \"Ada Lovelace\";");
  *             })
- *         .nestedInterface(b -> b.name("PersonView"))
  *         .importType(new TypeName("org.example", "Person"))
  *         .constructors(b -> b.visibility(AccessModifier.PUBLIC))
  *         .fields(
@@ -165,53 +164,42 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *             })
  *         .genericParameterWithUpperBound("T", Number.class)
  *         .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
- *         .superTypeGeneric(ArrayList.class, String.class)
+ *         .superType("java.util", "ArrayList")
  *         .build();
- * ClassDeclarationDto alternative5 =
+ * ClassDeclarationDto genericPersonNamesClass =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("PersonNames")
  *         .annotations(
  *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .nestedRecord(b -> b.name("PersonRecord"))
  *         .importType(String.class)
  *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
  *         .interfaces(new InterfaceName("java.io", "Serializable"))
- *         .superTypeGeneric(TypeName.of(ArrayList.class), TypeName.of(String.class))
+ *         .superTypeGeneric(ArrayList.class, String.class)
  *         .build();
- * ClassDeclarationDto alternative6 =
+ * ClassDeclarationDto genericPersonNamesClassFromConsumer =
  *     ClassDeclarationDtoBuilder.create()
- *         .name("Person")
+ *         .name("PersonNames")
  *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
  *         .imports(Set.of(new RegularImport(String.class)))
  *         .generics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .superTypeGeneric(TypeName.of(ArrayList.class), TypeName.of(String.class))
  *         .build();
- * ClassDeclarationDto alternative7 =
+ * ClassDeclarationDto personClassWithImports =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
- *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .imports(new RegularImport(String.class))
  *         .generics(b -> b.name("T"))
  *         .build();
- * ClassDeclarationDto fresh =
- *     new ClassDeclarationDtoBuilder()
- *         .name("Person")
- *         .build();
- * ClassDeclarationDto copy =
- *     new ClassDeclarationDtoBuilder(result)
- *         .build();
- * GenerationTargetDto target =
+ * GenerationTargetDto personTarget =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
  *         .packageName("org.example")
  *         .buildTarget();
- * ClassDeclarationDto updated =
- *     result
- *         .with(b -> b.name("PersonProfile"));
- * ClassDeclarationDto edited =
- *     result
+ * ClassDeclarationDto revisedPersonClass =
+ *     personClass
+ *         .with(b -> b.name("PersonProfile"))
  *         .with()
- *         .name("PersonProfile")
+ *         .name("PersonSummary")
  *         .build();
  * }</pre>
  */
@@ -1036,8 +1024,7 @@ public final class ClassDeclarationDtoBuilder
    *         .name("Person")
    *         .build();
    * ClassDeclarationDto updated =
-   *     person
-   *         .with(b -> b.name("PersonProfile"));
+   *     person.with(b -> b.name("PersonProfile"));
    * }</pre>
    */
   public interface With {
@@ -1053,8 +1040,7 @@ public final class ClassDeclarationDtoBuilder
      *         .name("Person")
      *         .build();
      * ClassDeclarationDto edited =
-     *     person
-     *         .with()
+     *     person.with()
      *         .name("PersonProfile")
      *         .build();
      * }</pre>
@@ -1076,8 +1062,7 @@ public final class ClassDeclarationDtoBuilder
      *         .name("Person")
      *         .build();
      * ClassDeclarationDto updated =
-     *     person
-     *         .with(b -> b.name("PersonProfile"));
+     *     person.with(b -> b.name("PersonProfile"));
      * }</pre>
      *
      * @param consumer configures the new value
