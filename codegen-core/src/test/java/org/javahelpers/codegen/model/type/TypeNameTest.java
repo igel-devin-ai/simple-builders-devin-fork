@@ -26,6 +26,7 @@ package org.javahelpers.codegen.model.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -33,6 +34,30 @@ import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link TypeName}. */
 class TypeNameTest {
+
+  @Test
+  void ofMapsPrimitiveClasses() {
+    assertSame(TypeNamePrimitive.VOID, TypeName.of(void.class));
+    assertSame(TypeNamePrimitive.BOOLEAN, TypeName.of(boolean.class));
+    assertSame(TypeNamePrimitive.BYTE, TypeName.of(byte.class));
+    assertSame(TypeNamePrimitive.SHORT, TypeName.of(short.class));
+    assertSame(TypeNamePrimitive.INT, TypeName.of(int.class));
+    assertSame(TypeNamePrimitive.LONG, TypeName.of(long.class));
+    assertSame(TypeNamePrimitive.CHAR, TypeName.of(char.class));
+    assertSame(TypeNamePrimitive.FLOAT, TypeName.of(float.class));
+    assertSame(TypeNamePrimitive.DOUBLE, TypeName.of(double.class));
+  }
+
+  @Test
+  void primitiveClassHelpersUsePrimitiveTypeNames() {
+    assertSame(
+        TypeNamePrimitive.INT,
+        org.javahelpers.codegen.model.core.ClassFieldDtoBuilder.create()
+            .fieldName("count")
+            .fieldType(int.class)
+            .build()
+            .getFieldType());
+  }
 
   @Test
   void hasWildcardArgumentsDefaultsToFalse() {
