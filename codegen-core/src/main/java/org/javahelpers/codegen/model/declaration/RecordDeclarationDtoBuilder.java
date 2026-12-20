@@ -214,11 +214,14 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .name("PersonRecord")
  *         .packageName("org.example")
  *         .buildTarget();
+ * RecordDeclarationDto updatedPersonRecord =
+ *     personRecord
+ *         .with(b -> b.name("PersonSnapshot"));
  * RecordDeclarationDto revisedPersonRecord =
  *     personRecord
- *         .with(b -> b.name("PersonSnapshot"))
  *         .with()
  *         .name("PersonSummary")
+ *         .javadoc("Describes a person's preferred representation.")
  *         .build();
  * }</pre>
  */
@@ -964,7 +967,8 @@ public final class RecordDeclarationDtoBuilder
    *         .name("PersonRecord")
    *         .build();
    * RecordDeclarationDto updated =
-   *     personRecord.with(b -> b.name("PersonSnapshot"));
+   *     personRecord
+   *         .with(b -> b.name("PersonSnapshot"));
    * }</pre>
    */
   public interface With {
@@ -980,8 +984,10 @@ public final class RecordDeclarationDtoBuilder
      *         .name("PersonRecord")
      *         .build();
      * RecordDeclarationDto edited =
-     *     personRecord.with()
+     *     personRecord
+     *         .with()
      *         .name("PersonSnapshot")
+     *         .javadoc("Describes a person's preferred representation.")
      *         .build();
      * }</pre>
      *
@@ -1002,7 +1008,8 @@ public final class RecordDeclarationDtoBuilder
      *         .name("PersonRecord")
      *         .build();
      * RecordDeclarationDto updated =
-     *     personRecord.with(b -> b.name("PersonSnapshot"));
+     *     personRecord
+     *         .with(b -> b.name("PersonSnapshot"));
      * }</pre>
      *
      * @param consumer configures the new value

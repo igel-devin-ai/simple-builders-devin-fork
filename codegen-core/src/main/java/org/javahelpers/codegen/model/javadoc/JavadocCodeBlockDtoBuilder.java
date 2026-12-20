@@ -119,9 +119,11 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .codeFormat("return name;")
  *         .staticImport(java.util.Objects.class, "requireNonNull")
  *         .build();
+ * JavadocCodeBlockDto updatedExampleBlock =
+ *     exampleBlock
+ *         .with(b -> b.codeFormat("return displayName;"));
  * JavadocCodeBlockDto revisedExampleBlock =
  *     exampleBlock
- *         .with(b -> b.codeFormat("return displayName;"))
  *         .with()
  *         .codeFormat("return preferredName;")
  *         .build();
@@ -786,7 +788,8 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
      *         .codeFormat("return name;")
      *         .build();
      * JavadocCodeBlockDto updated =
-     *     exampleBlock.with(b -> b.codeFormat("return displayName;"));
+     *     exampleBlock
+     *         .with(b -> b.codeFormat("return displayName;"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -816,7 +819,8 @@ public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlock
      *         .codeFormat("return name;")
      *         .build();
      * JavadocCodeBlockDto edited =
-     *     exampleBlock.with()
+     *     exampleBlock
+     *         .with()
      *         .codeFormat("return displayName;")
      *         .build();
      * }</pre>

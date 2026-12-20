@@ -790,7 +790,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
      * EditableTemplate template = new EditableTemplate();
      * template.setCodeFormat("return name;");
      * CodeTemplateDto updated =
-     *     template.with(b -> b.codeFormat("return displayName;"));
+     *     template
+     *         .with(b -> b.codeFormat("return displayName;"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -819,7 +820,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
      * EditableTemplate template = new EditableTemplate();
      * template.setCodeFormat("return name;");
      * CodeTemplateDto edited =
-     *     template.with()
+     *     template
+     *         .with()
      *         .codeFormat("return displayName;")
      *         .build();
      * }</pre>

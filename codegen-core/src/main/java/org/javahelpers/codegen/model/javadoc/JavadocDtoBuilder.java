@@ -99,11 +99,14 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *     JavadocDtoBuilder.create()
  *         .description("A person.")
  *         .build();
+ * JavadocDto updatedDocumentation =
+ *     documentation
+ *         .with(b -> b.description("A person with a preferred name."));
  * JavadocDto revisedDocumentation =
  *     documentation
- *         .with(b -> b.description("A person with a display name."))
  *         .with()
  *         .description("A person with a preferred name.")
+ *         .exampleUsageCodeBlock(JavadocCodeBlockDtoBuilder.create().codeFormat("new Person();").build())
  *         .build();
  * }</pre>
  */
@@ -728,7 +731,8 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
      *         .description("A person.")
      *         .build();
      * JavadocDto updated =
-     *     documentation.with(b -> b.description("A person with a display name."));
+     *     documentation
+     *         .with(b -> b.description("A person with a display name."));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -758,8 +762,10 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
      *         .description("A person.")
      *         .build();
      * JavadocDto edited =
-     *     documentation.with()
+     *     documentation
+     *         .with()
      *         .description("A person with a display name.")
+     *         .exampleUsageCodeBlock(JavadocCodeBlockDtoBuilder.create().codeFormat("new Person();").build())
      *         .build();
      * }</pre>
      *

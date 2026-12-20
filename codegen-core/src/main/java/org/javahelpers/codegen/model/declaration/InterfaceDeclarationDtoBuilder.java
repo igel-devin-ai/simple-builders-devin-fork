@@ -195,11 +195,14 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .name("PersonView")
  *         .packageName("org.example")
  *         .buildTarget();
+ * InterfaceDeclarationDto updatedPersonView =
+ *     personView
+ *         .with(b -> b.name("PersonDetails"));
  * InterfaceDeclarationDto revisedPersonView =
  *     personView
- *         .with(b -> b.name("PersonDetails"))
  *         .with()
  *         .name("PersonSummary")
+ *         .javadoc("Describes a person's preferred representation.")
  *         .build();
  * }</pre>
  */
@@ -765,7 +768,8 @@ public final class InterfaceDeclarationDtoBuilder
    *         .name("PersonView")
    *         .build();
    * InterfaceDeclarationDto updated =
-   *     personView.with(b -> b.name("PersonDetails"));
+   *     personView
+   *         .with(b -> b.name("PersonDetails"));
    * }</pre>
    */
   public interface With {
@@ -781,8 +785,10 @@ public final class InterfaceDeclarationDtoBuilder
      *         .name("PersonView")
      *         .build();
      * InterfaceDeclarationDto edited =
-     *     personView.with()
+     *     personView
+     *         .with()
      *         .name("PersonDetails")
+     *         .javadoc("Describes a person's preferred representation.")
      *         .build();
      * }</pre>
      *
@@ -803,7 +809,8 @@ public final class InterfaceDeclarationDtoBuilder
      *         .name("PersonView")
      *         .build();
      * InterfaceDeclarationDto updated =
-     *     personView.with(b -> b.name("PersonDetails"));
+     *     personView
+     *         .with(b -> b.name("PersonDetails"));
      * }</pre>
      *
      * @param consumer configures the new value
