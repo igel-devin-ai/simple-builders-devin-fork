@@ -33,7 +33,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
@@ -54,10 +53,14 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.EnumDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
-import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
@@ -67,14 +70,15 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -123,11 +127,11 @@ public class GeneratorConformanceTest {
   @MethodSource("backends")
   void simpleClassWithFieldsMethodsAndConstructorCompiles(TestBackendProvider backend)
       throws Exception {
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("SimpleClass")
-            .classField(field("name", TypeName.of(String.class)))
-            .classField(field("age", TypeNamePrimitive.INT))
-            .classField(field("active", TypeNamePrimitive.BOOLEAN))
+            .field(field("name", TypeName.of(String.class)))
+            .field(field("age", TypeNamePrimitive.INT))
+            .field(field("active", TypeNamePrimitive.BOOLEAN))
             .constructor(
                 ConstructorDtoBuilder.create()
                     .visibility(AccessModifier.PUBLIC)
@@ -150,7 +154,7 @@ public class GeneratorConformanceTest {
                         return name + "#" + age;
                         """)
                     .build())
-            .build();
+            .buildTarget();
 
     String source = generate(backend, classDef);
     for (String spelling : List.of(source, source.replaceAll("\\bString\\b", "java.lang.String"))) {
@@ -208,8 +212,8 @@ public class GeneratorConformanceTest {
             .parameter(param("first", new TypeNameVariable("R")))
             .parameter(param("second", new TypeNameVariable("R")))
             .build();
-    GenerationTargetClassDto classDef =
-        baseClass("GenericBox").generic(generic).method(method).build();
+    GenerationTargetDto classDef =
+        baseClass("GenericBox").genericParameter(generic).method(method).buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -227,20 +231,19 @@ public class GeneratorConformanceTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
   void collectionArrayAndOptionalTypesCompile(TestBackendProvider backend) throws Exception {
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("ContainerClass")
-            .classField(field("names", new TypeNameGeneric(List.class, String.class)))
-            .classField(
+            .field(field("names", new TypeNameGeneric(List.class, String.class)))
+            .field(
                 field(
                     "scores",
                     new TypeNameGeneric(
                         TypeName.of(java.util.Map.class),
                         TypeName.of(String.class),
                         TypeName.of(Integer.class))))
-            .classField(field("numbers", new TypeNameArray(TypeNamePrimitive.INT)))
-            .classField(
-                field("nickname", new TypeNameGeneric(java.util.Optional.class, String.class)))
-            .build();
+            .field(field("numbers", new TypeNameArray(TypeNamePrimitive.INT)))
+            .field(field("nickname", new TypeNameGeneric(java.util.Optional.class, String.class)))
+            .buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -278,12 +281,12 @@ public class GeneratorConformanceTest {
                 """)
             .parameter(param("when", new TypeName("java.sql", "Date")))
             .build();
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("CollidingDates")
-            .classField(field("utilDate", new TypeName("java.util", "Date")))
-            .classField(field("sqlDate", new TypeName("java.sql", "Date")))
+            .field(field("utilDate", new TypeName("java.util", "Date")))
+            .field(field("sqlDate", new TypeName("java.sql", "Date")))
             .method(method)
-            .build();
+            .buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -307,12 +310,11 @@ public class GeneratorConformanceTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
   void nestedTypesWithMembersCompile(TestBackendProvider backend) throws Exception {
-    NestedTypeDto nested =
-        NestedTypeDtoBuilder.create()
-            .typeName("Helper")
-            .kind(NestedTypeDto.NestedTypeKind.CLASS)
+    TypeDeclarationDto nested =
+        ClassDeclarationDtoBuilder.create()
+            .name("Helper")
             .visibility(AccessModifier.PUBLIC)
-            .classField(
+            .field(
                 ClassFieldDtoBuilder.create()
                     .fieldName("count")
                     .fieldType(TypeNamePrimitive.INT)
@@ -342,7 +344,7 @@ public class GeneratorConformanceTest {
                         """)
                     .build())
             .build();
-    GenerationTargetClassDto classDef = baseClass("OuterClass").nestedType(nested).build();
+    GenerationTargetDto classDef = baseClass("OuterClass").nestedType(nested).buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -368,10 +370,9 @@ public class GeneratorConformanceTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
   void nestedInterfaceWithDefaultMethodsCompiles(TestBackendProvider backend) throws Exception {
-    NestedTypeDto view =
-        NestedTypeDtoBuilder.create()
-            .typeName("View")
-            .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+    TypeDeclarationDto view =
+        InterfaceDeclarationDtoBuilder.create()
+            .name("View")
             .visibility(AccessModifier.PUBLIC)
             .method(
                 MethodDtoBuilder.create()
@@ -394,7 +395,7 @@ public class GeneratorConformanceTest {
                         """)
                     .build())
             .build();
-    GenerationTargetClassDto classDef = baseClass("InterfaceOwner").nestedType(view).build();
+    GenerationTargetDto classDef = baseClass("InterfaceOwner").nestedType(view).buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -418,23 +419,23 @@ public class GeneratorConformanceTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
   void typedValueExpressionInitializersCompile(TestBackendProvider backend) throws Exception {
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("InitializedClass")
-            .classField(
+            .field(
                 ClassFieldDtoBuilder.create()
                     .fieldName("number")
                     .fieldType(TypeNamePrimitive.INT)
                     .visibility(AccessModifier.PRIVATE)
                     .literalInitializer(new ValueExpression("42", ValueExpression.Kind.NUMBER))
                     .build())
-            .classField(
+            .field(
                 ClassFieldDtoBuilder.create()
                     .fieldName("enabled")
                     .fieldType(TypeNamePrimitive.BOOLEAN)
                     .visibility(AccessModifier.PRIVATE)
                     .literalInitializer(new ValueExpression("true", ValueExpression.Kind.BOOLEAN))
                     .build())
-            .classField(
+            .field(
                 ClassFieldDtoBuilder.create()
                     .fieldName("text")
                     .fieldType(TypeName.of(String.class))
@@ -447,7 +448,7 @@ public class GeneratorConformanceTest {
                                 .strip(),
                             ValueExpression.Kind.STRING))
                     .build())
-            .classField(
+            .field(
                 ClassFieldDtoBuilder.create()
                     .fieldName("type")
                     .fieldType(new TypeNameGeneric(Class.class, String.class))
@@ -456,7 +457,7 @@ public class GeneratorConformanceTest {
                         new ValueExpression(
                             "String.class", TypeName.of(String.class), ValueExpression.Kind.CLASS))
                     .build())
-            .classField(
+            .field(
                 ClassFieldDtoBuilder.create()
                     .fieldName("policy")
                     .fieldType(TypeName.of(java.lang.annotation.RetentionPolicy.class))
@@ -467,7 +468,7 @@ public class GeneratorConformanceTest {
                             TypeName.of(java.lang.annotation.RetentionPolicy.class),
                             ValueExpression.Kind.ENUM_CONSTANT))
                     .build())
-            .build();
+            .buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -511,16 +512,16 @@ public class GeneratorConformanceTest {
         AnnotationDtoBuilder.create()
             .annotationType(TypeName.of(TestTypeUseAnnotation.class))
             .build());
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("AnnotatedClass")
-            .classAnnotations(new LinkedHashSet<>(List.of(deprecated, generated)))
-            .classField(
+            .annotations(List.of(deprecated, generated))
+            .field(
                 ClassFieldDtoBuilder.create()
                     .fieldName("flagged")
                     .fieldType(annotatedString)
                     .visibility(AccessModifier.PACKAGE_PRIVATE)
                     .build())
-            .build();
+            .buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -563,7 +564,7 @@ public class GeneratorConformanceTest {
                         new MethodCodeStringPlaceholder("s", "42"))
                     .build())
             .build();
-    GenerationTargetClassDto classDef = baseClass("TemplateClass").method(method).build();
+    GenerationTargetDto classDef = baseClass("TemplateClass").method(method).buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -580,15 +581,13 @@ public class GeneratorConformanceTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("backends")
   void superTypeAndInterfacesCompile(TestBackendProvider backend) throws Exception {
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("DerivedClass")
             .superType(new TypeNameGeneric(java.util.ArrayList.class, String.class))
             .interfaces(
-                new LinkedHashSet<>(
-                    List.of(
-                        new InterfaceName("java.io", "Serializable"),
-                        new InterfaceName("java.lang", "Cloneable"))))
-            .build();
+                new InterfaceName("java.io", "Serializable"),
+                new InterfaceName("java.lang", "Cloneable"))
+            .buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -625,12 +624,12 @@ public class GeneratorConformanceTest {
                 """)
             .parameter(param("names", new TypeNameArray(TypeName.of(String.class))))
             .build();
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("FactoryClass")
-            .imports(new StaticImport(TypeName.of(java.util.Collections.class), "emptyList"))
-            .classField(field)
+            .importStatic(TypeName.of(java.util.Collections.class), "emptyList")
+            .field(field)
             .method(factory)
-            .build();
+            .buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -670,12 +669,12 @@ public class GeneratorConformanceTest {
                 """)
             .parameter(param("value", TypeName.of(String.class)))
             .build();
-    GenerationTargetClassDto classDef =
+    GenerationTargetDto classDef =
         baseClass("DocumentedClass")
-            .classJavadoc(
+            .javadoc(
                 JavadocDtoBuilder.create().description("Documented conformance class.").build())
             .method(method)
-            .build();
+            .buildTarget();
 
     String source = generate(backend, classDef);
     assertCompiles(classDef, source);
@@ -698,8 +697,478 @@ public class GeneratorConformanceTest {
         """);
   }
 
+  /**
+   * Every declaration kind renders at top level and nested in a host class with the same content
+   * (migrated from the backend-specific test suites: kind coverage is generator functionality, not
+   * backend behavior).
+   */
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void allKindsRenderAtBothLevels(TestBackendProvider backend) throws Exception {
+    for (Arguments caseArguments : declarationCases().toList()) {
+      Object[] values = caseArguments.get();
+      TypeDeclarationDto declaration = (TypeDeclarationDto) values[0];
+      String expected = (String) values[1];
+      boolean nested = (Boolean) values[2];
+      GenerationTargetDto target =
+          conformanceTarget(
+              nested
+                  ? ClassDeclarationDtoBuilder.create()
+                      .name("Host")
+                      .visibility(AccessModifier.PUBLIC)
+                      .nestedType(declaration)
+                      .build()
+                  : declaration);
+      String source = generate(backend, target);
+      assertCompiles(target, source);
+      assertNormalizedContent(source, expected);
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void nestedRecordComponentsAndConstructorCompile(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedRecord(
+                    n ->
+                        n.name("Point")
+                            .visibility(AccessModifier.PUBLIC)
+                            .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+                            .constructor(
+                                c ->
+                                    c.visibility(AccessModifier.PUBLIC)
+                                        .parameter(
+                                            p ->
+                                                p.parameterName("x")
+                                                    .parameterTypeName(TypeNamePrimitive.INT))
+                                        .code(
+                                            """
+                                        if (x < 0) {
+                                          throw new IllegalArgumentException();
+                                        }
+                                        this.x = x;""")))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        public record Point(int x) {
+          public Point(int x) {
+            if (x < 0) {
+              throw new IllegalArgumentException();
+            }
+            this.x = x;
+          }
+        }""");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void nestedAnnotationElementsCompile(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedAnnotationType(
+                    n ->
+                        n.name("Marker")
+                            .visibility(AccessModifier.PUBLIC)
+                            .method(
+                                m ->
+                                    m.methodName("value")
+                                        .returnType(String.class)
+                                        .javadoc(
+                                            j ->
+                                                j.description(
+                                                    "the marker value, see the owning annotation"))
+                                        .annotation(
+                                            AnnotationDtoBuilder.create()
+                                                .annotationType(TypeName.of(Deprecated.class))
+                                                .build())))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        public @interface Marker {
+        """,
+        """
+        @Deprecated
+        String value();
+        """,
+        """
+        the marker value, see the owning annotation
+        """);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void enumConstantsWithConstructorArgumentsCompile(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedEnum(
+                    n ->
+                        n.name("Speed")
+                            .visibility(AccessModifier.PUBLIC)
+                            .constant(enumConstant("FAST", "100"))
+                            .constant(enumConstant("SLOW", "10"))
+                            .field(f -> f.fieldName("velocity").fieldType(TypeNamePrimitive.INT))
+                            .constructor(
+                                c ->
+                                    c.parameter(
+                                            p ->
+                                                p.parameterName("velocity")
+                                                    .parameterTypeName(TypeNamePrimitive.INT))
+                                        .code(
+                                            """
+                                        this.velocity = velocity;
+                                        """)))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        public enum Speed {
+          FAST(100), SLOW(10);
+        """,
+        """
+        Speed(int velocity) {
+          this.velocity = velocity;
+        }""");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void enumConstantTypedArgumentsUseImports(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedEnum(
+                    n ->
+                        n.name("Mode")
+                            .visibility(AccessModifier.PUBLIC)
+                            .constant(
+                                enumConstant(
+                                    "FAST",
+                                    new ValueExpression(
+                                        "RetentionPolicy.RUNTIME",
+                                        TypeName.of(java.lang.annotation.RetentionPolicy.class),
+                                        ValueExpression.Kind.ENUM_CONSTANT)))
+                            .field(
+                                f ->
+                                    f.fieldName("policy")
+                                        .fieldType(java.lang.annotation.RetentionPolicy.class))
+                            .constructor(
+                                c ->
+                                    c.parameter(
+                                            p ->
+                                                p.parameterName("policy")
+                                                    .parameterTypeName(
+                                                        java.lang.annotation.RetentionPolicy.class))
+                                        .code(
+                                            """
+                                        this.policy = policy;
+                                        """)))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        FAST(java.lang.annotation.RetentionPolicy.RUNTIME)
+        """);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void genericRecordsCompile(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedRecord(
+                    n ->
+                        n.name("Box")
+                            .visibility(AccessModifier.PUBLIC)
+                            .genericParameter(g -> g.name("T").upperBound(Number.class))
+                            .component(
+                                f -> f.fieldName("value").fieldType(new TypeNameVariable("T"))))
+                .nestedRecord(
+                    n ->
+                        n.name("Pair")
+                            .visibility(AccessModifier.PUBLIC)
+                            .genericParameter(g -> g.name("T"))
+                            .genericParameter(g -> g.name("R"))
+                            .component(
+                                f -> f.fieldName("first").fieldType(new TypeNameVariable("T")))
+                            .component(
+                                f -> f.fieldName("second").fieldType(new TypeNameVariable("R"))))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        public record Box<T extends Number>(T value) {
+        """,
+        """
+        public record Pair<T, R>(T first, R second) {
+        """);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void defaultPackageRendersWithoutPackageStatement(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto classTarget =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .field(f -> f.fieldName("value").fieldType(String.class))
+            .buildTarget();
+    GenerationTargetDto recordTarget =
+        RecordDeclarationDtoBuilder.create()
+            .name("Point")
+            .visibility(AccessModifier.PUBLIC)
+            .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+            .buildTarget();
+
+    for (GenerationTargetDto target : List.of(classTarget, recordTarget)) {
+      String source = generate(backend, target);
+      assertCompiles(target, source);
+      assertTrue(
+          !source.contains("package "),
+          "default-package type must not render a package statement: " + source);
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void defaultAccessModifierRendersPackagePrivate(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.DEFAULT)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .visibility(AccessModifier.DEFAULT))
+                .method(
+                    m ->
+                        m.methodName("value")
+                            .returnType(String.class)
+                            .modifier(AccessModifier.DEFAULT)
+                            .code("return value;"))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        class Dto {
+        """,
+        """
+        String value;
+        """,
+        """
+        String value() {
+          return value;
+        }""");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void annotationElementsWithDiverseTypesCompile(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedAnnotationType(
+                    n ->
+                        n.name("Marker")
+                            .visibility(AccessModifier.PUBLIC)
+                            .annotation(
+                                AnnotationDtoBuilder.create()
+                                    .annotationType(java.lang.annotation.Retention.class)
+                                    .addMemberEnum(
+                                        "value", java.lang.annotation.RetentionPolicy.RUNTIME)
+                                    .build())
+                            .method(m -> m.methodName("value").returnType(String.class))
+                            .method(m -> m.methodName("count").returnType(TypeNamePrimitive.INT))
+                            .method(m -> m.methodName("type").returnType(Class.class))
+                            .method(
+                                m ->
+                                    m.methodName("policy")
+                                        .returnType(java.lang.annotation.RetentionPolicy.class))
+                            .method(
+                                m ->
+                                    m.methodName("names")
+                                        .returnType(new TypeNameArray(TypeName.of(String.class)))))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+        """,
+        """
+        public @interface Marker {
+        """,
+        """
+        String value();
+        """,
+        """
+        int count();
+        """,
+        """
+        Class type();
+        """,
+        """
+        java.lang.annotation.RetentionPolicy policy();
+        """,
+        """
+        String[] names();
+        """);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void staticAndFinalModifiersRender(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("CONSTANT")
+                            .fieldType(String.class)
+                            .visibility(AccessModifier.PUBLIC)
+                            .isStatic()
+                            .isFinal()
+                            .literalInitializer(
+                                """
+                                "x"
+                                """
+                                    .strip()))
+                .nestedClass(
+                    n -> n.name("Holder").visibility(AccessModifier.PUBLIC).isStatic().isFinal())
+                .nestedClass(n -> n.name("Plain").visibility(AccessModifier.PUBLIC))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        public static final String CONSTANT = "x";
+        """,
+        """
+        public static final class Holder {
+        """,
+        """
+        public class Plain {
+        """);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void wildcardTypesCompile(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("unbounded")
+                            .fieldType(TypeNameList.of(new TypeNameWildcard()))
+                            .visibility(AccessModifier.PRIVATE))
+                .field(
+                    f ->
+                        f.fieldName("extending")
+                            .fieldType(TypeNameList.of(TypeNameWildcard.extendsBound(Number.class)))
+                            .visibility(AccessModifier.PRIVATE))
+                .field(
+                    f ->
+                        f.fieldName("supering")
+                            .fieldType(
+                                TypeNameList.of(
+                                    TypeNameWildcard.superBound(TypeName.of(Number.class))))
+                            .visibility(AccessModifier.PRIVATE))
+                .build());
+
+    String source = generate(backend, target);
+    assertCompiles(target, source);
+    assertNormalizedContent(
+        source,
+        """
+        private java.util.List<?> unbounded;
+        """,
+        """
+        private java.util.List<? extends Number> extending;
+        """,
+        """
+        private java.util.List<? super Number> supering;
+        """);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("backends")
+  void nestedAnnotationMembersCompile(TestBackendProvider backend) throws Exception {
+    GenerationTargetDto target =
+        conformanceTarget(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .visibility(AccessModifier.PUBLIC)
+                .annotation(
+                    a ->
+                        a.annotationType("test.anno", "OuterMeta")
+                            .addMemberString("value", "outer")
+                            .addMemberAnnotation(
+                                "inner",
+                                inner ->
+                                    inner
+                                        .annotationType("test.anno", "InnerMeta")
+                                        .addMemberEnum(
+                                            "mode", java.lang.annotation.RetentionPolicy.RUNTIME)
+                                        .addMemberAnnotation(
+                                            "deep",
+                                            deep ->
+                                                deep.annotationType("test.anno", "DeepMeta")
+                                                    .addMemberClass("type", String.class))))
+                .build());
+
+    String source = generate(backend, target);
+    assertNormalizedContent(
+        source,
+        """
+        @test.anno.OuterMeta(value = "outer", inner = @test.anno.InnerMeta(mode = java.lang.annotation.RetentionPolicy.RUNTIME, deep = @test.anno.DeepMeta(type = String.class)))
+        """);
+  }
+
   /** Generates {@code classDef} through {@code provider}'s backend and returns the source text. */
-  private String generate(TestBackendProvider provider, GenerationTargetClassDto classDef)
+  private String generate(TestBackendProvider provider, GenerationTargetDto classDef)
       throws CodeGenerationException {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     CodegenBackend backend = provider.create(env, env.getLogger());
@@ -711,7 +1180,7 @@ public class GeneratorConformanceTest {
    * Compiles {@code source} with the JDK compiler on the test classpath; fails when javac reports
    * an error.
    */
-  private void assertCompiles(GenerationTargetClassDto classDef, String source) throws IOException {
+  private void assertCompiles(GenerationTargetDto classDef, String source) throws IOException {
     String qualifiedName = classDef.getTypeName().getFullQualifiedName();
     Path sourceFile = WORK_DIR.resolve("%s.java".formatted(qualifiedName.replace('.', '/')));
     Files.createDirectories(sourceFile.getParent());
@@ -818,10 +1287,11 @@ public class GeneratorConformanceTest {
     assertContaining(normalizeQualificationVariance(source), expectedBlocks);
   }
 
-  private static GenerationTargetClassDtoBuilder baseClass(String simpleName) {
-    return GenerationTargetClassDtoBuilder.create()
-        .typeName(new TypeName(PACKAGE, simpleName))
-        .classAccessModifier(AccessModifier.PUBLIC)
+  private static ClassDeclarationDtoBuilder baseClass(String simpleName) {
+    return ClassDeclarationDtoBuilder.create()
+        .name(simpleName)
+        .packageName(PACKAGE)
+        .visibility(AccessModifier.PUBLIC)
         .formattingMode(FormattingMode.NONE);
   }
 
@@ -835,5 +1305,197 @@ public class GeneratorConformanceTest {
 
   private static MethodParameterDto param(String name, TypeName type) {
     return MethodParameterDtoBuilder.create().parameterName(name).parameterTypeName(type).build();
+  }
+
+  /** Wraps a declaration in a conformance target in the shared test package. */
+  private static GenerationTargetDto conformanceTarget(TypeDeclarationDto declaration) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName(PACKAGE);
+    target.setDeclaration(declaration);
+    return target;
+  }
+
+  private static Stream<Arguments> declarationCases() {
+    List<Arguments> cases = new ArrayList<>();
+    for (boolean nested : List.of(false, true)) {
+      cases.add(
+          Arguments.of(
+              ClassDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .isFinal()
+                  .genericParameterWithUpperBounds("T")
+                  .field(f -> f.fieldName("value").fieldType(new TypeNameVariable("T")))
+                  .method(
+                      m ->
+                          m.methodName("get")
+                              .modifier(AccessModifier.PUBLIC)
+                              .returnType(new TypeNameVariable("T"))
+                              .code("return value;"))
+                  .build(),
+              """
+          public final class Sample<T> {
+            private T value;
+            public T get() {
+              return value;
+            }
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              InterfaceDeclarationDtoBuilder.create()
+                  .extendedInterface(new InterfaceName("java.lang", "AutoCloseable"))
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .genericParameterWithUpperBounds("T")
+                  .constantField(
+                      f ->
+                          f.fieldName("COUNT")
+                              .fieldType(TypeNamePrimitive.INT)
+                              .isStatic()
+                              .isFinal()
+                              .literalInitializer("1"))
+                  .method(m -> m.methodName("get").returnType(new TypeNameVariable("T")))
+                  .build(),
+              """
+          public interface Sample<T> extends AutoCloseable {
+            int COUNT = 1;
+            public abstract T get();
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              EnumDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .constant("ONE")
+                  .constant("TWO")
+                  .build(),
+              """
+          public enum Sample {
+            ONE, TWO
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              RecordDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .genericParameterWithUpperBounds("T")
+                  .component(f -> f.fieldName("value").fieldType(new TypeNameVariable("T")))
+                  .method(
+                      m ->
+                          m.methodName("label")
+                              .returnType(String.class)
+                              .code(
+                                  """
+                  return "record Sample";
+                  """))
+                  .build(),
+              """
+          public record Sample<T>(T value) {
+            public String label() {
+              return "record Sample";
+            }
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              AnnotationTypeDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .element(
+                      m ->
+                          m.methodName("value")
+                              .returnType(String.class)
+                              .defaultValue(
+                                  """
+                  "kept"
+                  """
+                                      .strip()))
+                  .nestedClass(c -> c.name("Helper").visibility(AccessModifier.PUBLIC))
+                  .build(),
+              """
+          public @interface Sample {
+            String value() default "kept";
+            public class Helper {
+            }
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              ClassDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .build(),
+              """
+          public class Sample {
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              InterfaceDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .build(),
+              """
+          public interface Sample {
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              EnumDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .build(),
+              """
+          public enum Sample {
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              RecordDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .build(),
+              """
+          public record Sample() {
+          }
+          """,
+              nested));
+      cases.add(
+          Arguments.of(
+              AnnotationTypeDeclarationDtoBuilder.create()
+                  .name("Sample")
+                  .visibility(AccessModifier.PUBLIC)
+                  .build(),
+              """
+          public @interface Sample {
+          }
+          """,
+              nested));
+    }
+    return cases.stream();
+  }
+
+  private static EnumConstantDto enumConstant(String name, Object... arguments) {
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName(name);
+    for (Object argument : arguments) {
+      if (argument instanceof ValueExpression expression) {
+        constant.addArgument(expression);
+      } else {
+        constant.addArgument((String) argument);
+      }
+    }
+    return constant;
   }
 }
