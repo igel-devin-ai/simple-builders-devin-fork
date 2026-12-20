@@ -166,7 +166,7 @@ class BuilderPropertyTest {
     // and the copy constructor path must copy the inherited property end-to-end
     Class<?> dtoClass = loader.loadClass("test.SetterChildDto");
     Object dto = dtoClass.getConstructor().newInstance();
-    dtoClass.getMethod("setValueRaw", String.class).invoke(dto, "kept");
+    dtoClass.getMethod("setValueRaw", Object.class).invoke(dto, "kept");
     Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
     Object copy = builderClass.getMethod("build").invoke(builder);
     assertEquals(

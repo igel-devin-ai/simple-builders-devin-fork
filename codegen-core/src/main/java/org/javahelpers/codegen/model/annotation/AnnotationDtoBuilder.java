@@ -35,6 +35,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.HashMapBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -181,6 +183,39 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     newMap.put(key, new ValueExpression(value));
     this.members = changedValue(newMap);
     return this;
+  }
+
+  /**
+   * Adds a member with a typed value.
+   *
+   * @param key member name
+   * @param memberValue member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder member(String key, ValueExpression memberValue) {
+    Map<String, ValueExpression> newMap =
+        this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
+    newMap.put(key, memberValue);
+    this.members = changedValue(newMap);
+    return this;
+  }
+
+  /**
+   * Adds a nested annotation as member value, configured through its builder.
+   *
+   * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
+   * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
+   * text is passed through verbatim and cannot contain nested ANNOTATION values.
+   *
+   * @param key member name
+   * @param annotationConsumer consumer configuring the nested annotation
+   * @return current instance of builder
+   */
+  public AnnotationDtoBuilder addMemberAnnotation(
+      String key, Consumer<AnnotationDtoBuilder> annotationConsumer) {
+    AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
+    annotationConsumer.accept(nested);
+    return member(key, new ValueExpression(nested.build()));
   }
 
   private AnnotationDtoBuilder typedMember(
@@ -405,6 +440,26 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     this.annotationType.ifSet(result::setAnnotationType);
     this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    AnnotationDtoBuilder that = (AnnotationDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(annotationType, that.annotationType)
+        .append(members, that.members)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(annotationType).append(members).toHashCode();
   }
 
   /**

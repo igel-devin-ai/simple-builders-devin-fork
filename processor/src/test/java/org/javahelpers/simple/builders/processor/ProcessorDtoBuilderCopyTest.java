@@ -42,13 +42,13 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDto;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDtoBuilder;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -83,7 +83,7 @@ class ProcessorDtoBuilderCopyTest {
                 .optional(true)
                 .build(),
             method(),
-            BuilderNestedTypeDtoBuilder.create()
+            BuilderNestedInterfaceDtoBuilder.create()
                 .genericParameters(
                     List.of(
                         GenericParameterDtoBuilder.create()
@@ -91,7 +91,6 @@ class ProcessorDtoBuilderCopyTest {
                             .upperBounds(Number.class)
                             .build()))
                 .typeName("Nested")
-                .kind(NestedTypeDto.NestedTypeKind.CLASS)
                 .visibility(AccessModifier.PRIVATE)
                 .javadoc(javadoc())
                 .method(method())
@@ -105,10 +104,12 @@ class ProcessorDtoBuilderCopyTest {
                       for (Field field : fields(source)) {
                         Object value = field.get(source);
                         assertNotNull(value, field.toString());
-                        if (value instanceof Collection<?> values)
+                        if (value instanceof Collection<?> values) {
                           assertFalse(values.isEmpty(), field.toString());
-                        if (value instanceof Optional<?> optional)
+                        }
+                        if (value instanceof Optional<?> optional) {
                           assertTrue(optional.isPresent(), field.toString());
+                        }
                       }
                       Class<?> builder = Class.forName(source.getClass().getName() + "Builder");
                       Object fromConstructor =
@@ -168,8 +169,7 @@ class ProcessorDtoBuilderCopyTest {
   private static void assertUnset(Object builder, String name) throws Exception {
     Field field = builder.getClass().getDeclaredField(name);
     field.setAccessible(true);
-    assertFalse(
-        ((org.javahelpers.simple.builders.core.util.TrackedValue<?>) field.get(builder)).isSet());
+    assertFalse(((TrackedValue<?>) field.get(builder)).isSet());
   }
 
   private static AnnotationDto annotation() {

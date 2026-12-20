@@ -1116,7 +1116,7 @@ public class BuilderDefinitionCreator {
               return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
                   && explicitPropertyName(candidate).isEmpty()
                   && candidate.getParameters().isEmpty()
-                  && isOptionalOf(
+                  && isCompatibleGetterType(
                       resolvedReturnType(dtoType, candidate, context), fieldType, context)
                   && context.isAccessibleFromGeneratedPackage(candidate);
             })

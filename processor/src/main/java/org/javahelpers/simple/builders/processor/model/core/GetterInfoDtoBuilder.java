@@ -31,6 +31,8 @@ import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
@@ -70,6 +72,22 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   private TrackedValue<Boolean> optional = unsetValue();
 
   /**
+   * Creating a new builder for {@code
+   * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * GetterInfoDtoBuilder builder = GetterInfoDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}
+   */
+  public static GetterInfoDtoBuilder create() {
+    return new GetterInfoDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}.
    */
@@ -88,19 +106,35 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   }
 
   /**
-   * Creating a new builder for {@code
-   * org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}.
+   * Conditionally applies builder modifications if the condition is true.
    *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * GetterInfoDtoBuilder builder = GetterInfoDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
    */
-  public static GetterInfoDtoBuilder create() {
-    return new GetterInfoDtoBuilder();
+  public GetterInfoDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<GetterInfoDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public GetterInfoDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<GetterInfoDtoBuilder> trueCase,
+      Consumer<GetterInfoDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
   }
 
   /**
@@ -228,38 +262,6 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public GetterInfoDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<GetterInfoDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public GetterInfoDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<GetterInfoDtoBuilder> trueCase,
-      Consumer<GetterInfoDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
    * Sets whether the getter returns {@code Optional} of the property type.
    *
    * @param optional optional-return marker
@@ -291,6 +293,26 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
     }
     return new GetterInfoDto(
         this.getterName.value(), this.deprecated.value(), this.optional.valueOr(false));
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    GetterInfoDtoBuilder that = (GetterInfoDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(getterName, that.getterName)
+        .append(deprecated, that.deprecated)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(getterName).append(deprecated).toHashCode();
   }
 
   /**
