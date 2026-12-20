@@ -39,7 +39,7 @@ import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDtoBuilder;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
@@ -54,7 +54,7 @@ class ProcessorDtoCollectionContractTest {
     return Stream.of(
             BuilderFieldDtoBuilder.class,
             BuilderMethodDtoBuilder.class,
-            BuilderNestedTypeDtoBuilder.class)
+            BuilderNestedInterfaceDtoBuilder.class)
         .flatMap(
             type ->
                 Arrays.stream(type.getDeclaredMethods())

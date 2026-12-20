@@ -26,7 +26,6 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
@@ -34,8 +33,8 @@ import org.javahelpers.simple.builders.processor.generators.util.MethodGenerator
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDtoBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
@@ -123,7 +122,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
 
   @Override
   public void enhanceBuilder(BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
-    BuilderNestedTypeDto withInterface = createWithInterface(builderDto);
+    BuilderNestedInterfaceDto withInterface = createWithInterface(builderDto);
     builderDto.addNestedType(withInterface);
   }
 
@@ -133,11 +132,10 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
    * @param builderDto the builder definition
    * @return the nested type DTO for the With interface
    */
-  private BuilderNestedTypeDto createWithInterface(BuilderDefinitionDto builderDto) {
-    return BuilderNestedTypeDtoBuilder.create()
+  private BuilderNestedInterfaceDto createWithInterface(BuilderDefinitionDto builderDto) {
+    return BuilderNestedInterfaceDtoBuilder.create()
         .typeName("With")
         .genericParameters(builderDto.getGenerics())
-        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
         .visibility(AccessModifier.PUBLIC)
         .javadoc(
             j ->

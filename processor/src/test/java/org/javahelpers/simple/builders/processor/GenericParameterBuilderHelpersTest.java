@@ -30,20 +30,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDtoBuilder;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for the generic-parameter helper variants added to {@link BuilderNestedTypeDtoBuilder} and
- * {@link BuilderMethodDtoBuilder}.
+ * Tests for the generic-parameter helper variants added to {@link BuilderNestedInterfaceDtoBuilder}
+ * and {@link BuilderMethodDtoBuilder}.
  */
 class GenericParameterBuilderHelpersTest {
 
   @Test
   void nestedTypeBuilderSingularAndConsumerVariants() {
-    BuilderNestedTypeDto result =
-        BuilderNestedTypeDtoBuilder.create()
+    BuilderNestedInterfaceDto result =
+        BuilderNestedInterfaceDtoBuilder.create()
             .typeName("With")
             .genericParameter(g -> g.name("T"))
             .genericParameter("U")
@@ -55,8 +55,8 @@ class GenericParameterBuilderHelpersTest {
 
   @Test
   void nestedTypeBuilderVarargsVariants() {
-    BuilderNestedTypeDto result =
-        BuilderNestedTypeDtoBuilder.create()
+    BuilderNestedInterfaceDto result =
+        BuilderNestedInterfaceDtoBuilder.create()
             .typeName("With")
             .genericParameters(g -> g.name("T"), g -> g.name("U"))
             .build();
@@ -65,8 +65,8 @@ class GenericParameterBuilderHelpersTest {
 
   @Test
   void nestedTypeBuilderFlattenedShortcuts() {
-    BuilderNestedTypeDto result =
-        BuilderNestedTypeDtoBuilder.create()
+    BuilderNestedInterfaceDto result =
+        BuilderNestedInterfaceDtoBuilder.create()
             .typeName("With")
             .genericParameter("T", TypeName.of(Number.class))
             .genericParameterWithUpperBound("U", Number.class)
