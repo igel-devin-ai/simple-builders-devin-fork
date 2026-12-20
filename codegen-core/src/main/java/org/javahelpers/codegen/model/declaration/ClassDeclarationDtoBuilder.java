@@ -76,7 +76,7 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *                 .code("return \"Ada Lovelace\";")
  *                 .build())
  *         .name("Person")
- *         .nestedClass(b -> b.name("Address"))
+ *         .nestedClass(b -> b.name("Address").isStatic(true))
  *         .nestedEnum(
  *             b -> {
  *               b.name("AddressState")
@@ -95,7 +95,6 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *             new GenericParameterDto[] {GenericParameterDtoBuilder.create().name("T").build()})
  *         .interfaceType(new InterfaceName("java.io", "Serializable"))
  *         .isFinal(true)
- *         .isStatic(true)
  *         .build();
  * ClassDeclarationDto personNamesClass =
  *     new ClassDeclarationDtoBuilder()
@@ -121,7 +120,7 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .interfaceType(java.io.Serializable.class)
  *         .isFinal()
- *         .isStatic()
+ *         .nestedClass(b -> b.name("AddressBook").isStatic())
  *         .superType(TypeName.of(ArrayList.class))
  *         .build();
  * ClassDeclarationDto personNamesClassByClass =
@@ -804,7 +803,7 @@ public final class ClassDeclarationDtoBuilder
    * ClassDeclarationDto result =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
-   *         .isStatic(true)
+   *         .nestedClass(b -> b.name("Address").isStatic(true))
    *         .build();
    * }</pre>
    *
@@ -825,7 +824,7 @@ public final class ClassDeclarationDtoBuilder
    * ClassDeclarationDto result =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
-   *         .isStatic()
+   *         .nestedClass(b -> b.name("Address").isStatic())
    *         .build();
    * }</pre>
    *
