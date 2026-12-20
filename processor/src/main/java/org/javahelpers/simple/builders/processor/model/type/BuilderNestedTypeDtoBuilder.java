@@ -50,7 +50,6 @@ import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 
 /**
  * Builder for {@code org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
@@ -83,9 +82,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /** Tracked value for <code>javadoc</code>: javadoc. */
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
-  /** Tracked value for <code>kind</code>: kind. */
-  private TrackedValue<BuilderNestedKind> kind = unsetValue();
-
   /** Tracked value for <code>typeName</code>: typeName. */
   private TrackedValue<String> typeName = unsetValue();
 
@@ -113,7 +109,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   public BuilderNestedTypeDtoBuilder(BuilderNestedTypeDto instance) {
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.javadoc = initialValue(instance.getJavadoc());
-    this.kind = initialValue(instance.getKind());
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
     this.methods = initialValue(instance.getMethods());
@@ -199,34 +194,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
    */
   public BuilderNestedTypeDtoBuilder javadoc(JavadocDto javadoc) {
     this.javadoc = changedValue(javadoc);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>kind</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
-   * setKind(BuilderNestedKind kind)}
-   *
-   * @param kindSupplier supplier for kind
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder kind(Supplier<BuilderNestedKind> kindSupplier) {
-    this.kind = changedValue(kindSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>kind</code>.
-   *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
-   * setKind(BuilderNestedKind kind)}
-   *
-   * @param kind kind
-   * @return current instance of builder
-   */
-  public BuilderNestedTypeDtoBuilder kind(BuilderNestedKind kind) {
-    this.kind = changedValue(kind);
     return this;
   }
 
@@ -712,7 +679,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     this.genericParameters.ifSet(
         values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
-    this.kind.ifSet(result::setKind);
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
@@ -733,7 +699,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     return new EqualsBuilder()
         .append(genericParameters, that.genericParameters)
         .append(javadoc, that.javadoc)
-        .append(kind, that.kind)
         .append(typeName, that.typeName)
         .append(visibility, that.visibility)
         .append(methods, that.methods)
@@ -746,7 +711,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     return new HashCodeBuilder(17, 37)
         .append(genericParameters)
         .append(javadoc)
-        .append(kind)
         .append(typeName)
         .append(visibility)
         .append(methods)
@@ -763,7 +727,6 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   public String toString() {
     return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE)
         .append("javadoc", this.javadoc)
-        .append("kind", this.kind)
         .append("typeName", this.typeName)
         .append("visibility", this.visibility)
         .append("methods", this.methods)

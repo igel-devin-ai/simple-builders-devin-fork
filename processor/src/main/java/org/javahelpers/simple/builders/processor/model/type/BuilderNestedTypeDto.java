@@ -39,7 +39,7 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 
 /**
- * Generation-side DTO for a nested type (interface or class) to be generated inside the builder.
+ * Generation-side DTO for a nested interface to be generated inside the builder.
  *
  * <p>This is the generation-phase counterpart of {@link TypeDeclarationDto}. It holds {@link
  * BuilderMethodDto} instances (generation-side method DTOs) and is produced by enhancers. During
@@ -51,16 +51,8 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
  */
 public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
-  public enum BuilderNestedKind {
-    CLASS,
-    INTERFACE
-  }
-
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
-
-  /** The kind of nested type (INTERFACE or CLASS). */
-  private BuilderNestedKind kind;
 
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
@@ -90,14 +82,6 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
 
   public void setTypeName(String typeName) {
     this.typeName = typeName;
-  }
-
-  public BuilderNestedKind getKind() {
-    return kind;
-  }
-
-  public void setKind(BuilderNestedKind kind) {
-    this.kind = kind;
   }
 
   public AccessModifier getVisibility() {
@@ -143,7 +127,6 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
     BuilderNestedTypeDto that = (BuilderNestedTypeDto) o;
     return new EqualsBuilder()
         .append(typeName, that.typeName)
-        .append(kind, that.kind)
         .append(visibility, that.visibility)
         .append(methods, that.methods)
         .append(javadoc, that.javadoc)
@@ -156,7 +139,6 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .append(typeName)
-        .append(kind)
         .append(visibility)
         .append(methods)
         .append(javadoc)
@@ -169,7 +151,6 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
   public String toString() {
     return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
         .append("typeName", typeName)
-        .append("kind", kind)
         .append("visibility", visibility)
         .append("methods", methods)
         .append("javadoc", javadoc)

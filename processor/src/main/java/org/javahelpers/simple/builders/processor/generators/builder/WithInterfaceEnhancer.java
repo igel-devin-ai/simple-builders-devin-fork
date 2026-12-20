@@ -34,7 +34,6 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
@@ -137,7 +136,6 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
     return BuilderNestedTypeDtoBuilder.create()
         .typeName("With")
         .genericParameters(builderDto.getGenerics())
-        .kind(BuilderNestedKind.INTERFACE)
         .visibility(AccessModifier.PUBLIC)
         .javadoc(
             j ->

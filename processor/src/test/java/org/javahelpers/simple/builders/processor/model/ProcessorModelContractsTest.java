@@ -26,6 +26,14 @@ package org.javahelpers.simple.builders.processor.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Enumeration;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -46,22 +54,22 @@ class ProcessorModelContractsTest {
   static Stream<Class<?>> scanModelClasses() {
     String prefix = "org/javahelpers/simple/builders/processor/model";
     try {
-      java.util.List<Class<?>> classes = new java.util.ArrayList<>();
-      java.util.Enumeration<java.net.URL> resources =
+      List<Class<?>> classes = new ArrayList<>();
+      Enumeration<URL> resources =
           ProcessorModelContractsTest.class.getClassLoader().getResources(prefix);
       while (resources.hasMoreElements()) {
-        java.net.URL root = resources.nextElement();
+        URL root = resources.nextElement();
         if (!"file".equals(root.getProtocol())) {
           continue;
         }
-        java.nio.file.Path rootPath = java.nio.file.Path.of(root.toURI());
-        try (Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(rootPath)) {
+        Path rootPath = Path.of(root.toURI());
+        try (Stream<Path> walk = Files.walk(rootPath)) {
           walk.filter(p -> p.toString().endsWith(".class"))
               .map(rootPath::relativize)
-              .map(java.nio.file.Path::toString)
+              .map(Path::toString)
               .filter(p -> !p.contains("$"))
               .map(p -> p.substring(0, p.length() - ".class".length()))
-              .map(p -> prefix.replace('/', '.') + "." + p.replace(java.io.File.separatorChar, '.'))
+              .map(p -> prefix.replace('/', '.') + "." + p.replace(File.separatorChar, '.'))
               .filter(n -> n.endsWith("Dto") || n.endsWith("DtoBuilder"))
               .map(ProcessorModelContractsTest::load)
               .forEach(classes::add);
@@ -106,7 +114,7 @@ class ProcessorModelContractsTest {
       // immutable types without a no-arg constructor: use the first constructor with nulls/zeros
       var constructor = type.getDeclaredConstructors()[0];
       Object[] args =
-          java.util.Arrays.stream(constructor.getParameterTypes())
+          Arrays.stream(constructor.getParameterTypes())
               .map(t -> t.isPrimitive() ? (t == boolean.class ? false : 0) : null)
               .toArray();
       return constructor.newInstance(args);

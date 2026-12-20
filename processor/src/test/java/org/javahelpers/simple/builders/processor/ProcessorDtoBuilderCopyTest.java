@@ -47,7 +47,6 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuild
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -87,7 +86,6 @@ class ProcessorDtoBuilderCopyTest {
                             .upperBounds(Number.class)
                             .build()))
                 .typeName("Nested")
-                .kind(BuilderNestedKind.CLASS)
                 .visibility(AccessModifier.PRIVATE)
                 .javadoc(javadoc())
                 .method(method())

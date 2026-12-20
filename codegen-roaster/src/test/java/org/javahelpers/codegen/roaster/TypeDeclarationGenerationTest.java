@@ -498,9 +498,10 @@ class TypeDeclarationGenerationTest {
         generate(classDef),
         """
         package consumer;
+        import com.example.Dto;
         public class Usage {
           public static String label() {
-            return new com.example.Dto.Box<>("value").label();
+            return new Dto.Box<>("value").label();
           }
         }
         """);
@@ -547,9 +548,10 @@ class TypeDeclarationGenerationTest {
         generate(target),
         """
         package consumer;
+        import com.example.Dto;
         public class Usage {
-          com.example.Dto.Box<Integer> number = new com.example.Dto.Box<>(1);
-          com.example.Dto.Boxed<String> text = new com.example.Dto.Boxed<>("value");
+          Dto.Box<Integer> number = new Dto.Box<>(1);
+          Dto.Boxed<String> text = new Dto.Boxed<>("value");
         }
         """);
   }
@@ -625,8 +627,10 @@ class TypeDeclarationGenerationTest {
         generate(target),
         """
         package consumer;
-        @com.example.Dto.Marker(value = "kept", count = 2, type = String.class,
-            policy = java.lang.annotation.RetentionPolicy.CLASS, names = {"one", "two"})
+        import com.example.Dto;
+        import java.lang.annotation.RetentionPolicy;
+        @Dto.Marker(value = "kept", count = 2, type = String.class,
+            policy = RetentionPolicy.CLASS, names = {"one", "two"})
         public class Usage {}
         """);
   }

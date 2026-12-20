@@ -48,7 +48,6 @@ import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
 import org.junit.jupiter.api.Test;
 
@@ -212,13 +211,11 @@ class ProcessorDtoBuildersTest {
     BuilderNestedTypeDto dto =
         BuilderNestedTypeDtoBuilder.create()
             .typeName("Factory")
-            .kind(BuilderNestedKind.CLASS)
             .visibility(AccessModifier.PROTECTED)
             .method(m -> m.methodName("create"))
             .build();
 
     assertEquals("Factory", dto.getTypeName());
-    assertEquals(BuilderNestedKind.CLASS, dto.getKind());
     assertEquals(AccessModifier.PROTECTED, dto.getVisibility());
     assertEquals("create", dto.getMethods().get(0).getMethodName());
 

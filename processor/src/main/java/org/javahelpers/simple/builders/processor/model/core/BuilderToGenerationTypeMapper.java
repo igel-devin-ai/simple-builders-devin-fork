@@ -30,9 +30,7 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.declaration.AbstractTypeDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
-import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -150,23 +148,15 @@ public class BuilderToGenerationTypeMapper {
    * Maps a {@link BuilderNestedTypeDto} (generation DTO) to a {@link TypeDeclarationDto} (rendering
    * DTO).
    *
-   * <p>All rendering-relevant fields are copied, including type name, kind, visibility, javadoc,
+   * <p>All rendering-relevant fields are copied, including type name, visibility, javadoc,
    * annotations, and methods (mapped via {@link #toMethodDto}).
    *
    * @param builderNestedType the generation DTO to map
    * @return a new {@link TypeDeclarationDto} with all rendering fields copied
    */
   public TypeDeclarationDto toDeclaration(BuilderNestedTypeDto builderNestedType) {
-    AbstractTypeDeclarationDtoBuilder<?, ?> builder =
-        switch (builderNestedType.getKind()) {
-          case CLASS ->
-              ClassDeclarationDtoBuilder.create()
-                  .generics(builderNestedType.getGenericParameters());
-          case INTERFACE ->
-              InterfaceDeclarationDtoBuilder.create()
-                  .generics(builderNestedType.getGenericParameters());
-        };
-    return builder
+    return InterfaceDeclarationDtoBuilder.create()
+        .generics(builderNestedType.getGenericParameters())
         .name(builderNestedType.getTypeName())
         .visibility(builderNestedType.getVisibility())
         .javadoc(configuration.shouldGenerateJavaDoc() ? builderNestedType.getJavadoc() : null)
