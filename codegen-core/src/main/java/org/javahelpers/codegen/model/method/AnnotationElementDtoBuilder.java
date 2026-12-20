@@ -57,8 +57,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * AnnotationElementDto copiedAnnotationElement =
  *     new AnnotationElementDtoBuilder(annotationElement)
- *         .methodName("value")
- *         .returnType(String.class)
  *         .build();
  * }</pre>
  */
