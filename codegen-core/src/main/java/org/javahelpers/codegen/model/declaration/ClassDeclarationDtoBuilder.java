@@ -54,14 +54,156 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  * <p>Supports generics, a superclass, implemented interfaces, fields, constructors, static nesting
  * and finality, plus shared metadata, methods and nested types. Only nested classes may be static.
  *
- * <h2>Example:</h2>
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
+ * <h4>Example:</h4>
  *
  * <pre>{@code
- * ClassDeclarationDto result = ClassDeclarationDtoBuilder.create()
- *     .name("Sample")
- *     .visibility(AccessModifier.PUBLIC)
- *     .field(f -> f.fieldName("name").fieldType(String.class))
- *     .build();
+ * ClassDeclarationDto personClass =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .nestedTypes(
+ *             List.of(ClassDeclarationDtoBuilder.create().name("PostalAddress").build()))
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .nestedAnnotationType(b -> b.name("AddressInfo"))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .method(
+ *             MethodDtoBuilder.create()
+ *                 .methodName("getName")
+ *                 .returnType(String.class)
+ *                 .code("return \"Ada Lovelace\";")
+ *                 .build())
+ *         .name("Person")
+ *         .nestedClass(b -> b.name("Address").isStatic(true))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("AddressState")
+ *                   .constant("READY")
+ *                   .constant("NOT_READY");
+ *             })
+ *         .nestedInterface(b -> b.name("AddressView"))
+ *         .nestedRecord(b -> b.name("AddressRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("ContactAddress").build())
+ *         .packageName("org.example")
+ *         .formattingMode(FormattingMode.NONE)
+ *         .importStatement(new RegularImport(String.class))
+ *         .constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
+ *         .field(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+ *         .genericParameter(
+ *             new GenericParameterDto[] {GenericParameterDtoBuilder.create().name("T").build()})
+ *         .interfaceType(new InterfaceName("java.io", "Serializable"))
+ *         .isFinal(true)
+ *         .build();
+ * ClassDeclarationDto personNamesClass =
+ *     new ClassDeclarationDtoBuilder()
+ *         .name("PersonNames")
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.publicApi"),
+ *             b -> b.visibility(AccessModifier.PUBLIC),
+ *             b -> b.visibility(AccessModifier.PACKAGE_PRIVATE))
+ *         .javadoc(b -> b.description("A person."))
+ *         .method(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
+ *             })
+ *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
+ *         .constructor(b -> b.visibility(AccessModifier.PUBLIC))
+ *         .field(
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
+ *         .interfaceType(java.io.Serializable.class)
+ *         .isFinal()
+ *         .nestedClass(b -> b.name("AddressBook").isStatic())
+ *         .superType(TypeName.of(ArrayList.class))
+ *         .build();
+ * ClassDeclarationDto personNamesClassByClass =
+ *     new ClassDeclarationDtoBuilder(personClass)
+ *         .name("PersonNames")
+ *         .annotation(Deprecated.class)
+ *         .javadoc("A person.")
+ *         .methods(
+ *             List.of(
+ *                 MethodDtoBuilder.create()
+ *                     .methodName("getName")
+ *                     .returnType(String.class)
+ *                     .code("return \"Ada Lovelace\";")
+ *                     .build()))
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .importStatic(java.util.Objects.class, "requireNonNull")
+ *         .constructors(
+ *             List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build()))
+ *         .fields(
+ *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+ *         .genericParameter(b -> b.name("T"))
+ *         .interfaceType("java.io", "Serializable")
+ *         .superType(ArrayList.class)
+ *         .build();
+ * ClassDeclarationDto personNamesClassByPackageAndName =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("PersonNames")
+ *         .annotation("java.lang", "Deprecated")
+ *         .javadoc("%s", "A person.")
+ *         .methods(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
+ *             })
+ *         .importType(new TypeName("org.example", "Person"))
+ *         .constructors(b -> b.visibility(AccessModifier.PUBLIC))
+ *         .fields(
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .genericParameterWithUpperBound("T", Number.class)
+ *         .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
+ *         .superType("java.util", "ArrayList")
+ *         .build();
+ * ClassDeclarationDto genericPersonNamesClass =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("PersonNames")
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .importType(String.class)
+ *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
+ *         .interfaces(new InterfaceName("java.io", "Serializable"))
+ *         .superTypeGeneric(ArrayList.class, String.class)
+ *         .build();
+ * ClassDeclarationDto genericPersonNamesClassFromConsumer =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("PersonNames")
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .imports(Set.of(new RegularImport(String.class)))
+ *         .generics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .superTypeGeneric(TypeName.of(ArrayList.class), TypeName.of(String.class))
+ *         .build();
+ * ClassDeclarationDto personClassWithImports =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .imports(new RegularImport(String.class))
+ *         .generics(b -> b.name("T"))
+ *         .build();
+ * GenerationTargetDto personTarget =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .packageName("org.example")
+ *         .buildTarget();
+ * ClassDeclarationDto updatedPersonClass =
+ *     personClass
+ *         .with(b -> b.name("PersonProfile"));
+ * ClassDeclarationDto revisedPersonClass =
+ *     personClass
+ *         .with()
+ *         .name("PersonSummary")
+ *         .javadoc("Describes a person's preferred representation.")
+ *         .build();
  * }</pre>
  */
 public final class ClassDeclarationDtoBuilder
@@ -87,7 +229,10 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create();
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .build();
    * }</pre>
    *
    * @return a new builder
@@ -102,7 +247,10 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * new ClassDeclarationDtoBuilder();
+   * ClassDeclarationDto result =
+   *     new ClassDeclarationDtoBuilder()
+   *         .name("Person")
+   *         .build();
    * }</pre>
    */
   public ClassDeclarationDtoBuilder() {}
@@ -114,7 +262,13 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * new ClassDeclarationDtoBuilder(ClassDeclarationDtoBuilder.create().name("Sample").build());
+   * ClassDeclarationDto personClass =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .build();
+   * ClassDeclarationDto copy =
+   *     new ClassDeclarationDtoBuilder(personClass)
+   *         .build();
    * }</pre>
    *
    * @param instance the source DTO to copy
@@ -148,7 +302,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build());
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -167,7 +325,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").constructor(c -> c.visibility(AccessModifier.PRIVATE));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .constructor(b -> b.visibility(AccessModifier.PUBLIC))
+   *         .build();
    * }</pre>
    *
    * @param consumer configures the new value
@@ -185,7 +347,12 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").constructors(List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build()));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .constructors(
+   *             List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build()))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -202,7 +369,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").constructors(c -> c.visibility(AccessModifier.PRIVATE));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .constructors(b -> b.visibility(AccessModifier.PUBLIC))
+   *         .build();
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -223,7 +394,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").field(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).build());
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .field(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -242,7 +417,15 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").field(f -> f.fieldName("count").fieldType(int.class));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .field(
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param consumer configures the new value
@@ -260,7 +443,12 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").fields(List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).build()));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .fields(
+   *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -277,7 +465,15 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").fields(f -> f.fieldName("count").fieldType(int.class));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .fields(
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -297,7 +493,12 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").genericParameter(GenericParameterDtoBuilder.create().name("T").build(), GenericParameterDtoBuilder.create().name("U").build());
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .genericParameter(
+   *             new GenericParameterDto[] {GenericParameterDtoBuilder.create().name("T").build()})
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -316,7 +517,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").genericParameter(GenericParameterDtoBuilder.create().name("T").build());
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -335,7 +540,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").genericParameter(g -> g.name("T"));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .genericParameter(b -> b.name("T"))
+   *         .build();
    * }</pre>
    *
    * @param consumer configures the new value
@@ -354,7 +563,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBound("T", Number.class);
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .genericParameterWithUpperBound("T", Number.class)
+   *         .build();
    * }</pre>
    *
    * @param name the simple name
@@ -374,7 +587,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBounds("T");
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
+   *         .build();
    * }</pre>
    *
    * @param name the simple name
@@ -392,7 +609,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").generics(List.of(GenericParameterDtoBuilder.create().name("T").build()));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .generics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -409,7 +630,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").generics(g -> g.name("T"));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .generics(b -> b.name("T"))
+   *         .build();
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -430,7 +655,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").interfaceType(new InterfaceName("java.io", "Serializable"));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .interfaceType(new InterfaceName("java.io", "Serializable"))
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -449,7 +678,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").interfaceType(java.io.Serializable.class);
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .interfaceType(java.io.Serializable.class)
+   *         .build();
    * }</pre>
    *
    * @param type the Java type
@@ -465,7 +698,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").interfaceType("java.io", "Serializable");
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .interfaceType("java.io", "Serializable")
+   *         .build();
    * }</pre>
    *
    * @param packageName the package name
@@ -482,7 +719,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").interfaces(List.of(new InterfaceName("java.io", "Serializable")));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -499,7 +740,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").interfaces(new InterfaceName("java.io", "Serializable"));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .interfaces(new InterfaceName("java.io", "Serializable"))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -515,7 +760,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").isFinal(true);
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .isFinal(true)
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -532,7 +781,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").isFinal();
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .isFinal()
+   *         .build();
    * }</pre>
    *
    * @return this builder
@@ -547,7 +800,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").isStatic(true);
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .nestedClass(b -> b.name("Address").isStatic(true))
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -564,7 +821,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").isStatic();
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .nestedClass(b -> b.name("Address").isStatic())
+   *         .build();
    * }</pre>
    *
    * @return this builder
@@ -591,7 +852,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").superType(TypeName.of(Object.class));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("PersonNames")
+   *         .superType(TypeName.of(ArrayList.class))
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -608,7 +873,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").superType(Object.class);
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("PersonNames")
+   *         .superType(ArrayList.class)
+   *         .build();
    * }</pre>
    *
    * @param type the Java type
@@ -624,7 +893,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").superType("java.lang", "Object");
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("PersonNames")
+   *         .superType("java.util", "ArrayList")
+   *         .build();
    * }</pre>
    *
    * @param packageName the package name
@@ -641,7 +914,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").superTypeGeneric(java.util.ArrayList.class, String.class);
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("PersonNames")
+   *         .superTypeGeneric(ArrayList.class, String.class)
+   *         .build();
    * }</pre>
    *
    * @param outerType the raw superclass type
@@ -658,7 +935,11 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").superTypeGeneric(TypeName.of(java.util.ArrayList.class), TypeName.of(String.class));
+   * ClassDeclarationDto result =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("PersonNames")
+   *         .superTypeGeneric(TypeName.of(ArrayList.class), TypeName.of(String.class))
+   *         .build();
    * }</pre>
    *
    * @param outerType the raw superclass type
@@ -670,6 +951,7 @@ public final class ClassDeclarationDtoBuilder
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -691,6 +973,7 @@ public final class ClassDeclarationDtoBuilder
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .appendSuper(super.hashCode())
@@ -711,7 +994,10 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").toString();
+   * String description =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .toString();
    * }</pre>
    *
    * @return the diagnostic representation
@@ -736,7 +1022,13 @@ public final class ClassDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").build().with(b -> b.name("Renamed"));
+   * ClassDeclarationDto personClass =
+   *     ClassDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .build();
+   * ClassDeclarationDto updated =
+   *     personClass
+   *         .with(b -> b.name("PersonProfile"));
    * }</pre>
    */
   public interface With {
@@ -747,7 +1039,16 @@ public final class ClassDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * ClassDeclarationDtoBuilder.create().name("Sample").build().with();
+     * ClassDeclarationDto personClass =
+     *     ClassDeclarationDtoBuilder.create()
+     *         .name("Person")
+     *         .build();
+     * ClassDeclarationDto edited =
+     *     personClass
+     *         .with()
+     *         .name("PersonProfile")
+     *         .javadoc("Describes a person's preferred representation.")
+     *         .build();
      * }</pre>
      *
      * @return a new builder
@@ -762,7 +1063,13 @@ public final class ClassDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * ClassDeclarationDtoBuilder.create().name("Sample").build().with(b -> b.name("Renamed"));
+     * ClassDeclarationDto personClass =
+     *     ClassDeclarationDtoBuilder.create()
+     *         .name("Person")
+     *         .build();
+     * ClassDeclarationDto updated =
+     *     personClass
+     *         .with(b -> b.name("PersonProfile"));
      * }</pre>
      *
      * @param consumer configures the new value
