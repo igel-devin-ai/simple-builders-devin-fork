@@ -78,16 +78,28 @@ jobs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.m2
-        key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-        restore-keys: ${{ runner.os }}-m2
+        key: ${{ runner.os }}-m2-v2-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          ${{ runner.os }}-m2-v2-
+          ${{ runner.os }}-m2-
 
     # Caches written before this protection existed may already contain failed
     # transfer markers; remove them before Maven evaluates the local repository.
     - name: Remove restored Maven transfer failures
       run: .github/scripts/clean-maven-transfer-failures.sh
 
+    # Prime plugins used outside the main install lifecycle, so the cached
+    # repository contains the complete CI plugin set rather than only library
+    # dependencies.
+    - name: Prime Maven plugin cache
+      run: |
+        mvn -B -q --file pom.xml \
+          org.sonarsource.scanner.maven:sonar-maven-plugin:help \
+          com.mycila:license-maven-plugin:help \
+          com.spotify.fmt:fmt-maven-plugin:help
+
     - name: Build with Maven
-      run: mvn -B install -Pmetrics --file pom.xml
+      run: mvn -B clean install -Pmetrics --file pom.xml
 
     - name: License header check (incl. performance-test)
       run: mvn -B license:check -Pperformance-test --file pom.xml
