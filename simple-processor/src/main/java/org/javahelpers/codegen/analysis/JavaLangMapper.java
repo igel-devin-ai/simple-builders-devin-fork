@@ -70,7 +70,7 @@ public final class JavaLangMapper {
    * @return Typename
    */
   public static TypeName map2TypeName(Class<?> clazz) {
-    return new TypeName(clazz.getPackageName(), clazz.getSimpleName());
+    return TypeName.of(clazz);
   }
 
   /**

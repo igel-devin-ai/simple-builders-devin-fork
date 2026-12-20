@@ -52,14 +52,91 @@ import org.javahelpers.codegen.model.type.TypeName;
  * the static {@code create()} method to obtain a new builder instance, configure the desired
  * properties using the setter methods, and then call {@code build()} to create the final DTO.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * AnnotationDto result = AnnotationDtoBuilder.create()
- *     .members(Map.of("example members", "example members"))
- *     .members(() -> Map.of("example members", "example members"))
- *     .members(Map.entry("key", "example members"))
- *     .build();
+ * AnnotationDto deprecated =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .members(
+ *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.removeLegacyApi"),
+ *             b -> b.addMemberBoolean("forRemoval", true),
+ *             b -> b.addMemberBoolean("forRemoval", false))
+ *         .build();
+ * AnnotationDto legacyApi =
+ *     new AnnotationDtoBuilder()
+ *         .annotationType(() -> TypeName.of(Deprecated.class))
+ *         .members(
+ *             b -> b.put("since", new ValueExpression("\"1.0\"", ValueExpression.Kind.STRING)))
+ *         .addMemberBoolean("forRemoval", true)
+ *         .build();
+ * AnnotationDto scheduledRemoval =
+ *     new AnnotationDtoBuilder(deprecated)
+ *         .annotationType(TypeName.of(Deprecated.class))
+ *         .members(
+ *             () -> Map.of("forRemoval", new ValueExpression("true", ValueExpression.Kind.RAW)))
+ *         .member("since", new ValueExpression("\"2.0\"", ValueExpression.Kind.STRING))
+ *         .build();
+ * AnnotationDto byPackageAndName =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType("java.lang", "Deprecated")
+ *         .members(Map.of("since", new ValueExpression("\"1.5\"", ValueExpression.Kind.STRING)))
+ *         .member("forRemoval", "true")
+ *         .build();
+ * AnnotationDto displayNameProperty =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(java.beans.BeanProperty.class)
+ *         .addMemberString("description", "The person's display name.")
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.expertProperties"),
+ *             b -> b.addMemberBoolean("expert", true))
+ *         .build();
+ * AnnotationDto firstInOrder =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType("org.junit.jupiter.api", "Order")
+ *         .addMemberInt("value", 1)
+ *         .build();
+ * AnnotationDto stringBuilderImplementation =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(
+ *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+ *         .addMemberClass("forClass", String.class)
+ *         .build();
+ * AnnotationDto personBuilderImplementation =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(
+ *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+ *         .addMemberClass("forClass", new TypeName("org.example", "Person"))
+ *         .build();
+ * AnnotationDto runtimeRetention =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(java.lang.annotation.Retention.class)
+ *         .addMemberEnum("value", java.lang.annotation.RetentionPolicy.RUNTIME)
+ *         .build();
+ * AnnotationDto addressAssociation =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType("jakarta.persistence", "AssociationOverride")
+ *         .addMemberString("name", "address")
+ *         .addMemberAnnotation(
+ *             "joinTable",
+ *             b ->
+ *                 b.annotationType("jakarta.persistence", "JoinTable")
+ *                     .addMemberString("name", "person_address"))
+ *         .build();
+ * AnnotationDto since3 =
+ *     deprecated
+ *         .with(b -> b.addMemberString("since", "3.0"));
+ * AnnotationDto revisedDeprecation =
+ *     deprecated
+ *         .with()
+ *         .addMemberString("since", "3.0")
+ *         .addMemberBoolean("forRemoval", true)
+ *         .build();
  * }</pre>
  */
 public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
@@ -73,12 +150,33 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Empty constructor of builder for {@code
    * org.javahelpers.codegen.model.annotation.AnnotationDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     new AnnotationDtoBuilder()
+   *         .annotationType(Deprecated.class)
+   *         .build();
+   * }</pre>
    */
   public AnnotationDtoBuilder() {}
 
   /**
    * Initialisation of builder for {@code org.javahelpers.codegen.model.annotation.AnnotationDto} by
    * a instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto deprecated =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build();
+   * AnnotationDto copy =
+   *     new AnnotationDtoBuilder(deprecated)
+   *         .build();
+   * }</pre>
    *
    * @param instance object instance for initialisiation
    */
@@ -93,7 +191,10 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationDtoBuilder builder = AnnotationDtoBuilder.create();
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code org.javahelpers.codegen.model.annotation.AnnotationDto}
@@ -107,6 +208,15 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *
    * <p>Generated from setter {@link AnnotationDto#setAnnotationType(TypeName)
    * setAnnotationType(TypeName annotationType)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(() -> TypeName.of(Deprecated.class))
+   *         .build();
+   * }</pre>
    *
    * @param annotationTypeSupplier supplier for the type of the annotation
    * @return current instance of builder
@@ -122,6 +232,15 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <p>Generated from setter {@link AnnotationDto#setAnnotationType(TypeName)
    * setAnnotationType(TypeName annotationType)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(TypeName.of(Deprecated.class))
+   *         .build();
+   * }</pre>
+   *
    * @param annotationType the type of the annotation
    * @return current instance of builder
    */
@@ -133,6 +252,15 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Sets <code>annotationType</code> by class.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build();
+   * }</pre>
+   *
    * @param annotationType the class to set as <code>annotationType</code>
    * @return fluent {@code builder} instance
    */
@@ -142,6 +270,15 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /**
    * Sets the value for <code>annotationType</code> from package and class name.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType("java.lang", "Deprecated")
+   *         .build();
+   * }</pre>
    *
    * @param packageName the package of the type
    * @param className the simple name of the type
@@ -159,7 +296,12 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(Map.entry("key", "example members"));
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .members(
+   *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *         .build();
    * }</pre>
    *
    * @param members the replacement collection (not null)
@@ -172,6 +314,16 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /**
    * Adds a single member to the annotation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .member("since", "\"1.2\"")
+   *         .build();
+   * }</pre>
    *
    * @param key member name
    * @param value member value
@@ -187,6 +339,16 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /**
    * Adds a member with a typed value.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .member("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING))
+   *         .build();
+   * }</pre>
    *
    * @param key member name
    * @param memberValue member value
@@ -206,6 +368,21 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
    * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
    * text is passed through verbatim and cannot contain nested ANNOTATION values.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType("jakarta.persistence", "AssociationOverride")
+   *         .addMemberString("name", "address")
+   *         .addMemberAnnotation(
+   *             "joinTable",
+   *             b ->
+   *                 b.annotationType("jakarta.persistence", "JoinTable")
+   *                     .addMemberString("name", "person_address"))
+   *         .build();
+   * }</pre>
    *
    * @param key member name
    * @param annotationConsumer consumer configuring the nested annotation
@@ -230,6 +407,16 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Adds a string member with Java string escaping applied.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(java.beans.BeanProperty.class)
+   *         .addMemberString("description", "The person's display name.")
+   *         .build();
+   * }</pre>
+   *
    * @param key member name
    * @param value member value without source-code quoting
    * @return this builder
@@ -240,6 +427,16 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /**
    * Adds an int member, rendered as plain integer literal.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType("org.junit.jupiter.api", "Order")
+   *         .addMemberInt("value", 1)
+   *         .build();
+   * }</pre>
    *
    * @param key member name
    * @param value member value
@@ -252,6 +449,16 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Adds a boolean member, rendered as {@code true} or {@code false}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .addMemberBoolean("forRemoval", true)
+   *         .build();
+   * }</pre>
+   *
    * @param key member name
    * @param value member value
    * @return this builder
@@ -262,6 +469,17 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /**
    * Adds a class literal member and records the referenced type for import handling.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(
+   *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+   *         .addMemberClass("forClass", String.class)
+   *         .build();
+   * }</pre>
    *
    * @param key member name
    * @param type referenced class
@@ -274,6 +492,17 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Adds a class literal member and records the referenced type for import handling.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(
+   *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+   *         .addMemberClass("forClass", new TypeName("org.example", "Person"))
+   *         .build();
+   * }</pre>
+   *
    * @param key member name
    * @param type referenced type
    * @return this builder
@@ -284,6 +513,16 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /**
    * Adds an enum constant member and records the enum type for import handling.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(java.lang.annotation.Retention.class)
+   *         .addMemberEnum("value", java.lang.annotation.RetentionPolicy.RUNTIME)
+   *         .build();
+   * }</pre>
    *
    * @param key member name
    * @param constant referenced enum constant
@@ -332,6 +571,17 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *
    * <p>Configures {@link AnnotationDto#getMembers()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .members(
+   *             b -> b.put("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *         .build();
+   * }</pre>
+   *
    * @param membersBuilderConsumer consumer providing an instance of a builder for the replacement
    *     collection (not null)
    * @return current instance of builder
@@ -355,7 +605,12 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(() -> Map.of("example members", "example members"));
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .members(
+   *             () -> Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *         .build();
    * }</pre>
    *
    * @param membersSupplier supplier for the replacement collection (not null)
@@ -374,7 +629,11 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(Map.of("example members", "example members"));
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .members(Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *         .build();
    * }</pre>
    *
    * @param members the replacement collection (not null)
@@ -388,6 +647,18 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   /**
    * Conditionally applies builder modifications if the condition is true.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.removeLegacyApi"),
+   *             b -> b.addMemberBoolean("forRemoval", true))
+   *         .build();
+   * }</pre>
+   *
    * @param condition the condition to evaluate
    * @param yesCondition the consumer to apply if condition is true
    * @return this builder instance
@@ -399,6 +670,19 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /**
    * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.removeLegacyApi"),
+   *             b -> b.addMemberBoolean("forRemoval", true),
+   *             b -> b.addMemberBoolean("forRemoval", false))
+   *         .build();
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param trueCase the consumer to apply if condition is true
@@ -423,7 +707,10 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationDto result = builder.build();
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build();
    * }</pre>
    */
   @Override
@@ -443,6 +730,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -458,6 +746,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37).append(annotationType).append(members).toHashCode();
   }
@@ -481,6 +770,18 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
      * Initializes a builder from an instance of this class, using methods of this builder to change
      * values and returns the new built object.
      *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * AnnotationDto deprecated =
+     *     AnnotationDtoBuilder.create()
+     *         .annotationType(Deprecated.class)
+     *         .build();
+     * AnnotationDto updated =
+     *     deprecated
+     *         .with(b -> b.addMemberString("since", "2.0"));
+     * }</pre>
+     *
      * @param b the consumer to apply modifications
      * @return the modified instance
      */
@@ -499,6 +800,21 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
     /**
      * Creates a builder initialized from this instance.
+     *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * AnnotationDto deprecated =
+     *     AnnotationDtoBuilder.create()
+     *         .annotationType(Deprecated.class)
+     *         .build();
+     * AnnotationDto edited =
+     *     deprecated
+     *         .with()
+     *         .addMemberString("since", "2.0")
+     *         .addMemberBoolean("forRemoval", true)
+     *         .build();
+     * }</pre>
      *
      * @return a builder initialized with this instance's values
      */

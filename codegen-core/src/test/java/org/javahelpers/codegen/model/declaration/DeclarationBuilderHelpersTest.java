@@ -34,6 +34,8 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
@@ -101,6 +103,29 @@ class DeclarationBuilderHelpersTest {
     assertEquals(3, copy.getConstants().size());
     assertTrue(new EnumDeclarationDtoBuilder(original).toString().contains("constants="));
     assertSame(original.getConstants().get(0), copy.getConstants().get(0));
+  }
+
+  @Test
+  void listOverloadsApplyImplicitFieldModifiers() {
+    InterfaceDeclarationDto interfaceDeclaration =
+        InterfaceDeclarationDtoBuilder.create()
+            .name("View")
+            .constantFields(List.of(defaultNameField()))
+            .build();
+    AnnotationTypeDeclarationDto annotationDeclaration =
+        AnnotationTypeDeclarationDtoBuilder.create()
+            .name("Info")
+            .constantFields(List.of(defaultNameField()))
+            .build();
+    RecordDeclarationDto recordDeclaration =
+        RecordDeclarationDtoBuilder.create()
+            .name("Point")
+            .staticFields(List.of(defaultNameField()))
+            .build();
+
+    assertFieldModifiers(interfaceDeclaration.getConstantFields().get(0), true, true);
+    assertFieldModifiers(annotationDeclaration.getConstantFields().get(0), true, true);
+    assertFieldModifiers(recordDeclaration.getStaticFields().get(0), true, false);
   }
 
   @Test
@@ -248,6 +273,20 @@ class DeclarationBuilderHelpersTest {
                                     method ->
                                         Arrays.asList(method.getParameterTypes())
                                             .contains(Supplier.class)))));
+  }
+
+  private static ClassFieldDto defaultNameField() {
+    return ClassFieldDtoBuilder.create()
+        .fieldName("DEFAULT_NAME")
+        .fieldType(String.class)
+        .literalInitializer("\"Unknown\"")
+        .build();
+  }
+
+  private static void assertFieldModifiers(
+      ClassFieldDto field, boolean expectedStatic, boolean expectedFinal) {
+    assertEquals(expectedStatic, field.isStatic());
+    assertEquals(expectedFinal, field.isFinal());
   }
 
   private static Stream<AbstractTypeDeclarationDtoBuilder<?, ?>> builders() {

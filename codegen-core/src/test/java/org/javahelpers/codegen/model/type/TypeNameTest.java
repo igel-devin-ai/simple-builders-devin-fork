@@ -35,6 +35,39 @@ import org.junit.jupiter.api.Test;
 class TypeNameTest {
 
   @Test
+  void ofMapsPrimitiveClasses() {
+    assertEquals(TypeNamePrimitive.VOID, TypeName.of(void.class));
+    assertEquals(TypeNamePrimitive.BOOLEAN, TypeName.of(boolean.class));
+    assertEquals(TypeNamePrimitive.BYTE, TypeName.of(byte.class));
+    assertEquals(TypeNamePrimitive.SHORT, TypeName.of(short.class));
+    assertEquals(TypeNamePrimitive.INT, TypeName.of(int.class));
+    assertEquals(TypeNamePrimitive.LONG, TypeName.of(long.class));
+    assertEquals(TypeNamePrimitive.CHAR, TypeName.of(char.class));
+    assertEquals(TypeNamePrimitive.FLOAT, TypeName.of(float.class));
+    assertEquals(TypeNamePrimitive.DOUBLE, TypeName.of(double.class));
+  }
+
+  @Test
+  void ofMapsDefaultPackageClass() throws ClassNotFoundException {
+    TypeName result = TypeName.of(Class.forName("DefaultPackageType"));
+
+    assertEquals("", result.getPackageName());
+    assertEquals("DefaultPackageType", result.getClassName());
+    assertEquals("DefaultPackageType", result.getFullQualifiedName());
+  }
+
+  @Test
+  void primitiveClassHelpersUsePrimitiveTypeNames() {
+    assertEquals(
+        TypeNamePrimitive.INT,
+        org.javahelpers.codegen.model.core.ClassFieldDtoBuilder.create()
+            .fieldName("count")
+            .fieldType(int.class)
+            .build()
+            .getFieldType());
+  }
+
+  @Test
   void hasWildcardArgumentsDefaultsToFalse() {
     assertFalse(TypeName.of(String.class).hasWildcardArguments());
   }
