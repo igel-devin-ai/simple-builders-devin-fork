@@ -171,11 +171,15 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .fieldName("birthDates")
  *         .fieldTypeSet(TypeName.of(java.time.LocalDate.class))
  *         .build();
+ * ClassFieldDto updatedBirthDatesField =
+ *     birthDateField
+ *         .with(b -> b.fieldName("archivedBirthDates"));
  * ClassFieldDto revisedBirthDatesField =
  *     birthDateField
- *         .with(b -> b.fieldName("datesOfBirth"))
  *         .with()
  *         .fieldName("recordedBirthDates")
+ *         .fieldType(String.class)
+ *         .literalInitializer("\"1815-12-10\"")
  *         .build();
  * }</pre>
  */
@@ -1444,7 +1448,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
      *         .fieldType(String.class)
      *         .build();
      * ClassFieldDto updated =
-     *     nameField.with(b -> b.fieldName("displayName"));
+     *     nameField
+     *         .with(b -> b.fieldName("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -1475,8 +1480,10 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
      *         .fieldType(String.class)
      *         .build();
      * ClassFieldDto edited =
-     *     nameField.with()
+     *     nameField
+     *         .with()
      *         .fieldName("displayName")
+     *         .visibility(AccessModifier.PUBLIC)
      *         .build();
      * }</pre>
      *

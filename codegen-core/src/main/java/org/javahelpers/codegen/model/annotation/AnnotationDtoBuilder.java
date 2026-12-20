@@ -128,10 +128,13 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 b.annotationType("jakarta.persistence", "JoinTable")
  *                     .addMemberString("name", "person_address"))
  *         .build();
+ * AnnotationDto since3 =
+ *     deprecated
+ *         .with(b -> b.addMemberString("since", "3.0"));
  * AnnotationDto revisedDeprecation =
  *     deprecated
- *         .with(b -> b.addMemberString("since", "3.0"))
  *         .with()
+ *         .addMemberString("since", "3.0")
  *         .addMemberBoolean("forRemoval", true)
  *         .build();
  * }</pre>
@@ -775,7 +778,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
      *         .annotationType(Deprecated.class)
      *         .build();
      * AnnotationDto updated =
-     *     deprecated.with(b -> b.addMemberString("since", "2.0"));
+     *     deprecated
+     *         .with(b -> b.addMemberString("since", "2.0"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -805,8 +809,10 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
      *         .annotationType(Deprecated.class)
      *         .build();
      * AnnotationDto edited =
-     *     deprecated.with()
+     *     deprecated
+     *         .with()
      *         .addMemberString("since", "2.0")
+     *         .addMemberBoolean("forRemoval", true)
      *         .build();
      * }</pre>
      *

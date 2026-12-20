@@ -193,11 +193,14 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .name("PersonInfo")
  *         .packageName("org.example")
  *         .buildTarget();
+ * AnnotationTypeDeclarationDto updatedPersonAnnotation =
+ *     personAnnotation
+ *         .with(b -> b.name("PersonMetadata"));
  * AnnotationTypeDeclarationDto revisedPersonAnnotation =
  *     personAnnotation
- *         .with(b -> b.name("PersonMetadata"))
  *         .with()
  *         .name("PersonDocumentation")
+ *         .javadoc("Describes a person's preferred representation.")
  *         .build();
  * }</pre>
  */
@@ -556,7 +559,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .name("PersonInfo")
    *         .build();
    * AnnotationTypeDeclarationDto updated =
-   *     personAnnotation.with(b -> b.name("PersonMetadata"));
+   *     personAnnotation
+   *         .with(b -> b.name("PersonMetadata"));
    * }</pre>
    */
   public interface With {
@@ -572,8 +576,10 @@ public final class AnnotationTypeDeclarationDtoBuilder
      *         .name("PersonInfo")
      *         .build();
      * AnnotationTypeDeclarationDto edited =
-     *     personAnnotation.with()
+     *     personAnnotation
+     *         .with()
      *         .name("PersonMetadata")
+     *         .javadoc("Describes a person's preferred representation.")
      *         .build();
      * }</pre>
      *
@@ -594,7 +600,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
      *         .name("PersonInfo")
      *         .build();
      * AnnotationTypeDeclarationDto updated =
-     *     personAnnotation.with(b -> b.name("PersonMetadata"));
+     *     personAnnotation
+     *         .with(b -> b.name("PersonMetadata"));
      * }</pre>
      *
      * @param consumer configures the new value

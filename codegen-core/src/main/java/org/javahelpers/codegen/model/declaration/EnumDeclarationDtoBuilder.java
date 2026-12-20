@@ -201,11 +201,14 @@ import org.javahelpers.codegen.model.type.EnumConstantDto;
  *         .constant("READY")
  *         .packageName("org.example")
  *         .buildTarget();
+ * EnumDeclarationDto updatedPersonState =
+ *     personState
+ *         .with(b -> b.name("PersonStatus"));
  * EnumDeclarationDto revisedPersonState =
  *     personState
- *         .with(b -> b.name("PersonStatus"))
  *         .with()
  *         .name("PersonLifecycle")
+ *         .javadoc("Describes a person's preferred representation.")
  *         .build();
  * }</pre>
  */
@@ -816,7 +819,8 @@ public final class EnumDeclarationDtoBuilder
    *         .constant("READY")
    *         .build();
    * EnumDeclarationDto updated =
-   *     personState.with(b -> b.name("PersonStatus"));
+   *     personState
+   *         .with(b -> b.name("PersonStatus"));
    * }</pre>
    */
   public interface With {
@@ -833,8 +837,10 @@ public final class EnumDeclarationDtoBuilder
      *         .constant("READY")
      *         .build();
      * EnumDeclarationDto edited =
-     *     personState.with()
+     *     personState
+     *         .with()
      *         .name("PersonStatus")
+     *         .javadoc("Describes a person's preferred representation.")
      *         .build();
      * }</pre>
      *
@@ -856,7 +862,8 @@ public final class EnumDeclarationDtoBuilder
      *         .constant("READY")
      *         .build();
      * EnumDeclarationDto updated =
-     *     personState.with(b -> b.name("PersonStatus"));
+     *     personState
+     *         .with(b -> b.name("PersonStatus"));
      * }</pre>
      *
      * @param consumer configures the new value

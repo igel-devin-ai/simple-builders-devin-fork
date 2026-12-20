@@ -195,11 +195,14 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *         .name("Person")
  *         .packageName("org.example")
  *         .buildTarget();
+ * ClassDeclarationDto updatedPersonClass =
+ *     personClass
+ *         .with(b -> b.name("PersonProfile"));
  * ClassDeclarationDto revisedPersonClass =
  *     personClass
- *         .with(b -> b.name("PersonProfile"))
  *         .with()
  *         .name("PersonSummary")
+ *         .javadoc("Describes a person's preferred representation.")
  *         .build();
  * }</pre>
  */
@@ -1044,6 +1047,7 @@ public final class ClassDeclarationDtoBuilder
      *     personClass
      *         .with()
      *         .name("PersonProfile")
+     *         .javadoc("Describes a person's preferred representation.")
      *         .build();
      * }</pre>
      *
