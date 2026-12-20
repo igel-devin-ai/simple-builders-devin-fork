@@ -36,6 +36,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -101,7 +103,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sourceFieldName(() -> "example sourceFieldName")
  *     .sourceFieldName(sb -> sb.append("text"))
  *     .isStatic(true)
- *     .isStatic(() -> true)
+ *     .isStatic()
  *     .build();
  * }</pre>
  */
@@ -144,9 +146,29 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   private TrackedValue<Boolean> isStatic = unsetValue();
 
   private TrackedValue<List<MethodParameterDto>> parameters = unsetValue();
+
   private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
+
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
+
   private TrackedValue<MethodCodeDto> methodCodeDto = unsetValue();
+
+  /**
+   * Creating a new builder for {@code
+   * org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderMethodDtoBuilder builder = BuilderMethodDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code
+   *     org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}
+   */
+  public static BuilderMethodDtoBuilder create() {
+    return new BuilderMethodDtoBuilder();
+  }
 
   /**
    * Empty constructor of builder for {@code
@@ -179,20 +201,116 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Creating a new builder for {@code
-   * org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}.
+   * Adds a single element to <code>annotations</code>.
+   *
+   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * BuilderMethodDtoBuilder builder = BuilderMethodDtoBuilder.create();
+   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
    * }</pre>
    *
-   * @return builder for {@code
-   *     org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto}
+   * @param element the element to add
+   * @return current instance of builder
    */
-  public static BuilderMethodDtoBuilder create() {
-    return new BuilderMethodDtoBuilder();
+  public BuilderMethodDtoBuilder annotation(AnnotationDto element) {
+    List<AnnotationDto> newCollection;
+    if (this.annotations.isSet()) {
+      newCollection = new ArrayList<>(this.annotations.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.annotations = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * @param annotationType the annotation type (not null)
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  }
+
+  /**
+   * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * @param packageName package of the annotation type
+   * @param className simple name of the annotation type
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  }
+
+  /**
+   * Appends one element to <code>annotations</code>, configured through its builder.
+   *
+   * @param annotationBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder annotation(
+      Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
+    AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
+    annotationBuilderConsumer.accept(elementBuilder);
+    return annotation(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>annotations</code>, each configured through its builder.
+   *
+   * @param annotationBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderMethodDtoBuilder annotations(
+      Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
+    for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
+      annotation(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>annotations</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * }</pre>
+   *
+   * @param annotationsSupplier supplier for annotations
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder annotations(Supplier<List<AnnotationDto>> annotationsSupplier) {
+    this.annotations = changedValue(annotationsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>annotations</code>.
+   *
+   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * }</pre>
+   *
+   * @param annotations annotations
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder annotations(List<AnnotationDto> annotations) {
+    this.annotations = changedValue(annotations);
+    return this;
   }
 
   /**
@@ -272,6 +390,38 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    */
   public BuilderMethodDtoBuilder code(String code) {
     this.code = changedValue(code);
+    return this;
+  }
+
+  /**
+   * Conditionally applies builder modifications if the condition is true.
+   *
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
+   */
+  public BuilderMethodDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<BuilderMethodDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public BuilderMethodDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<BuilderMethodDtoBuilder> trueCase,
+      Consumer<BuilderMethodDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
     return this;
   }
 
@@ -403,23 +553,266 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code> by invoking the provided supplier.
+   * Adds a single element to <code>genericParameters</code>.
    *
-   * <p>Generated from setter {@link BuilderMethodDto#setStatic(boolean) setStatic(boolean
-   * isStatic)}
+   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.isStatic(() -> true);
+   * builder.genericParameter(GenericParameterDtoBuilder.create().build());
    * }</pre>
    *
-   * @param isStaticSupplier boolean supplier for isStatic
+   * @param element the element to add
    * @return current instance of builder
    */
-  public BuilderMethodDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
-    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
+  public BuilderMethodDtoBuilder genericParameter(GenericParameterDto element) {
+    List<GenericParameterDto> newCollection;
+    if (this.genericParameters.isSet()) {
+      newCollection = new ArrayList<>(this.genericParameters.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.genericParameters = changedValue(newCollection);
     return this;
+  }
+
+  /**
+   * Appends one element to <code>genericParameters</code>, configured through its builder.
+   *
+   * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameter(
+      Consumer<GenericParameterDtoBuilder> genericParameterBuilderConsumer) {
+    GenericParameterDtoBuilder elementBuilder = new GenericParameterDtoBuilder();
+    genericParameterBuilderConsumer.accept(elementBuilder);
+    return genericParameter(elementBuilder.build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name.
+   *
+   * @param name the name of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameter(String name) {
+    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bounds.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds the upper bounds of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
+    return genericParameter(
+        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
+  }
+
+  /**
+   * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * @param name the name of the generic parameter
+   * @param upperBounds upper bound classes of the generic parameter
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameterWithUpperBound(
+      String name, Class<?>... upperBounds) {
+    return genericParameter(
+        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+  }
+
+  /**
+   * Appends elements to <code>genericParameters</code>, each configured through its builder.
+   *
+   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderMethodDtoBuilder genericParameters(
+      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
+    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
+      genericParameter(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.genericParameters(() -> List.of(GenericParameterDtoBuilder.create().build()));
+   * }</pre>
+   *
+   * @param genericParametersSupplier supplier for genericParameters
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameters(
+      Supplier<List<GenericParameterDto>> genericParametersSupplier) {
+    this.genericParameters = changedValue(genericParametersSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>genericParameters</code>.
+   *
+   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.genericParameters(List.of(GenericParameterDtoBuilder.create().build()));
+   * }</pre>
+   *
+   * @param genericParameters genericParameters
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder genericParameters(List<GenericParameterDto> genericParameters) {
+    this.genericParameters = changedValue(genericParameters);
+    return this;
+  }
+
+  /**
+   * Adds a single element to <code>parameters</code>.
+   *
+   * <p>Configures {@link BuilderMethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder parameter(MethodParameterDto element) {
+    List<MethodParameterDto> newCollection;
+    if (this.parameters.isSet()) {
+      newCollection = new ArrayList<>(this.parameters.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.parameters = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Appends one element to <code>parameters</code>, configured through its builder.
+   *
+   * @param parameterBuilderConsumer consumer configuring the new element (not null)
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder parameter(
+      Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
+    MethodParameterDtoBuilder elementBuilder = new MethodParameterDtoBuilder();
+    parameterBuilderConsumer.accept(elementBuilder);
+    return parameter(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>parameters</code>, each configured through its builder.
+   *
+   * @param parameterBuilderConsumers consumers configuring the new elements (not null)
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final BuilderMethodDtoBuilder parameters(
+      Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
+    for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
+      parameter(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>parameters</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link BuilderMethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * }</pre>
+   *
+   * @param parametersSupplier supplier for parameters
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder parameters(Supplier<List<MethodParameterDto>> parametersSupplier) {
+    this.parameters = changedValue(parametersSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>parameters</code>.
+   *
+   * <p>Configures {@link BuilderMethodDto#getParameters()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * }</pre>
+   *
+   * @param parameters parameters
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder parameters(List<MethodParameterDto> parameters) {
+    this.parameters = changedValue(parameters);
+    return this;
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public BuilderMethodDtoBuilder returnTypeGeneric(
+      Class<?> outerType, Class<?>... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
+   * type arguments.
+   *
+   * @param outerType the generic outer type and type arguments
+   * @param innerTypeArguments the generic outer type and type arguments
+   * @return fluent {@code builder} instance
+   */
+  public BuilderMethodDtoBuilder returnTypeGeneric(
+      TypeName outerType, TypeName... innerTypeArguments) {
+    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  }
+
+  /**
+   * Marks the method as static by setting <code>isStatic</code> to true.
+   *
+   * <p>Generated from setter {@link BuilderMethodDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder isStatic() {
+    return isStatic(true);
   }
 
   /**
@@ -754,43 +1147,24 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   * Sets <code>returnType</code> by class.
    *
-   * @param elementClass the list element type
+   * @param returnType the class to set as <code>returnType</code>
    * @return fluent {@code builder} instance
    */
-  public BuilderMethodDtoBuilder returnTypeList(Class<?> elementClass) {
-    return returnType(TypeNameList.of(elementClass));
+  public BuilderMethodDtoBuilder returnType(Class<?> returnType) {
+    return returnType(TypeName.of(returnType));
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   * Sets the value for <code>returnType</code> from a package and simple class name.
    *
-   * @param elementType the list element type
-   * @return fluent {@code builder} instance
+   * @param packageName package of the type
+   * @param className simple name of the type
+   * @return current instance of builder
    */
-  public BuilderMethodDtoBuilder returnTypeList(TypeName elementType) {
-    return returnType(TypeNameList.of(elementType));
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementClass the set element type
-   * @return fluent {@code builder} instance
-   */
-  public BuilderMethodDtoBuilder returnTypeSet(Class<?> elementClass) {
-    return returnType(TypeNameSet.of(elementClass));
-  }
-
-  /**
-   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
-   */
-  public BuilderMethodDtoBuilder returnTypeSet(TypeName elementType) {
-    return returnType(TypeNameSet.of(elementType));
+  public BuilderMethodDtoBuilder returnType(String packageName, String className) {
+    return returnType(new TypeName(packageName, className));
   }
 
   /**
@@ -814,29 +1188,23 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
    *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
+   * @param elementClass the list element type
    * @return fluent {@code builder} instance
    */
-  public BuilderMethodDtoBuilder returnTypeGeneric(
-      Class<?> outerType, Class<?>... innerTypeArguments) {
-    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  public BuilderMethodDtoBuilder returnTypeList(Class<?> elementClass) {
+    return returnType(TypeNameList.of(elementClass));
   }
 
   /**
-   * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
-   * type arguments.
+   * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
    *
-   * @param outerType the generic outer type and type arguments
-   * @param innerTypeArguments the generic outer type and type arguments
+   * @param elementType the list element type
    * @return fluent {@code builder} instance
    */
-  public BuilderMethodDtoBuilder returnTypeGeneric(
-      TypeName outerType, TypeName... innerTypeArguments) {
-    return returnType(TypeNameGeneric.of(outerType, innerTypeArguments));
+  public BuilderMethodDtoBuilder returnTypeList(TypeName elementType) {
+    return returnType(TypeNameList.of(elementType));
   }
 
   /**
@@ -862,24 +1230,23 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Sets <code>returnType</code> by class.
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
    *
-   * @param returnType the class to set as <code>returnType</code>
+   * @param elementClass the set element type
    * @return fluent {@code builder} instance
    */
-  public BuilderMethodDtoBuilder returnType(Class<?> returnType) {
-    return returnType(TypeName.of(returnType));
+  public BuilderMethodDtoBuilder returnTypeSet(Class<?> elementClass) {
+    return returnType(TypeNameSet.of(elementClass));
   }
 
   /**
-   * Sets the value for <code>returnType</code> from a package and simple class name.
+   * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
    *
-   * @param packageName package of the type
-   * @param className simple name of the type
-   * @return current instance of builder
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
    */
-  public BuilderMethodDtoBuilder returnType(String packageName, String className) {
-    return returnType(new TypeName(packageName, className));
+  public BuilderMethodDtoBuilder returnTypeSet(TypeName elementType) {
+    return returnType(TypeNameSet.of(elementType));
   }
 
   /**
@@ -1054,371 +1421,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public BuilderMethodDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<BuilderMethodDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public BuilderMethodDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<BuilderMethodDtoBuilder> trueCase,
-      Consumer<BuilderMethodDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a single element to <code>parameters</code>.
-   *
-   * <p>Configures {@link BuilderMethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder parameter(MethodParameterDto element) {
-    List<MethodParameterDto> newCollection;
-    if (this.parameters.isSet()) {
-      newCollection = new ArrayList<>(this.parameters.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.parameters = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Appends one element to <code>parameters</code>, configured through its builder.
-   *
-   * @param parameterBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder parameter(
-      Consumer<MethodParameterDtoBuilder> parameterBuilderConsumer) {
-    MethodParameterDtoBuilder elementBuilder = new MethodParameterDtoBuilder();
-    parameterBuilderConsumer.accept(elementBuilder);
-    return parameter(elementBuilder.build());
-  }
-
-  /**
-   * Appends elements to <code>parameters</code>, each configured through its builder.
-   *
-   * @param parameterBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderMethodDtoBuilder parameters(
-      Consumer<MethodParameterDtoBuilder>... parameterBuilderConsumers) {
-    for (Consumer<MethodParameterDtoBuilder> consumer : parameterBuilderConsumers) {
-      parameter(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>parameters</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link BuilderMethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
-   * }</pre>
-   *
-   * @param parametersSupplier supplier for parameters
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder parameters(Supplier<List<MethodParameterDto>> parametersSupplier) {
-    this.parameters = changedValue(parametersSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>parameters</code>.
-   *
-   * <p>Configures {@link BuilderMethodDto#getParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
-   * }</pre>
-   *
-   * @param parameters parameters
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder parameters(List<MethodParameterDto> parameters) {
-    this.parameters = changedValue(parameters);
-    return this;
-  }
-
-  /**
-   * Adds a single element to <code>genericParameters</code>.
-   *
-   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.genericParameter(GenericParameterDtoBuilder.create().build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder genericParameter(GenericParameterDto element) {
-    List<GenericParameterDto> newCollection;
-    if (this.genericParameters.isSet()) {
-      newCollection = new ArrayList<>(this.genericParameters.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.genericParameters = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Appends one element to <code>genericParameters</code>, configured through its builder.
-   *
-   * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder genericParameter(
-      Consumer<GenericParameterDtoBuilder> genericParameterBuilderConsumer) {
-    GenericParameterDtoBuilder elementBuilder = new GenericParameterDtoBuilder();
-    genericParameterBuilderConsumer.accept(elementBuilder);
-    return genericParameter(elementBuilder.build());
-  }
-
-  /**
-   * Appends elements to <code>genericParameters</code>, each configured through its builder.
-   *
-   * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderMethodDtoBuilder genericParameters(
-      Consumer<GenericParameterDtoBuilder>... genericParameterBuilderConsumers) {
-    for (Consumer<GenericParameterDtoBuilder> consumer : genericParameterBuilderConsumers) {
-      genericParameter(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a generic parameter with the given name.
-   *
-   * @param name the name of the generic parameter
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder genericParameter(String name) {
-    return genericParameter(GenericParameterDtoBuilder.create().name(name).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bounds.
-   *
-   * @param name the name of the generic parameter
-   * @param upperBounds the upper bounds of the generic parameter
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder genericParameter(String name, TypeName... upperBounds) {
-    return genericParameter(
-        GenericParameterDtoBuilder.create().name(name).upperBounds(upperBounds).build());
-  }
-
-  /**
-   * Adds a generic parameter with the given name and upper bound classes.
-   *
-   * @param name the name of the generic parameter
-   * @param upperBounds upper bound classes of the generic parameter
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder genericParameterWithUpperBound(
-      String name, Class<?>... upperBounds) {
-    return genericParameter(
-        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
-  }
-
-  /**
-   * Sets the value for <code>genericParameters</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.genericParameters(() -> List.of(GenericParameterDtoBuilder.create().build()));
-   * }</pre>
-   *
-   * @param genericParametersSupplier supplier for genericParameters
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder genericParameters(
-      Supplier<List<GenericParameterDto>> genericParametersSupplier) {
-    this.genericParameters = changedValue(genericParametersSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>genericParameters</code>.
-   *
-   * <p>Configures {@link BuilderMethodDto#getGenericParameters()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.genericParameters(List.of(GenericParameterDtoBuilder.create().build()));
-   * }</pre>
-   *
-   * @param genericParameters genericParameters
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder genericParameters(List<GenericParameterDto> genericParameters) {
-    this.genericParameters = changedValue(genericParameters);
-    return this;
-  }
-
-  /**
-   * Adds a single element to <code>annotations</code>.
-   *
-   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder annotation(AnnotationDto element) {
-    List<AnnotationDto> newCollection;
-    if (this.annotations.isSet()) {
-      newCollection = new ArrayList<>(this.annotations.value());
-    } else {
-      newCollection = new ArrayList<>();
-    }
-    newCollection.add(element);
-    this.annotations = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Adds one annotation of the given type to <code>annotations</code>.
-   *
-   * @param annotationType the annotation type (not null)
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder annotation(Class<?> annotationType) {
-    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
-  }
-
-  /**
-   * Adds one annotation of the given type to <code>annotations</code>.
-   *
-   * @param packageName package of the annotation type
-   * @param className simple name of the annotation type
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder annotation(String packageName, String className) {
-    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
-  }
-
-  /**
-   * Appends one element to <code>annotations</code>, configured through its builder.
-   *
-   * @param annotationBuilderConsumer consumer configuring the new element (not null)
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder annotation(
-      Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
-    AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
-    annotationBuilderConsumer.accept(elementBuilder);
-    return annotation(elementBuilder.build());
-  }
-
-  /**
-   * Appends elements to <code>annotations</code>, each configured through its builder.
-   *
-   * @param annotationBuilderConsumers consumers configuring the new elements (not null)
-   * @return current instance of builder
-   */
-  @SafeVarargs
-  public final BuilderMethodDtoBuilder annotations(
-      Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
-    for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
-      annotation(consumer);
-    }
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>annotations</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
-   * }</pre>
-   *
-   * @param annotationsSupplier supplier for annotations
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder annotations(Supplier<List<AnnotationDto>> annotationsSupplier) {
-    this.annotations = changedValue(annotationsSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>annotations</code>.
-   *
-   * <p>Configures {@link BuilderMethodDto#getAnnotations()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
-   * }</pre>
-   *
-   * @param annotations annotations
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder annotations(List<AnnotationDto> annotations) {
-    this.annotations = changedValue(annotations);
-    return this;
-  }
-
-  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -1469,6 +1471,57 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderMethodDtoBuilder that = (BuilderMethodDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(code, that.code)
+        .append(constructorField, that.constructorField)
+        .append(exampleChainFragment, that.exampleChainFragment)
+        .append(javadoc, that.javadoc)
+        .append(modifier, that.modifier)
+        .append(ordering, that.ordering)
+        .append(priority, that.priority)
+        .append(sourceDescription, that.sourceDescription)
+        .append(sourceFieldName, that.sourceFieldName)
+        .append(isStatic, that.isStatic)
+        .append(parameters, that.parameters)
+        .append(genericParameters, that.genericParameters)
+        .append(annotations, that.annotations)
+        .append(methodCodeDto, that.methodCodeDto)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(methodName)
+        .append(returnType)
+        .append(code)
+        .append(constructorField)
+        .append(exampleChainFragment)
+        .append(javadoc)
+        .append(modifier)
+        .append(ordering)
+        .append(priority)
+        .append(sourceDescription)
+        .append(sourceFieldName)
+        .append(isStatic)
+        .append(parameters)
+        .append(genericParameters)
+        .append(annotations)
+        .append(methodCodeDto)
+        .toHashCode();
   }
 
   /**
