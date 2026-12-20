@@ -47,62 +47,52 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * the desired properties using the setter methods, and then call {@code build()} to create the
  * final DTO.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * GetterInfoDto result =
- *     GetterInfoDtoBuilder.create()
- *         .getterName("getName")
- *         .deprecated(false)
- *         .build();
- * GetterInfoDto alternative1 =
+ * GetterInfoDto getterInfo =
  *     GetterInfoDtoBuilder.create()
  *         .getterName("getName")
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useDisplayName"), b -> b.getterName("getDisplayName"))
  *         .deprecated(() -> true)
  *         .build();
- * GetterInfoDto alternative2 =
- *     GetterInfoDtoBuilder.create()
+ * GetterInfoDto getterInfoFromSupplier =
+ *     new GetterInfoDtoBuilder()
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useDisplayName"),
  *             b -> b.getterName("getDisplayName"),
  *             b -> b.getterName("getName"))
  *         .deprecated(true)
  *         .build();
- * GetterInfoDto alternative3 =
- *     GetterInfoDtoBuilder.create()
+ * GetterInfoDto getterInfoFromConsumer =
+ *     new GetterInfoDtoBuilder(getterInfo)
  *         .deprecated(false)
  *         .getterName(sb -> sb.append("getName"))
  *         .build();
- * GetterInfoDto alternative4 =
+ * GetterInfoDto getterInfoWithGetterNameFromSupplierString =
  *     GetterInfoDtoBuilder.create()
  *         .deprecated(false)
  *         .getterName(() -> "getName")
  *         .build();
- * GetterInfoDto alternative5 =
+ * GetterInfoDto getterInfoWithGetterName =
  *     GetterInfoDtoBuilder.create()
  *         .deprecated(false)
  *         .getterName("%s", "getName")
  *         .build();
- * GetterInfoDto fresh =
- *     new GetterInfoDtoBuilder()
- *         .getterName("getName")
+ * GetterInfoDto getterInfoWithGetterNameFromString =
+ *     GetterInfoDtoBuilder.create()
  *         .deprecated(false)
+ *         .getterName("getName")
  *         .build();
- * GetterInfoDto copy =
- *     new GetterInfoDtoBuilder(result)
- *         .build();
- * GetterInfoDto updated =
- *     result
- *         .with(b -> b.getterName("getDisplayName"));
- * GetterInfoDto edited =
- *     result
+ * GetterInfoDto revisedGetterInfo =
+ *     getterInfo
+ *         .with(b -> b.getterName("getDisplayName"))
  *         .with()
- *         .getterName("getDisplayName")
+ *         .getterName("getPreferredName")
  *         .build();
  * }</pre>
  */
@@ -157,13 +147,13 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDto person =
+   * GetterInfoDto getterInfo =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
    *         .deprecated(false)
    *         .build();
    * GetterInfoDto copy =
-   *     new GetterInfoDtoBuilder(person)
+   *     new GetterInfoDtoBuilder(getterInfo)
    *         .build();
    * }</pre>
    *
@@ -449,14 +439,13 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * GetterInfoDto person =
+     * GetterInfoDto getterInfo =
      *     GetterInfoDtoBuilder.create()
      *         .getterName("getName")
      *         .deprecated(false)
      *         .build();
      * GetterInfoDto updated =
-     *     person
-     *         .with(b -> b.getterName("getDisplayName"));
+     *     getterInfo.with(b -> b.getterName("getDisplayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -481,14 +470,13 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * GetterInfoDto person =
+     * GetterInfoDto getterInfo =
      *     GetterInfoDtoBuilder.create()
      *         .getterName("getName")
      *         .deprecated(false)
      *         .build();
      * GetterInfoDto edited =
-     *     person
-     *         .with()
+     *     getterInfo.with()
      *         .getterName("getDisplayName")
      *         .build();
      * }</pre>
