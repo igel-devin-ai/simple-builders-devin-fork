@@ -30,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Optional;
 import org.javahelpers.codegen.BackendOptions;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
@@ -61,11 +61,12 @@ class RoasterBackendTest {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create(capturing.logger());
     RoasterBackend backend = new RoasterBackend(env, capturing.logger(), NONE_MODE);
 
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("test", "Sample")
-            .classAccessModifier(AccessModifier.PUBLIC)
-            .build();
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Sample")
+            .visibility(AccessModifier.PUBLIC)
+            .buildTarget();
     backend.generator().generateClass(classDef);
 
     // with mode "none" the raw Roaster output is written - JDT would normalize the header layout

@@ -30,8 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.ProcessingLogger;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
@@ -60,26 +61,27 @@ class RoasterCodeGeneratorResilienceTest {
 
   @Test
   void shouldWrapRenderingRuntimeExceptionInCodeGenerationException() {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("com.example", "FailingBuilder")
-            .classAccessModifier(AccessModifier.PUBLIC)
-            .constructor(
-                c ->
-                    c.visibility(AccessModifier.PUBLIC)
-                        .methodCodeDto(
-                            code ->
-                                code.codeFormat("return $value:X;")
-                                    .codeArgument(
-                                        new UnsupportedPlaceholder("value", "irrelevant"))))
-            .build();
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("FailingBuilder")
+                .visibility(AccessModifier.PUBLIC)
+                .constructor(
+                    c ->
+                        c.visibility(AccessModifier.PUBLIC)
+                            .methodCodeDto(
+                                code ->
+                                    code.codeFormat("return $value:X;")
+                                        .codeArgument(
+                                            new UnsupportedPlaceholder("value", "irrelevant"))))
+                .build());
 
     ProcessingLogger logger = CapturingProcessingLogger.create().logger();
     RoasterCodeGenerator generator =
         new RoasterCodeGenerator(
             TestingGenerationEnvironment.createUnwritable(logger),
             new RoasterSourceFormatter(logger, RoasterFormattingMode.NONE));
-
     CodeGenerationException thrown =
         assertThrows(CodeGenerationException.class, () -> generator.generateClass(classDef));
     assertInstanceOf(RoasterMapperException.class, thrown.getCause());
@@ -94,13 +96,15 @@ class RoasterCodeGeneratorResilienceTest {
    */
   @Test
   void shouldKeepFirstMethodAndWarnOnDuplicateSignature() {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("com.example", "DuplicateSignatureBuilder")
-            .classAccessModifier(AccessModifier.PUBLIC)
-            .method(duplicateSignatureMethod("first"))
-            .method(duplicateSignatureMethod("second"))
-            .build();
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("DuplicateSignatureBuilder")
+                .visibility(AccessModifier.PUBLIC)
+                .method(duplicateSignatureMethod("first"))
+                .method(duplicateSignatureMethod("second"))
+                .build());
 
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     RoasterCodeGenerator generator =
@@ -122,5 +126,12 @@ class RoasterCodeGeneratorResilienceTest {
         .code("return this; // " + marker)
         .parameter(String.class, "value")
         .build();
+  }
+
+  private static GenerationTargetDto target(String packageName, TypeDeclarationDto declaration) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName(packageName);
+    target.setDeclaration(declaration);
+    return target;
   }
 }

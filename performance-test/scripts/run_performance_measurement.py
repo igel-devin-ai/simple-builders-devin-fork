@@ -441,7 +441,7 @@ def main() -> None:
         default="",
         choices=["", "jdt", "lightweight", "none"],
         help="Override the formatting mode for simple-builders types via "
-        "-Asimplebuilder.formattingMode. Only affects simple-builder and "
+        "-Asimplebuilder.roaster.formattingMode. Only affects simple-builder and "
         "simple-minimal-builder. Default: empty (use default from profile or JDT, if not defined in profile).",
     )
     args = parser.parse_args()

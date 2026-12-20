@@ -33,14 +33,15 @@ import org.apache.commons.collections4.SetValuedMap;
 import org.apache.commons.collections4.multimap.HashSetValuedHashMap;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.ProcessingLogger;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.integration.JacksonModuleEntryDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.model.core.BuilderConfiguration;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -130,15 +131,15 @@ public class JacksonModuleGenerator {
   /**
    * Returns the fully-built target class definitions for the Jackson Modules to be generated.
    *
-   * <p>Collected entries are assembled into generic {@link GenerationTargetClassDto} instances
-   * ready to be rendered by the shared {@code RoasterCodeGenerator.generateClass} pipeline.
+   * <p>Collected entries are assembled into generic {@link GenerationTargetDto} instances ready to
+   * be rendered by the shared {@code RoasterCodeGenerator.generateClass} pipeline.
    *
    * <p>Logs status and clears state after retrieval.
    *
    * @return list of target class definitions, one per package
    */
-  public List<GenerationTargetClassDto> getModuleDefinitions() {
-    List<GenerationTargetClassDto> definitions = new ArrayList<>();
+  public List<GenerationTargetDto> getModuleDefinitions() {
+    List<GenerationTargetDto> definitions = new ArrayList<>();
     if (!entriesByPackage.isEmpty()) {
       logger.info(
           "Processing OVER. JacksonModuleEnabled: true, Packages: %d",
@@ -154,38 +155,40 @@ public class JacksonModuleGenerator {
   }
 
   /**
-   * Builds a generic {@link GenerationTargetClassDto} for the Jackson module of the given package.
+   * Builds a generic {@link GenerationTargetDto} for the Jackson module of the given package.
    *
    * @param packageName target package of the generated module class
    * @param entries DTO/builder type pairs to register as mixins
    * @return a fully populated class definition ready for code generation
    */
-  private GenerationTargetClassDto buildTargetClass(
+  private GenerationTargetDto buildTargetClass(
       String packageName, Set<JacksonModuleEntryDto> entries) {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName(packageName, MODULE_CLASS_NAME)
-            .classAccessModifier(AccessModifier.PUBLIC)
+    ClassDeclarationDto declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name(MODULE_CLASS_NAME)
+            .visibility(AccessModifier.PUBLIC)
             .superType(SIMPLE_MODULE_TYPE)
             .build();
+    GenerationTargetDto classDef = new GenerationTargetDto();
+    classDef.setPackageName(packageName);
+    classDef.setDeclaration(declaration);
 
     // Each entry becomes a private nested mixin interface annotated with @JsonDeserialize.
     for (JacksonModuleEntryDto entry : entries) {
-      classDef.addNestedType(createMixinInterface(entry));
+      declaration.addNestedType(createMixinInterface(entry));
       // The builder type appears as a literal in the @JsonDeserialize(builder = ...) member
       // and therefore must be imported explicitly.
       classDef.addImport(entry.generatedType());
     }
 
-    classDef.addConstructor(createConstructor(entries));
+    declaration.addConstructor(createConstructor(entries));
 
     return classDef;
   }
 
-  private static NestedTypeDto createMixinInterface(JacksonModuleEntryDto entry) {
-    return NestedTypeDtoBuilder.create()
-        .typeName(entry.dtoType().getClassName() + "Mixin")
-        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+  private static InterfaceDeclarationDto createMixinInterface(JacksonModuleEntryDto entry) {
+    return InterfaceDeclarationDtoBuilder.create()
+        .name(entry.dtoType().getClassName() + "Mixin")
         .visibility(AccessModifier.PRIVATE)
         .annotation(
             a ->

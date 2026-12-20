@@ -26,6 +26,8 @@ package org.javahelpers.codegen.model.type;
 import java.util.List;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Base class for types that implement Java collection interfaces (List, Set, etc.).
@@ -45,6 +47,7 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 public abstract class TypeNameCollection extends TypeNameGeneric {
 
   private final boolean isConcreteImplementation;
+
   private final TypeName elementType;
 
   /**
@@ -67,6 +70,22 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
     this.isConcreteImplementation =
         !isCollectionInterface(getPackageName(), getClassName(), interfaceClassName);
     this.elementType = elementType;
+  }
+
+  /**
+   * Gets the element type of this collection.
+   *
+   * <p>For a parameterized collection like {@code List<String>}, this returns the String type.
+   *
+   * @return the element type (extracted from the collection interface)
+   * @throws IllegalStateException if this is a raw collection with no type arguments
+   */
+  public TypeName getElementType() {
+    if (elementType == null) {
+      throw new IllegalStateException(
+          "Cannot get element type from raw collection type: " + getClassName());
+    }
+    return elementType;
   }
 
   /**
@@ -104,22 +123,6 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
     return elementType != null;
   }
 
-  /**
-   * Gets the element type of this collection.
-   *
-   * <p>For a parameterized collection like {@code List<String>}, this returns the String type.
-   *
-   * @return the element type (extracted from the collection interface)
-   * @throws IllegalStateException if this is a raw collection with no type arguments
-   */
-  public TypeName getElementType() {
-    if (elementType == null) {
-      throw new IllegalStateException(
-          "Cannot get element type from raw collection type: " + getClassName());
-    }
-    return elementType;
-  }
-
   @Override
   public boolean equals(Object o) {
     if (this == o) {
@@ -146,5 +149,13 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
         .append(isConcreteImplementation)
         .append(elementType)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("isConcreteImplementation", isConcreteImplementation)
+        .append("elementType", elementType)
+        .toString();
   }
 }

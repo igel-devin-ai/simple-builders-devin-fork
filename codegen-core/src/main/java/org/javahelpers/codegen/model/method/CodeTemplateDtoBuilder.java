@@ -37,6 +37,8 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.HashSetBuilder;
@@ -78,6 +80,21 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   private TrackedValue<String> codeFormat = unsetValue();
 
   /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}
+   */
+  public static CodeTemplateDtoBuilder create() {
+    return new CodeTemplateDtoBuilder();
+  }
+
+  /**
    * Empty constructor of builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}.
    */
   public CodeTemplateDtoBuilder() {}
@@ -92,21 +109,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
     this.codeArguments = initialValue(instance.getCodeArguments());
     this.codeBlockImports = initialValue(instance.getCodeBlockImports());
     this.codeFormat = initialValue(instance.getCodeFormat());
-  }
-
-  /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.method.CodeTemplateDto}
-   */
-  public static CodeTemplateDtoBuilder create() {
-    return new CodeTemplateDtoBuilder();
   }
 
   /**
@@ -127,6 +129,31 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
     newCollection.add(element);
     this.codeArguments = changedValue(newCollection);
     return this;
+  }
+
+  /**
+   * Adds a text placeholder argument for the code format (shortcut mirroring {@link
+   * CodeTemplateDto#addArgument(String, String)}).
+   *
+   * @param name name in codeformat
+   * @param value value to fill in codeformat
+   * @return current instance of builder
+   */
+  public CodeTemplateDtoBuilder codeArgument(String name, String value) {
+    return codeArgument(new MethodCodeStringPlaceholder(name, value));
+  }
+
+  /**
+   * Adds a type placeholder argument for the code format; the type is registered as code-block
+   * import (shortcut mirroring {@link CodeTemplateDto#addArgument(String, TypeName)}).
+   *
+   * @param name name in codeformat
+   * @param value type value to fill in codeformat
+   * @return current instance of builder
+   */
+  public CodeTemplateDtoBuilder codeArgument(String name, TypeName value) {
+    codeBlockImport(value);
+    return codeArgument(new MethodCodeTypePlaceholder(name, value));
   }
 
   /**
@@ -292,6 +319,18 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   }
 
   /**
+   * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
+   * CodeTemplateDto#addStaticImport}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public CodeTemplateDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
    * Sets the value for <code>codeFormat</code> by executing the provided consumer.
    *
    * <p>Generated from setter {@link CodeTemplateDto#setCodeFormat(String) setCodeFormat(String
@@ -409,43 +448,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   }
 
   /**
-   * Adds a text placeholder argument for the code format (shortcut mirroring {@link
-   * CodeTemplateDto#addArgument(String, String)}).
-   *
-   * @param name name in codeformat
-   * @param value value to fill in codeformat
-   * @return current instance of builder
-   */
-  public CodeTemplateDtoBuilder codeArgument(String name, String value) {
-    return codeArgument(new MethodCodeStringPlaceholder(name, value));
-  }
-
-  /**
-   * Adds a type placeholder argument for the code format; the type is registered as code-block
-   * import (shortcut mirroring {@link CodeTemplateDto#addArgument(String, TypeName)}).
-   *
-   * @param name name in codeformat
-   * @param value type value to fill in codeformat
-   * @return current instance of builder
-   */
-  public CodeTemplateDtoBuilder codeArgument(String name, TypeName value) {
-    codeBlockImport(value);
-    return codeArgument(new MethodCodeTypePlaceholder(name, value));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
-   * CodeTemplateDto#addStaticImport}).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public CodeTemplateDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -463,6 +465,26 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
         values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
     this.codeFormat.ifSet(result::setCodeFormat);
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    CodeTemplateDtoBuilder that = (CodeTemplateDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(codeBlockImports, that.codeBlockImports)
+        .append(codeFormat, that.codeFormat)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(codeBlockImports).append(codeFormat).toHashCode();
   }
 
   /**

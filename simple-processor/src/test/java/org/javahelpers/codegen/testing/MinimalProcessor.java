@@ -34,8 +34,8 @@ import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.ProcessingLogger;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.processing.AbstractCodegenProcessor;
 import org.javahelpers.codegen.processing.AnnotationProcessingContext;
@@ -101,15 +101,15 @@ public class MinimalProcessor
   }
 
   @Override
-  protected GenerationTargetClassDto mapToTargetSpecification(
+  protected GenerationTargetDto mapToTargetSpecification(
       MinimalTargetDefinition definition,
       CodegenConfiguration configuration,
       AnnotationProcessingContext ctx) {
-    GenerationTargetClassDtoBuilder builder =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName(definition.builderTypeName())
-            .classAccessModifier(AccessModifier.PUBLIC)
-            .classField(
+    ClassDeclarationDtoBuilder builder =
+        ClassDeclarationDtoBuilder.create()
+            .name(definition.builderTypeName().getClassName())
+            .visibility(AccessModifier.PUBLIC)
+            .field(
                 f ->
                     f.fieldName("target")
                         .fieldType(definition.sourceTypeName())
@@ -137,13 +137,14 @@ public class MinimalProcessor
                       JavaLangMapper.map2MethodParameter(setter.getParameters().get(0), ctx)));
     }
     return builder
+        .packageName(definition.builderTypeName().getPackageName())
         .method(
             m ->
                 m.methodName("build")
                     .returnType(definition.sourceTypeName())
                     .modifier(AccessModifier.PUBLIC)
                     .code("return target;"))
-        .build();
+        .buildTarget();
   }
 
   private static TypeName builderName(TypeElement target, AnnotationProcessingContext ctx) {
