@@ -157,8 +157,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 ClassFieldDtoBuilder.create()
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
- *                     .isStatic()
- *                     .isFinal()
  *                     .literalInitializer("\"Unknown\"")
  *                     .build()))
  *         .extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")))
@@ -283,7 +281,8 @@ public final class InterfaceDeclarationDtoBuilder
   }
 
   /**
-   * Appends one entry to constant fields.
+   * Appends one entry to constant fields and enforces the implicit {@code static} and {@code final}
+   * flags.
    *
    * <h4>Example:</h4>
    *
@@ -304,18 +303,29 @@ public final class InterfaceDeclarationDtoBuilder
    * @return this builder
    */
   public InterfaceDeclarationDtoBuilder constantField(ClassFieldDto value) {
-    // fields in interfaces and annotation types are implicitly static final: enforce the
-    // flags the language implies instead of rejecting or silently generating wrong code
-    value.setStatic(true);
-    value.setFinal(true);
+    applyConstantModifiers(value);
     List<ClassFieldDto> values = new ArrayList<>(constantFields.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
+    values.add(value);
     this.constantFields = changedValue(values);
     return this;
   }
 
   /**
-   * Appends a constant field with the given type, name and initializer value.
+   * Enforces the {@code static} and {@code final} flags the Java language implies for constant
+   * fields in interfaces and annotation types, instead of rejecting valid input or silently
+   * generating wrong code.
+   *
+   * @param value field to adjust
+   */
+  private static void applyConstantModifiers(ClassFieldDto value) {
+    Objects.requireNonNull(value);
+    value.setStatic(true);
+    value.setFinal(true);
+  }
+
+  /**
+   * Appends a constant field with the given type, name and initializer value, enforcing the
+   * implicit {@code static} and {@code final} flags.
    *
    * <h4>Example:</h4>
    *
@@ -337,12 +347,12 @@ public final class InterfaceDeclarationDtoBuilder
    */
   public InterfaceDeclarationDtoBuilder constantField(
       Class<?> type, String name, ValueExpression value) {
-    return constantField(
-        f -> f.fieldName(name).fieldType(type).isStatic().isFinal().literalInitializer(value));
+    return constantField(f -> f.fieldName(name).fieldType(type).literalInitializer(value));
   }
 
   /**
-   * Appends constant fields configured by the consumer.
+   * Appends a constant field configured by the consumer and enforces the implicit {@code static}
+   * and {@code final} flags.
    *
    * <h4>Example:</h4>
    *
@@ -368,7 +378,8 @@ public final class InterfaceDeclarationDtoBuilder
   }
 
   /**
-   * Replaces constant fields, copying the collection container.
+   * Replaces constant fields, copying the collection container and enforcing the implicit {@code
+   * static} and {@code final} flags on every field.
    *
    * <h4>Example:</h4>
    *
@@ -381,8 +392,6 @@ public final class InterfaceDeclarationDtoBuilder
    *                 ClassFieldDtoBuilder.create()
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
-   *                     .isStatic()
-   *                     .isFinal()
    *                     .literalInitializer("\"Unknown\"")
    *                     .build()))
    *         .build();
@@ -392,12 +401,15 @@ public final class InterfaceDeclarationDtoBuilder
    * @return this builder
    */
   public InterfaceDeclarationDtoBuilder constantFields(List<ClassFieldDto> values) {
-    this.constantFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    List<ClassFieldDto> copy = new ArrayList<>(Objects.requireNonNull(values));
+    copy.forEach(InterfaceDeclarationDtoBuilder::applyConstantModifiers);
+    this.constantFields = changedValue(copy);
     return this;
   }
 
   /**
-   * Appends constant fields configured by each consumer.
+   * Appends constant fields configured by each consumer and enforces the implicit {@code static}
+   * and {@code final} flags.
    *
    * <h4>Example:</h4>
    *

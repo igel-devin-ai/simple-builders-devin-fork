@@ -157,7 +157,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 ClassFieldDtoBuilder.create()
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
- *                     .isStatic()
  *                     .isFinal()
  *                     .literalInitializer("\"Unknown\"")
  *                     .build()))
@@ -781,7 +780,8 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Appends one entry to static fields.
+   * Appends one entry to static fields and marks it {@code static}, because fields in {@code
+   * staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
@@ -803,16 +803,27 @@ public final class RecordDeclarationDtoBuilder
    * @return this builder
    */
   public RecordDeclarationDtoBuilder staticField(ClassFieldDto value) {
-    // a field in the staticFields collection is static by construction: enforce the flag
-    value.setStatic(true);
+    applyStaticModifier(value);
     List<ClassFieldDto> values = new ArrayList<>(staticFields.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
+    values.add(value);
     this.staticFields = changedValue(values);
     return this;
   }
 
   /**
-   * Appends static fields configured by the consumer.
+   * Enforces the {@code static} flag: a field in the {@code staticFields} collection is static by
+   * construction.
+   *
+   * @param value field to adjust
+   */
+  private static void applyStaticModifier(ClassFieldDto value) {
+    Objects.requireNonNull(value);
+    value.setStatic(true);
+  }
+
+  /**
+   * Appends a static field configured by the consumer and marks it {@code static}, because fields
+   * in {@code staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
@@ -838,7 +849,8 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Replaces static fields, copying the collection container.
+   * Replaces static fields, copying the collection container and marking every field {@code
+   * static}, because fields in {@code staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
@@ -851,7 +863,6 @@ public final class RecordDeclarationDtoBuilder
    *                 ClassFieldDtoBuilder.create()
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
-   *                     .isStatic()
    *                     .isFinal()
    *                     .literalInitializer("\"Unknown\"")
    *                     .build()))
@@ -862,12 +873,15 @@ public final class RecordDeclarationDtoBuilder
    * @return this builder
    */
   public RecordDeclarationDtoBuilder staticFields(List<ClassFieldDto> values) {
-    this.staticFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    List<ClassFieldDto> copy = new ArrayList<>(Objects.requireNonNull(values));
+    copy.forEach(RecordDeclarationDtoBuilder::applyStaticModifier);
+    this.staticFields = changedValue(copy);
     return this;
   }
 
   /**
-   * Appends static fields configured by each consumer.
+   * Appends static fields configured by each consumer and marks them {@code static}, because fields
+   * in {@code staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
