@@ -47,7 +47,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuild
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDtoBuilder;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -78,7 +78,7 @@ class ProcessorDtoBuilderCopyTest {
                 .build(),
             GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build(),
             method(),
-            BuilderNestedTypeDtoBuilder.create()
+            BuilderNestedInterfaceDtoBuilder.create()
                 .genericParameters(
                     List.of(
                         GenericParameterDtoBuilder.create()

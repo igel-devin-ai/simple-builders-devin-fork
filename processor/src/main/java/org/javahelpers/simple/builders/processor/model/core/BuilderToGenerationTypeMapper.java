@@ -42,12 +42,12 @@ import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto;
 
 /**
  * Maps generation-side DTOs ({@link BuilderDefinitionDto}, {@link BuilderMethodDto}, {@link
- * BuilderNestedTypeDto}) to rendering-side DTOs ({@link GenerationTargetDto}, {@link MethodDto},
- * {@link TypeDeclarationDto}).
+ * BuilderNestedInterfaceDto}) to rendering-side DTOs ({@link GenerationTargetDto}, {@link
+ * MethodDto}, {@link TypeDeclarationDto}).
  *
  * <p>This mapper copies all rendering-relevant fields from the generation DTOs to the rendering
  * DTOs. Generation-only fields ({@code sourceFieldName}, {@code constructorField}, {@code
@@ -85,7 +85,7 @@ public class BuilderToGenerationTypeMapper {
    * (rendering DTO) for code generation.
    *
    * <p>This maps all rendering-relevant fields, converting {@link BuilderMethodDto} to {@link
-   * MethodDto} and {@link BuilderNestedTypeDto} to {@link TypeDeclarationDto}.
+   * MethodDto} and {@link BuilderNestedInterfaceDto} to {@link TypeDeclarationDto}.
    *
    * @param builderDto the generation DTO
    * @return the rendering DTO for code generation
@@ -145,8 +145,8 @@ public class BuilderToGenerationTypeMapper {
   }
 
   /**
-   * Maps a {@link BuilderNestedTypeDto} (generation DTO) to a {@link TypeDeclarationDto} (rendering
-   * DTO).
+   * Maps a {@link BuilderNestedInterfaceDto} (generation DTO) to a {@link TypeDeclarationDto}
+   * (rendering DTO).
    *
    * <p>All rendering-relevant fields are copied, including type name, visibility, javadoc,
    * annotations, and methods (mapped via {@link #toMethodDto}).
@@ -154,7 +154,7 @@ public class BuilderToGenerationTypeMapper {
    * @param builderNestedType the generation DTO to map
    * @return a new {@link TypeDeclarationDto} with all rendering fields copied
    */
-  public TypeDeclarationDto toDeclaration(BuilderNestedTypeDto builderNestedType) {
+  public TypeDeclarationDto toDeclaration(BuilderNestedInterfaceDto builderNestedType) {
     return InterfaceDeclarationDtoBuilder.create()
         .generics(builderNestedType.getGenericParameters())
         .name(builderNestedType.getTypeName())

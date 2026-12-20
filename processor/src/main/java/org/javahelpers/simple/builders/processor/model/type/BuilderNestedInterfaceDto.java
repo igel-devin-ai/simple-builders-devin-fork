@@ -49,7 +49,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
  *
  * <p>For example, the "With" interface that allows DTOs to implement fluent modification methods.
  */
-public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
+public class BuilderNestedInterfaceDto implements BuilderNestedInterfaceDtoBuilder.With {
 
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
@@ -124,7 +124,7 @@ public class BuilderNestedTypeDto implements BuilderNestedTypeDtoBuilder.With {
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    BuilderNestedTypeDto that = (BuilderNestedTypeDto) o;
+    BuilderNestedInterfaceDto that = (BuilderNestedInterfaceDto) o;
     return new EqualsBuilder()
         .append(typeName, that.typeName)
         .append(visibility, that.visibility)

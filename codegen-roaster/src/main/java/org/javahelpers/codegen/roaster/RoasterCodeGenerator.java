@@ -65,7 +65,6 @@ import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -74,6 +73,9 @@ import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.jboss.forge.roaster.Roaster;
@@ -366,11 +368,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         logger.debug("Resolved to %d methods after conflict resolution", methods.size());
       }
       for (MethodDto method : methods) {
-        if (parent == null && source instanceof JavaClassSource classSource) {
-          appendMethod(classSource, method, false, false, collisions);
-        } else {
-          appendNestedMethod(source, method, collisions);
-        }
+        appendMethod(source, method, collisions);
       }
       if (isTopLevel()) {
         if (!declaration.getMethods().isEmpty()) {
@@ -630,7 +628,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       applyVisibility(method, constructor.getVisibility());
       for (MethodParameterDto param : parameters) {
         method.addParameter(
-            mapType(param.getParameterType(), collidingSimpleNames), param.getParameterName());
+            RoasterMapper.mapType(param.getParameterType(), collidingSimpleNames),
+            param.getParameterName());
       }
       applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
       applyAnnotations(method, constructor.getAnnotations(), collidingSimpleNames);
@@ -668,26 +667,28 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       return deduplicated;
     }
 
+    /**
+     * Appends one method. Top-level class methods carry their declared visibility and always get a
+     * body; nested and interface methods follow the nested rendering rules (default methods for
+     * interface implementations, abstract methods when no implementation exists).
+     */
     private void appendMethod(
-        JavaClassSource source,
-        MethodDto methodDto,
-        boolean nestedTypeMethod,
-        boolean interfaceMethod,
-        Set<String> collidingSimpleNames) {
-      MethodSource<?> method = createMethod(source, methodDto, collidingSimpleNames);
-      configureMethod(method, methodDto, nestedTypeMethod, interfaceMethod, collidingSimpleNames);
-      applyCodeBlock(method, methodDto.getMethodCodeDto(), collidingSimpleNames);
-    }
-
-    private void appendNestedMethod(
         JavaSource<?> source, MethodDto methodDto, Set<String> collidingSimpleNames) {
       MethodHolderSource<?> methodHolder = (MethodHolderSource<?>) source;
       MethodSource<?> method = createMethod(methodHolder, methodDto, collidingSimpleNames);
+      boolean topLevelClass = parent == null && source instanceof JavaClassSource;
       configureMethod(
-          method, methodDto, true, source instanceof JavaInterfaceSource, collidingSimpleNames);
-      if (methodDto.getMethodCodeDto() != null
+          method,
+          methodDto,
+          !topLevelClass,
+          source instanceof JavaInterfaceSource,
+          collidingSimpleNames);
+      if (topLevelClass) {
+        applyCodeBlock(method, methodDto.getMethodCodeDto(), collidingSimpleNames);
+      } else if (methodDto.getMethodCodeDto() != null
           && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
-        method.setBody(resolveCodeTemplate(methodDto.getMethodCodeDto(), collidingSimpleNames));
+        method.setBody(
+            RoasterMapper.resolveCodeTemplate(methodDto.getMethodCodeDto(), collidingSimpleNames));
       } else {
         method.setAbstract(true);
       }
@@ -696,7 +697,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private void applySuperType(
         JavaClassSource source, TypeName superType, Set<String> collidingSimpleNames) {
       if (superType != null) {
-        source.setSuperType(mapType(superType, collidingSimpleNames));
+        source.setSuperType(RoasterMapper.mapType(superType, collidingSimpleNames));
       }
     }
 
@@ -712,7 +713,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {
           typeVariable.setBounds(
               generic.getUpperBounds().stream()
-                  .map(type -> mapType(type, collidingSimpleNames))
+                  .map(type -> RoasterMapper.mapType(type, collidingSimpleNames))
                   .toArray(String[]::new));
         }
       }
@@ -765,11 +766,57 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       return header.append(">").toString();
     }
 
+    /**
+     * Structured check whether a type carries annotations anywhere in its structure (on the type
+     * itself or nested in generic arguments, array elements, map arguments or enclosing types),
+     * because type-use annotations force the declaration-form rendering path.
+     */
+    private boolean hasTypeUseAnnotations(TypeName type) {
+      if (type == null) {
+        return false;
+      }
+      if (!type.getAnnotations().isEmpty()) {
+        return true;
+      }
+      if (type instanceof TypeNameNested nested) {
+        return hasTypeUseAnnotations(nested.getEnclosingType());
+      }
+      if (type instanceof TypeNameArray array) {
+        return hasTypeUseAnnotations(array.getTypeOfArray());
+      }
+      if (type instanceof TypeNameMap map) {
+        return map.isParameterized()
+            && (hasTypeUseAnnotations(map.getKeyType())
+                || hasTypeUseAnnotations(map.getValueType()));
+      }
+      if (type instanceof TypeNameGeneric generic) {
+        return hasTypeUseAnnotations(generic.getRawType())
+            || generic.getInnerTypeArguments().stream().anyMatch(this::hasTypeUseAnnotations);
+      }
+      return false;
+    }
+
+    /**
+     * Structured check whether a type is a nested type whose enclosing owner carries generic type
+     * arguments (like {@code Outer<String>.Inner}), which Roaster's parameter parser cannot split.
+     */
+    private boolean hasGenericOwner(TypeName type) {
+      if (type instanceof TypeNameNested nested) {
+        return nested.getEnclosingType() instanceof TypeNameGeneric
+            || hasGenericOwner(nested.getEnclosingType());
+      }
+      if (type instanceof TypeNameGeneric generic) {
+        return hasGenericOwner(generic.getRawType())
+            || generic.getInnerTypeArguments().stream().anyMatch(this::hasGenericOwner);
+      }
+      return false;
+    }
+
     private FieldSource<?> appendFieldContent(
         FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
-      String typeSource = mapType(fieldDto.getFieldType(), collidingSimpleNames);
+      String typeSource = RoasterMapper.mapType(fieldDto.getFieldType(), collidingSimpleNames);
       FieldSource<?> field;
-      if (typeSource.contains("@")) {
+      if (hasTypeUseAnnotations(fieldDto.getFieldType())) {
         // Declaration form is needed for type-use annotations, but keeps qualified names literal
         // (no normalization against imports).
         field = source.addField(typeSource + " " + fieldDto.getFieldName() + ";");
@@ -792,7 +839,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         method.setBody("");
         return;
       }
-      method.setBody(resolveCodeTemplate(codeDto, collidingSimpleNames));
+      method.setBody(RoasterMapper.resolveCodeTemplate(codeDto, collidingSimpleNames));
     }
 
     private MethodSource<?> createMethod(
@@ -800,8 +847,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       String returnTypeSource =
           methodDto.getReturnType() == null
               ? "void"
-              : mapType(methodDto.getReturnType(), collidingSimpleNames);
-      if (returnTypeSource.contains("@")) {
+              : RoasterMapper.mapType(methodDto.getReturnType(), collidingSimpleNames);
+      if (hasTypeUseAnnotations(methodDto.getReturnType())) {
         // Signature form is needed for type-use annotations, but keeps qualified names literal
         // (no normalization against imports).
         return source.addMethod(returnTypeSource + " " + methodDto.getMethodName() + "();");
@@ -905,7 +952,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       JavadocCodeBlockDto codeBlock = javadoc.getExampleUsageCodeBlock();
       if (codeBlock != null && codeBlock.hasCode()) {
         // Resolve placeholders in the code block
-        String resolvedCode = resolveCodeTemplate(codeBlock, collidingSimpleNames);
+        String resolvedCode = RoasterMapper.resolveCodeTemplate(codeBlock, collidingSimpleNames);
         // Pre-prefix every line of the code body with " * " so it survives Roaster's
         // preformatted-block handling (Roaster does not auto-add asterisk prefix inside <pre>).
         String prefixedCode =
@@ -935,9 +982,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         // Use the simple name for java.lang annotations (e.g. @SuppressWarnings, @Deprecated) so
         // Roaster renders them without the java.lang prefix. Other annotations use their FQN.
         String annotationName =
-            "java.lang".equals(type.getPackageName())
-                ? type.getClassName()
-                : type.getFullQualifiedName();
+            type.isInJavaLangPackage() ? type.getClassName() : type.getFullQualifiedName();
         AnnotationSource<?> annotation = source.addAnnotation(annotationName);
         for (Map.Entry<String, ValueExpression> member : annotationDto.getMembers().entrySet()) {
           String value = RoasterMapper.mapAnnotationMemberValue(member, collidingSimpleNames);
@@ -960,9 +1005,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           varArgs
               ? ((TypeNameArray) paramDto.getParameterType()).getTypeOfArray()
               : paramDto.getParameterType();
-      String typeSource = mapType(parameterType, collidingSimpleNames);
+      String typeSource = RoasterMapper.mapType(parameterType, collidingSimpleNames);
       ParameterSource<?> parameter;
-      if (typeSource.contains(">.")) {
+      if (hasGenericOwner(parameterType)) {
         parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);
       } else {
         parameter = method.addParameter(typeSource, paramDto.getParameterName());
@@ -980,14 +1025,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       String parameter = String.join(" ", typeSource, paramDto.getParameterName());
       method.setParameters(existing.isEmpty() ? parameter : String.join(", ", existing, parameter));
       return method.getParameters().get(method.getParameters().size() - 1);
-    }
-
-    private String mapType(TypeName typeName, Set<String> collidingSimpleNames) {
-      return RoasterMapper.mapType(typeName, collidingSimpleNames);
-    }
-
-    private String resolveCodeTemplate(CodeTemplateDto codeDto, Set<String> collidingSimpleNames) {
-      return RoasterMapper.resolveCodeTemplate(codeDto, collidingSimpleNames);
     }
   }
 }

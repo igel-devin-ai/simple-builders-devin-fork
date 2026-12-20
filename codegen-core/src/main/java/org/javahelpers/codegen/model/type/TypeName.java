@@ -93,6 +93,16 @@ public class TypeName {
   }
 
   /**
+   * Checks whether this type is part of the {@code java.lang} package, which is auto-imported by
+   * the Java language.
+   *
+   * @return false for types in any other package, including subpackages of {@code java.lang}
+   */
+  public boolean isInJavaLangPackage() {
+    return Strings.CI.equals(packageName, "java.lang");
+  }
+
+  /**
    * Checks whether any immediate type argument is a wildcard.
    *
    * @return false for types without generic arguments

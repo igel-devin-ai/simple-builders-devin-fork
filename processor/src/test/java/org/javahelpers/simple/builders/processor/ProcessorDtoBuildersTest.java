@@ -47,8 +47,8 @@ import org.javahelpers.simple.builders.processor.model.core.GetterInfoDto;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
-import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDtoBuilder;
 import org.junit.jupiter.api.Test;
 
 /** Covers the committed builders of the processor-internal DTOs. */
@@ -208,8 +208,8 @@ class ProcessorDtoBuildersTest {
 
   @Test
   void builderNestedTypeDtoBuilderCoversAllProperties() {
-    BuilderNestedTypeDto dto =
-        BuilderNestedTypeDtoBuilder.create()
+    BuilderNestedInterfaceDto dto =
+        BuilderNestedInterfaceDtoBuilder.create()
             .typeName("Factory")
             .visibility(AccessModifier.PROTECTED)
             .method(m -> m.methodName("create"))
@@ -219,7 +219,7 @@ class ProcessorDtoBuildersTest {
     assertEquals(AccessModifier.PROTECTED, dto.getVisibility());
     assertEquals("create", dto.getMethods().get(0).getMethodName());
 
-    BuilderNestedTypeDto copy = dto.with(b -> b.typeName("Renamed"));
+    BuilderNestedInterfaceDto copy = dto.with(b -> b.typeName("Renamed"));
     assertEquals("Renamed", copy.getTypeName());
     assertEquals("Factory", dto.getTypeName());
   }
@@ -273,8 +273,8 @@ class ProcessorDtoBuildersTest {
 
   @Test
   void builderNestedTypeDtoBuilderAnnotations() {
-    BuilderNestedTypeDto dto =
-        BuilderNestedTypeDtoBuilder.create()
+    BuilderNestedInterfaceDto dto =
+        BuilderNestedInterfaceDtoBuilder.create()
             .typeName("Inner")
             .annotation(Deprecated.class)
             .annotation(
