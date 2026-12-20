@@ -35,18 +35,13 @@ import org.javahelpers.codegen.model.type.TypeName;
  * MethodDtoBuilder}: annotation elements are implicitly public abstract, cannot have parameters,
  * generic parameters, a body or modifiers — so the element builder exposes only what is legal.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * AnnotationElementDto result =
- *     AnnotationElementDtoBuilder.create()
- *         .methodName("value")
- *         .returnType(String.class)
- *         .build();
- * AnnotationElementDto alternative1 =
+ * AnnotationElementDto annotationElement =
  *     AnnotationElementDtoBuilder.create()
  *         .methodName("value")
  *         .returnType(TypeName.of(String.class))
@@ -54,19 +49,16 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .javadoc(JavadocDtoBuilder.create().description("The person's display name.").build())
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *         .build();
- * AnnotationElementDto alternative2 =
- *     AnnotationElementDtoBuilder.create()
+ * AnnotationElementDto annotationElementByClass =
+ *     new AnnotationElementDtoBuilder()
  *         .methodName("value")
  *         .returnType(String.class)
  *         .defaultValue("\"Ada Lovelace\"")
  *         .build();
- * AnnotationElementDto fresh =
- *     new AnnotationElementDtoBuilder()
+ * AnnotationElementDto copiedAnnotationElement =
+ *     new AnnotationElementDtoBuilder(annotationElement)
  *         .methodName("value")
  *         .returnType(String.class)
- *         .build();
- * AnnotationElementDto copy =
- *     new AnnotationElementDtoBuilder(result)
  *         .build();
  * }</pre>
  */
@@ -114,13 +106,13 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDto person =
+   * AnnotationElementDto annotationElement =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
    *         .returnType(String.class)
    *         .build();
    * AnnotationElementDto copy =
-   *     new AnnotationElementDtoBuilder(person)
+   *     new AnnotationElementDtoBuilder(annotationElement)
    *         .build();
    * }</pre>
    *
