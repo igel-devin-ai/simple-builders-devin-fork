@@ -79,8 +79,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .nestedClass(b -> b.name("Address"))
  *         .nestedEnum(
  *             b -> {
- *               b.name("AddressState");
- *               b.constant("READY");
+ *               b.name("AddressState")
+ *                   .constant("READY")
+ *                   .constant("NOT_READY");
  *             })
  *         .nestedInterface(b -> b.name("AddressView"))
  *         .nestedRecord(b -> b.name("AddressRecord"))
@@ -98,7 +99,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *             ClassFieldDtoBuilder.create()
  *                 .fieldName("DEFAULT_NAME")
  *                 .fieldType(String.class)
- *                 .isStatic()
  *                 .isFinal()
  *                 .literalInitializer("\"Unknown\"")
  *                 .build())
@@ -129,7 +129,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .staticField(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
  *             })
  *         .build();
  * RecordDeclarationDto personRecordByClass =
@@ -184,7 +184,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .staticFields(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
  *             })
  *         .build();
  * RecordDeclarationDto personRecordWithAnnotations =
@@ -793,7 +793,6 @@ public final class RecordDeclarationDtoBuilder
    *             ClassFieldDtoBuilder.create()
    *                 .fieldName("DEFAULT_NAME")
    *                 .fieldType(String.class)
-   *                 .isStatic()
    *                 .isFinal()
    *                 .literalInitializer("\"Unknown\"")
    *                 .build())
@@ -824,7 +823,7 @@ public final class RecordDeclarationDtoBuilder
    *         .staticField(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>
@@ -879,7 +878,7 @@ public final class RecordDeclarationDtoBuilder
    *         .staticFields(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>

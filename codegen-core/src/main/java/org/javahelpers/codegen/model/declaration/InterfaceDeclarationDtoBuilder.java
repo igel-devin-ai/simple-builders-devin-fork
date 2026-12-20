@@ -77,8 +77,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .nestedClass(b -> b.name("Address"))
  *         .nestedEnum(
  *             b -> {
- *               b.name("AddressState");
- *               b.constant("READY");
+ *               b.name("AddressState")
+ *                   .constant("READY")
+ *                   .constant("NOT_READY");
  *             })
  *         .nestedInterface(b -> b.name("AddressView"))
  *         .nestedRecord(b -> b.name("AddressRecord"))
@@ -90,8 +91,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *             ClassFieldDtoBuilder.create()
  *                 .fieldName("DEFAULT_NAME")
  *                 .fieldType(String.class)
- *                 .isStatic()
- *                 .isFinal()
  *                 .literalInitializer("\"Unknown\"")
  *                 .build())
  *         .extendedInterface(new InterfaceName("java.io", "Serializable"))
@@ -114,7 +113,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *             })
  *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
  *         .constantField(
- *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+ *             String.class,
+ *             "DEFAULT_NAME",
+ *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
  *         .extendedInterface(java.io.Serializable.class)
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .build();
@@ -135,7 +136,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .constantField(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
  *             })
  *         .extendedInterface("java.io", "Serializable")
  *         .genericParameter(b -> b.name("T"))
@@ -172,7 +173,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .constantFields(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
  *             })
  *         .extendedInterfaces(new InterfaceName("java.io", "Serializable"))
  *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
@@ -294,8 +295,6 @@ public final class InterfaceDeclarationDtoBuilder
    *             ClassFieldDtoBuilder.create()
    *                 .fieldName("DEFAULT_NAME")
    *                 .fieldType(String.class)
-   *                 .isStatic()
-   *                 .isFinal()
    *                 .literalInitializer("\"Unknown\"")
    *                 .build())
    *         .build();
@@ -325,7 +324,9 @@ public final class InterfaceDeclarationDtoBuilder
    *     InterfaceDeclarationDtoBuilder.create()
    *         .name("PersonView")
    *         .constantField(
-   *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+   *             String.class,
+   *             "DEFAULT_NAME",
+   *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
    *         .build();
    * }</pre>
    *
@@ -352,7 +353,7 @@ public final class InterfaceDeclarationDtoBuilder
    *         .constantField(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>
@@ -407,7 +408,7 @@ public final class InterfaceDeclarationDtoBuilder
    *         .constantFields(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>

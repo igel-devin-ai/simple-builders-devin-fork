@@ -75,8 +75,9 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .nestedClass(b -> b.name("Address"))
  *         .nestedEnum(
  *             b -> {
- *               b.name("AddressState");
- *               b.constant("READY");
+ *               b.name("AddressState")
+ *                   .constant("READY")
+ *                   .constant("NOT_READY");
  *             })
  *         .nestedInterface(b -> b.name("AddressView"))
  *         .nestedRecord(b -> b.name("AddressRecord"))
@@ -88,8 +89,6 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *             ClassFieldDtoBuilder.create()
  *                 .fieldName("DEFAULT_NAME")
  *                 .fieldType(String.class)
- *                 .isStatic()
- *                 .isFinal()
  *                 .literalInitializer("\"Unknown\"")
  *                 .build())
  *         .element(
@@ -111,7 +110,9 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *             })
  *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
  *         .constantField(
- *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+ *             String.class,
+ *             "DEFAULT_NAME",
+ *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
  *         .element(
  *             b -> {
  *               b.methodName("value");
@@ -135,7 +136,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .constantField(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
  *             })
  *         .elements(
  *             List.of(
@@ -174,7 +175,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .constantFields(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
  *             })
  *         .build();
  * AnnotationTypeDeclarationDto personAnnotationWithImports =
@@ -284,8 +285,6 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *             ClassFieldDtoBuilder.create()
    *                 .fieldName("DEFAULT_NAME")
    *                 .fieldType(String.class)
-   *                 .isStatic()
-   *                 .isFinal()
    *                 .literalInitializer("\"Unknown\"")
    *                 .build())
    *         .build();
@@ -315,7 +314,9 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *     AnnotationTypeDeclarationDtoBuilder.create()
    *         .name("PersonInfo")
    *         .constantField(
-   *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+   *             String.class,
+   *             "DEFAULT_NAME",
+   *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
    *         .build();
    * }</pre>
    *
@@ -342,7 +343,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .constantField(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>
@@ -398,7 +399,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .constantFields(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>
