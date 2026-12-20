@@ -590,7 +590,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private void appendClassField(
-        FieldHolderSource<?> source, ClassFieldDto fieldDto, CollidingSimpleNames collidingSimpleNames) {
+        FieldHolderSource<?> source,
+        ClassFieldDto fieldDto,
+        CollidingSimpleNames collidingSimpleNames) {
       FieldSource<?> field = appendFieldContent(source, fieldDto, collidingSimpleNames);
       applyVisibility(field, fieldDto.getVisibility());
       field.setStatic(fieldDto.isStatic());
@@ -598,7 +600,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private void appendInterfaceConstant(
-        FieldHolderSource<?> source, ClassFieldDto fieldDto, CollidingSimpleNames collidingSimpleNames) {
+        FieldHolderSource<?> source,
+        ClassFieldDto fieldDto,
+        CollidingSimpleNames collidingSimpleNames) {
       appendFieldContent(source, fieldDto, collidingSimpleNames);
     }
 
@@ -806,7 +810,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private FieldSource<?> appendFieldContent(
-        FieldHolderSource<?> source, ClassFieldDto fieldDto, CollidingSimpleNames collidingSimpleNames) {
+        FieldHolderSource<?> source,
+        ClassFieldDto fieldDto,
+        CollidingSimpleNames collidingSimpleNames) {
       String typeSource = RoasterMapper.mapType(fieldDto.getFieldType(), collidingSimpleNames);
       FieldSource<?> field;
       if (hasTypeUseAnnotations(fieldDto.getFieldType())) {
@@ -836,7 +842,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private MethodSource<?> createMethod(
-        MethodHolderSource<?> source, MethodDto methodDto, CollidingSimpleNames collidingSimpleNames) {
+        MethodHolderSource<?> source,
+        MethodDto methodDto,
+        CollidingSimpleNames collidingSimpleNames) {
       String returnTypeSource =
           methodDto.getReturnType() == null
               ? "void"
@@ -917,7 +925,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private void applyJavadoc(
-        JavaDocCapableSource<?> source, JavadocDto javadoc, CollidingSimpleNames collidingSimpleNames) {
+        JavaDocCapableSource<?> source,
+        JavadocDto javadoc,
+        CollidingSimpleNames collidingSimpleNames) {
       if (javadoc == null || !javadoc.hasContent()) {
         return;
       }
