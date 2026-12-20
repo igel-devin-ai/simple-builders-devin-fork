@@ -88,11 +88,14 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .deprecated(false)
  *         .getterName("getName")
  *         .build();
+ * GetterInfoDto updatedGetterInfo =
+ *     getterInfo
+ *         .with(b -> b.getterName("getPreferredName"));
  * GetterInfoDto revisedGetterInfo =
  *     getterInfo
- *         .with(b -> b.getterName("getDisplayName"))
  *         .with()
  *         .getterName("getPreferredName")
+ *         .deprecated(false)
  *         .build();
  * }</pre>
  */
@@ -445,7 +448,8 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
      *         .deprecated(false)
      *         .build();
      * GetterInfoDto updated =
-     *     getterInfo.with(b -> b.getterName("getDisplayName"));
+     *     getterInfo
+     *         .with(b -> b.getterName("getDisplayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -476,8 +480,10 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
      *         .deprecated(false)
      *         .build();
      * GetterInfoDto edited =
-     *     getterInfo.with()
+     *     getterInfo
+     *         .with()
      *         .getterName("getDisplayName")
+     *         .deprecated(true)
      *         .build();
      * }</pre>
      *

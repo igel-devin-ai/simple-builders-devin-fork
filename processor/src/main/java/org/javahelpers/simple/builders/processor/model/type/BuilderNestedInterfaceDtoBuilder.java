@@ -153,11 +153,14 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .typeName("PersonView")
  *         .genericParameterWithUpperBound("T", Number.class)
  *         .build();
+ * BuilderNestedInterfaceDto updatedBuilderInterface =
+ *     builderInterface
+ *         .with(b -> b.typeName("PersonDetails"));
  * BuilderNestedInterfaceDto revisedBuilderInterface =
  *     builderInterface
- *         .with(b -> b.typeName("PersonDetails"))
  *         .with()
  *         .typeName("PersonSummary")
+ *         .javadoc(JavadocDtoBuilder.create().description("A person's view.").build())
  *         .build();
  * }</pre>
  */
@@ -1127,7 +1130,8 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
      *         .typeName("PersonView")
      *         .build();
      * BuilderNestedInterfaceDto updated =
-     *     builderInterface.with(b -> b.typeName("PersonDetails"));
+     *     builderInterface
+     *         .with(b -> b.typeName("PersonDetails"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -1157,8 +1161,10 @@ public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNes
      *         .typeName("PersonView")
      *         .build();
      * BuilderNestedInterfaceDto edited =
-     *     builderInterface.with()
+     *     builderInterface
+     *         .with()
      *         .typeName("PersonDetails")
+     *         .javadoc(JavadocDtoBuilder.create().description("A person's view.").build())
      *         .build();
      * }</pre>
      *

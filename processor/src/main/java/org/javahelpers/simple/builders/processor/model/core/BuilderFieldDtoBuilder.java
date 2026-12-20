@@ -246,11 +246,14 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .fieldNameInBuilder("aliases")
  *         .fieldTypeSet(TypeName.of(String.class))
  *         .build();
+ * BuilderFieldDto updatedAliasesField =
+ *     genericAliasesField
+ *         .with(b -> b.fieldNameInBuilder("archivedAliases"));
  * BuilderFieldDto revisedAliasesField =
  *     genericAliasesField
- *         .with(b -> b.fieldNameInBuilder("preferredAliases"))
  *         .with()
  *         .fieldNameInBuilder("displayAliases")
+ *         .originalFieldName("displayAliases")
  *         .build();
  * }</pre>
  */
@@ -2118,7 +2121,8 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
      *         .fieldType(String.class)
      *         .build();
      * BuilderFieldDto updated =
-     *     builderField.with(b -> b.fieldNameInBuilder("displayName"));
+     *     builderField
+     *         .with(b -> b.fieldNameInBuilder("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -2149,8 +2153,10 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
      *         .fieldType(String.class)
      *         .build();
      * BuilderFieldDto edited =
-     *     builderField.with()
+     *     builderField
+     *         .with()
      *         .fieldNameInBuilder("displayName")
+     *         .originalFieldName("displayName")
      *         .build();
      * }</pre>
      *

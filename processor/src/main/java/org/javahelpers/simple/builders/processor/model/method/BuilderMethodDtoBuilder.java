@@ -266,11 +266,14 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .methodName("getAliases")
  *         .returnTypeSet(TypeName.of(String.class))
  *         .build();
+ * BuilderMethodDto updatedBuilderMethod =
+ *     builderMethod
+ *         .with(b -> b.methodName("preferredName"));
  * BuilderMethodDto revisedBuilderMethod =
  *     builderMethod
- *         .with(b -> b.methodName("displayName"))
  *         .with()
  *         .methodName("preferredName")
+ *         .sourceFieldName("displayName")
  *         .build();
  * }</pre>
  */
@@ -2270,7 +2273,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
      *         .methodName("name")
      *         .build();
      * BuilderMethodDto updated =
-     *     builderMethod.with(b -> b.methodName("displayName"));
+     *     builderMethod
+     *         .with(b -> b.methodName("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -2300,8 +2304,10 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
      *         .methodName("name")
      *         .build();
      * BuilderMethodDto edited =
-     *     builderMethod.with()
+     *     builderMethod
+     *         .with()
      *         .methodName("displayName")
+     *         .sourceFieldName("displayName")
      *         .build();
      * }</pre>
      *
