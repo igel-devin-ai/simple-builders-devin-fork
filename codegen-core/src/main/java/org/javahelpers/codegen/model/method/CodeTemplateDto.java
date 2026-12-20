@@ -30,6 +30,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -54,12 +58,36 @@ public class CodeTemplateDto {
   private final Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
 
   /**
-   * Setting format of code.
+   * Appends additional code to the existing code format with string formatting support.
    *
-   * @param codeFormat Codeformat
+   * <p>This method concatenates the provided formatted code string to the current code format,
+   * separated by a newline for proper formatting. This is useful for building up method bodies
+   * incrementally, especially when constructing complex code with multiple sections.
+   *
+   * <p>Supports the same formatting syntax as {@link String#format(String, Object...)}, allowing
+   * for dynamic value insertion using placeholders like %s, %d, etc.
+   *
+   * @param formatted the code fragment with format placeholders to append to the existing code
+   *     format
+   * @param args the arguments to be formatted into the string
    */
-  public void setCodeFormat(String codeFormat) {
-    this.codeFormat = codeFormat;
+  public void append(String formatted, Object... args) {
+    String formattedCode = args.length > 0 ? String.format(formatted, args) : formatted;
+    if (StringUtils.isEmpty(codeFormat)) {
+      codeFormat = formattedCode;
+    } else {
+      codeFormat += "\n" + formattedCode;
+    }
+  }
+
+  /**
+   * Getter for arguments in Codeformat.
+   *
+   * @return argument values
+   */
+  @SuppressWarnings("java:S1452")
+  public List<MethodCodePlaceholder<?>> getCodeArguments() {
+    return Collections.unmodifiableList(codeArguments);
   }
 
   /**
@@ -83,36 +111,8 @@ public class CodeTemplateDto {
     addCodeBlockImport(value);
   }
 
-  /**
-   * Getter for Codeformat.
-   *
-   * @return codeformat
-   */
-  public String getCodeFormat() {
-    return codeFormat;
-  }
-
-  /**
-   * Getter for arguments in Codeformat.
-   *
-   * @return argument values
-   */
-  @SuppressWarnings("java:S1452")
-  public List<MethodCodePlaceholder<?>> getCodeArguments() {
-    return Collections.unmodifiableList(codeArguments);
-  }
-
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
-  }
-
-  /**
-   * Checks if this code DTO has code content.
-   *
-   * @return true if code format is not null and not blank
-   */
-  public boolean hasCode() {
-    return !StringUtils.isBlank(codeFormat);
   }
 
   /**
@@ -172,25 +172,63 @@ public class CodeTemplateDto {
   }
 
   /**
-   * Appends additional code to the existing code format with string formatting support.
+   * Getter for Codeformat.
    *
-   * <p>This method concatenates the provided formatted code string to the current code format,
-   * separated by a newline for proper formatting. This is useful for building up method bodies
-   * incrementally, especially when constructing complex code with multiple sections.
-   *
-   * <p>Supports the same formatting syntax as {@link String#format(String, Object...)}, allowing
-   * for dynamic value insertion using placeholders like %s, %d, etc.
-   *
-   * @param formatted the code fragment with format placeholders to append to the existing code
-   *     format
-   * @param args the arguments to be formatted into the string
+   * @return codeformat
    */
-  public void append(String formatted, Object... args) {
-    String formattedCode = args.length > 0 ? String.format(formatted, args) : formatted;
-    if (StringUtils.isEmpty(codeFormat)) {
-      codeFormat = formattedCode;
-    } else {
-      codeFormat += "\n" + formattedCode;
+  public String getCodeFormat() {
+    return codeFormat;
+  }
+
+  /**
+   * Setting format of code.
+   *
+   * @param codeFormat Codeformat
+   */
+  public void setCodeFormat(String codeFormat) {
+    this.codeFormat = codeFormat;
+  }
+
+  /**
+   * Checks if this code DTO has code content.
+   *
+   * @return true if code format is not null and not blank
+   */
+  public boolean hasCode() {
+    return !StringUtils.isBlank(codeFormat);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
     }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    CodeTemplateDto that = (CodeTemplateDto) o;
+    return new EqualsBuilder()
+        .append(codeFormat, that.codeFormat)
+        .append(codeArguments, that.codeArguments)
+        .append(codeBlockImports, that.codeBlockImports)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(codeFormat)
+        .append(codeArguments)
+        .append(codeBlockImports)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("codeFormat", codeFormat)
+        .append("codeArguments", codeArguments)
+        .append("codeBlockImports", codeBlockImports)
+        .toString();
   }
 }

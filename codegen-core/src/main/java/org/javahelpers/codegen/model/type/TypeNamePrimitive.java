@@ -26,6 +26,8 @@ package org.javahelpers.codegen.model.type;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Represents a primitive type in the Java language. This class provides type-safe constants for all
@@ -33,6 +35,32 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
  * annotation processing.
  */
 public class TypeNamePrimitive extends TypeName {
+
+  /**
+   * Enumerates all primitive types supported by the Java language. Each enum constant represents a
+   * specific primitive type that can be used during annotation processing.
+   */
+  public enum PrimitiveTypeEnum {
+    /** The void primitive type. */
+    VOID,
+    /** The boolean primitive type. */
+    BOOLEAN,
+    /** The byte primitive type. */
+    BYTE,
+    /** The short primitive type. */
+    SHORT,
+    /** The int primitive type. */
+    INT,
+    /** The long primitive type. */
+    LONG,
+    /** The char primitive type. */
+    CHAR,
+    /** The float primitive type. */
+    FLOAT,
+    /** The double primitive type. */
+    DOUBLE;
+  }
+
   /** Represents the {@code void} primitive type. */
   public static final TypeNamePrimitive VOID = type(PrimitiveTypeEnum.VOID);
 
@@ -64,25 +92,6 @@ public class TypeNamePrimitive extends TypeName {
   private final PrimitiveTypeEnum type;
 
   /**
-   * Constructor for TypeName by primitive type enum.
-   *
-   * @param primitiveType primitive enum type
-   */
-  public TypeNamePrimitive(PrimitiveTypeEnum primitiveType) {
-    super("", primitiveType.name().toLowerCase());
-    this.type = primitiveType;
-  }
-
-  /**
-   * Getter for type of primitive.
-   *
-   * @return {@code PrimitiveTypeEnum} of primitive
-   */
-  public PrimitiveTypeEnum getType() {
-    return type;
-  }
-
-  /**
    * Factory method to create a new TypeNamePrimitive instance for the specified primitive type.
    *
    * @param typeEnum the primitive type enum value
@@ -93,33 +102,27 @@ public class TypeNamePrimitive extends TypeName {
   }
 
   /**
-   * Enumerates all primitive types supported by the Java language. Each enum constant represents a
-   * specific primitive type that can be used during annotation processing.
+   * Constructor for TypeName by primitive type enum.
+   *
+   * @param primitiveType primitive enum type
    */
-  public enum PrimitiveTypeEnum {
-    /** The void primitive type. */
-    VOID,
-    /** The boolean primitive type. */
-    BOOLEAN,
-    /** The byte primitive type. */
-    BYTE,
-    /** The short primitive type. */
-    SHORT,
-    /** The int primitive type. */
-    INT,
-    /** The long primitive type. */
-    LONG,
-    /** The char primitive type. */
-    CHAR,
-    /** The float primitive type. */
-    FLOAT,
-    /** The double primitive type. */
-    DOUBLE;
+  public TypeNamePrimitive(PrimitiveTypeEnum primitiveType) {
+    super("", primitiveType.name().toLowerCase());
+    this.type = primitiveType;
   }
 
   @Override
   public String getFullQualifiedName() {
     return type.name().toLowerCase();
+  }
+
+  /**
+   * Getter for type of primitive.
+   *
+   * @return {@code PrimitiveTypeEnum} of primitive
+   */
+  public PrimitiveTypeEnum getType() {
+    return type;
   }
 
   @Override
@@ -140,5 +143,12 @@ public class TypeNamePrimitive extends TypeName {
   @Override
   public int hashCode() {
     return new HashCodeBuilder(17, 37).appendSuper(super.hashCode()).append(type).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("type", type)
+        .toString();
   }
 }

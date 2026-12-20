@@ -22,63 +22,50 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.model.type;
+package org.javahelpers.simple.builders.processor.model.type;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
-import org.javahelpers.codegen.model.method.ConstructorDto;
-import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.type.GenericParameterDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 
 /**
- * Rendering-side DTO for a nested type (interface or class) to be generated inside a generated
- * class.
+ * Generation-side DTO for a nested interface to be generated inside the builder.
  *
- * <p>It holds {@link MethodDto} instances (rendering-side method DTOs) and is consumed by the code
- * generator.
+ * <p>This is the generation-phase counterpart of {@link TypeDeclarationDto}. It holds {@link
+ * BuilderMethodDto} instances (generation-side method DTOs) and is produced by enhancers. During
+ * finalization in {@code BuilderDefinitionCreator}, it is mapped to {@link TypeDeclarationDto} (the
+ * rendering DTO) via {@link
+ * org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper#toDeclaration}.
  *
  * <p>For example, the "With" interface that allows DTOs to implement fluent modification methods.
  */
-public class NestedTypeDto implements NestedTypeDtoBuilder.With {
+public class BuilderNestedInterfaceDto implements BuilderNestedInterfaceDtoBuilder.With {
 
   /** The simple name of the nested type (e.g., "With"). */
   private String typeName;
 
-  /** The kind of nested type (INTERFACE or CLASS). */
-  private NestedTypeKind kind;
-
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
 
-  /** Methods to be generated in this nested type. */
-  private final List<MethodDto> methods = new LinkedList<>();
-
-  /**
-   * Fields to be generated in this nested type. Only rendered for nested classes — nested
-   * interfaces cannot declare instance fields in Java.
-   */
-  private final List<ClassFieldDto> classFields = new LinkedList<>();
-
-  /**
-   * Constructors to be generated in this nested type. Only rendered for nested classes — nested
-   * interfaces cannot declare constructors in Java.
-   */
-  private final List<ConstructorDto> constructors = new LinkedList<>();
+  /** Methods to be generated in this nested type (generation-side). */
+  private final List<BuilderMethodDto> methods = new LinkedList<>();
 
   /** Javadoc comment for this nested type. */
   private JavadocDto javadoc;
 
-  /**
-   * Type-level annotations for this nested type. Needed for cases like Jackson mixin interfaces
-   * carrying {@code @JsonDeserialize(builder = ...)} — see JacksonModuleGenerator.
-   */
+  /** Type-level annotations for this nested type. */
   private final List<AnnotationDto> annotations = new ArrayList<>();
 
-  /** Generic type parameters declared by this nested type (e.g. {@code <T>} on an interface). */
   private final List<GenericParameterDto> genericParameters = new ArrayList<>();
 
   public List<GenericParameterDto> getGenericParameters() {
@@ -89,25 +76,12 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
     genericParameters.add(parameter);
   }
 
-  public enum NestedTypeKind {
-    INTERFACE,
-    CLASS
-  }
-
   public String getTypeName() {
     return typeName;
   }
 
   public void setTypeName(String typeName) {
     this.typeName = typeName;
-  }
-
-  public NestedTypeKind getKind() {
-    return kind;
-  }
-
-  public void setKind(NestedTypeKind kind) {
-    this.kind = kind;
   }
 
   public AccessModifier getVisibility() {
@@ -118,28 +92,12 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
     this.visibility = visibility;
   }
 
-  public List<MethodDto> getMethods() {
+  public List<BuilderMethodDto> getMethods() {
     return methods;
   }
 
-  public void addMethod(MethodDto method) {
+  public void addMethod(BuilderMethodDto method) {
     this.methods.add(method);
-  }
-
-  public List<ClassFieldDto> getClassFields() {
-    return classFields;
-  }
-
-  public void addClassField(ClassFieldDto classField) {
-    this.classFields.add(classField);
-  }
-
-  public List<ConstructorDto> getConstructors() {
-    return constructors;
-  }
-
-  public void addConstructor(ConstructorDto constructor) {
-    this.constructors.add(constructor);
   }
 
   public JavadocDto getJavadoc() {
@@ -156,5 +114,48 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderNestedInterfaceDto that = (BuilderNestedInterfaceDto) o;
+    return new EqualsBuilder()
+        .append(typeName, that.typeName)
+        .append(visibility, that.visibility)
+        .append(methods, that.methods)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(genericParameters, that.genericParameters)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(typeName)
+        .append(visibility)
+        .append(methods)
+        .append(javadoc)
+        .append(annotations)
+        .append(genericParameters)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("typeName", typeName)
+        .append("visibility", visibility)
+        .append("methods", methods)
+        .append("javadoc", javadoc)
+        .append("annotations", annotations)
+        .append("genericParameters", genericParameters)
+        .toString();
   }
 }
