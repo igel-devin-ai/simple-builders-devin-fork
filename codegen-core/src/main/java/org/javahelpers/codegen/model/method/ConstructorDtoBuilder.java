@@ -167,7 +167,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     constructor
  *         .with()
  *         .visibility(AccessModifier.PROTECTED)
- *         .javadoc(JavadocDtoBuilder.create().description("Creates a person.").build())
+ *         .javadoc(JavadocDtoBuilder.create().description("Creates a person with a preferred name.").build())
  *         .build();
  * }</pre>
  */

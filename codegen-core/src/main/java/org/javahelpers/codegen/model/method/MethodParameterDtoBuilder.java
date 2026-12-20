@@ -158,7 +158,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * MethodParameterDto updatedNameParameter =
  *     nameParameter
- *         .with(b -> b.parameterName("displayName"));
+ *         .with(b -> b.parameterName("preferredName"));
  * MethodParameterDto revisedNameParameter =
  *     nameParameter
  *         .with()

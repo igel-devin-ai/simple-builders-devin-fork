@@ -98,7 +98,7 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *         .build();
  * GenericParameterDto updatedTypeParameter =
  *     typeParameter
- *         .with(b -> b.name("P"));
+ *         .with(b -> b.name("N"));
  * GenericParameterDto revisedTypeParameter =
  *     typeParameter
  *         .with()
