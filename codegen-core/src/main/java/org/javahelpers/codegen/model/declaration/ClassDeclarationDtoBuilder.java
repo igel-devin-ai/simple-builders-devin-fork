@@ -259,12 +259,12 @@ public final class ClassDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDto person =
+   * ClassDeclarationDto personClass =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
    *         .build();
    * ClassDeclarationDto copy =
-   *     new ClassDeclarationDtoBuilder(person)
+   *     new ClassDeclarationDtoBuilder(personClass)
    *         .build();
    * }</pre>
    *
@@ -1019,12 +1019,13 @@ public final class ClassDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * ClassDeclarationDto person =
+   * ClassDeclarationDto personClass =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
    *         .build();
    * ClassDeclarationDto updated =
-   *     person.with(b -> b.name("PersonProfile"));
+   *     personClass
+   *         .with(b -> b.name("PersonProfile"));
    * }</pre>
    */
   public interface With {
@@ -1035,12 +1036,13 @@ public final class ClassDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * ClassDeclarationDto person =
+     * ClassDeclarationDto personClass =
      *     ClassDeclarationDtoBuilder.create()
      *         .name("Person")
      *         .build();
      * ClassDeclarationDto edited =
-     *     person.with()
+     *     personClass
+     *         .with()
      *         .name("PersonProfile")
      *         .build();
      * }</pre>
@@ -1057,12 +1059,13 @@ public final class ClassDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * ClassDeclarationDto person =
+     * ClassDeclarationDto personClass =
      *     ClassDeclarationDtoBuilder.create()
      *         .name("Person")
      *         .build();
      * ClassDeclarationDto updated =
-     *     person.with(b -> b.name("PersonProfile"));
+     *     personClass
+     *         .with(b -> b.name("PersonProfile"));
      * }</pre>
      *
      * @param consumer configures the new value
