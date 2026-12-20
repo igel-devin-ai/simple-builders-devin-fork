@@ -29,6 +29,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -41,6 +45,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
  * that field.
  */
 public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
+
   /** Name of the field as it appears in the original DTO (used for method names and setters). */
   private String originalFieldName;
 
@@ -106,156 +111,59 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   private DeprecationInfoDto deprecationInfo;
 
   /**
-   * Gets the original field name from the DTO. This name is used for generating method names,
-   * parameter names, and setter method names (e.g., "userName" becomes "setUserName").
+   * Gets the default value expression for this field, if one was declared via {@code @Default} or a
+   * compatible annotation.
    *
-   * @return the original field name from the DTO
+   * @return an {@link Optional} containing the formatted Java expression, or empty if no default
    */
-  public String getOriginalFieldName() {
-    return originalFieldName;
+  public Optional<String> getDefaultValue() {
+    return Optional.ofNullable(defaultValue);
   }
 
   /**
-   * Sets the original field name from the DTO.
+   * Sets the default value expression for this field.
    *
-   * @param originalFieldName the original field name from the DTO
+   * @param defaultValue the formatted Java expression (e.g. {@code "GENERAL"}, {@code 0.0}, {@code
+   *     List.of()}), or {@code null} to clear
    */
-  public void setOriginalFieldName(String originalFieldName) {
-    this.originalFieldName = originalFieldName;
+  public void setDefaultValue(String defaultValue) {
+    this.defaultValue = defaultValue;
   }
 
   /**
-   * Gets the field name as stored in the builder. This name may be different from the original
-   * field name if renaming was required to avoid conflicts with other fields or reserved words.
+   * Gets the deprecation metadata for this field.
    *
-   * @return the field name as used in the builder
+   * @return the deprecation info, or {@code null} if the field is not deprecated
    */
-  public String getFieldNameInBuilder() {
-    return fieldNameInBuilder;
+  public DeprecationInfoDto getDeprecationInfo() {
+    return deprecationInfo;
   }
 
   /**
-   * Sets the field name as stored in the builder.
+   * Checks if this field is deprecated (a relevant element is marked {@code @Deprecated}).
    *
-   * @param fieldNameInBuilder the field name to use in the builder
+   * @return {@code true} if the field is deprecated
    */
-  public void setFieldNameInBuilder(String fieldNameInBuilder) {
-    this.fieldNameInBuilder = fieldNameInBuilder;
-  }
-
-  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
-    return new IllegalStateException(
-        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
+  public boolean isDeprecated() {
+    return deprecationInfo != null && deprecationInfo.isDeprecated();
   }
 
   /**
-   * Gets the setter method name for this field.
+   * Checks if the getter method for this field is {@code @Deprecated}.
    *
-   * <p>Setter-derived fields always retain the discovering setter's name. Constructor-derived
-   * fields may have no setter and are populated through constructor arguments instead.
-   *
-   * @return the setter method name for this field, or empty when no setter exists (possible for
-   *     constructor fields)
+   * @return {@code true} if the getter is deprecated
    */
-  public Optional<String> getSetterName() {
-    return Optional.ofNullable(setterName);
+  public boolean isGetterDeprecated() {
+    return getterInfo != null && getterInfo.deprecated();
   }
 
   /**
-   * Sets the setter method name to invoke for this field.
+   * Sets the deprecation metadata for this field.
    *
-   * @param setterName the setter method name
+   * @param deprecationInfo the deprecation info, or {@code null} if not deprecated
    */
-  public void setSetterName(String setterName) {
-    this.setterName = setterName;
-  }
-
-  /**
-   * Getting type of field.
-   *
-   * @return {@code org.javahelpers.simple.builders.internal.dtos.Typename} of field
-   */
-  public TypeName getFieldType() {
-    return fieldType;
-  }
-
-  /**
-   * Setting type of field.
-   *
-   * @param fieldType field of type {@code org.javahelpers.simple.builders.internal.dtos.Typename}
-   */
-  public void setFieldType(TypeName fieldType) {
-    this.fieldType = fieldType;
-  }
-
-  /**
-   * Getting list of methods to modify that field.
-   *
-   * @return list of methods with type {@code BuilderMethodDto}
-   */
-  public List<BuilderMethodDto> getMethods() {
-    return Collections.unmodifiableList(fieldSetterMethodsList);
-  }
-
-  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
-    this.fieldSetterMethodsList.removeAll(toRemove);
-  }
-
-  /**
-   * Adds a method to field-definition.
-   *
-   * @param methodDto method definition
-   */
-  public void addMethod(BuilderMethodDto methodDto) {
-    this.fieldSetterMethodsList.add(methodDto);
-  }
-
-  /**
-   * Gets the original javadoc description extracted from the DTO.
-   *
-   * @return the original javadoc description, or null if none present
-   */
-  public String getOriginalJavaDocDescription() {
-    return originalJavaDocDescription;
-  }
-
-  /**
-   * Sets the original javadoc description extracted from the DTO.
-   *
-   * @param originalJavaDocDescription the original javadoc description
-   */
-  public void setOriginalJavaDocDescription(String originalJavaDocDescription) {
-    this.originalJavaDocDescription = originalJavaDocDescription;
-  }
-
-  /**
-   * Gets the original javadoc description if available, otherwise returns the original field name.
-   *
-   * <p>This is useful when generating javadoc for builder methods that reference the field, as it
-   * provides a meaningful description even when no explicit javadoc was provided.
-   *
-   * @return the javadoc description if available, otherwise the original field name
-   */
-  public String getJavaDocDescriptionOrFieldName() {
-    return originalJavaDocDescription != null ? originalJavaDocDescription : originalFieldName;
-  }
-
-  /**
-   * Getting Javadoc for the tracked value field in the builder.
-   *
-   * @return Javadoc or null if none present
-   */
-  public JavadocDto getJavaDoc() {
-    return javaDoc;
-  }
-
-  /**
-   * Setting Javadoc for the tracked value field in the builder.
-   *
-   * @param javaDoc Javadoc
-   */
-  public void setJavaDoc(JavadocDto javaDoc) {
-    this.javaDoc = javaDoc;
+  public void setDeprecationInfo(DeprecationInfoDto deprecationInfo) {
+    this.deprecationInfo = deprecationInfo;
   }
 
   /**
@@ -280,21 +188,49 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
+   * Gets the field name as stored in the builder. This name may be different from the original
+   * field name if renaming was required to avoid conflicts with other fields or reserved words.
+   *
+   * @return the field name as used in the builder
+   */
+  public String getFieldNameInBuilder() {
+    return fieldNameInBuilder;
+  }
+
+  /**
+   * Sets the field name as stored in the builder.
+   *
+   * @param fieldNameInBuilder the field name to use in the builder
+   */
+  public void setFieldNameInBuilder(String fieldNameInBuilder) {
+    this.fieldNameInBuilder = fieldNameInBuilder;
+  }
+
+  /**
+   * Getting type of field.
+   *
+   * @return {@code org.javahelpers.simple.builders.internal.dtos.Typename} of field
+   */
+  public TypeName getFieldType() {
+    return fieldType;
+  }
+
+  /**
+   * Setting type of field.
+   *
+   * @param fieldType field of type {@code org.javahelpers.simple.builders.internal.dtos.Typename}
+   */
+  public void setFieldType(TypeName fieldType) {
+    this.fieldType = fieldType;
+  }
+
+  /**
    * Returns the getter info for this field.
    *
    * @return the getter info, or {@code null} if no getter was resolved
    */
   public GetterInfoDto getGetterInfo() {
     return getterInfo;
-  }
-
-  /**
-   * Sets the getter info for this field.
-   *
-   * @param getterInfo the getter info to set, or {@code null} to clear
-   */
-  public void setGetterInfo(GetterInfoDto getterInfo) {
-    this.getterInfo = getterInfo;
   }
 
   /**
@@ -307,12 +243,42 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
-   * Checks if the getter method for this field is {@code @Deprecated}.
+   * Sets the getter info for this field.
    *
-   * @return {@code true} if the getter is deprecated
+   * @param getterInfo the getter info to set, or {@code null} to clear
    */
-  public boolean isGetterDeprecated() {
-    return getterInfo != null && getterInfo.deprecated();
+  public void setGetterInfo(GetterInfoDto getterInfo) {
+    this.getterInfo = getterInfo;
+  }
+
+  /**
+   * Whether this field is required to be set at build time.
+   *
+   * <p>A field is required if it is marked as non-nullable AND has no default value. A field with a
+   * default value is never required, even if annotated with {@code @NotNull}.
+   *
+   * @return {@code true} if the field must be explicitly set before {@code build()}
+   */
+  public boolean isRequired() {
+    return nonNullable && defaultValue == null;
+  }
+
+  /**
+   * Getting Javadoc for the tracked value field in the builder.
+   *
+   * @return Javadoc or null if none present
+   */
+  public JavadocDto getJavaDoc() {
+    return javaDoc;
+  }
+
+  /**
+   * Setting Javadoc for the tracked value field in the builder.
+   *
+   * @param javaDoc Javadoc
+   */
+  public void setJavaDoc(JavadocDto javaDoc) {
+    this.javaDoc = javaDoc;
   }
 
   /**
@@ -334,24 +300,61 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
+   * Gets the original field name from the DTO. This name is used for generating method names,
+   * parameter names, and setter method names (e.g., "userName" becomes "setUserName").
+   *
+   * @return the original field name from the DTO
+   */
+  public String getOriginalFieldName() {
+    return originalFieldName;
+  }
+
+  /**
+   * Sets the original field name from the DTO.
+   *
+   * @param originalFieldName the original field name from the DTO
+   */
+  public void setOriginalFieldName(String originalFieldName) {
+    this.originalFieldName = originalFieldName;
+  }
+
+  /**
+   * Gets the original javadoc description if available, otherwise returns the original field name.
+   *
+   * <p>This is useful when generating javadoc for builder methods that reference the field, as it
+   * provides a meaningful description even when no explicit javadoc was provided.
+   *
+   * @return the javadoc description if available, otherwise the original field name
+   */
+  public String getJavaDocDescriptionOrFieldName() {
+    return originalJavaDocDescription != null ? originalJavaDocDescription : originalFieldName;
+  }
+
+  /**
+   * Gets the original javadoc description extracted from the DTO.
+   *
+   * @return the original javadoc description, or null if none present
+   */
+  public String getOriginalJavaDocDescription() {
+    return originalJavaDocDescription;
+  }
+
+  /**
+   * Sets the original javadoc description extracted from the DTO.
+   *
+   * @param originalJavaDocDescription the original javadoc description
+   */
+  public void setOriginalJavaDocDescription(String originalJavaDocDescription) {
+    this.originalJavaDocDescription = originalJavaDocDescription;
+  }
+
+  /**
    * Returns parameter-level annotations that should be applied to method parameters.
    *
    * @return list of parameter annotations
    */
   public List<AnnotationDto> getParameterAnnotations() {
     return parameterAnnotations;
-  }
-
-  /**
-   * Sets parameter-level annotations from the field parameter.
-   *
-   * @param annotations list of annotations to set
-   */
-  public void setParameterAnnotations(List<AnnotationDto> annotations) {
-    this.parameterAnnotations.clear();
-    if (annotations != null) {
-      this.parameterAnnotations.addAll(annotations);
-    }
   }
 
   /**
@@ -372,61 +375,127 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   }
 
   /**
-   * Gets the default value expression for this field, if one was declared via {@code @Default} or a
-   * compatible annotation.
+   * Sets parameter-level annotations from the field parameter.
    *
-   * @return an {@link Optional} containing the formatted Java expression, or empty if no default
+   * @param annotations list of annotations to set
    */
-  public Optional<String> getDefaultValue() {
-    return Optional.ofNullable(defaultValue);
+  public void setParameterAnnotations(List<AnnotationDto> annotations) {
+    this.parameterAnnotations.clear();
+    if (annotations != null) {
+      this.parameterAnnotations.addAll(annotations);
+    }
   }
 
   /**
-   * Sets the default value expression for this field.
+   * Adds a method to field-definition.
    *
-   * @param defaultValue the formatted Java expression (e.g. {@code "GENERAL"}, {@code 0.0}, {@code
-   *     List.of()}), or {@code null} to clear
+   * @param methodDto method definition
    */
-  public void setDefaultValue(String defaultValue) {
-    this.defaultValue = defaultValue;
+  public void addMethod(BuilderMethodDto methodDto) {
+    this.fieldSetterMethodsList.add(methodDto);
   }
 
   /**
-   * Whether this field is required to be set at build time.
+   * Getting list of methods to modify that field.
    *
-   * <p>A field is required if it is marked as non-nullable AND has no default value. A field with a
-   * default value is never required, even if annotated with {@code @NotNull}.
-   *
-   * @return {@code true} if the field must be explicitly set before {@code build()}
+   * @return list of methods with type {@code BuilderMethodDto}
    */
-  public boolean isRequired() {
-    return nonNullable && defaultValue == null;
+  public List<BuilderMethodDto> getMethods() {
+    return Collections.unmodifiableList(fieldSetterMethodsList);
+  }
+
+  public static IllegalStateException missingSetterName(BuilderFieldDto field) {
+    return new IllegalStateException(
+        "Missing setter name for field '%s'".formatted(field.getOriginalFieldName()));
+  }
+
+  public void removeMethods(Collection<BuilderMethodDto> toRemove) {
+    this.fieldSetterMethodsList.removeAll(toRemove);
   }
 
   /**
-   * Gets the deprecation metadata for this field.
+   * Gets the setter method name for this field.
    *
-   * @return the deprecation info, or {@code null} if the field is not deprecated
+   * <p>Setter-derived fields always retain the discovering setter's name. Constructor-derived
+   * fields may have no setter and are populated through constructor arguments instead.
+   *
+   * @return the setter method name for this field, or empty when no setter exists (possible for
+   *     constructor fields)
    */
-  public DeprecationInfoDto getDeprecationInfo() {
-    return deprecationInfo;
+  public Optional<String> getSetterName() {
+    return Optional.ofNullable(setterName);
   }
 
   /**
-   * Sets the deprecation metadata for this field.
+   * Sets the setter method name to invoke for this field.
    *
-   * @param deprecationInfo the deprecation info, or {@code null} if not deprecated
+   * @param setterName the setter method name
    */
-  public void setDeprecationInfo(DeprecationInfoDto deprecationInfo) {
-    this.deprecationInfo = deprecationInfo;
+  public void setSetterName(String setterName) {
+    this.setterName = setterName;
   }
 
-  /**
-   * Checks if this field is deprecated (a relevant element is marked {@code @Deprecated}).
-   *
-   * @return {@code true} if the field is deprecated
-   */
-  public boolean isDeprecated() {
-    return deprecationInfo != null && deprecationInfo.isDeprecated();
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderFieldDto that = (BuilderFieldDto) o;
+    return new EqualsBuilder()
+        .append(originalFieldName, that.originalFieldName)
+        .append(setterName, that.setterName)
+        .append(fieldNameInBuilder, that.fieldNameInBuilder)
+        .append(fieldType, that.fieldType)
+        .append(fieldSetterMethodsList, that.fieldSetterMethodsList)
+        .append(originalJavaDocDescription, that.originalJavaDocDescription)
+        .append(javaDoc, that.javaDoc)
+        .append(fieldGenerics, that.fieldGenerics)
+        .append(getterInfo, that.getterInfo)
+        .append(nonNullable, that.nonNullable)
+        .append(parameterAnnotations, that.parameterAnnotations)
+        .append(defaultValue, that.defaultValue)
+        .append(deprecationInfo, that.deprecationInfo)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(originalFieldName)
+        .append(setterName)
+        .append(fieldNameInBuilder)
+        .append(fieldType)
+        .append(fieldSetterMethodsList)
+        .append(originalJavaDocDescription)
+        .append(javaDoc)
+        .append(fieldGenerics)
+        .append(getterInfo)
+        .append(nonNullable)
+        .append(parameterAnnotations)
+        .append(defaultValue)
+        .append(deprecationInfo)
+        .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("originalFieldName", originalFieldName)
+        .append("setterName", setterName)
+        .append("fieldNameInBuilder", fieldNameInBuilder)
+        .append("fieldType", fieldType)
+        .append("fieldSetterMethodsList", fieldSetterMethodsList)
+        .append("originalJavaDocDescription", originalJavaDocDescription)
+        .append("javaDoc", javaDoc)
+        .append("fieldGenerics", fieldGenerics)
+        .append("getterInfo", getterInfo)
+        .append("nonNullable", nonNullable)
+        .append("parameterAnnotations", parameterAnnotations)
+        .append("defaultValue", defaultValue)
+        .append("deprecationInfo", deprecationInfo)
+        .toString();
   }
 }

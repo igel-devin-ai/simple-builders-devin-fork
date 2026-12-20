@@ -24,6 +24,10 @@
 package org.javahelpers.codegen.model.type;
 
 import java.util.List;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * Represents a type that implements the {@code java.util.List} interface.
@@ -45,19 +49,6 @@ import java.util.List;
 public class TypeNameList extends TypeNameCollection {
 
   /**
-   * Creates a {@code TypeNameList} based on another {@code TypeName} as outer type and a list of
-   * inner type arguments.
-   *
-   * @param outerType the outer type to use for package and class name (the concrete List
-   *     implementation)
-   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
-   * @param elementType the actual List element type (extracted from List interface)
-   */
-  public TypeNameList(TypeName outerType, List<TypeName> innerTypeArguments, TypeName elementType) {
-    super(outerType, innerTypeArguments, elementType, "List");
-  }
-
-  /**
    * Creates a {@code TypeNameList} for the {@code java.util.List} interface parameterized with the
    * given element type.
    *
@@ -77,5 +68,39 @@ public class TypeNameList extends TypeNameCollection {
    */
   public static TypeNameList of(Class<?> elementClass) {
     return of(TypeName.of(elementClass));
+  }
+
+  /**
+   * Creates a {@code TypeNameList} based on another {@code TypeName} as outer type and a list of
+   * inner type arguments.
+   *
+   * @param outerType the outer type to use for package and class name (the concrete List
+   *     implementation)
+   * @param innerTypeArguments the list of generic type arguments (all class type parameters)
+   * @param elementType the actual List element type (extracted from List interface)
+   */
+  public TypeNameList(TypeName outerType, List<TypeName> innerTypeArguments, TypeName elementType) {
+    super(outerType, innerTypeArguments, elementType, "List");
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    return new EqualsBuilder().appendSuper(super.equals(o)).isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).appendSuper(super.hashCode()).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE).toString();
   }
 }

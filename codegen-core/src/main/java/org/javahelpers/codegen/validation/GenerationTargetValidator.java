@@ -40,7 +40,13 @@ import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.EnumDeclarationDto;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
+import org.javahelpers.codegen.model.declaration.RecordDeclarationDto;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
@@ -48,80 +54,64 @@ import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.util.JavaSignatures;
 
-/**
- * Validates generation-target DTOs before a backend-specific generator is invoked.
- *
- * <p>All violations are collected and reported together, pointing at the offending element. Covers
- * duplicate parameter names, duplicate method signatures, duplicate field names, nested type name
- * collisions, simple-name collisions of explicit imports and Java reserved words or illegal
- * identifiers for all name-bearing properties.
- *
- * <p>Duplicate annotations are rejected only when the supplied resolver knows their type is not
- * repeatable. Callers must provide annotation metadata; unresolved types are not rejected.
- *
- * <p>The public entry point is static, but validation internally works on an instance so that the
- * collected violations, the validation context and the type-variable bounds do not have to be
- * threaded through every method signature.
- */
+/** Validates Java-language and declaration-model rules independently of rendering backends. */
 public final class GenerationTargetValidator {
 
-  private final GenerationTargetClassDto target;
-  private final AnnotationTypeResolver annotationTypeResolver;
-  private final List<String> violations = new ArrayList<>();
-  private String context;
-  private Map<String, TypeName> typeVariableUpperBounds;
+  private final GenerationTargetDto target;
 
-  private GenerationTargetValidator(
-      GenerationTargetClassDto target, AnnotationTypeResolver resolver) {
-    this.target = target;
-    this.annotationTypeResolver = Objects.requireNonNull(resolver, "resolver cannot be null");
-    this.context = target.getTypeName().getFullQualifiedName();
-    this.typeVariableUpperBounds = JavaSignatures.typeVariableUpperBounds(target.getGenerics());
-  }
+  private final AnnotationTypeResolver annotationTypeResolver;
+
+  private final List<String> violations = new ArrayList<>();
 
   /**
-   * Validates a generation target with annotation metadata from the supplied resolver.
-   *
-   * @param target target class definition
-   * @param resolver annotation metadata resolver; unknown types are not rejected
-   * @throws CodeGenerationException if the target is invalid
-   * @throws NullPointerException if the resolver is null
+   * Immutable per-declaration validation state, threaded through the validation calls instead of
+   * mutated instance fields: the dotted context name for violation messages, the type-variable
+   * upper bounds visible at the declaration and the chain of enclosing declarations for cycle
+   * detection.
    */
-  public static void validate(GenerationTargetClassDto target, AnnotationTypeResolver resolver)
+  private record DeclarationContext(
+      TypeDeclarationDto declaration,
+      String name,
+      Map<String, TypeName> typeVariableUpperBounds,
+      Set<TypeDeclarationDto> declarationPath) {}
+
+  private GenerationTargetValidator(GenerationTargetDto target, AnnotationTypeResolver resolver) {
+    this.target = Objects.requireNonNull(target, "target cannot be null");
+    this.annotationTypeResolver = Objects.requireNonNull(resolver, "resolver cannot be null");
+  }
+
+  public static void validate(GenerationTargetDto target, AnnotationTypeResolver resolver)
       throws CodeGenerationException {
     new GenerationTargetValidator(target, resolver).run();
   }
 
-  /**
-   * Validates a generation target without annotation metadata. Annotations whose types cannot be
-   * resolved are not rejected; duplicate detection applies only where repeatability is unknown in
-   * the same way for both occurrences. Use {@link #validate(GenerationTargetClassDto,
-   * AnnotationTypeResolver)} when compiler metadata is available.
-   *
-   * @param target target class definition
-   * @throws CodeGenerationException if the target is invalid
-   */
-  public static void validate(GenerationTargetClassDto target) throws CodeGenerationException {
-    validate(target, name -> java.util.Optional.empty());
+  public static void validate(GenerationTargetDto target) throws CodeGenerationException {
+    validate(target, name -> Optional.empty());
   }
 
   private void run() throws CodeGenerationException {
-    validateClassSignature();
-    validateFields(target.getClassFields());
-    validateConstructors(target.getConstructors());
-    validateMethods(target.getMethods());
-    validateNestedTypes();
+    validatePackageName();
+    TypeDeclarationDto declaration = target.getDeclaration();
+    Map<String, TypeName> bounds = new HashMap<>();
+    JavaSignatures.addTypeVariableUpperBounds(JavaSignatures.generics(declaration), bounds);
+    Set<TypeDeclarationDto> path = Collections.newSetFromMap(new IdentityHashMap<>());
+    path.add(declaration);
+    validateDeclaration(
+        new DeclarationContext(
+            declaration, target.getTypeName().getFullQualifiedName(), bounds, path),
+        false,
+        Set.of());
     validateImportCollisions();
-
     if (!violations.isEmpty()) {
       throw new CodeGenerationException(
           "Invalid generation target %s:%n - %s"
@@ -130,30 +120,24 @@ public final class GenerationTargetValidator {
     }
   }
 
-  private void validateClassSignature() {
-    validateName(target.getTypeName().getClassName(), "class name");
-    validateAnnotations(target.getClassAnnotations(), "class");
-    validateTypeAnnotations(target.getSuperType(), "supertype");
-    for (var interfaceName : target.getInterfaces()) {
-      String element = "interface '" + interfaceName.getSimpleName() + "'";
-      validateAnnotations(interfaceName.getAnnotations(), element);
-      interfaceName.getTypeParameters().forEach(type -> validateTypeAnnotations(type, element));
+  private void validatePackageName() {
+    if (!target.getPackageName().isEmpty() && !SourceVersion.isName(target.getPackageName())) {
+      addViolation("Illegal package name '%s'", target.getPackageName());
     }
-    validateGenericNames(target.getGenerics());
   }
 
-  private void validateFields(List<ClassFieldDto> fields) {
+  private void validateFields(List<ClassFieldDto> fields, DeclarationContext ctx) {
     Set<String> seen = new HashSet<>();
     for (ClassFieldDto field : fields) {
       String element = "field '" + field.getFieldName() + "'";
-      validateTypeAnnotations(field.getFieldType(), element);
-      validateName(field.getFieldName(), "field name");
+      validateTypeAnnotations(field.getFieldType(), element, ctx);
+      validateName(field.getFieldName(), "field name", ctx);
       if (!seen.add(field.getFieldName())) {
         addViolation(
             """
             Duplicate field name '%s' in %s\
             """,
-            field.getFieldName(), context);
+            field.getFieldName(), ctx.name());
       }
       if (field.getLiteralInitializer() != null
           && field.getLiteralInitializer().getKind() == ValueExpression.Kind.ANNOTATION) {
@@ -161,37 +145,40 @@ public final class GenerationTargetValidator {
             """
             Field '%s' in %s is initialized with a nested annotation, which is only legal inside \
             annotation members, not in value initializers            """,
-            field.getFieldName(), context);
+            field.getFieldName(), ctx.name());
       }
     }
   }
 
-  private void validateConstructors(List<ConstructorDto> constructors) {
+  private void validateConstructors(
+      List<ConstructorDto> constructors, TypeDeclarationDto declaration, DeclarationContext ctx) {
     Set<String> signatures = new HashSet<>();
     for (ConstructorDto constructor : constructors) {
-      validateAnnotations(constructor.getAnnotations(), "constructor");
-      validateParameters(constructor.getParameters(), "constructor");
+      validateAnnotations(constructor.getAnnotations(), "constructor", ctx);
+      validateParameters(constructor.getParameters(), "constructor", ctx);
       String signature =
-          JavaSignatures.constructorSignature(constructor.getParameters(), typeVariableUpperBounds);
+          JavaSignatures.constructorSignature(
+              JavaSignatures.effectiveConstructorParameters(declaration, constructor),
+              ctx.typeVariableUpperBounds());
       if (!signatures.add(signature)) {
         addViolation(
             """
             Duplicate constructor signature '%s' in %s\
             """,
-            signature, context);
+            signature, ctx.name());
       }
     }
   }
 
-  private void validateMethods(List<MethodDto> methods) {
+  private void validateMethods(List<MethodDto> methods, DeclarationContext ctx) {
     Set<String> signatures = new HashSet<>();
     for (MethodDto method : methods) {
       String element = "method '" + method.getMethodName() + "'";
-      validateAnnotations(method.getAnnotations(), element);
-      validateTypeAnnotations(method.getReturnType(), element);
-      validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'");
-      validateName(method.getMethodName(), "method name");
-      validateGenericNames(method.getGenericParameters());
+      validateAnnotations(method.getAnnotations(), element, ctx);
+      validateTypeAnnotations(method.getReturnType(), element, ctx);
+      validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'", ctx);
+      validateName(method.getMethodName(), "method name", ctx);
+      validateGenericNames(method.getGenericParameters(), ctx);
       boolean hasSafeVarargs =
           method.getAnnotations().stream()
               .anyMatch(
@@ -202,92 +189,26 @@ public final class GenerationTargetValidator {
       if (hasSafeVarargs && !method.isFinal() && !method.isStatic() && !isPrivate) {
         addViolation(
             "Method '%s' is annotated with @SafeVarargs but is neither final, static nor private in %s",
-            method.getMethodName(), context);
+            method.getMethodName(), ctx.name());
       }
-      String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
+      String signature = JavaSignatures.methodSignature(method, ctx.typeVariableUpperBounds());
       if (!signatures.add(signature)) {
         addViolation(
             """
             Duplicate method signature '%s' in %s\
             """,
-            signature, context);
+            signature, ctx.name());
       }
     }
   }
 
-  private void validateNestedTypes() {
-    Set<String> names = new HashSet<>();
-    for (NestedTypeDto nestedType : target.getNestedTypes()) {
-      String nestedName = nestedType.getTypeName();
-      validateAnnotations(nestedType.getAnnotations(), "nested type '" + nestedName + "'");
-      validateName(nestedName, "nested type name");
-      validateGenericNames(nestedType.getGenericParameters());
-      if (!names.add(nestedName)) {
-        addViolation(
-            """
-            Duplicate nested type name '%s' in %s\
-            """,
-            nestedName, context);
-      }
-      if (nestedName.equals(target.getTypeName().getClassName())) {
-        addViolation(
-            """
-            Nested type '%s' collides with the target class name in %s\
-            """,
-            nestedName, context);
-      }
-      validateNestedTypeRestrictions(nestedType, nestedName);
-      validateNestedTypeMembers(nestedType, nestedName);
-    }
-  }
-
-  private void validateNestedTypeRestrictions(NestedTypeDto nestedType, String nestedName) {
-    if (nestedType.getKind() != NestedTypeDto.NestedTypeKind.INTERFACE) {
-      return;
-    }
-    if (!nestedType.getConstructors().isEmpty()) {
-      addViolation(
-          """
-          Nested interface '%s' in %s declares constructors, but interfaces cannot have constructors\
-          """,
-          nestedName, context);
-    }
-    for (ClassFieldDto field : nestedType.getClassFields()) {
-      boolean isConstant =
-          field.isStatic() && field.isFinal() && field.getLiteralInitializer() != null;
-      if (!isConstant) {
-        addViolation(
-            """
-            Nested interface '%s' in %s declares field '%s' which is not a constant: fields on interfaces must be static, final and initialized\
-            """,
-            nestedName, context, field.getFieldName());
-      }
-    }
-  }
-
-  private void validateNestedTypeMembers(NestedTypeDto nestedType, String nestedName) {
-    String outerContext = context;
-    Map<String, TypeName> outerTypeVariableUpperBounds = typeVariableUpperBounds;
-    context = outerContext + "." + nestedName;
-    typeVariableUpperBounds = new HashMap<>(outerTypeVariableUpperBounds);
-    JavaSignatures.addTypeVariableUpperBounds(
-        nestedType.getGenericParameters(), typeVariableUpperBounds);
-    try {
-      validateFields(nestedType.getClassFields());
-      validateConstructors(nestedType.getConstructors());
-      validateMethods(nestedType.getMethods());
-    } finally {
-      context = outerContext;
-      typeVariableUpperBounds = outerTypeVariableUpperBounds;
-    }
-  }
-
-  private void validateGenericNames(List<GenericParameterDto> generics) {
+  private void validateGenericNames(List<GenericParameterDto> generics, DeclarationContext ctx) {
     for (GenericParameterDto generic : generics) {
-      validateName(generic.getName(), "type variable");
+      validateName(generic.getName(), "type variable", ctx);
       generic
           .getUpperBounds()
-          .forEach(type -> validateTypeAnnotations(type, "bound of '" + generic.getName() + "'"));
+          .forEach(
+              type -> validateTypeAnnotations(type, "bound of '" + generic.getName() + "'", ctx));
     }
   }
 
@@ -318,7 +239,136 @@ public final class GenerationTargetValidator {
           """
           Static import collision in %s: member '%s' is imported from both '%s' and '%s'\
           """,
-          context, memberName, previous, owner);
+          target.getTypeName().getFullQualifiedName(), memberName, previous, owner);
+    }
+  }
+
+  private void validateDeclaration(
+      DeclarationContext ctx, boolean nested, Set<String> enclosingNames) {
+    TypeDeclarationDto declaration = ctx.declaration();
+    validateTypeSignature(declaration, nested, ctx);
+    List<ClassFieldDto> fields = JavaSignatures.fields(declaration);
+    validateFields(fields, ctx);
+    validateConstantFields(declaration, fields, ctx);
+    if (declaration instanceof RecordDeclarationDto rec) {
+      validateRecordRules(rec, ctx);
+    }
+    if (declaration instanceof EnumDeclarationDto enumeration) {
+      validateEnumRules(enumeration, fields, ctx);
+    }
+    validateConstructors(JavaSignatures.constructors(declaration), declaration, ctx);
+    validateMethods(declaration.getMethods(), ctx);
+    if (declaration instanceof AnnotationTypeDeclarationDto) {
+      validateAnnotationElements(declaration.getMethods(), declaration.getName(), ctx);
+    }
+    validateNestedTypes(declaration, enclosingNames, ctx);
+  }
+
+  private void validateTypeSignature(
+      TypeDeclarationDto declaration, boolean nested, DeclarationContext ctx) {
+    validateName(declaration.getName(), "type name", ctx);
+    validateAnnotations(declaration.getAnnotations(), "type '" + declaration.getName() + "'", ctx);
+    validateGenericNames(JavaSignatures.generics(declaration), ctx);
+    JavaSignatures.generics(declaration).stream()
+        .flatMap(g -> g.getUpperBounds().stream())
+        .forEach(t -> validateTypeAnnotations(t, "type parameter bound", ctx));
+    if (!nested
+        && (declaration.getVisibility() == AccessModifier.PRIVATE
+            || declaration.getVisibility() == AccessModifier.PROTECTED)) {
+      addViolation("Top-level type '%s' cannot be private or protected", declaration.getName());
+    }
+    if (declaration instanceof ClassDeclarationDto clazz) {
+      if (!nested && clazz.isStatic()) {
+        addViolation("Top-level class '%s' cannot be static", clazz.getName());
+      }
+      validateTypeAnnotations(clazz.getSuperType(), "supertype", ctx);
+    }
+    for (var iface : JavaSignatures.interfaces(declaration)) {
+      validateAnnotations(iface.getAnnotations(), "interface '" + iface.getSimpleName() + "'", ctx);
+      iface.getTypeParameters().forEach(t -> validateTypeAnnotations(t, "interface", ctx));
+    }
+  }
+
+  private void validateConstantFields(
+      TypeDeclarationDto declaration, List<ClassFieldDto> fields, DeclarationContext ctx) {
+    if (!(declaration instanceof InterfaceDeclarationDto)
+        && !(declaration instanceof AnnotationTypeDeclarationDto)) {
+      return;
+    }
+    fields.stream()
+        .filter(
+            field -> !field.isStatic() || !field.isFinal() || field.getLiteralInitializer() == null)
+        .forEach(
+            field ->
+                addViolation(
+                    "Constant field '%s' in %s must be static, final and initialized",
+                    field.getFieldName(), ctx.name()));
+  }
+
+  private void validateRecordRules(RecordDeclarationDto recordDeclaration, DeclarationContext ctx) {
+    recordDeclaration.getStaticFields().stream()
+        .filter(field -> !field.isStatic())
+        .forEach(
+            field ->
+                addViolation(
+                    "Record field '%s' in %s must be static", field.getFieldName(), ctx.name()));
+    recordDeclaration.getComponents().stream()
+        .filter(component -> component.getLiteralInitializer() != null || component.isStatic())
+        .forEach(
+            component ->
+                addViolation(
+                    "Record component '%s' in %s cannot be static or initialized",
+                    component.getFieldName(), ctx.name()));
+  }
+
+  private void validateEnumRules(
+      EnumDeclarationDto enumeration, List<ClassFieldDto> fields, DeclarationContext ctx) {
+    Set<String> constants = new HashSet<>();
+    for (EnumConstantDto constant : enumeration.getConstants()) {
+      validateName(constant.getName(), "enum constant name", ctx);
+      if (!constants.add(constant.getName())
+          || fields.stream().anyMatch(f -> Objects.equals(f.getFieldName(), constant.getName()))) {
+        addViolation("Duplicate enum constant '%s' in %s", constant.getName(), ctx.name());
+      }
+    }
+    enumeration.getConstructors().stream()
+        .filter(
+            constructor ->
+                constructor.getVisibility() == AccessModifier.PUBLIC
+                    || constructor.getVisibility() == AccessModifier.PROTECTED
+                    || constructor.getVisibility() == AccessModifier.DEFAULT)
+        .forEach(
+            constructor ->
+                addViolation("Enum constructors cannot be public or protected in %s", ctx.name()));
+  }
+
+  private void validateNestedTypes(
+      TypeDeclarationDto declaration, Set<String> enclosingNames, DeclarationContext ctx) {
+    Set<String> names = new HashSet<>();
+    Set<String> ancestors = new HashSet<>(enclosingNames);
+    ancestors.add(declaration.getName());
+    for (TypeDeclarationDto child : declaration.getNestedTypes()) {
+      if (!names.add(child.getName())) {
+        addViolation("Duplicate nested type name '%s' in %s", child.getName(), ctx.name());
+      }
+      if (ancestors.contains(child.getName())) {
+        addViolation(
+            "Nested type '%s' collides with an enclosing type name in %s",
+            child.getName(), ctx.name());
+      }
+      if (ctx.declarationPath().contains(child)) {
+        addViolation("Cyclic nested declaration in %s", ctx.name());
+        continue;
+      }
+      Set<TypeDeclarationDto> childPath = Collections.newSetFromMap(new IdentityHashMap<>());
+      childPath.addAll(ctx.declarationPath());
+      childPath.add(child);
+      Map<String, TypeName> childBounds = new HashMap<>(ctx.typeVariableUpperBounds());
+      JavaSignatures.addTypeVariableUpperBounds(JavaSignatures.generics(child), childBounds);
+      validateDeclaration(
+          new DeclarationContext(child, ctx.name() + "." + child.getName(), childBounds, childPath),
+          true,
+          ancestors);
     }
   }
 
@@ -336,40 +386,77 @@ public final class GenerationTargetValidator {
           """
           Simple name collision in %s: '%s' is referenced from both '%s' and '%s'\
           """,
-          context, simpleName, previous, fqn);
+          target.getTypeName().getFullQualifiedName(), simpleName, previous, fqn);
     }
   }
 
-  private void validateParameters(Iterable<MethodParameterDto> parameters, String owner) {
+  private void validateParameters(
+      Iterable<MethodParameterDto> parameters, String owner, DeclarationContext ctx) {
     Set<String> seen = new HashSet<>();
     boolean blankReported = false;
     for (MethodParameterDto parameter : parameters) {
       String element = "parameter '" + parameter.getParameterName() + "' of " + owner;
-      validateAnnotations(parameter.getAnnotations(), element);
-      validateTypeAnnotations(parameter.getParameterType(), element);
+      validateAnnotations(parameter.getAnnotations(), element, ctx);
+      validateTypeAnnotations(parameter.getParameterType(), element, ctx);
       if (StringUtils.isBlank(parameter.getParameterName())) {
         if (!blankReported) {
           addViolation(
               """
               Unnamed parameter in %s of %s\
               """,
-              owner, context);
+              owner, ctx.name());
           blankReported = true;
         }
         continue;
       }
-      validateName(parameter.getParameterName(), "parameter name");
+      validateName(parameter.getParameterName(), "parameter name", ctx);
       if (!seen.add(parameter.getParameterName())) {
         addViolation(
             """
             Duplicate parameter name '%s' in %s of %s\
             """,
-            parameter.getParameterName(), owner, context);
+            parameter.getParameterName(), owner, ctx.name());
       }
     }
   }
 
-  private void validateAnnotations(Iterable<AnnotationDto> annotations, String element) {
+  private void validateAnnotationElements(
+      List<MethodDto> elements, String ownerName, DeclarationContext ctx) {
+    elements.forEach(element -> validateAnnotationElement(element, ownerName, ctx));
+  }
+
+  private void validateAnnotationElement(
+      MethodDto element, String ownerName, DeclarationContext ctx) {
+    if (element.hasCode()) {
+      addViolation(
+          "Annotation element '%s' in %s cannot have a body", element.getMethodName(), ctx.name());
+    }
+    if (element.isStatic()) {
+      addViolation(
+          "Annotation element '%s' in %s cannot be static", element.getMethodName(), ctx.name());
+    }
+    if (!element.getParameters().isEmpty()) {
+      addViolation(
+          "Annotation type '%s' in %s declares element '%s' with parameters, but"
+              + " annotation elements cannot have parameters",
+          ownerName, ctx.name(), element.getMethodName());
+    }
+    if (element.getReturnType() == null || TypeNamePrimitive.VOID.equals(element.getReturnType())) {
+      addViolation(
+          "Annotation type '%s' in %s declares element '%s' with void or missing return type,"
+              + " but annotation elements must return a value",
+          ownerName, ctx.name(), element.getMethodName());
+    }
+    if (!element.getGenericParameters().isEmpty()) {
+      addViolation(
+          "Annotation type '%s' in %s declares generic element '%s', but"
+              + " annotation elements cannot declare type parameters",
+          ownerName, ctx.name(), element.getMethodName());
+    }
+  }
+
+  private void validateAnnotations(
+      Iterable<AnnotationDto> annotations, String element, DeclarationContext ctx) {
     Set<String> seen = new HashSet<>();
     Set<String> reported = new HashSet<>();
     for (AnnotationDto annotation : annotations) {
@@ -378,34 +465,38 @@ public final class GenerationTargetValidator {
           && reported.add(name)
           && annotationTypeResolver.isRepeatable(name).equals(Optional.of(false))) {
         addViolation(
-            "Duplicate non-repeatable annotation '%s' on %s in %s", name, element, context);
+            "Duplicate non-repeatable annotation '%s' on %s in %s", name, element, ctx.name());
       }
     }
   }
 
-  private void validateTypeAnnotations(TypeName type, String element) {
-    validateTypeAnnotations(type, element, Collections.newSetFromMap(new IdentityHashMap<>()));
+  private void validateTypeAnnotations(TypeName type, String element, DeclarationContext ctx) {
+    validateTypeAnnotations(type, element, Collections.newSetFromMap(new IdentityHashMap<>()), ctx);
   }
 
-  private void validateTypeAnnotations(TypeName type, String element, Set<TypeName> visited) {
+  private void validateTypeAnnotations(
+      TypeName type, String element, Set<TypeName> visited, DeclarationContext ctx) {
     if (type == null || !visited.add(type)) {
       return;
     }
-    validateAnnotations(type.getAnnotations(), "type-use on " + element);
+    validateAnnotations(type.getAnnotations(), "type-use on " + element, ctx);
     if (type instanceof TypeNameGeneric generic) {
-      validateTypeAnnotations(generic.getRawType(), element, visited);
-      generic.getInnerTypeArguments().forEach(t -> validateTypeAnnotations(t, element, visited));
+      validateTypeAnnotations(generic.getRawType(), element, visited, ctx);
+      generic
+          .getInnerTypeArguments()
+          .forEach(t -> validateTypeAnnotations(t, element, visited, ctx));
     } else if (type instanceof TypeNameArray array) {
-      validateTypeAnnotations(array.getTypeOfArray(), element, visited);
+      validateTypeAnnotations(array.getTypeOfArray(), element, visited, ctx);
     } else if (type instanceof TypeNameNested nested) {
-      validateTypeAnnotations(nested.getEnclosingType(), element, visited);
+      validateTypeAnnotations(nested.getEnclosingType(), element, visited, ctx);
     } else if (type instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(t -> validateTypeAnnotations(t, element, visited));
+      wildcard.getBound().ifPresent(t -> validateTypeAnnotations(t, element, visited, ctx));
     }
   }
 
-  private void validateName(String name, String kind) {
+  private void validateName(String name, String kind, DeclarationContext ctx) {
     if (StringUtils.isBlank(name)) {
+      addViolation("Missing %s in %s", kind, ctx.name());
       return;
     }
     if (SourceVersion.isKeyword(name)) {
@@ -413,15 +504,15 @@ public final class GenerationTargetValidator {
           """
           %s '%s' is a Java reserved word in %s\
           """,
-          kind, name, context);
+          kind, name, ctx.name());
       return;
     }
-    if (!SourceVersion.isName(name)) {
+    if (!SourceVersion.isIdentifier(name) || name.contains(".")) {
       addViolation(
           """
           %s '%s' is not a legal Java identifier in %s\
           """,
-          kind, name, context);
+          kind, name, ctx.name());
     }
   }
 
