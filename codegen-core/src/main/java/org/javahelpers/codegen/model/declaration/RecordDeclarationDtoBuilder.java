@@ -157,7 +157,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 ClassFieldDtoBuilder.create()
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
- *                     .isStatic()
  *                     .isFinal()
  *                     .literalInitializer("\"Unknown\"")
  *                     .build()))
@@ -803,12 +802,16 @@ public final class RecordDeclarationDtoBuilder
    * @return this builder
    */
   public RecordDeclarationDtoBuilder staticField(ClassFieldDto value) {
-    // a field in the staticFields collection is static by construction: enforce the flag
-    value.setStatic(true);
+    applyStaticModifier(value);
     List<ClassFieldDto> values = new ArrayList<>(staticFields.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
+    values.add(value);
     this.staticFields = changedValue(values);
     return this;
+  }
+
+  private static void applyStaticModifier(ClassFieldDto value) {
+    // a field in the staticFields collection is static by construction: enforce the flag
+    Objects.requireNonNull(value).setStatic(true);
   }
 
   /**
@@ -851,7 +854,6 @@ public final class RecordDeclarationDtoBuilder
    *                 ClassFieldDtoBuilder.create()
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
-   *                     .isStatic()
    *                     .isFinal()
    *                     .literalInitializer("\"Unknown\"")
    *                     .build()))
@@ -862,7 +864,9 @@ public final class RecordDeclarationDtoBuilder
    * @return this builder
    */
   public RecordDeclarationDtoBuilder staticFields(List<ClassFieldDto> values) {
-    this.staticFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    List<ClassFieldDto> copy = new ArrayList<>(Objects.requireNonNull(values));
+    copy.forEach(RecordDeclarationDtoBuilder::applyStaticModifier);
+    this.staticFields = changedValue(copy);
     return this;
   }
 

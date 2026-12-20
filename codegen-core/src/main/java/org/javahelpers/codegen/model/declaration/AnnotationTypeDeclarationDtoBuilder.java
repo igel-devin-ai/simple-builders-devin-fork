@@ -161,8 +161,6 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *                 ClassFieldDtoBuilder.create()
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
- *                     .isStatic()
- *                     .isFinal()
  *                     .literalInitializer("\"Unknown\"")
  *                     .build()))
  *         .build();
@@ -294,14 +292,18 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * @return this builder
    */
   public AnnotationTypeDeclarationDtoBuilder constantField(ClassFieldDto value) {
-    // fields in interfaces and annotation types are implicitly static final: enforce the
-    // flags the language implies instead of rejecting or silently generating wrong code
-    value.setStatic(true);
-    value.setFinal(true);
+    applyConstantModifiers(value);
     List<ClassFieldDto> values = new ArrayList<>(constantFields.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
+    values.add(value);
     this.constantFields = changedValue(values);
     return this;
+  }
+
+  private static void applyConstantModifiers(ClassFieldDto value) {
+    // fields in interfaces and annotation types are implicitly static final: enforce the
+    // flags the language implies instead of rejecting or silently generating wrong code
+    Objects.requireNonNull(value).setStatic(true);
+    value.setFinal(true);
   }
 
   /**
@@ -327,8 +329,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    */
   public AnnotationTypeDeclarationDtoBuilder constantField(
       Class<?> type, String name, ValueExpression value) {
-    return constantField(
-        f -> f.fieldName(name).fieldType(type).isStatic().isFinal().literalInitializer(value));
+    return constantField(f -> f.fieldName(name).fieldType(type).literalInitializer(value));
   }
 
   /**
@@ -372,8 +373,6 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *                 ClassFieldDtoBuilder.create()
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
-   *                     .isStatic()
-   *                     .isFinal()
    *                     .literalInitializer("\"Unknown\"")
    *                     .build()))
    *         .build();
@@ -383,7 +382,9 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * @return this builder
    */
   public AnnotationTypeDeclarationDtoBuilder constantFields(List<ClassFieldDto> values) {
-    this.constantFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    List<ClassFieldDto> copy = new ArrayList<>(Objects.requireNonNull(values));
+    copy.forEach(AnnotationTypeDeclarationDtoBuilder::applyConstantModifiers);
+    this.constantFields = changedValue(copy);
     return this;
   }
 

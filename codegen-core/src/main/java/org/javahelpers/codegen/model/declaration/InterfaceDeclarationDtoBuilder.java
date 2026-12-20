@@ -157,8 +157,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 ClassFieldDtoBuilder.create()
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
- *                     .isStatic()
- *                     .isFinal()
  *                     .literalInitializer("\"Unknown\"")
  *                     .build()))
  *         .extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")))
@@ -304,14 +302,18 @@ public final class InterfaceDeclarationDtoBuilder
    * @return this builder
    */
   public InterfaceDeclarationDtoBuilder constantField(ClassFieldDto value) {
-    // fields in interfaces and annotation types are implicitly static final: enforce the
-    // flags the language implies instead of rejecting or silently generating wrong code
-    value.setStatic(true);
-    value.setFinal(true);
+    applyConstantModifiers(value);
     List<ClassFieldDto> values = new ArrayList<>(constantFields.valueOr(List.of()));
-    values.add(Objects.requireNonNull(value));
+    values.add(value);
     this.constantFields = changedValue(values);
     return this;
+  }
+
+  private static void applyConstantModifiers(ClassFieldDto value) {
+    // fields in interfaces and annotation types are implicitly static final: enforce the
+    // flags the language implies instead of rejecting or silently generating wrong code
+    Objects.requireNonNull(value).setStatic(true);
+    value.setFinal(true);
   }
 
   /**
@@ -337,8 +339,7 @@ public final class InterfaceDeclarationDtoBuilder
    */
   public InterfaceDeclarationDtoBuilder constantField(
       Class<?> type, String name, ValueExpression value) {
-    return constantField(
-        f -> f.fieldName(name).fieldType(type).isStatic().isFinal().literalInitializer(value));
+    return constantField(f -> f.fieldName(name).fieldType(type).literalInitializer(value));
   }
 
   /**
@@ -381,8 +382,6 @@ public final class InterfaceDeclarationDtoBuilder
    *                 ClassFieldDtoBuilder.create()
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
-   *                     .isStatic()
-   *                     .isFinal()
    *                     .literalInitializer("\"Unknown\"")
    *                     .build()))
    *         .build();
@@ -392,7 +391,9 @@ public final class InterfaceDeclarationDtoBuilder
    * @return this builder
    */
   public InterfaceDeclarationDtoBuilder constantFields(List<ClassFieldDto> values) {
-    this.constantFields = changedValue(new ArrayList<>(Objects.requireNonNull(values)));
+    List<ClassFieldDto> copy = new ArrayList<>(Objects.requireNonNull(values));
+    copy.forEach(InterfaceDeclarationDtoBuilder::applyConstantModifiers);
+    this.constantFields = changedValue(copy);
     return this;
   }
 
