@@ -780,16 +780,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
       if (type instanceof TypeNameNested nested) {
         return hasTypeUseAnnotations(nested.getEnclosingType());
-      }
-      if (type instanceof TypeNameArray array) {
+      } else if (type instanceof TypeNameArray array) {
         return hasTypeUseAnnotations(array.getTypeOfArray());
-      }
-      if (type instanceof TypeNameMap map) {
+      } else if (type instanceof TypeNameMap map) {
         return map.isParameterized()
             && (hasTypeUseAnnotations(map.getKeyType())
                 || hasTypeUseAnnotations(map.getValueType()));
-      }
-      if (type instanceof TypeNameGeneric generic) {
+      } else if (type instanceof TypeNameGeneric generic) {
         return hasTypeUseAnnotations(generic.getRawType())
             || generic.getInnerTypeArguments().stream().anyMatch(this::hasTypeUseAnnotations);
       }
@@ -804,8 +801,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       if (type instanceof TypeNameNested nested) {
         return nested.getEnclosingType() instanceof TypeNameGeneric
             || hasGenericOwner(nested.getEnclosingType());
-      }
-      if (type instanceof TypeNameGeneric generic) {
+      } else if (type instanceof TypeNameGeneric generic) {
         return hasGenericOwner(generic.getRawType())
             || generic.getInnerTypeArguments().stream().anyMatch(this::hasGenericOwner);
       }
