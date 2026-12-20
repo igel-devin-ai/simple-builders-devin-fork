@@ -87,10 +87,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .fieldGeneric(GenericParameterDtoBuilder.create().name("T").build())
  *         .fieldTypeGeneric(List.class, String.class)
  *         .getterInfo(
- *             b -> {
- *               b.getterName("getAliases");
- *               b.deprecated(false);
- *             })
+ *             b -> b.getterName("getAliases"))
  *         .method(
  *             BuilderMethodDtoBuilder.create()
  *                 .methodName("aliases")
@@ -120,7 +117,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .fieldGeneric(b -> b.name("T"))
  *         .fieldTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
  *         .getterInfo(
- *             () -> GetterInfoDtoBuilder.create().getterName("getAliases").deprecated(false).build())
+ *             () -> GetterInfoDtoBuilder.create().getterName("getAliases").build())
  *         .method(
  *             b ->
  *                 b.methodName("aliases")
@@ -147,7 +144,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .fieldNameInBuilder(sb -> sb.append("name"))
  *         .fieldType(() -> TypeName.of(String.class))
  *         .getterInfo(
- *             GetterInfoDtoBuilder.create().getterName("getName").deprecated(false).build())
+ *             GetterInfoDtoBuilder.create().getterName("getName").build())
  *         .methods(
  *             b ->
  *                 b.methodName("name")
@@ -1136,10 +1133,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    *         .fieldNameInBuilder("name")
    *         .fieldType(String.class)
    *         .getterInfo(
-   *             b -> {
-   *               b.getterName("getName");
-   *               b.deprecated(false);
-   *             })
+   *             b -> b.getterName("getName"))
    *         .build();
    * }</pre>
    *
@@ -1171,7 +1165,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    *         .fieldNameInBuilder("name")
    *         .fieldType(String.class)
    *         .getterInfo(
-   *             () -> GetterInfoDtoBuilder.create().getterName("getName").deprecated(false).build())
+   *             () -> GetterInfoDtoBuilder.create().getterName("getName").build())
    *         .build();
    * }</pre>
    *
@@ -1197,7 +1191,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    *         .fieldNameInBuilder("name")
    *         .fieldType(String.class)
    *         .getterInfo(
-   *             GetterInfoDtoBuilder.create().getterName("getName").deprecated(false).build())
+   *             GetterInfoDtoBuilder.create().getterName("getName").build())
    *         .build();
    * }</pre>
    *
