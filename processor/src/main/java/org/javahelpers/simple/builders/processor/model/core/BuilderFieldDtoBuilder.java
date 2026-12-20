@@ -66,224 +66,106 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  * the desired properties using the setter methods, and then call {@code build()} to create the
  * final DTO.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * BuilderFieldDto result =
+ * BuilderFieldDto genericAliasesField =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .build();
- * BuilderFieldDto alternative1 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
+ *         .fieldNameInBuilder("aliases")
  *         .conditional(
- *             () -> Boolean.getBoolean("person.useDisplayName"),
- *             b -> b.fieldNameInBuilder("displayName"))
+ *             () -> Boolean.getBoolean("person.usePreferredAliases"),
+ *             b -> b.fieldNameInBuilder("preferredAliases"))
+ *         .defaultValue(sb -> sb.append("List.of()"))
  *         .deprecationInfo(
  *             () ->
  *                 new DeprecationInfoDto(
  *                     AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(),
- *                     "Use displayName instead."))
+ *                     "Use preferredAliases instead."))
  *         .fieldGeneric(GenericParameterDtoBuilder.create().name("T").build())
+ *         .fieldTypeGeneric(List.class, String.class)
  *         .getterInfo(
  *             b -> {
- *               b.getterName("getName");
+ *               b.getterName("getAliases");
  *               b.deprecated(false);
  *             })
+ *         .method(
+ *             BuilderMethodDtoBuilder.create()
+ *                 .methodName("aliases")
+ *                 .parameter(p -> p.parameterName("aliases").parameterTypeName(TypeNameList.of(String.class)))
+ *                 .returnType(new TypeName("org.example", "PersonBuilder"))
+ *                 .code("this.aliases = aliases; return this;")
+ *                 .build())
  *         .nonNullable(() -> true)
- *         .javaDoc(b -> b.description("The person's display name."))
- *         .originalJavaDocDescription(sb -> sb.append("The person's display name."))
+ *         .javaDoc(b -> b.description("The person's aliases."))
+ *         .originalFieldName(sb -> sb.append("aliases"))
+ *         .originalJavaDocDescription(sb -> sb.append("The person's aliases."))
  *         .parameterAnnotation(
  *             AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .setterName(sb -> sb.append("setAliases"))
  *         .build();
- * BuilderFieldDto alternative2 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldType(String.class)
+ * BuilderFieldDto genericAliasesFieldFromSupplier =
+ *     new BuilderFieldDtoBuilder()
  *         .conditional(
- *             () -> Boolean.getBoolean("person.useDisplayName"),
- *             b -> b.fieldNameInBuilder("displayName"),
- *             b -> b.fieldNameInBuilder("name"))
+ *             () -> Boolean.getBoolean("person.usePreferredAliases"),
+ *             b -> b.fieldNameInBuilder("preferredAliases"),
+ *             b -> b.fieldNameInBuilder("aliases"))
+ *         .defaultValue(() -> "List.of()")
  *         .deprecationInfo(
  *             new DeprecationInfoDto(
  *                 AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(),
- *                 "Use displayName instead."))
+ *                 "Use preferredAliases instead."))
  *         .fieldGeneric(b -> b.name("T"))
- *         .getterInfo(
- *             () -> GetterInfoDtoBuilder.create().getterName("getName").deprecated(false).build())
- *         .nonNullable(true)
- *         .javaDoc(
- *             () -> JavadocDtoBuilder.create().description("The person's display name.").build())
- *         .originalJavaDocDescription(() -> "The person's display name.")
- *         .parameterAnnotation(Deprecated.class)
- *         .build();
- * BuilderFieldDto alternative3 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .defaultValue(sb -> sb.append("\"Ada Lovelace\""))
- *         .fieldGeneric(b -> b.name("T"), b -> b.name("U"))
- *         .javaDoc(JavadocDtoBuilder.create().description("The person's display name.").build())
- *         .originalJavaDocDescription("%s", "The person's display name.")
- *         .parameterAnnotation("java.lang", "Deprecated")
- *         .build();
- * BuilderFieldDto alternative4 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .defaultValue(() -> "\"Ada Lovelace\"")
- *         .fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
- *         .originalJavaDocDescription("The person's display name.")
- *         .parameterAnnotation(b -> b.annotationType(Deprecated.class))
- *         .build();
- * BuilderFieldDto alternative5 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .defaultValue("%s", "\"Ada Lovelace\"")
- *         .fieldGenerics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
- *         .parameterAnnotation(
- *             b -> b.annotationType(Deprecated.class), b -> b.annotationType(Deprecated.class))
- *         .build();
- * BuilderFieldDto alternative6 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .defaultValue("\"Ada Lovelace\"")
- *         .parameterAnnotations(
- *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .build();
- * BuilderFieldDto alternative7 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
- *         .fieldTypeGeneric(List.class, String.class)
- *         .parameterAnnotations(
- *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .build();
- * BuilderFieldDto alternative8 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
  *         .fieldTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
- *         .build();
- * BuilderFieldDto alternative9 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldType(String.class)
- *         .fieldNameInBuilder(sb -> sb.append("name"))
- *         .build();
- * BuilderFieldDto alternative10 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldType(String.class)
- *         .fieldNameInBuilder(() -> "name")
- *         .build();
- * BuilderFieldDto alternative11 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldType(String.class)
- *         .fieldNameInBuilder("%s", "name")
- *         .build();
- * BuilderFieldDto alternative12 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(() -> TypeName.of(String.class))
- *         .build();
- * BuilderFieldDto alternative13 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(TypeName.of(String.class))
- *         .build();
- * BuilderFieldDto alternative14 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType("java.lang", "String")
- *         .build();
- * BuilderFieldDto alternative15 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
- *         .fieldTypeArray(String.class)
- *         .build();
- * BuilderFieldDto alternative16 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
- *         .fieldTypeArray(TypeName.of(String.class))
- *         .build();
- * BuilderFieldDto alternative17 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
- *         .fieldTypeList(String.class)
- *         .build();
- * BuilderFieldDto alternative18 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
- *         .fieldTypeList(TypeName.of(String.class))
- *         .build();
- * BuilderFieldDto alternative19 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("namesByLocale")
- *         .fieldTypeMap(String.class, String.class)
- *         .build();
- * BuilderFieldDto alternative20 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("namesByLocale")
- *         .fieldTypeMap(TypeName.of(String.class), TypeName.of(String.class))
- *         .build();
- * BuilderFieldDto alternative21 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
- *         .fieldTypeSet(String.class)
- *         .build();
- * BuilderFieldDto alternative22 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("aliases")
- *         .fieldTypeSet(TypeName.of(String.class))
- *         .build();
- * BuilderFieldDto alternative23 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
  *         .getterInfo(
- *             GetterInfoDtoBuilder.create().getterName("getName").deprecated(false).build())
- *         .build();
- * BuilderFieldDto alternative24 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .method(
- *             BuilderMethodDtoBuilder.create()
- *                 .methodName("name")
- *                 .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
- *                 .returnType(new TypeName("org.example", "PersonBuilder"))
- *                 .code("this.name = name; return this;")
- *                 .build())
- *         .build();
- * BuilderFieldDto alternative25 =
- *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
+ *             () -> GetterInfoDtoBuilder.create().getterName("getAliases").deprecated(false).build())
  *         .method(
  *             b ->
- *                 b.methodName("name")
- *                     .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+ *                 b.methodName("aliases")
+ *                     .parameter(p -> p.parameterName("aliases").parameterTypeName(TypeNameList.of(String.class)))
  *                     .returnType(new TypeName("org.example", "PersonBuilder"))
- *                     .code("this.name = name; return this;"))
+ *                     .code("this.aliases = aliases; return this;"))
+ *         .nonNullable(true)
+ *         .javaDoc(
+ *             () -> JavadocDtoBuilder.create().description("The person's aliases.").build())
+ *         .originalFieldName(() -> "aliases")
+ *         .originalJavaDocDescription(() -> "The person's aliases.")
+ *         .parameterAnnotation(Deprecated.class)
+ *         .setterName(() -> "setAliases")
  *         .build();
- * BuilderFieldDto alternative26 =
+ * BuilderFieldDto originalNameField =
  *     BuilderFieldDtoBuilder.create()
  *         .fieldNameInBuilder("name")
  *         .fieldType(String.class)
+ *         .build();
+ * BuilderFieldDto builderField =
+ *     new BuilderFieldDtoBuilder(originalNameField)
+ *         .defaultValue("%s", "\"Ada Lovelace\"")
+ *         .fieldGeneric(b -> b.name("T"), b -> b.name("U"))
+ *         .fieldNameInBuilder(sb -> sb.append("name"))
+ *         .fieldType(() -> TypeName.of(String.class))
+ *         .getterInfo(
+ *             GetterInfoDtoBuilder.create().getterName("getName").deprecated(false).build())
  *         .methods(
  *             b ->
  *                 b.methodName("name")
  *                     .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
  *                     .returnType(new TypeName("org.example", "PersonBuilder"))
  *                     .code("this.name = name; return this;"))
+ *         .javaDoc(JavadocDtoBuilder.create().description("The person's display name.").build())
+ *         .originalFieldName("%s", "name")
+ *         .originalJavaDocDescription("%s", "The person's display name.")
+ *         .parameterAnnotation("java.lang", "Deprecated")
+ *         .setterName("%s", "setName")
  *         .build();
- * BuilderFieldDto alternative27 =
+ * BuilderFieldDto builderFieldWithDefaultValue =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
+ *         .defaultValue("\"Ada Lovelace\"")
+ *         .fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .fieldNameInBuilder(() -> "name")
+ *         .fieldType(TypeName.of(String.class))
  *         .methods(
  *             () ->
  *                 List.of(
@@ -293,10 +175,15 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *                         .returnType(new TypeName("org.example", "PersonBuilder"))
  *                         .code("this.name = name; return this;")
  *                         .build()))
+ *         .originalFieldName("name")
+ *         .originalJavaDocDescription("The person's display name.")
+ *         .parameterAnnotation(b -> b.annotationType(Deprecated.class))
+ *         .setterName("setName")
  *         .build();
- * BuilderFieldDto alternative28 =
+ * BuilderFieldDto builderFieldWithFieldGenerics =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
+ *         .fieldGenerics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .fieldNameInBuilder("%s", "name")
  *         .fieldType(String.class)
  *         .methods(
  *             List.of(
@@ -306,70 +193,64 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *                     .returnType(new TypeName("org.example", "PersonBuilder"))
  *                     .code("this.name = name; return this;")
  *                     .build()))
+ *         .parameterAnnotation(
+ *             b -> b.annotationType(Deprecated.class),
+ *             b -> b.annotationType(SuppressWarnings.class).addMemberString("value", "unchecked"))
  *         .build();
- * BuilderFieldDto alternative29 =
+ * BuilderFieldDto builderFieldWithFieldNameInBuilder =
  *     BuilderFieldDtoBuilder.create()
  *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .originalFieldName(sb -> sb.append("name"))
+ *         .fieldType("java.lang", "String")
+ *         .parameterAnnotations(
+ *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *         .build();
- * BuilderFieldDto alternative30 =
+ * BuilderFieldDto aliasesArrayField =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .originalFieldName(() -> "name")
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeArray(String.class)
+ *         .parameterAnnotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *         .build();
- * BuilderFieldDto alternative31 =
+ * BuilderFieldDto aliasesArrayFieldFromTypeName =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .originalFieldName("%s", "name")
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeArray(TypeName.of(String.class))
  *         .build();
- * BuilderFieldDto alternative32 =
+ * BuilderFieldDto aliasesField =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .originalFieldName("name")
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeList(String.class)
  *         .build();
- * BuilderFieldDto alternative33 =
+ * BuilderFieldDto aliasesFieldFromTypeName =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .setterName(sb -> sb.append("setName"))
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeList(TypeName.of(String.class))
  *         .build();
- * BuilderFieldDto alternative34 =
+ * BuilderFieldDto namesByLocaleField =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .setterName(() -> "setName")
+ *         .fieldNameInBuilder("namesByLocale")
+ *         .fieldTypeMap(String.class, String.class)
  *         .build();
- * BuilderFieldDto alternative35 =
+ * BuilderFieldDto namesByLocaleFieldFromTypeName =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .setterName("%s", "setName")
+ *         .fieldNameInBuilder("namesByLocale")
+ *         .fieldTypeMap(TypeName.of(String.class), TypeName.of(String.class))
  *         .build();
- * BuilderFieldDto alternative36 =
+ * BuilderFieldDto uniqueAliasesField =
  *     BuilderFieldDtoBuilder.create()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
- *         .setterName("setName")
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeSet(String.class)
  *         .build();
- * BuilderFieldDto fresh =
- *     new BuilderFieldDtoBuilder()
- *         .fieldNameInBuilder("name")
- *         .fieldType(String.class)
+ * BuilderFieldDto uniqueAliasesFieldFromTypeName =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeSet(TypeName.of(String.class))
  *         .build();
- * BuilderFieldDto copy =
- *     new BuilderFieldDtoBuilder(result)
- *         .build();
- * BuilderFieldDto updated =
- *     result
- *         .with(b -> b.fieldNameInBuilder("displayName"));
- * BuilderFieldDto edited =
- *     result
+ * BuilderFieldDto revisedAliasesField =
+ *     genericAliasesField
+ *         .with(b -> b.fieldNameInBuilder("preferredAliases"))
  *         .with()
- *         .fieldNameInBuilder("displayName")
+ *         .fieldNameInBuilder("displayAliases")
  *         .build();
  * }</pre>
  */
@@ -457,13 +338,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * BuilderFieldDto person =
+   * BuilderFieldDto builderField =
    *     BuilderFieldDtoBuilder.create()
    *         .fieldNameInBuilder("name")
    *         .fieldType(String.class)
    *         .build();
    * BuilderFieldDto copy =
-   *     new BuilderFieldDtoBuilder(person)
+   *     new BuilderFieldDtoBuilder(builderField)
    *         .build();
    * }</pre>
    *
@@ -2231,14 +2112,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * BuilderFieldDto person =
+     * BuilderFieldDto builderField =
      *     BuilderFieldDtoBuilder.create()
      *         .fieldNameInBuilder("name")
      *         .fieldType(String.class)
      *         .build();
      * BuilderFieldDto updated =
-     *     person
-     *         .with(b -> b.fieldNameInBuilder("displayName"));
+     *     builderField.with(b -> b.fieldNameInBuilder("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -2263,14 +2143,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * BuilderFieldDto person =
+     * BuilderFieldDto builderField =
      *     BuilderFieldDtoBuilder.create()
      *         .fieldNameInBuilder("name")
      *         .fieldType(String.class)
      *         .build();
      * BuilderFieldDto edited =
-     *     person
-     *         .with()
+     *     builderField.with()
      *         .fieldNameInBuilder("displayName")
      *         .build();
      * }</pre>

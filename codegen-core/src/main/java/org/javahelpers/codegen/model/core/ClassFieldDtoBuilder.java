@@ -63,229 +63,119 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * static {@code create()} method to obtain a new builder instance, configure the desired properties
  * using the setter methods, and then call {@code build()} to create the final DTO.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * ClassFieldDto result =
+ * ClassFieldDto birthDateField =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .build();
- * ClassFieldDto alternative1 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
+ *         .fieldName("birthDates")
  *         .conditional(
- *             () -> Boolean.getBoolean("person.useDisplayName"), b -> b.fieldName("displayName"))
+ *             () -> Boolean.getBoolean("person.useBirthDateAlias"), b -> b.fieldName("datesOfBirth"))
+ *         .fieldType(() -> TypeNameList.of(java.time.LocalDate.class))
+ *         .fieldTypeImport(new RegularImport(java.time.LocalDate.class))
+ *         .staticImport(java.util.Collections.class, "emptyList")
  *         .isFinal()
  *         .isStatic()
- *         .javadoc(b -> b.description("The person's display name."))
+ *         .javadoc(b -> b.description("The person's birth date."))
+ *         .literalInitializer(sb -> sb.append("List.of()"))
  *         .visibility(() -> AccessModifier.PUBLIC)
  *         .build();
- * ClassFieldDto alternative2 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldType(String.class)
+ * ClassFieldDto birthDateFieldFromSupplier =
+ *     new ClassFieldDtoBuilder()
  *         .conditional(
- *             () -> Boolean.getBoolean("person.useDisplayName"),
- *             b -> b.fieldName("displayName"),
- *             b -> b.fieldName("name"))
+ *             () -> Boolean.getBoolean("person.useBirthDateAlias"),
+ *             b -> b.fieldName("datesOfBirth"),
+ *             b -> b.fieldName("birthDates"))
+ *         .fieldType(TypeNameList.of(java.time.LocalDate.class))
+ *         .fieldTypeImport(java.time.LocalDate.class)
+ *         .staticImport(TypeName.of(java.util.Collections.class), "emptyList")
  *         .isFinal(true)
  *         .isStatic(true)
  *         .javadoc(
- *             () -> JavadocDtoBuilder.create().description("The person's display name.").build())
+ *             () -> JavadocDtoBuilder.create().description("The person's birth date.").build())
+ *         .literalInitializer(() -> "List.of()")
  *         .visibility(AccessModifier.PUBLIC)
  *         .build();
- * ClassFieldDto alternative3 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldType(String.class)
- *         .fieldName(sb -> sb.append("name"))
- *         .javadoc(JavadocDtoBuilder.create().description("The person's display name.").build())
- *         .build();
- * ClassFieldDto alternative4 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldType(String.class)
- *         .fieldName(() -> "name")
- *         .build();
- * ClassFieldDto alternative5 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldType(String.class)
- *         .fieldName("%s", "name")
- *         .build();
- * ClassFieldDto alternative6 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(() -> TypeName.of(String.class))
- *         .build();
- * ClassFieldDto alternative7 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(TypeName.of(String.class))
- *         .build();
- * ClassFieldDto alternative8 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType("java.lang", "String")
- *         .build();
- * ClassFieldDto alternative9 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeArray(String.class)
- *         .build();
- * ClassFieldDto alternative10 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeArray(TypeName.of(String.class))
- *         .build();
- * ClassFieldDto alternative11 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeGeneric(List.class, String.class)
- *         .build();
- * ClassFieldDto alternative12 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
- *         .build();
- * ClassFieldDto alternative13 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
- *         .fieldType(java.time.LocalDate.class)
- *         .fieldTypeImport(new RegularImport(java.time.LocalDate.class))
- *         .build();
- * ClassFieldDto alternative14 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
- *         .fieldType(java.time.LocalDate.class)
- *         .fieldTypeImport(java.time.LocalDate.class)
- *         .build();
- * ClassFieldDto alternative15 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
+ * ClassFieldDto birthDateFieldFromConsumer =
+ *     new ClassFieldDtoBuilder(birthDateField)
+ *         .fieldName(sb -> sb.append("birthDate"))
  *         .fieldType(java.time.LocalDate.class)
  *         .fieldTypeImport("java.time", "LocalDate")
+ *         .javadoc(JavadocDtoBuilder.create().description("The person's birth date.").build())
+ *         .literalInitializer("%s", "java.time.LocalDate.of(1815, 12, 10)")
  *         .build();
- * ClassFieldDto alternative16 =
+ * ClassFieldDto birthDateFieldByPackageAndName =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
- *         .fieldType(java.time.LocalDate.class)
+ *         .fieldName(() -> "birthDate")
+ *         .fieldType("java.time", "LocalDate")
  *         .fieldTypeImport(TypeName.of(java.time.LocalDate.class))
+ *         .literalInitializer("java.time.LocalDate.of(1815, 12, 10)")
  *         .build();
- * ClassFieldDto alternative17 =
+ * ClassFieldDto birthDatesArrayField =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
- *         .fieldType(java.time.LocalDate.class)
+ *         .fieldName("%s", "birthDates")
+ *         .fieldTypeArray(java.time.LocalDate.class)
  *         .fieldTypeImports(new RegularImport(java.time.LocalDate.class))
+ *         .literalInitializer(
+ *             new ValueExpression("new java.time.LocalDate[0]", ValueExpression.Kind.RAW))
  *         .build();
- * ClassFieldDto alternative18 =
+ * ClassFieldDto birthDatesArrayFieldWithFieldName =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
- *         .fieldType(java.time.LocalDate.class)
+ *         .fieldName("birthDates")
+ *         .fieldTypeArray(TypeName.of(java.time.LocalDate.class))
  *         .fieldTypeImports(b -> b.add(new RegularImport(java.time.LocalDate.class)))
  *         .build();
- * ClassFieldDto alternative19 =
+ * ClassFieldDto genericBirthDatesField =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
- *         .fieldType(java.time.LocalDate.class)
+ *         .fieldName("birthDates")
+ *         .fieldTypeGeneric(List.class, java.time.LocalDate.class)
  *         .fieldTypeImports(() -> Set.of(new RegularImport(java.time.LocalDate.class)))
  *         .build();
- * ClassFieldDto alternative20 =
+ * ClassFieldDto genericBirthDatesFieldFromTypeName =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDate")
- *         .fieldType(java.time.LocalDate.class)
+ *         .fieldName("birthDates")
+ *         .fieldTypeGeneric(TypeName.of(List.class), TypeName.of(java.time.LocalDate.class))
  *         .fieldTypeImports(Set.of(new RegularImport(java.time.LocalDate.class)))
  *         .build();
- * ClassFieldDto alternative21 =
+ * ClassFieldDto birthDatesField =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeList(String.class)
+ *         .fieldName("birthDates")
+ *         .fieldTypeList(java.time.LocalDate.class)
  *         .build();
- * ClassFieldDto alternative22 =
+ * ClassFieldDto birthDatesFieldFromTypeName =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeList(TypeName.of(String.class))
+ *         .fieldName("birthDates")
+ *         .fieldTypeList(TypeName.of(java.time.LocalDate.class))
  *         .build();
- * ClassFieldDto alternative23 =
+ * ClassFieldDto birthDatesByRecordDateField =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("namesByLocale")
- *         .fieldTypeMap(String.class, String.class)
+ *         .fieldName("birthDatesByRecordDate")
+ *         .fieldTypeMap(java.time.LocalDate.class, java.time.LocalDate.class)
  *         .build();
- * ClassFieldDto alternative24 =
+ * ClassFieldDto birthDatesByRecordDateFieldFromTypeName =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("namesByLocale")
- *         .fieldTypeMap(TypeName.of(String.class), TypeName.of(String.class))
+ *         .fieldName("birthDatesByRecordDate")
+ *         .fieldTypeMap(
+ *             TypeName.of(java.time.LocalDate.class), TypeName.of(java.time.LocalDate.class))
  *         .build();
- * ClassFieldDto alternative25 =
+ * ClassFieldDto uniqueBirthDatesField =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeSet(String.class)
+ *         .fieldName("birthDates")
+ *         .fieldTypeSet(java.time.LocalDate.class)
  *         .build();
- * ClassFieldDto alternative26 =
+ * ClassFieldDto uniqueBirthDatesFieldFromTypeName =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeSet(TypeName.of(String.class))
+ *         .fieldName("birthDates")
+ *         .fieldTypeSet(TypeName.of(java.time.LocalDate.class))
  *         .build();
- * ClassFieldDto alternative27 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeList(String.class)
- *         .literalInitializer("emptyList()")
- *         .staticImport(java.util.Collections.class, "emptyList")
- *         .build();
- * ClassFieldDto alternative28 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("aliases")
- *         .fieldTypeList(String.class)
- *         .literalInitializer("emptyList()")
- *         .staticImport(TypeName.of(java.util.Collections.class), "emptyList")
- *         .build();
- * ClassFieldDto alternative29 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .literalInitializer(sb -> sb.append("\"Ada Lovelace\""))
- *         .build();
- * ClassFieldDto alternative30 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .literalInitializer(() -> "\"Ada Lovelace\"")
- *         .build();
- * ClassFieldDto alternative31 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .literalInitializer("%s", "\"Ada Lovelace\"")
- *         .build();
- * ClassFieldDto alternative32 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .literalInitializer("\"Ada Lovelace\"")
- *         .build();
- * ClassFieldDto alternative33 =
- *     ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .literalInitializer(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
- *         .build();
- * ClassFieldDto fresh =
- *     new ClassFieldDtoBuilder()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .build();
- * ClassFieldDto copy =
- *     new ClassFieldDtoBuilder(result)
- *         .build();
- * ClassFieldDto updated =
- *     result
- *         .with(b -> b.fieldName("displayName"));
- * ClassFieldDto edited =
- *     result
+ * ClassFieldDto revisedBirthDatesField =
+ *     birthDateField
+ *         .with(b -> b.fieldName("datesOfBirth"))
  *         .with()
- *         .fieldName("displayName")
+ *         .fieldName("recordedBirthDates")
  *         .build();
  * }</pre>
  */
@@ -358,13 +248,13 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDto person =
+   * ClassFieldDto nameField =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
    *         .fieldType(String.class)
    *         .build();
    * ClassFieldDto copy =
-   *     new ClassFieldDtoBuilder(person)
+   *     new ClassFieldDtoBuilder(nameField)
    *         .build();
    * }</pre>
    *
@@ -1548,14 +1438,13 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * ClassFieldDto person =
+     * ClassFieldDto nameField =
      *     ClassFieldDtoBuilder.create()
      *         .fieldName("name")
      *         .fieldType(String.class)
      *         .build();
      * ClassFieldDto updated =
-     *     person
-     *         .with(b -> b.fieldName("displayName"));
+     *     nameField.with(b -> b.fieldName("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -1580,14 +1469,13 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * ClassFieldDto person =
+     * ClassFieldDto nameField =
      *     ClassFieldDtoBuilder.create()
      *         .fieldName("name")
      *         .fieldType(String.class)
      *         .build();
      * ClassFieldDto edited =
-     *     person
-     *         .with()
+     *     nameField.with()
      *         .fieldName("displayName")
      *         .build();
      * }</pre>

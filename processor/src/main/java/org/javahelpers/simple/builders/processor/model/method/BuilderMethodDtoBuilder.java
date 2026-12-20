@@ -69,23 +69,19 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * the desired properties using the setter methods, and then call {@code build()} to create the
  * final DTO.
  *
- * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
- * retains its result rather than overwriting an earlier choice.
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * BuilderMethodDto result =
- *     BuilderMethodDtoBuilder.create()
- *         .methodName("name")
- *         .build();
- * BuilderMethodDto alternative1 =
+ * BuilderMethodDto builderMethod =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("name")
  *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
  *         .returnType(new TypeName("org.example", "PersonBuilder"))
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .code(sb -> sb.append("this.name = name; return this;"))
+ *         .code(sb -> sb.append("return new PersonBuilder().name(name);"))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useDisplayName"), b -> b.methodName("displayName"))
  *         .constructorField(() -> true)
@@ -99,12 +95,12 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .sourceDescription(sb -> sb.append("Sets the person's display name."))
  *         .sourceFieldName(sb -> sb.append("name"))
  *         .build();
- * BuilderMethodDto alternative2 =
- *     BuilderMethodDtoBuilder.create()
+ * BuilderMethodDto builderMethodByClass =
+ *     new BuilderMethodDtoBuilder()
  *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
  *         .returnType(new TypeName("org.example", "PersonBuilder"))
  *         .annotation(Deprecated.class)
- *         .code(() -> "this.name = name; return this;")
+ *         .code(() -> "return new PersonBuilder().name(name);")
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useDisplayName"),
  *             b -> b.methodName("displayName"),
@@ -121,33 +117,33 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .sourceDescription(() -> "Sets the person's display name.")
  *         .sourceFieldName(() -> "name")
  *         .build();
- * BuilderMethodDto alternative3 =
- *     BuilderMethodDtoBuilder.create()
- *         .methodName("name")
+ * BuilderMethodDto builderMethodByPackageAndName =
+ *     new BuilderMethodDtoBuilder(builderMethod)
  *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
  *         .returnType(new TypeName("org.example", "PersonBuilder"))
  *         .annotation("java.lang", "Deprecated")
- *         .code("%s", "this.name = name; return this;")
+ *         .code("%s", "return new PersonBuilder().name(name);")
  *         .exampleChainFragment("%s", ".name(\"Ada Lovelace\")")
  *         .genericParameter("T")
  *         .javadoc(
  *             JavadocDtoBuilder.create().description("Sets the person's display name.").build())
+ *         .methodName(sb -> sb.append("namedPerson"))
  *         .sourceDescription("%s", "Sets the person's display name.")
  *         .sourceFieldName("%s", "name")
  *         .build();
- * BuilderMethodDto alternative4 =
+ * BuilderMethodDto builderMethodFromConsumer =
  *     BuilderMethodDtoBuilder.create()
- *         .methodName("name")
  *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
  *         .returnType(new TypeName("org.example", "PersonBuilder"))
  *         .annotation(b -> b.annotationType(Deprecated.class))
- *         .code("this.name = name; return this;")
+ *         .code("return new PersonBuilder().name(name);")
  *         .exampleChainFragment(".name(\"Ada Lovelace\")")
  *         .genericParameter("T", TypeName.of(Number.class))
+ *         .methodName(() -> "namedPerson")
  *         .sourceDescription("Sets the person's display name.")
  *         .sourceFieldName("name")
  *         .build();
- * BuilderMethodDto alternative5 =
+ * BuilderMethodDto genericAliasesGetter =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .annotations(b -> b.annotationType(Deprecated.class))
@@ -159,7 +155,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *                 .build())
  *         .returnTypeGeneric(List.class, String.class)
  *         .build();
- * BuilderMethodDto alternative6 =
+ * BuilderMethodDto genericAliasesGetterFromSupplier =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .annotations(
@@ -172,7 +168,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *             })
  *         .returnTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
  *         .build();
- * BuilderMethodDto alternative7 =
+ * BuilderMethodDto builderMethodWithAnnotations =
  *     BuilderMethodDtoBuilder.create()
  *         .annotations(
  *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
@@ -183,9 +179,10 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *               b.parameterName("name");
  *               b.parameterTypeName(String.class);
  *             })
- *         .methodName(sb -> sb.append("getName"))
+ *         .methodName("%s", "getName")
+ *         .returnType(() -> TypeName.of(String.class))
  *         .build();
- * BuilderMethodDto alternative8 =
+ * BuilderMethodDto builderMethodWithGenericParameters =
  *     BuilderMethodDtoBuilder.create()
  *         .genericParameters(List.of(GenericParameterDtoBuilder.create().name("T").build()))
  *         .parameters(
@@ -195,111 +192,85 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *                         .parameterName("name")
  *                         .parameterTypeName(String.class)
  *                         .build()))
- *         .methodName(() -> "getName")
+ *         .methodName("getName")
+ *         .returnType(TypeName.of(String.class))
  *         .build();
- * BuilderMethodDto alternative9 =
+ * BuilderMethodDto builderMethodWithParameters =
  *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
  *         .parameters(
  *             List.of(
  *                 MethodParameterDtoBuilder.create()
  *                     .parameterName("name")
  *                     .parameterTypeName(String.class)
  *                     .build()))
- *         .methodName("%s", "getName")
+ *         .returnType(String.class)
  *         .build();
- * BuilderMethodDto alternative10 =
+ * BuilderMethodDto builderMethodWithMethodCodeDtoFromConsumerMethodCodeDtoBuilder =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("name")
  *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
  *         .returnType(new TypeName("org.example", "PersonBuilder"))
- *         .methodCodeDto(b -> b.codeFormat("this.name = name; return this;"))
+ *         .methodCodeDto(b -> b.codeFormat("return new PersonBuilder().name(name);"))
  *         .build();
- * BuilderMethodDto alternative11 =
+ * BuilderMethodDto builderMethodWithMethodCodeDto =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("name")
  *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
  *         .returnType(new TypeName("org.example", "PersonBuilder"))
  *         .methodCodeDto(
- *             MethodCodeDtoBuilder.create().codeFormat("this.name = name; return this;").build())
+ *             MethodCodeDtoBuilder.create().codeFormat("return new PersonBuilder().name(name);").build())
  *         .build();
- * BuilderMethodDto alternative12 =
- *     BuilderMethodDtoBuilder.create()
- *         .methodName("getName")
- *         .build();
- * BuilderMethodDto alternative13 =
- *     BuilderMethodDtoBuilder.create()
- *         .methodName("name")
- *         .returnType(() -> TypeName.of(String.class))
- *         .build();
- * BuilderMethodDto alternative14 =
- *     BuilderMethodDtoBuilder.create()
- *         .methodName("name")
- *         .returnType(TypeName.of(String.class))
- *         .build();
- * BuilderMethodDto alternative15 =
- *     BuilderMethodDtoBuilder.create()
- *         .methodName("name")
- *         .returnType(String.class)
- *         .build();
- * BuilderMethodDto alternative16 =
+ * BuilderMethodDto builderMethodWithReturnTypeFromStringAndString =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("name")
  *         .returnType("java.lang", "String")
  *         .build();
- * BuilderMethodDto alternative17 =
+ * BuilderMethodDto aliasesArrayGetter =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .returnTypeArray(String.class)
  *         .build();
- * BuilderMethodDto alternative18 =
+ * BuilderMethodDto aliasesArrayGetterFromTypeName =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .returnTypeArray(TypeName.of(String.class))
  *         .build();
- * BuilderMethodDto alternative19 =
+ * BuilderMethodDto aliasesGetter =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .returnTypeList(String.class)
  *         .build();
- * BuilderMethodDto alternative20 =
+ * BuilderMethodDto aliasesGetterFromTypeName =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .returnTypeList(TypeName.of(String.class))
  *         .build();
- * BuilderMethodDto alternative21 =
+ * BuilderMethodDto namesByLocaleGetter =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getNamesByLocale")
  *         .returnTypeMap(String.class, String.class)
  *         .build();
- * BuilderMethodDto alternative22 =
+ * BuilderMethodDto namesByLocaleGetterFromTypeName =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getNamesByLocale")
  *         .returnTypeMap(TypeName.of(String.class), TypeName.of(String.class))
  *         .build();
- * BuilderMethodDto alternative23 =
+ * BuilderMethodDto uniqueAliasesGetter =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .returnTypeSet(String.class)
  *         .build();
- * BuilderMethodDto alternative24 =
+ * BuilderMethodDto uniqueAliasesGetterFromTypeName =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("getAliases")
  *         .returnTypeSet(TypeName.of(String.class))
  *         .build();
- * BuilderMethodDto fresh =
- *     new BuilderMethodDtoBuilder()
- *         .methodName("name")
- *         .build();
- * BuilderMethodDto copy =
- *     new BuilderMethodDtoBuilder(result)
- *         .build();
- * BuilderMethodDto updated =
- *     result
- *         .with(b -> b.methodName("displayName"));
- * BuilderMethodDto edited =
- *     result
+ * BuilderMethodDto revisedBuilderMethod =
+ *     builderMethod
+ *         .with(b -> b.methodName("displayName"))
  *         .with()
- *         .methodName("displayName")
+ *         .methodName("preferredName")
  *         .build();
  * }</pre>
  */
@@ -391,12 +362,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * BuilderMethodDto person =
+   * BuilderMethodDto builderMethod =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
    *         .build();
    * BuilderMethodDto copy =
-   *     new BuilderMethodDtoBuilder(person)
+   *     new BuilderMethodDtoBuilder(builderMethod)
    *         .build();
    * }</pre>
    *
@@ -2294,13 +2265,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * BuilderMethodDto person =
+     * BuilderMethodDto builderMethod =
      *     BuilderMethodDtoBuilder.create()
      *         .methodName("name")
      *         .build();
      * BuilderMethodDto updated =
-     *     person
-     *         .with(b -> b.methodName("displayName"));
+     *     builderMethod.with(b -> b.methodName("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -2325,13 +2295,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * BuilderMethodDto person =
+     * BuilderMethodDto builderMethod =
      *     BuilderMethodDtoBuilder.create()
      *         .methodName("name")
      *         .build();
      * BuilderMethodDto edited =
-     *     person
-     *         .with()
+     *     builderMethod.with()
      *         .methodName("displayName")
      *         .build();
      * }</pre>
