@@ -208,11 +208,14 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .methodName("getNamesByLocale")
  *         .returnTypeMap(TypeName.of(String.class), TypeName.of(String.class))
  *         .build();
+ * MethodDto updatedGetter =
+ *     getter
+ *         .with(b -> b.methodName("getPreferredName"));
  * MethodDto revisedGetter =
  *     getter
- *         .with(b -> b.methodName("getDisplayName"))
  *         .with()
  *         .methodName("getPreferredName")
+ *         .javadoc(JavadocDtoBuilder.create().description("Returns the preferred name.").build())
  *         .build();
  * }</pre>
  */
@@ -1828,7 +1831,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
      *         .returnType(String.class)
      *         .build();
      * MethodDto updated =
-     *     getter.with(b -> b.methodName("getDisplayName"));
+     *     getter
+     *         .with(b -> b.methodName("getDisplayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -1859,8 +1863,10 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
      *         .returnType(String.class)
      *         .build();
      * MethodDto edited =
-     *     getter.with()
+     *     getter
+     *         .with()
      *         .methodName("getDisplayName")
+     *         .javadoc(JavadocDtoBuilder.create().description("Returns the preferred name.").build())
      *         .build();
      * }</pre>
      *

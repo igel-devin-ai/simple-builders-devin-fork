@@ -160,11 +160,14 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .parameter(String.class, "name")
  *         .code("%s", "java.util.Objects.requireNonNull(name);")
  *         .build();
+ * ConstructorDto updatedConstructor =
+ *     constructor
+ *         .with(b -> b.visibility(AccessModifier.PRIVATE));
  * ConstructorDto revisedConstructor =
  *     constructor
- *         .with(b -> b.visibility(AccessModifier.PRIVATE))
  *         .with()
  *         .visibility(AccessModifier.PROTECTED)
+ *         .javadoc(JavadocDtoBuilder.create().description("Creates a person.").build())
  *         .build();
  * }</pre>
  */
@@ -972,7 +975,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
      *     ConstructorDtoBuilder.create()
      *         .build();
      * ConstructorDto updated =
-     *     constructor.with(b -> b.visibility(AccessModifier.PRIVATE));
+     *     constructor
+     *         .with(b -> b.visibility(AccessModifier.PRIVATE));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -1001,8 +1005,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
      *     ConstructorDtoBuilder.create()
      *         .build();
      * ConstructorDto edited =
-     *     constructor.with()
+     *     constructor
+     *         .with()
      *         .visibility(AccessModifier.PRIVATE)
+     *         .javadoc(JavadocDtoBuilder.create().description("Creates a person.").build())
      *         .build();
      * }</pre>
      *

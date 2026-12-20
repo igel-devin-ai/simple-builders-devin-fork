@@ -156,11 +156,15 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .parameterName("aliases")
  *         .parameterTypeNameSet(TypeName.of(String.class))
  *         .build();
+ * MethodParameterDto updatedNameParameter =
+ *     nameParameter
+ *         .with(b -> b.parameterName("displayName"));
  * MethodParameterDto revisedNameParameter =
  *     nameParameter
- *         .with(b -> b.parameterName("displayName"))
  *         .with()
  *         .parameterName("preferredName")
+ *         .annotation(
+ *             b -> b.annotationType(SuppressWarnings.class).addMemberString("value", "unchecked"))
  *         .build();
  * }</pre>
  */
@@ -963,7 +967,8 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
      *         .parameterTypeName(String.class)
      *         .build();
      * MethodParameterDto updated =
-     *     nameParameter.with(b -> b.parameterName("displayName"));
+     *     nameParameter
+     *         .with(b -> b.parameterName("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -994,8 +999,11 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
      *         .parameterTypeName(String.class)
      *         .build();
      * MethodParameterDto edited =
-     *     nameParameter.with()
+     *     nameParameter
+     *         .with()
      *         .parameterName("displayName")
+     *         .annotation(
+     *             b -> b.annotationType(SuppressWarnings.class).addMemberString("value", "unchecked"))
      *         .build();
      * }</pre>
      *

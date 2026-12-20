@@ -96,11 +96,14 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *         .name("T")
  *         .upperBounds(List.of(TypeName.of(Number.class)))
  *         .build();
+ * GenericParameterDto updatedTypeParameter =
+ *     typeParameter
+ *         .with(b -> b.name("P"));
  * GenericParameterDto revisedTypeParameter =
  *     typeParameter
- *         .with(b -> b.name("P"))
  *         .with()
  *         .name("R")
+ *         .upperBounds(TypeName.of(Number.class), TypeName.of(java.io.Serializable.class))
  *         .build();
  * }</pre>
  */
@@ -555,7 +558,8 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
      *         .name("T")
      *         .build();
      * GenericParameterDto updated =
-     *     typeParameter.with(b -> b.name("P"));
+     *     typeParameter
+     *         .with(b -> b.name("P"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -585,8 +589,10 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
      *         .name("T")
      *         .build();
      * GenericParameterDto edited =
-     *     typeParameter.with()
+     *     typeParameter
+     *         .with()
      *         .name("P")
+     *         .upperBounds(TypeName.of(Number.class), TypeName.of(java.io.Serializable.class))
      *         .build();
      * }</pre>
      *

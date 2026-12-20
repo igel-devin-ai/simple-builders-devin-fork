@@ -116,9 +116,11 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .codeFormat("return name;")
  *         .staticImport(java.util.Objects.class, "requireNonNull")
  *         .build();
+ * MethodCodeDto updatedMethodBody =
+ *     methodBody
+ *         .with(b -> b.codeFormat("return displayName;"));
  * MethodCodeDto revisedMethodBody =
  *     methodBody
- *         .with(b -> b.codeFormat("return displayName;"))
  *         .with()
  *         .codeFormat("return preferredName;")
  *         .build();
@@ -781,7 +783,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
      *         .codeFormat("return name;")
      *         .build();
      * MethodCodeDto updated =
-     *     methodBody.with(b -> b.codeFormat("return displayName;"));
+     *     methodBody
+     *         .with(b -> b.codeFormat("return displayName;"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -811,7 +814,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
      *         .codeFormat("return name;")
      *         .build();
      * MethodCodeDto edited =
-     *     methodBody.with()
+     *     methodBody
+     *         .with()
      *         .codeFormat("return displayName;")
      *         .build();
      * }</pre>
