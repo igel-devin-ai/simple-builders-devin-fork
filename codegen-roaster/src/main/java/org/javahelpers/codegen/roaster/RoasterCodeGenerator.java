@@ -772,11 +772,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private boolean hasTypeUseAnnotations(TypeName type) {
       if (type == null) {
         return false;
-      }
-      if (!type.getAnnotations().isEmpty()) {
+      } else if (!type.getAnnotations().isEmpty()) {
         return true;
-      }
-      if (type instanceof TypeNameNested nested) {
+      } else if (type instanceof TypeNameNested nested) {
         return hasTypeUseAnnotations(nested.getEnclosingType());
       } else if (type instanceof TypeNameArray array) {
         return hasTypeUseAnnotations(array.getTypeOfArray());
