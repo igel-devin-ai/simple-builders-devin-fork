@@ -71,6 +71,8 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class ConfigurationProcessingTest {
 
+  private static final String PACKAGE = "pkg.skip";
+
   /**
    * Completeness test: All configuration options must be settable via builder.
    *
@@ -852,10 +854,6 @@ class ConfigurationProcessingTest {
         "static AddressDtoFactory create()");
   }
 
-  // === simplebuilder.skip option tests (moved from SkipOptionTest) ===
-
-  private static final String PACKAGE = "pkg.skip";
-
   private JavaFileObject skippableDto() {
     return ProcessorTestUtils.simpleBuilderClass(
         PACKAGE,
@@ -868,7 +866,7 @@ class ConfigurationProcessingTest {
   }
 
   @Test
-  void skipTrue_generatesNothing_andLogsOneNote() {
+  void skipOption_WhenEnabled_ShouldGenerateNothingAndLogOneNote() {
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
             .withOptions("-Asimplebuilder.skip=true")
@@ -884,7 +882,7 @@ class ConfigurationProcessingTest {
   }
 
   @Test
-  void skipTrue_suppressesValidationDiagnostics() {
+  void skipOption_WhenEnabled_ShouldSuppressValidationDiagnostics() {
     // a hand-written builder colliding with the generated one normally fails generation; with the
     // processor switched off not even that diagnostic may appear
     JavaFileObject colliding =
@@ -902,7 +900,7 @@ class ConfigurationProcessingTest {
   }
 
   @Test
-  void skipTrue_leavesAnnotationsForOtherProcessors() {
+  void skipOption_WhenEnabled_ShouldLeaveAnnotationsForOtherProcessors() {
     AtomicBoolean sawSimpleBuilder = new AtomicBoolean();
     Compilation compilation =
         ProcessorTestUtils.createCompiler(
@@ -935,7 +933,7 @@ class ConfigurationProcessingTest {
   }
 
   @Test
-  void skipUnset_generatesNormally() {
+  void skipOption_WhenUnset_ShouldGenerateNormally() {
     Compilation compilation = ProcessorTestUtils.createCompiler().compile(skippableDto());
 
     assertThat(compilation).succeeded();
@@ -943,7 +941,7 @@ class ConfigurationProcessingTest {
   }
 
   @Test
-  void skipFalse_generatesNormally() {
+  void skipOption_WhenDisabled_ShouldGenerateNormally() {
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
             .withOptions("-Asimplebuilder.skip=false")
@@ -954,7 +952,7 @@ class ConfigurationProcessingTest {
   }
 
   @Test
-  void invalidValue_isCompileError_namingAllowedValues() {
+  void skipOption_WithInvalidValue_ShouldFailNamingAllowedValues() {
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
             .withOptions("-Asimplebuilder.skip=maybe")
