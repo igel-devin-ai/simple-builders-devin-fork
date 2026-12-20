@@ -38,10 +38,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.*;
+import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -70,20 +72,18 @@ class DtoBuilderCopyTest {
                 .javadoc(javadoc())
                 .fieldTypeImport(String.class)
                 .build(),
-            GenerationTargetClassDtoBuilder.create()
-                .typeName("example", "Target")
-                .classAccessModifier(AccessModifier.PUBLIC)
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .visibility(AccessModifier.PUBLIC)
                 .superType(Number.class)
-                .classField(f -> f.fieldName("value").fieldType(String.class))
+                .field(f -> f.fieldName("value").fieldType(String.class))
                 .constructor(constructor())
                 .method(method())
-                .generic(generic())
-                .importStatement(String.class)
+                .genericParameter(generic())
                 .nestedType(nested())
-                .classAnnotation(annotation())
-                .interfaceName(Runnable.class)
-                .classJavadoc(javadoc())
-                .formattingMode(FormattingMode.NONE)
+                .annotation(annotation())
+                .interfaceType(Runnable.class)
+                .javadoc(javadoc())
                 .build(),
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")
@@ -101,7 +101,28 @@ class DtoBuilderCopyTest {
             method(),
             parameter(),
             generic(),
-            nested())
+            nested(),
+            configured(InterfaceDeclarationDtoBuilder.create())
+                .genericParameter(generic())
+                .extendedInterface(Runnable.class)
+                .constantField(f -> f.fieldName("VALUE").fieldType(String.class))
+                .build(),
+            configured(EnumDeclarationDtoBuilder.create())
+                .constant("VALUE")
+                .interfaceType(Runnable.class)
+                .field(f -> f.fieldName("value").fieldType(String.class))
+                .constructor(constructor())
+                .build(),
+            configured(RecordDeclarationDtoBuilder.create())
+                .genericParameter(generic())
+                .component(f -> f.fieldName("value").fieldType(String.class))
+                .interfaceType(Runnable.class)
+                .staticField(f -> f.fieldName("VALUE").fieldType(String.class).isStatic())
+                .constructor(constructor())
+                .build(),
+            configured(AnnotationTypeDeclarationDtoBuilder.create())
+                .constantField(f -> f.fieldName("VALUE").fieldType(String.class))
+                .build())
         .map(
             source ->
                 DynamicTest.dynamicTest(
@@ -156,14 +177,10 @@ class DtoBuilderCopyTest {
 
   @Test
   void staticFinalFlagsSurviveCopiesOnNestedTypes() {
-    NestedTypeDto nested =
-        NestedTypeDtoBuilder.create()
-            .typeName("Member")
-            .kind(NestedTypeDto.NestedTypeKind.CLASS)
-            .isStatic()
-            .isFinal()
-            .build();
-    NestedTypeDto copy = new NestedTypeDtoBuilder(nested).build();
+    ClassDeclarationDto nested =
+        ClassDeclarationDtoBuilder.create().name("Member").isStatic().isFinal().build();
+
+    ClassDeclarationDto copy = new ClassDeclarationDtoBuilder(nested).build();
     assertTrue(copy.isStatic());
     assertTrue(copy.isFinal());
     assertEquals(nested.isStatic(), copy.isStatic());
@@ -183,9 +200,9 @@ class DtoBuilderCopyTest {
     ClassFieldDto fieldCopy = new ClassFieldDtoBuilder(field).build();
     assertEquals(value, fieldCopy.isStatic());
     assertEquals(value, fieldCopy.isFinal());
-    NestedTypeDto nested =
-        NestedTypeDtoBuilder.create().typeName("Member").isStatic(value).isFinal(value).build();
-    NestedTypeDto nestedCopy = new NestedTypeDtoBuilder(nested).build();
+    ClassDeclarationDto nested =
+        ClassDeclarationDtoBuilder.create().name("Member").isStatic(value).isFinal(value).build();
+    ClassDeclarationDto nestedCopy = new ClassDeclarationDtoBuilder(nested).build();
     assertEquals(value, nestedCopy.isStatic());
     assertEquals(value, nestedCopy.isFinal());
     assertEquals(
@@ -198,7 +215,7 @@ class DtoBuilderCopyTest {
     MethodDtoBuilder builder = new MethodDtoBuilder(source);
     Field modifier = MethodDtoBuilder.class.getDeclaredField("modifier");
     modifier.setAccessible(true);
-    assertFalse(((org.javahelpers.codegen.builders.TrackedValue<?>) modifier.get(builder)).isSet());
+    assertFalse(((TrackedValue<?>) modifier.get(builder)).isSet());
     assertEquals(Optional.empty(), builder.build().getModifier());
     assertNull(
         ConstructorDtoBuilder.create()
@@ -209,10 +226,21 @@ class DtoBuilderCopyTest {
     assertNull(
         JavadocDtoBuilder.create()
             .description((String) null)
-            .exampleUsageCodeBlock((org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto) null)
+            .exampleUsageCodeBlock((JavadocCodeBlockDto) null)
             .build()
             .with(b -> {})
             .getExampleUsageCodeBlock());
+  }
+
+  private static <T extends TypeDeclarationDto, B extends AbstractTypeDeclarationDtoBuilder<T, B>>
+      B configured(B builder) {
+    return builder
+        .name("Declaration")
+        .visibility(AccessModifier.PUBLIC)
+        .javadoc(javadoc())
+        .annotation(annotation())
+        .method(method())
+        .nestedType(nested());
   }
 
   private static AnnotationDto annotation() {
@@ -279,15 +307,17 @@ class DtoBuilderCopyTest {
         .build();
   }
 
-  private static NestedTypeDto nested() {
-    return NestedTypeDtoBuilder.create()
-        .genericParameters(List.of(generic()))
-        .typeName("Nested")
-        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+  private static ClassDeclarationDto nested() {
+    return ClassDeclarationDtoBuilder.create()
+        .superType(Number.class)
+        .interfaceType(Runnable.class)
+        .nestedClass(c -> c.name("Child"))
+        .generics(List.of(generic()))
+        .name("Nested")
         .visibility(AccessModifier.PRIVATE)
         .javadoc(javadoc())
         .method(method())
-        .classField(f -> f.fieldName("value").fieldType(String.class))
+        .field(f -> f.fieldName("value").fieldType(String.class))
         .constructor(constructor())
         .annotation(annotation())
         .build();
@@ -310,9 +340,15 @@ class DtoBuilderCopyTest {
     for (Field field : fields(dto)) {
       Object value = field.get(dto);
       assertNotNull(value, field.toString());
-      if (value instanceof Collection<?> values) assertFalse(values.isEmpty(), field.toString());
-      if (value instanceof Map<?, ?> values) assertFalse(values.isEmpty(), field.toString());
-      if (value instanceof Optional<?> optional) assertTrue(optional.isPresent(), field.toString());
+      if (value instanceof Collection<?> values) {
+        assertFalse(values.isEmpty(), field.toString());
+      }
+      if (value instanceof Map<?, ?> values) {
+        assertFalse(values.isEmpty(), field.toString());
+      }
+      if (value instanceof Optional<?> optional) {
+        assertTrue(optional.isPresent(), field.toString());
+      }
     }
   }
 
