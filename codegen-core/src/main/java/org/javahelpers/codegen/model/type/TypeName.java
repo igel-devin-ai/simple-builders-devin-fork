@@ -264,25 +264,14 @@ public class TypeName {
 
   /**
    * Creates a new instance of {@code TypeName} from an existing {@code Class}. Primitive classes
-   * are mapped to their corresponding {@link TypeNamePrimitive} constants.
+   * are mapped to corresponding {@link TypeNamePrimitive} instances.
    *
    * @param clazz existing class to retrieve package and class-name from
    * @return a new TypeName instance representing the given class
    */
   public static TypeName of(Class<?> clazz) {
     if (clazz.isPrimitive()) {
-      return switch (clazz.getName()) {
-        case "void" -> TypeNamePrimitive.VOID;
-        case "boolean" -> TypeNamePrimitive.BOOLEAN;
-        case "byte" -> TypeNamePrimitive.BYTE;
-        case "short" -> TypeNamePrimitive.SHORT;
-        case "int" -> TypeNamePrimitive.INT;
-        case "long" -> TypeNamePrimitive.LONG;
-        case "char" -> TypeNamePrimitive.CHAR;
-        case "float" -> TypeNamePrimitive.FLOAT;
-        case "double" -> TypeNamePrimitive.DOUBLE;
-        default -> throw new IllegalArgumentException("unknown primitive type: " + clazz);
-      };
+      return TypeNamePrimitive.fromPrimitiveClass(clazz);
     }
     return new TypeName(clazz.getPackageName(), clazz.getSimpleName());
   }

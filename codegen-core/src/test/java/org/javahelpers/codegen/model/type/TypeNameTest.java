@@ -26,7 +26,6 @@ package org.javahelpers.codegen.model.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -37,20 +36,29 @@ class TypeNameTest {
 
   @Test
   void ofMapsPrimitiveClasses() {
-    assertSame(TypeNamePrimitive.VOID, TypeName.of(void.class));
-    assertSame(TypeNamePrimitive.BOOLEAN, TypeName.of(boolean.class));
-    assertSame(TypeNamePrimitive.BYTE, TypeName.of(byte.class));
-    assertSame(TypeNamePrimitive.SHORT, TypeName.of(short.class));
-    assertSame(TypeNamePrimitive.INT, TypeName.of(int.class));
-    assertSame(TypeNamePrimitive.LONG, TypeName.of(long.class));
-    assertSame(TypeNamePrimitive.CHAR, TypeName.of(char.class));
-    assertSame(TypeNamePrimitive.FLOAT, TypeName.of(float.class));
-    assertSame(TypeNamePrimitive.DOUBLE, TypeName.of(double.class));
+    assertEquals(TypeNamePrimitive.VOID, TypeName.of(void.class));
+    assertEquals(TypeNamePrimitive.BOOLEAN, TypeName.of(boolean.class));
+    assertEquals(TypeNamePrimitive.BYTE, TypeName.of(byte.class));
+    assertEquals(TypeNamePrimitive.SHORT, TypeName.of(short.class));
+    assertEquals(TypeNamePrimitive.INT, TypeName.of(int.class));
+    assertEquals(TypeNamePrimitive.LONG, TypeName.of(long.class));
+    assertEquals(TypeNamePrimitive.CHAR, TypeName.of(char.class));
+    assertEquals(TypeNamePrimitive.FLOAT, TypeName.of(float.class));
+    assertEquals(TypeNamePrimitive.DOUBLE, TypeName.of(double.class));
+  }
+
+  @Test
+  void ofMapsDefaultPackageClass() throws ClassNotFoundException {
+    TypeName result = TypeName.of(Class.forName("DefaultPackageType"));
+
+    assertEquals("", result.getPackageName());
+    assertEquals("DefaultPackageType", result.getClassName());
+    assertEquals("DefaultPackageType", result.getFullQualifiedName());
   }
 
   @Test
   void primitiveClassHelpersUsePrimitiveTypeNames() {
-    assertSame(
+    assertEquals(
         TypeNamePrimitive.INT,
         org.javahelpers.codegen.model.core.ClassFieldDtoBuilder.create()
             .fieldName("count")
