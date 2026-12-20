@@ -36,16 +36,44 @@ import java.util.Set;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
+ * <p>The example shows alternative overloads on one builder, then builds and copies the result.
+ * Collection replacements select the final contents after the additive overload examples.
+ *
+ * <h4>Example:</h4>
+ *
+ * <pre>{@code
+ * HashSetBuilder<String> builder = new HashSetBuilder<String>();
+ * builder.add("example name")
+ *     .addAll(Set.of("example name"));
+ * Set<String> result = builder.build();
+ * HashSetBuilder<String> empty = new HashSetBuilder<String>();
+ * HashSetBuilder<String> copy = new HashSetBuilder<String>(result);
+ * }</pre>
+ *
  * @param <T> the type of elements in the targeting Set
  */
 public class HashSetBuilder<T> {
   private final Set<T> mSet = new LinkedHashSet<>();
 
-  /** Creates an empty HashSetBuilder. */
+  /**
+   * Creates an empty HashSetBuilder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
+   * }</pre>
+   */
   public HashSetBuilder() {}
 
   /**
    * Creates a HashSetBuilder initialized with the elements from the given set.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashSetBuilder<String> builder = new HashSetBuilder<String>(Set.of("example name"));
+   * }</pre>
    *
    * @param initialSet set to initialize from
    */
@@ -57,6 +85,13 @@ public class HashSetBuilder<T> {
 
   /**
    * Appends the element to the internal set. Calling add-function on inner HashSet field.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
+   * builder.add("example name");
+   * }</pre>
    *
    * @param element element to be appended
    * @return current instance of ArrayListBuilder for using in stream-notation
@@ -70,6 +105,13 @@ public class HashSetBuilder<T> {
    * Appends a list of elements to the end of the internal list. Calling addAll-function on inner
    * HashSet field.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
+   * builder.addAll(Set.of("example name"));
+   * }</pre>
+   *
    * @param elements Set of elements to be appended
    * @return current instance of HashSetBuilder for using in stream-notation
    */
@@ -81,6 +123,13 @@ public class HashSetBuilder<T> {
   /**
    * Builds a new Set containing all elements that have been added to this builder. The returned Set
    * is a new instance, so subsequent modifications to the builder will not affect the returned Set.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
+   * Set<String> result = builder.build();
+   * }</pre>
    *
    * @return a new insertion-ordered set containing all elements added to this builder
    */

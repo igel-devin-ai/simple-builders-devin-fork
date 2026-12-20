@@ -54,14 +54,170 @@ import org.javahelpers.codegen.model.type.TypeName;
  * constructors) and static fields, plus shared metadata, methods and nested types. Backends check
  * support for individual features separately.
  *
- * <h2>Example:</h2>
+ * <p>The example shows alternative overloads on one builder, then builds and copies the result.
+ * Collection replacements select the final contents after the additive overload examples.
+ *
+ * <h4>Example:</h4>
  *
  * <pre>{@code
- * RecordDeclarationDto result = RecordDeclarationDtoBuilder.create()
- *     .name("Sample")
+ * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+ *     .name("PersonRecord");
+ * builder
+ *     .annotation(AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .build())
+ *     .annotation(b -> b.annotationType(Deprecated.class))
+ *     .annotation(Deprecated.class)
+ *     .annotation("java.lang", "Deprecated")
+ *     .annotations(
+ *         List.of(AnnotationDtoBuilder.create()
+ *             .annotationType(Deprecated.class)
+ *             .build()))
+ *     .annotations(b -> b.annotationType(Deprecated.class))
+ *     .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *     .conditional(() -> true, b -> b.name("Person"))
+ *     .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
+ *     .javadoc(JavadocDtoBuilder.create()
+ *         .description("A person.")
+ *         .build())
+ *     .javadoc(b -> b.description("A person."))
+ *     .javadoc("A person.")
+ *     .javadoc("%s", "A person.")
+ *     .method(MethodDtoBuilder.create()
+ *         .methodName("getName")
+ *         .returnType(String.class)
+ *         .build())
+ *     .method(
+ *         b -> {
+ *           b.methodName("getName");
+ *           b.returnType(String.class);
+ *         })
+ *     .methods(
+ *         List.of(
+ *             MethodDtoBuilder.create()
+ *                 .methodName("getName")
+ *                 .returnType(String.class)
+ *                 .build()))
+ *     .methods(
+ *         b -> {
+ *           b.methodName("getName");
+ *           b.returnType(String.class);
+ *         })
+ *     .name("PersonRecord")
+ *     .nestedClass(b -> b.name("Address"))
+ *     .nestedEnum(
+ *         b -> {
+ *           b.name("PersonState");
+ *           b.constant("READY");
+ *         })
+ *     .nestedInterface(b -> b.name("PersonView"))
+ *     .nestedRecord(b -> b.name("PersonRecord"))
+ *     .nestedType(ClassDeclarationDtoBuilder.create()
+ *         .name("Address")
+ *         .build())
+ *     .nestedTypes(List.of(ClassDeclarationDtoBuilder.create()
+ *         .name("Address")
+ *         .build()))
  *     .visibility(AccessModifier.PUBLIC)
- *     .component(c -> c.fieldName("name").fieldType(String.class))
- *     .build();
+ *     .packageName("org.example")
+ *     .formattingMode(FormattingMode.NONE)
+ *     .importStatement(new RegularImport(String.class))
+ *     .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
+ *     .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
+ *     .importType(new TypeName("org.example", "Person"))
+ *     .importType(String.class)
+ *     .imports(Set.of(new RegularImport(String.class)))
+ *     .imports(new RegularImport(String.class))
+ *     .component(ClassFieldDtoBuilder.create()
+ *         .fieldName("name")
+ *         .fieldType(String.class)
+ *         .build())
+ *     .component(
+ *         b -> {
+ *           b.fieldName("name");
+ *           b.fieldType(String.class);
+ *         })
+ *     .components(
+ *         List.of(
+ *             ClassFieldDtoBuilder.create()
+ *                 .fieldName("name")
+ *                 .fieldType(String.class)
+ *                 .build()))
+ *     .components(
+ *         b -> {
+ *           b.fieldName("name");
+ *           b.fieldType(String.class);
+ *         })
+ *     .constructor(ConstructorDtoBuilder.create()
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .build())
+ *     .constructor(b -> b.visibility(AccessModifier.PUBLIC))
+ *     .constructors(
+ *         List.of(ConstructorDtoBuilder.create()
+ *             .visibility(AccessModifier.PUBLIC)
+ *             .build()))
+ *     .constructors(b -> b.visibility(AccessModifier.PUBLIC))
+ *     .genericParameter(
+ *         new GenericParameterDto[] {GenericParameterDtoBuilder.create()
+ *             .name("T")
+ *             .build()})
+ *     .genericParameter(GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .build())
+ *     .genericParameter(b -> b.name("T"))
+ *     .genericParameterWithUpperBound("T", Number.class)
+ *     .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
+ *     .generics(List.of(GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .build()))
+ *     .generics(b -> b.name("T"))
+ *     .interfaceType(new InterfaceName("java.io", "Serializable"))
+ *     .interfaceType(java.io.Serializable.class)
+ *     .interfaceType("java.io", "Serializable")
+ *     .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
+ *     .interfaces(new InterfaceName("java.io", "Serializable"))
+ *     .staticField(
+ *         ClassFieldDtoBuilder.create()
+ *             .fieldName("name")
+ *             .fieldType(String.class)
+ *             .build())
+ *     .staticField(
+ *         b -> {
+ *           b.fieldName("name");
+ *           b.fieldType(String.class);
+ *         })
+ *     .staticFields(
+ *         List.of(
+ *             ClassFieldDtoBuilder.create()
+ *                 .fieldName("name")
+ *                 .fieldType(String.class)
+ *                 .build()))
+ *     .staticFields(
+ *         b -> {
+ *           b.fieldName("name");
+ *           b.fieldType(String.class);
+ *         });
+ * builder.annotations(List.of())
+ *     .methods(List.of())
+ *     .nestedTypes(List.of());
+ * builder.generics(List.of());
+ * builder.interfaces(List.of());
+ * builder.constructors(List.of());
+ * builder.staticFields(List.of());
+ * builder.components(
+ *     List.of(ClassFieldDtoBuilder.create()
+ *         .fieldName("name")
+ *         .fieldType(String.class)
+ *         .build()));
+ * RecordDeclarationDto result = builder.build();
+ * GenerationTargetDto target = builder.buildTarget();
+ * RecordDeclarationDtoBuilder empty = new RecordDeclarationDtoBuilder();
+ * RecordDeclarationDtoBuilder copy = new RecordDeclarationDtoBuilder(result);
+ * RecordDeclarationDtoBuilder editing = result.with();
+ * RecordDeclarationDto updated = result.with(b -> b.name("PersonRecord"));
+ * builder.equals(builder);
+ * builder.hashCode();
+ * builder.toString();
  * }</pre>
  */
 public final class RecordDeclarationDtoBuilder
@@ -83,7 +239,7 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create();
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create();
    * }</pre>
    *
    * @return a new builder
@@ -98,7 +254,7 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * new RecordDeclarationDtoBuilder();
+   * RecordDeclarationDtoBuilder builder = new RecordDeclarationDtoBuilder();
    * }</pre>
    */
   public RecordDeclarationDtoBuilder() {}
@@ -110,7 +266,11 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * new RecordDeclarationDtoBuilder(RecordDeclarationDtoBuilder.create().name("Sample").build());
+   * RecordDeclarationDtoBuilder builder =
+   *     new RecordDeclarationDtoBuilder(
+   *         RecordDeclarationDtoBuilder.create()
+   *             .name("PersonRecord")
+   *             .build());
    * }</pre>
    *
    * @param instance the source DTO to copy
@@ -140,7 +300,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").component(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build());
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.component(
+   *     ClassFieldDtoBuilder.create()
+   *         .fieldName("name")
+   *         .fieldType(String.class)
+   *         .build());
    * }</pre>
    *
    * @param value the value to use
@@ -161,7 +327,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").component(c -> c.fieldName("name").fieldType(String.class));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.component(
+   *     b -> {
+   *       b.fieldName("name");
+   *       b.fieldType(String.class);
+   *     });
    * }</pre>
    *
    * @param consumer configures the new value
@@ -179,7 +351,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").components(List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.components(
+   *     List.of(ClassFieldDtoBuilder.create()
+   *         .fieldName("name")
+   *         .fieldType(String.class)
+   *         .build()));
    * }</pre>
    *
    * @param values the values to use
@@ -196,7 +374,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").components(c -> c.fieldName("name").fieldType(String.class));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.components(
+   *     b -> {
+   *       b.fieldName("name");
+   *       b.fieldType(String.class);
+   *     });
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -216,7 +400,11 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build());
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.constructor(ConstructorDtoBuilder.create()
+   *     .visibility(AccessModifier.PUBLIC)
+   *     .build());
    * }</pre>
    *
    * @param value the value to use
@@ -235,7 +423,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructor(c -> c.visibility(AccessModifier.PRIVATE));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.constructor(b -> b.visibility(AccessModifier.PUBLIC));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -253,7 +443,12 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructors(List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PRIVATE).build()));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.constructors(
+   *     List.of(ConstructorDtoBuilder.create()
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .build()));
    * }</pre>
    *
    * @param values the values to use
@@ -270,7 +465,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").constructors(c -> c.visibility(AccessModifier.PRIVATE));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.constructors(b -> b.visibility(AccessModifier.PUBLIC));
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -291,7 +488,12 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameter(GenericParameterDtoBuilder.create().name("T").build(), GenericParameterDtoBuilder.create().name("U").build());
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.genericParameter(
+   *     new GenericParameterDto[] {GenericParameterDtoBuilder.create()
+   *         .name("T")
+   *         .build()});
    * }</pre>
    *
    * @param values the values to use
@@ -310,7 +512,11 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameter(GenericParameterDtoBuilder.create().name("T").build());
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.genericParameter(GenericParameterDtoBuilder.create()
+   *     .name("T")
+   *     .build());
    * }</pre>
    *
    * @param value the value to use
@@ -329,7 +535,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameter(g -> g.name("T"));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.genericParameter(b -> b.name("T"));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -348,7 +556,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBound("T", Number.class);
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.genericParameterWithUpperBound("T", Number.class);
    * }</pre>
    *
    * @param name the simple name
@@ -368,7 +578,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").genericParameterWithUpperBounds("T");
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.genericParameterWithUpperBounds("T", TypeName.of(Number.class));
    * }</pre>
    *
    * @param name the simple name
@@ -386,7 +598,11 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").generics(List.of(GenericParameterDtoBuilder.create().name("T").build()));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.generics(List.of(GenericParameterDtoBuilder.create()
+   *     .name("T")
+   *     .build()));
    * }</pre>
    *
    * @param values the values to use
@@ -403,7 +619,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").generics(g -> g.name("T"));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.generics(b -> b.name("T"));
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -424,7 +642,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaceType(new InterfaceName("java.io", "Serializable"));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.interfaceType(new InterfaceName("java.io", "Serializable"));
    * }</pre>
    *
    * @param value the value to use
@@ -443,7 +663,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaceType(java.io.Serializable.class);
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.interfaceType(java.io.Serializable.class);
    * }</pre>
    *
    * @param type the Java type
@@ -459,7 +681,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaceType("java.io", "Serializable");
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.interfaceType("java.io", "Serializable");
    * }</pre>
    *
    * @param packageName the package name
@@ -476,7 +700,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaces(List.of(new InterfaceName("java.io", "Serializable")));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.interfaces(List.of(new InterfaceName("java.io", "Serializable")));
    * }</pre>
    *
    * @param values the values to use
@@ -493,7 +719,9 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").interfaces(new InterfaceName("java.io", "Serializable"));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.interfaces(new InterfaceName("java.io", "Serializable"));
    * }</pre>
    *
    * @param values the values to use
@@ -521,7 +749,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").staticField(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).isStatic().build());
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.staticField(
+   *     ClassFieldDtoBuilder.create()
+   *         .fieldName("name")
+   *         .fieldType(String.class)
+   *         .build());
    * }</pre>
    *
    * @param value the value to use
@@ -542,7 +776,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").staticField(f -> f.fieldName("count").fieldType(int.class).isStatic());
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.staticField(
+   *     b -> {
+   *       b.fieldName("name");
+   *       b.fieldType(String.class);
+   *     });
    * }</pre>
    *
    * @param consumer configures the new value
@@ -560,7 +800,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").staticFields(List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(int.class).isStatic().build()));
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.staticFields(
+   *     List.of(ClassFieldDtoBuilder.create()
+   *         .fieldName("name")
+   *         .fieldType(String.class)
+   *         .build()));
    * }</pre>
    *
    * @param values the values to use
@@ -577,7 +823,13 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").staticFields(f -> f.fieldName("count").fieldType(int.class).isStatic());
+   * RecordDeclarationDtoBuilder builder = RecordDeclarationDtoBuilder.create()
+   *     .name("PersonRecord");
+   * builder.staticFields(
+   *     b -> {
+   *       b.fieldName("name");
+   *       b.fieldType(String.class);
+   *     });
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -593,6 +845,7 @@ public final class RecordDeclarationDtoBuilder
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -612,6 +865,7 @@ public final class RecordDeclarationDtoBuilder
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .appendSuper(super.hashCode())
@@ -630,7 +884,7 @@ public final class RecordDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").toString();
+   * RecordDeclarationDtoBuilder.create().name("Person").toString();
    * }</pre>
    *
    * @return the diagnostic representation
@@ -653,7 +907,7 @@ public final class RecordDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * RecordDeclarationDtoBuilder.create().name("Sample").build().with(b -> b.name("Renamed"));
+   * RecordDeclarationDtoBuilder.create().name("Person").build().with(b -> b.name("Renamed"));
    * }</pre>
    */
   public interface With {
@@ -664,7 +918,10 @@ public final class RecordDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * RecordDeclarationDtoBuilder.create().name("Sample").build().with();
+     * RecordDeclarationDto person = RecordDeclarationDtoBuilder.create()
+     *     .name("PersonRecord")
+     *     .build();
+     * RecordDeclarationDtoBuilder builder = person.with();
      * }</pre>
      *
      * @return a new builder
@@ -679,7 +936,10 @@ public final class RecordDeclarationDtoBuilder
      * <h4>Example:</h4>
      *
      * <pre>{@code
-     * RecordDeclarationDtoBuilder.create().name("Sample").build().with(b -> b.name("Renamed"));
+     * RecordDeclarationDto person = RecordDeclarationDtoBuilder.create()
+     *     .name("PersonRecord")
+     *     .build();
+     * RecordDeclarationDto updated = person.with(b -> b.name("PersonRecord"));
      * }</pre>
      *
      * @param consumer configures the new value

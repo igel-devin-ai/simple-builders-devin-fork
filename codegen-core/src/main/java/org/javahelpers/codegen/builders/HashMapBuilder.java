@@ -36,17 +36,49 @@ import java.util.Map;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
+ * <p>The example shows alternative overloads on one builder, then builds and copies the result.
+ * Collection replacements select the final contents after the additive overload examples.
+ *
+ * <h4>Example:</h4>
+ *
+ * <pre>{@code
+ * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+ * builder
+ *     .put("name", 42)
+ *     .putIfAbsent("name", 42)
+ *     .putIfValueNotNull("name", 42)
+ *     .putAll(Map.of("name", 42));
+ * Map<String, Integer> result = builder.build();
+ * HashMapBuilder<String, Integer> empty = new HashMapBuilder<String, Integer>();
+ * HashMapBuilder<String, Integer> copy = new HashMapBuilder<String, Integer>(result);
+ * }</pre>
+ *
  * @param <K> the type of keys in the targeting map
  * @param <V> the type of values in the targeting map
  */
 public class HashMapBuilder<K, V> {
   private final Map<K, V> mMap = new HashMap<>();
 
-  /** Creates an empty HashMapBuilder. */
+  /**
+   * Creates an empty HashMapBuilder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+   * }</pre>
+   */
   public HashMapBuilder() {}
 
   /**
    * Creates a HashMapBuilder initialized with the mappings from the given map.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashMapBuilder<String, Integer> builder =
+   *     new HashMapBuilder<String, Integer>(Map.of("name", 42));
+   * }</pre>
    *
    * @param initialMap map to initialize from
    */
@@ -59,6 +91,13 @@ public class HashMapBuilder<K, V> {
   /**
    * Associates the specified value with the specified key in this map. Using an inner HashMap
    * implementation. If the key already exists in the map, the old value is replaced.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+   * builder.put("name", 42);
+   * }</pre>
    *
    * @param key key with which the specified value is to be associated
    * @param value value to be associated with the specified key
@@ -74,6 +113,13 @@ public class HashMapBuilder<K, V> {
    * already associated. Using an inner HashMap implementation. If {@code null} is associated with
    * the specific key, it will be replaced.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+   * builder.putIfAbsent("name", 42);
+   * }</pre>
+   *
    * @param key key with which the specified value is to be associated
    * @param value value to be associated with the specified key
    * @return Current instance of HashMapBuilder for using in stream-notation
@@ -86,6 +132,13 @@ public class HashMapBuilder<K, V> {
   /**
    * Associates the specified value with the specified key in this map, if the specified value is
    * not null. Using an inner HashMap implementation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+   * builder.putIfValueNotNull("name", 42);
+   * }</pre>
    *
    * @param key key with which the specified value is to be associated
    * @param value value to be associated with the specified key
@@ -103,6 +156,13 @@ public class HashMapBuilder<K, V> {
    * HashMap implementation. These mappings will replace any mappings that the inner map of
    * HashMapBuilder had before.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+   * builder.putAll(Map.of("name", 42));
+   * }</pre>
+   *
    * @param pMap mappings to be added to HashMapBuilder
    * @return Current instance of HashMapBuilder for method chaining
    */
@@ -113,6 +173,13 @@ public class HashMapBuilder<K, V> {
 
   /**
    * Builds a new Map based on the mappings defined by the other functions.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+   * Map<String, Integer> result = builder.build();
+   * }</pre>
    *
    * @return new HashMap holding all mappings which have been defined before
    */

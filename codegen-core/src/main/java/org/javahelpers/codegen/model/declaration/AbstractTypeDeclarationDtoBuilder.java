@@ -58,13 +58,88 @@ import org.javahelpers.codegen.model.type.TypeName;
  * duplicates), Javadoc, methods and nested declarations. Subclasses add kind-specific members;
  * Java-language constraints on method and field contents are validated separately.
  *
- * <h2>Example:</h2>
+ * <p>The example shows alternative overloads on one builder, then builds and copies the result.
+ * Collection replacements select the final contents after the additive overload examples.
+ *
+ * <h4>Example:</h4>
  *
  * <pre>{@code
- * ClassDeclarationDto result = ClassDeclarationDtoBuilder.create()
- *     .name("Sample")
+ * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+ *     .name("Person");
+ * builder
+ *     .annotation(AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .build())
+ *     .annotation(b -> b.annotationType(Deprecated.class))
+ *     .annotation(Deprecated.class)
+ *     .annotation("java.lang", "Deprecated")
+ *     .annotations(
+ *         List.of(AnnotationDtoBuilder.create()
+ *             .annotationType(Deprecated.class)
+ *             .build()))
+ *     .annotations(b -> b.annotationType(Deprecated.class))
+ *     .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *     .conditional(() -> true, b -> b.name("Person"))
+ *     .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
+ *     .javadoc(JavadocDtoBuilder.create()
+ *         .description("A person.")
+ *         .build())
+ *     .javadoc(b -> b.description("A person."))
+ *     .javadoc("A person.")
+ *     .javadoc("%s", "A person.")
+ *     .method(MethodDtoBuilder.create()
+ *         .methodName("getName")
+ *         .returnType(String.class)
+ *         .build())
+ *     .method(
+ *         b -> {
+ *           b.methodName("getName");
+ *           b.returnType(String.class);
+ *         })
+ *     .methods(
+ *         List.of(
+ *             MethodDtoBuilder.create()
+ *                 .methodName("getName")
+ *                 .returnType(String.class)
+ *                 .build()))
+ *     .methods(
+ *         b -> {
+ *           b.methodName("getName");
+ *           b.returnType(String.class);
+ *         })
+ *     .name("Person")
+ *     .nestedClass(b -> b.name("Address"))
+ *     .nestedEnum(
+ *         b -> {
+ *           b.name("PersonState");
+ *           b.constant("READY");
+ *         })
+ *     .nestedInterface(b -> b.name("PersonView"))
+ *     .nestedRecord(b -> b.name("PersonRecord"))
+ *     .nestedType(ClassDeclarationDtoBuilder.create()
+ *         .name("Address")
+ *         .build())
+ *     .nestedTypes(List.of(ClassDeclarationDtoBuilder.create()
+ *         .name("Address")
+ *         .build()))
  *     .visibility(AccessModifier.PUBLIC)
- *     .build();
+ *     .packageName("org.example")
+ *     .formattingMode(FormattingMode.NONE)
+ *     .importStatement(new RegularImport(String.class))
+ *     .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
+ *     .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
+ *     .importType(new TypeName("org.example", "Person"))
+ *     .importType(String.class)
+ *     .imports(Set.of(new RegularImport(String.class)))
+ *     .imports(new RegularImport(String.class));
+ * builder.annotations(List.of())
+ *     .methods(List.of())
+ *     .nestedTypes(List.of());
+ * ClassDeclarationDto result = builder.build();
+ * GenerationTargetDto target = builder.buildTarget();
+ * builder.equals(builder);
+ * builder.hashCode();
+ * builder.toString();
  * }</pre>
  *
  * @param <T> the declaration type
@@ -110,7 +185,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * new ClassDeclarationDtoBuilder(ClassDeclarationDtoBuilder.create().name("Sample").build());
+   * new ClassDeclarationDtoBuilder(ClassDeclarationDtoBuilder.create().name("Person").build());
    * }</pre>
    *
    * @param instance the source DTO to copy
@@ -130,7 +205,11 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.annotation(AnnotationDtoBuilder.create()
+   *     .annotationType(Deprecated.class)
+   *     .build());
    * }</pre>
    *
    * @param value the value to use
@@ -149,7 +228,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotation(a -> a.annotationType(Deprecated.class));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.annotation(b -> b.annotationType(Deprecated.class));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -167,7 +248,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotation(Deprecated.class);
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.annotation(Deprecated.class);
    * }</pre>
    *
    * @param type the Java type
@@ -183,7 +266,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotation("java.lang", "Deprecated");
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.annotation("java.lang", "Deprecated");
    * }</pre>
    *
    * @param packageName the package name
@@ -200,7 +285,12 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.annotations(
+   *     List.of(AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build()));
    * }</pre>
    *
    * @param values the values to use
@@ -217,7 +307,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").annotations(a -> a.annotationType(Deprecated.class));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.annotations(b -> b.annotationType(Deprecated.class));
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -237,7 +329,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedAnnotationType(b -> b.name("Nested"));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.nestedAnnotationType(b -> b.name("PersonInfo"));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -263,7 +357,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").conditional(() -> true, b -> b.name("Enabled"));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.conditional(() -> true, b -> b.name("Person"));
    * }</pre>
    *
    * @param condition the condition evaluated once
@@ -281,7 +377,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").conditional(() -> true, b -> b.name("Enabled"), b -> b.name("Disabled"));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"));
    * }</pre>
    *
    * @param condition the condition evaluated once
@@ -304,7 +402,11 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc(JavadocDtoBuilder.create().description("A person.").build());
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.javadoc(JavadocDtoBuilder.create()
+   *     .description("A person.")
+   *     .build());
    * }</pre>
    *
    * @param value the value to use
@@ -321,7 +423,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc(j -> j.description("A person."));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.javadoc(b -> b.description("A person."));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -339,7 +443,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc("A person.");
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.javadoc("A person.");
    * }</pre>
    *
    * @param description the description
@@ -355,7 +461,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").javadoc("A %s at %d%%.", "person", 100);
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.javadoc("%s", "A person.");
    * }</pre>
    *
    * @param format the percent-style format string
@@ -372,7 +480,13 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").method(MethodDtoBuilder.create().methodName("value").returnType(String.class).build());
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.method(
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .build());
    * }</pre>
    *
    * @param value the value to use
@@ -391,7 +505,13 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").method(m -> m.methodName("value").returnType(String.class));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.method(
+   *     b -> {
+   *       b.methodName("getName");
+   *       b.returnType(String.class);
+   *     });
    * }</pre>
    *
    * @param consumer configures the new value
@@ -409,7 +529,13 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").methods(List.of(MethodDtoBuilder.create().methodName("value").returnType(String.class).build()));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.methods(
+   *     List.of(MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .build()));
    * }</pre>
    *
    * @param values the values to use
@@ -426,7 +552,13 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").methods(m -> m.methodName("value").returnType(String.class));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.methods(
+   *     b -> {
+   *       b.methodName("getName");
+   *       b.returnType(String.class);
+   *     });
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -446,7 +578,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").name("Person");
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.name("Person");
    * }</pre>
    *
    * @param value the value to use
@@ -463,7 +597,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedClass(b -> b.name("Nested"));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.nestedClass(b -> b.name("Address"));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -481,7 +617,13 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedEnum(b -> b.name("Nested"));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.nestedEnum(
+   *     b -> {
+   *       b.name("PersonState");
+   *       b.constant("READY");
+   *     });
    * }</pre>
    *
    * @param consumer configures the new value
@@ -499,7 +641,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedInterface(b -> b.name("Nested"));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.nestedInterface(b -> b.name("PersonView"));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -517,7 +661,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedRecord(b -> b.name("Nested"));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.nestedRecord(b -> b.name("PersonRecord"));
    * }</pre>
    *
    * @param consumer configures the new value
@@ -535,7 +681,11 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedType(ClassDeclarationDtoBuilder.create().name("Nested").build());
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.nestedType(ClassDeclarationDtoBuilder.create()
+   *     .name("Address")
+   *     .build());
    * }</pre>
    *
    * @param value the value to use
@@ -554,7 +704,11 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Nested").build()));
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.nestedTypes(List.of(ClassDeclarationDtoBuilder.create()
+   *     .name("Address")
+   *     .build()));
    * }</pre>
    *
    * @param values the values to use
@@ -585,7 +739,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").visibility(AccessModifier.PUBLIC);
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.visibility(AccessModifier.PUBLIC);
    * }</pre>
    *
    * @param value the value to use
@@ -602,7 +758,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").packageName("com.example");
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.packageName("org.example");
    * }</pre>
    *
    * @param value package of the generated unit, empty for the default package
@@ -619,7 +777,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").formattingMode(FormattingMode.ADAPTIVE);
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.formattingMode(FormattingMode.NONE);
    * }</pre>
    *
    * @param value formatting mode of the generated unit
@@ -632,6 +792,14 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
 
   /**
    * Appends an import statement to the compilation unit for {@link #buildTarget()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.importStatement(new RegularImport(String.class));
+   * }</pre>
    *
    * @param value the import to add
    * @return this builder
@@ -647,7 +815,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").importStatic(TypeName.of(String.class), "valueOf");
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER");
    * }</pre>
    *
    * @param type owning type of the member
@@ -662,6 +832,14 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * Appends a static import of a type member identified by its Java class to the compilation unit
    * for {@link #buildTarget()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.importStatic(String.class, "CASE_INSENSITIVE_ORDER");
+   * }</pre>
+   *
    * @param type owning type of the member
    * @param member member name to import statically
    * @return this builder
@@ -672,6 +850,14 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
 
   /**
    * Appends a regular type import to the compilation unit for {@link #buildTarget()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.importType(new TypeName("org.example", "Person"));
+   * }</pre>
    *
    * @param value the type to import
    * @return this builder
@@ -685,6 +871,14 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * Appends a regular type import identified by its Java class to the compilation unit for {@link
    * #buildTarget()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.importType(String.class);
+   * }</pre>
+   *
    * @param value the type to import
    * @return this builder
    */
@@ -694,6 +888,14 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
 
   /**
    * Replaces the imports of the compilation unit for {@link #buildTarget()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.imports(Set.of(new RegularImport(String.class)));
+   * }</pre>
    *
    * @param values the imports to use
    * @return this builder
@@ -705,6 +907,14 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
 
   /**
    * Replaces the imports of the compilation unit for {@link #buildTarget()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * builder.imports(new RegularImport(String.class));
+   * }</pre>
    *
    * @param values the imports to use
    * @return this builder
@@ -735,7 +945,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").build();
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * ClassDeclarationDto result = builder.build();
    * }</pre>
    *
    * @return the newly built DTO
@@ -765,11 +977,9 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create()
-   *     .name("Sample")
-   *     .packageName("com.example")
-   *     .importType(java.io.File.class)
-   *     .buildTarget();
+   * ClassDeclarationDtoBuilder builder = ClassDeclarationDtoBuilder.create()
+   *     .name("Person");
+   * GenerationTargetDto result = builder.buildTarget();
    * }</pre>
    *
    * @return the newly built generation target
@@ -785,6 +995,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -807,6 +1018,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .append(name)
@@ -828,7 +1040,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassDeclarationDtoBuilder.create().name("Sample").toString();
+   * ClassDeclarationDtoBuilder.create().name("Person").toString();
    * }</pre>
    *
    * @return the diagnostic representation
