@@ -29,7 +29,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
@@ -39,6 +40,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /**
  * BuilderMethodDto containing all information for generating a method in the builder class,
@@ -47,13 +49,16 @@ import org.javahelpers.codegen.model.type.TypeName;
  * <p>This is the generation-side DTO. It is produced by generators and enhancers, and mapped to
  * {@link MethodDto} (the rendering DTO) by {@link
  * org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper} before being
- * added to {@code GenerationTargetClassDto}.
+ * added to {@code GenerationTargetDto}.
  */
 public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
-  // Priority constants for method conflict resolution (higher values win)
+
   public static final int PRIORITY_HIGHEST = 100; // Direct setters, with() methods
+
   public static final int PRIORITY_HIGH = 80; // Supplier, transform methods
+
   public static final int PRIORITY_MEDIUM = 70; // Consumer, builder consumers
+
   public static final int PRIORITY_LOW = 60; // Specialized consumers
 
   /** Access modifier for method. */
@@ -371,26 +376,15 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Returns a unique signature key for the method based on name and parameter types. Used for
-   * conflict resolution. The signature matches Java's method signature rules (name + parameter
-   * types, ignoring generics due to type erasure).
+   * Returns a signature key for the method based on name and erased parameter types. Used for
+   * conflict resolution. Type variables declared by this method are erased; type variables declared
+   * by the owning type require owner context and are resolved by validation/conflict-resolution
+   * callers through {@link JavaSignatures}.
    *
    * @return the signature key (e.g., "fieldName(java.lang.String,java.util.List)")
    */
   public String getSignatureKey() {
-    StringBuilder sb = new StringBuilder();
-    sb.append(methodName).append('(');
-    for (int i = 0; i < parameters.size(); i++) {
-      if (i > 0) sb.append(',');
-      TypeName tn = parameters.get(i).getParameterType();
-      // Handle null package names
-      if (StringUtils.isNoneBlank(tn.getPackageName())) {
-        sb.append(tn.getPackageName()).append('.');
-      }
-      sb.append(tn.getClassName());
-    }
-    sb.append(')');
-    return sb.toString();
+    return BuilderSignatures.methodSignature(this);
   }
 
   public JavadocDto getJavadoc() {
@@ -578,6 +572,55 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
       return method.getParameters().stream()
           .anyMatch(param -> getQualifiedName(param.getParameterType()).contains("<"));
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderMethodDto that = (BuilderMethodDto) o;
+    return new EqualsBuilder()
+        .append(modifier, that.modifier)
+        .append(isStatic, that.isStatic)
+        .append(priority, that.priority)
+        .append(ordering, that.ordering)
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(parameters, that.parameters)
+        .append(genericParameters, that.genericParameters)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(exampleChainFragment, that.exampleChainFragment)
+        .append(sourceFieldName, that.sourceFieldName)
+        .append(sourceDescription, that.sourceDescription)
+        .append(constructorField, that.constructorField)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(modifier)
+        .append(isStatic)
+        .append(priority)
+        .append(ordering)
+        .append(methodName)
+        .append(returnType)
+        .append(javadoc)
+        .append(annotations)
+        .append(parameters)
+        .append(genericParameters)
+        .append(methodCodeDto)
+        .append(exampleChainFragment)
+        .append(sourceFieldName)
+        .append(sourceDescription)
+        .append(constructorField)
+        .toHashCode();
   }
 
   /**

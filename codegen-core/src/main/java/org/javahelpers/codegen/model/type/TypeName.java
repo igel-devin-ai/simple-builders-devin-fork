@@ -93,6 +93,16 @@ public class TypeName {
   }
 
   /**
+   * Checks whether this type is part of the {@code java.lang} package, which is auto-imported by
+   * the Java language.
+   *
+   * @return false for types in any other package, including subpackages of {@code java.lang}
+   */
+  public boolean isInJavaLangPackage() {
+    return Strings.CI.equals(packageName, "java.lang");
+  }
+
+  /**
    * Checks whether any immediate type argument is a wildcard.
    *
    * @return false for types without generic arguments
@@ -237,6 +247,19 @@ public class TypeName {
   public boolean isAnyOf(Class<?>... types) {
     requireNonNull(types);
     return java.util.Arrays.stream(types).anyMatch(this::is);
+  }
+
+  /**
+   * Parses a type from its Java source representation, e.g. {@code
+   * TypeName.parse("java.util.List<other.Outer<String>.Inner<Integer>>")}. Convenience delegate to
+   * {@link org.javahelpers.codegen.util.TypeNameParser#parse(String)} — see there for supported
+   * syntax and conventions.
+   *
+   * @param sourceRepresentation type in Java source syntax
+   * @return parsed type model
+   */
+  public static TypeName parse(String sourceRepresentation) {
+    return org.javahelpers.codegen.util.TypeNameParser.parse(sourceRepresentation);
   }
 
   /**

@@ -151,11 +151,10 @@ public final class FieldAnnotationExtractor {
       members.put(memberName, memberValue);
     }
 
-    AnnotationDto annotationDto =
-        AnnotationDtoBuilder.create()
-            .annotationType(new TypeName(packageName, simpleName))
-            .members(members)
-            .build();
+    AnnotationDtoBuilder builder =
+        AnnotationDtoBuilder.create().annotationType(new TypeName(packageName, simpleName));
+    members.forEach(builder::member);
+    AnnotationDto annotationDto = builder.build();
 
     context.debug("    -> Added annotation: %s", annotationType.getQualifiedName());
     return Optional.of(annotationDto);

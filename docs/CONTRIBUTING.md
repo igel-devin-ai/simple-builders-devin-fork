@@ -317,10 +317,10 @@ This is **critical** for debugging because annotation processing happens inside 
 
 The project uses [google-java-format](https://github.com/google/google-java-format) for consistent code formatting.
 
-**Automatic formatting** is applied during build via the `fmt-maven-plugin`:
+**Formatting is enforced during build**: the `fmt-maven-plugin` runs in `check` mode, so the build fails when sources are not formatted. Format your code before committing:
 
 ```bash
-# Format code automatically
+# Format code automatically (run before committing)
 mvn fmt:format
 
 # Check formatting without modifying files
@@ -401,7 +401,7 @@ mvn license:format
 - **Keep it focused**: One feature or fix per PR
 - **Include tests**: Add tests for new functionality
 - **Update docs**: Update README.md or other docs if needed
-- **Add one category label**: `enhancement`, `bug`, `documentation`, `test`, `github-actions`, `dependencies`, `maintenance` or `refactor`, so the PR lands in the right release-notes section (see [Release Notes](../RELEASE.md#release-notes)); add `breaking-change` on top when the change breaks the public API, or `security`/`ignore-for-release` where they apply
+- **Add one category label**: `enhancement`, `bug`, `documentation`, `test`, `github-actions`, `dependencies`, `maintenance` or `refactor`, so the PR lands in the right release-notes section (see [Release Notes](../RELEASE.md#release-notes); `github-actions` PRs are left out of the notes); add `breaking-change` on top when the change breaks the public API, or `security`/`ignore-for-release` where they apply
 
 ### CI for pull requests from forks
 

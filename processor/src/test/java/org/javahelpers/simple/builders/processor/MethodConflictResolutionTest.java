@@ -27,6 +27,8 @@ import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.compile;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import java.util.List;
@@ -117,8 +119,11 @@ class MethodConflictResolutionTest {
             .filter(d -> d.getMessage(null).contains("Method conflict"))
             .count();
 
-    assert conflictWarningCount == 0
-        : "Expected no method conflicts, but got " + conflictWarningCount + " conflict warnings";
+    assertEquals(
+        0,
+        conflictWarningCount,
+        "Expected no method conflicts, but got %d conflict warnings"
+            .formatted(conflictWarningCount));
 
     // Assert specific methods exist
     ProcessorAsserts.assertContaining(
@@ -170,10 +175,11 @@ class MethodConflictResolutionTest {
             .filter(d -> d.getMessage(null).contains("Method conflict"))
             .count();
 
-    assert conflictWarningCount == 0
-        : "Expected no method conflicts for Optional fields, but got "
-            + conflictWarningCount
-            + " warnings";
+    assertEquals(
+        0,
+        conflictWarningCount,
+        "Expected no method conflicts for Optional fields, but got %d warnings"
+            .formatted(conflictWarningCount));
 
     // Assert specific methods exist
     ProcessorAsserts.assertContaining(
@@ -226,8 +232,9 @@ class MethodConflictResolutionTest {
             .filter(d -> d.getMessage(null).contains("Builder field conflict"))
             .count();
 
-    assert builderFieldConflictCount > 0
-        : "Expected builder field conflict warning for duplicate 'name' fields with different types";
+    assertTrue(
+        builderFieldConflictCount > 0,
+        "Expected builder field conflict warning for duplicate 'name' fields with different types");
     // Conflict warnings must carry the element position so javac renders File.java:[line,col]
     ProcessorAsserts.assertDiagnosticsHaveSourcePosition(
         compilation, Diagnostic.Kind.WARNING, "Builder field conflict");
@@ -307,8 +314,9 @@ class MethodConflictResolutionTest {
             .filter(d -> d.getMessage(null).contains("Builder field conflict"))
             .count();
 
-    assert builderFieldConflictCount > 0
-        : "Expected builder field conflict warning for duplicate 'name' fields";
+    assertTrue(
+        builderFieldConflictCount > 0,
+        "Expected builder field conflict warning for duplicate 'name' fields");
     // Conflict warnings must carry the element position so javac renders File.java:[line,col]
     ProcessorAsserts.assertDiagnosticsHaveSourcePosition(
         compilation, Diagnostic.Kind.WARNING, "Builder field conflict");
@@ -402,8 +410,9 @@ class MethodConflictResolutionTest {
             .filter(d -> d.getMessage(null).contains("priority=100"))
             .count();
 
-    assert lowerPriorityDroppedCount > 0
-        : "Expected warning about lower priority method (80) being dropped in favor of higher priority (100)";
+    assertTrue(
+        lowerPriorityDroppedCount > 0,
+        "Expected warning about lower priority method (80) being dropped in favor of higher priority (100)");
     // Conflict warnings must carry the element position so javac renders File.java:[line,col]
     ProcessorAsserts.assertDiagnosticsHaveSourcePosition(
         compilation, Diagnostic.Kind.WARNING, "Method conflict resolved");
@@ -419,6 +428,32 @@ class MethodConflictResolutionTest {
         .filter(d -> d.getMessage(null).contains("Method conflict"))
         .forEach(
             d -> System.out.println("✓ Lower priority dropped correctly: " + d.getMessage(null)));
+  }
+
+  /**
+   * Array dimensions are part of the erased parameter type, so nested lists keep varargs helpers.
+   */
+  @Test
+  void shouldKeepVarargsForNestedList() {
+    JavaFileObject sourceFile =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "NestedListDto",
+            """
+                private java.util.List<java.util.List<String>> value;
+                public java.util.List<java.util.List<String>> getValue() { return value; }
+                public void setValue(java.util.List<java.util.List<String>> value) { this.value = value; }
+            """);
+
+    Compilation compilation = compile(sourceFile);
+
+    assertThat(compilation).succeeded();
+    String generatedCode = loadGeneratedSource(compilation, "NestedListDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "public NestedListDtoBuilder value(List<List<String>> value)",
+        "public NestedListDtoBuilder value(List<String>... value)");
+    ProcessorAsserts.assertNoDiagnosticsContaining(compilation, "Method conflict resolved");
   }
 
   /**
