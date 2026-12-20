@@ -380,15 +380,7 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    */
   @Override
   public GetterInfoDto build() {
-    if (!this.deprecated.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'deprecated' must be set before calling build()");
-    }
-    if (this.deprecated.value() == null) {
-      throw new IllegalStateException(
-          "Field 'deprecated' is marked as non-null but null value was provided");
-    }
-    return new GetterInfoDto(this.getterName.value(), this.deprecated.value());
+    return new GetterInfoDto(this.getterName.value(), this.deprecated.valueOr(false));
   }
 
   @Override
