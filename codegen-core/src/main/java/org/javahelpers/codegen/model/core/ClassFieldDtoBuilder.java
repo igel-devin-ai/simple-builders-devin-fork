@@ -35,6 +35,8 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -84,6 +86,14 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /** Tracked value for <code>fieldName</code>: fieldName. */
   private TrackedValue<String> fieldName = unsetValue();
 
+  /** Tracked value for <code>isFinal</code>: true if the field should be final, false otherwise. */
+  private TrackedValue<Boolean> isFinal = unsetValue();
+
+  /**
+   * Tracked value for <code>isStatic</code>: true if the field should be static, false otherwise.
+   */
+  private TrackedValue<Boolean> isStatic = unsetValue();
+
   /** Tracked value for <code>fieldType</code>: fieldType. */
   private TrackedValue<TypeName> fieldType = unsetValue();
 
@@ -98,6 +108,21 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
 
   /** Tracked value for <code>visibility</code>: visibility. */
   private TrackedValue<AccessModifier> visibility = unsetValue();
+
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}
+   */
+  public static ClassFieldDtoBuilder create() {
+    return new ClassFieldDtoBuilder();
+  }
 
   /** Empty constructor of builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}. */
   public ClassFieldDtoBuilder() {}
@@ -115,21 +140,40 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.javadoc = initialValue(instance.getJavadoc());
     this.literalInitializer = initialValue(instance.getLiteralInitializer());
     this.visibility = initialValue(instance.getVisibility());
+    this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
   }
 
   /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}.
+   * Conditionally applies builder modifications if the condition is true.
    *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
    */
-  public static ClassFieldDtoBuilder create() {
-    return new ClassFieldDtoBuilder();
+  public ClassFieldDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<ClassFieldDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
+  }
+
+  /**
+   * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
+   */
+  public ClassFieldDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<ClassFieldDtoBuilder> trueCase,
+      Consumer<ClassFieldDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
+    return this;
   }
 
   /**
@@ -245,43 +289,24 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   * Sets <code>fieldType</code> by class.
    *
-   * @param elementClass the list element type
+   * @param fieldType the class to set as <code>fieldType</code>
    * @return fluent {@code builder} instance
    */
-  public ClassFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
-    return fieldType(TypeNameList.of(elementClass));
+  public ClassFieldDtoBuilder fieldType(Class<?> fieldType) {
+    return fieldType(TypeName.of(fieldType));
   }
 
   /**
-   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   * Sets the value for <code>fieldType</code> from package and class name.
    *
-   * @param elementType the list element type
-   * @return fluent {@code builder} instance
+   * @param packageName the package of the type
+   * @param className the simple name of the type
+   * @return current instance of builder
    */
-  public ClassFieldDtoBuilder fieldTypeList(TypeName elementType) {
-    return fieldType(TypeNameList.of(elementType));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementClass the set element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
-    return fieldType(TypeNameSet.of(elementClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
-   *
-   * @param elementType the set element type
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeSet(TypeName elementType) {
-    return fieldType(TypeNameSet.of(elementType));
+  public ClassFieldDtoBuilder fieldType(String packageName, String className) {
+    return fieldType(new TypeName(packageName, className));
   }
 
   /**
@@ -326,49 +351,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   public ClassFieldDtoBuilder fieldTypeGeneric(TypeName outerType, TypeName... innerTypeArguments) {
     return fieldType(TypeNameGeneric.of(outerType, innerTypeArguments));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
-   *
-   * @param keyClass the map key and value types
-   * @param valueClass the map key and value types
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeMap(Class<?> keyClass, Class<?> valueClass) {
-    return fieldType(TypeNameMap.of(keyClass, valueClass));
-  }
-
-  /**
-   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
-   *
-   * @param keyType the map key and value types
-   * @param valueType the map key and value types
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldTypeMap(TypeName keyType, TypeName valueType) {
-    return fieldType(TypeNameMap.of(keyType, valueType));
-  }
-
-  /**
-   * Sets <code>fieldType</code> by class.
-   *
-   * @param fieldType the class to set as <code>fieldType</code>
-   * @return fluent {@code builder} instance
-   */
-  public ClassFieldDtoBuilder fieldType(Class<?> fieldType) {
-    return fieldType(TypeName.of(fieldType));
-  }
-
-  /**
-   * Sets the value for <code>fieldType</code> from package and class name.
-   *
-   * @param packageName the package of the type
-   * @param className the simple name of the type
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder fieldType(String packageName, String className) {
-    return fieldType(new TypeName(packageName, className));
   }
 
   /**
@@ -482,6 +464,164 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   public ClassFieldDtoBuilder fieldTypeImports(Set<ImportStatement> fieldTypeImports) {
     this.fieldTypeImports = changedValue(fieldTypeImports);
+    return this;
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementClass the list element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeList(Class<?> elementClass) {
+    return fieldType(TypeNameList.of(elementClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
+   *
+   * @param elementType the list element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeList(TypeName elementType) {
+    return fieldType(TypeNameList.of(elementType));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyClass the map key and value types
+   * @param valueClass the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeMap(Class<?> keyClass, Class<?> valueClass) {
+    return fieldType(TypeNameMap.of(keyClass, valueClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * @param keyType the map key and value types
+   * @param valueType the map key and value types
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeMap(TypeName keyType, TypeName valueType) {
+    return fieldType(TypeNameMap.of(keyType, valueType));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementClass the set element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeSet(Class<?> elementClass) {
+    return fieldType(TypeNameSet.of(elementClass));
+  }
+
+  /**
+   * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
+   *
+   * @param elementType the set element type
+   * @return fluent {@code builder} instance
+   */
+  public ClassFieldDtoBuilder fieldTypeSet(TypeName elementType) {
+    return fieldType(TypeNameSet.of(elementType));
+  }
+
+  /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(Class, String)}).
+   *
+   * @param clazz the class containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
+    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
+  }
+
+  /**
+   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
+   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
+   *
+   * @param type the type containing the static member
+   * @param memberName the name of the static member
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
+    return fieldTypeImport(new StaticImport(type, memberName));
+  }
+
+  /**
+   * Marks the member as final by setting <code>isFinal</code> to true.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isFinal() {
+    return isFinal(true);
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal(true);
+   * }</pre>
+   *
+   * @param isFinal true if the field should be final, false otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
+    return this;
+  }
+
+  /**
+   * Marks the member as static by setting <code>isStatic</code> to true.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isStatic() {
+    return isStatic(true);
+  }
+
+  /**
+   * Sets the value for <code>isStatic</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic(true);
+   * }</pre>
+   *
+   * @param isStatic true if the field should be static, false otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isStatic(boolean isStatic) {
+    this.isStatic = changedValue(isStatic);
     return this;
   }
 
@@ -683,62 +823,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public ClassFieldDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<ClassFieldDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public ClassFieldDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<ClassFieldDtoBuilder> trueCase,
-      Consumer<ClassFieldDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(Class, String)}).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
-   *
-   * @param type the type containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
-    return fieldTypeImport(new StaticImport(type, memberName));
-  }
-
-  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -767,6 +851,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     }
     ClassFieldDto result = new ClassFieldDto();
     this.fieldName.ifSet(result::setFieldName);
+    this.isFinal.ifSet(result::setFinal);
+    this.isStatic.ifSet(result::setStatic);
     this.fieldType.ifSet(result::setFieldType);
     this.fieldTypeImports.ifSet(
         values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));
@@ -774,6 +860,41 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.literalInitializer.ifSet(result::setLiteralInitializer);
     this.visibility.ifSet(result::setVisibility);
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ClassFieldDtoBuilder that = (ClassFieldDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(fieldName, that.fieldName)
+        .append(isFinal, that.isFinal)
+        .append(isStatic, that.isStatic)
+        .append(fieldType, that.fieldType)
+        .append(fieldTypeImports, that.fieldTypeImports)
+        .append(javadoc, that.javadoc)
+        .append(literalInitializer, that.literalInitializer)
+        .append(visibility, that.visibility)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(fieldName)
+        .append(isFinal)
+        .append(isStatic)
+        .append(fieldType)
+        .append(fieldTypeImports)
+        .append(javadoc)
+        .append(literalInitializer)
+        .append(visibility)
+        .toHashCode();
   }
 
   /**

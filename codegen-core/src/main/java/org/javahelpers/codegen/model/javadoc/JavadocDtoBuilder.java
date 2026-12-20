@@ -34,6 +34,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -75,6 +77,21 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   /** Tracked value for <code>tags</code>: the replacement collection (not null). */
   private TrackedValue<List<JavadocTagDto>> tags = unsetValue();
 
+  /**
+   * Creating a new builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * JavadocDtoBuilder builder = JavadocDtoBuilder.create();
+   * }</pre>
+   *
+   * @return builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}
+   */
+  public static JavadocDtoBuilder create() {
+    return new JavadocDtoBuilder();
+  }
+
   /** Empty constructor of builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}. */
   public JavadocDtoBuilder() {}
 
@@ -91,88 +108,50 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   }
 
   /**
-   * Creating a new builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}.
+   * Conditionally applies builder modifications if the condition is true.
    *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocDtoBuilder builder = JavadocDtoBuilder.create();
-   * }</pre>
-   *
-   * @return builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}
+   * @param condition the condition to evaluate
+   * @param yesCondition the consumer to apply if condition is true
+   * @return this builder instance
    */
-  public static JavadocDtoBuilder create() {
-    return new JavadocDtoBuilder();
+  public JavadocDtoBuilder conditional(
+      BooleanSupplier condition, Consumer<JavadocDtoBuilder> yesCondition) {
+    return conditional(condition, yesCondition, null);
   }
 
   /**
-   * Sets the value for <code>exampleUsageCodeBlock</code> using a builder consumer that produces
-   * the value.
+   * Conditionally applies builder modifications based on a condition evaluation.
    *
-   * <p>Generated from setter {@link JavadocDto#setExampleUsageCodeBlock(JavadocCodeBlockDto)
-   * setExampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.exampleUsageCodeBlock(javadocCodeBlockDtoBuilder -> javadocCodeBlockDtoBuilder);
-   * }</pre>
-   *
-   * @param exampleUsageCodeBlockBuilderConsumer consumer providing an instance of a builder for the
-   *     usage-example code block, or {@code null} to clear it
-   * @return current instance of builder
+   * @param condition the condition to evaluate
+   * @param trueCase the consumer to apply if condition is true
+   * @param falseCase the consumer to apply if condition is false (can be null)
+   * @return this builder instance
    */
-  public JavadocDtoBuilder exampleUsageCodeBlock(
-      Consumer<JavadocCodeBlockDtoBuilder> exampleUsageCodeBlockBuilderConsumer) {
-    JavadocCodeBlockDtoBuilder builder =
-        this.exampleUsageCodeBlock.isSet()
-            ? new JavadocCodeBlockDtoBuilder(this.exampleUsageCodeBlock.value())
-            : JavadocCodeBlockDtoBuilder.create();
-    exampleUsageCodeBlockBuilderConsumer.accept(builder);
-    this.exampleUsageCodeBlock = changedValue(builder.build());
+  public JavadocDtoBuilder conditional(
+      BooleanSupplier condition,
+      Consumer<JavadocDtoBuilder> trueCase,
+      Consumer<JavadocDtoBuilder> falseCase) {
+    if (condition.getAsBoolean()) {
+      trueCase.accept(this);
+    } else if (falseCase != null) {
+      falseCase.accept(this);
+    }
     return this;
   }
 
   /**
-   * Sets the value for <code>exampleUsageCodeBlock</code> by invoking the provided supplier.
+   * Adds a deprecation tag with formatted description (shortcut mirroring {@link
+   * JavadocDto#addDeprecated}).
    *
-   * <p>Generated from setter {@link JavadocDto#setExampleUsageCodeBlock(JavadocCodeBlockDto)
-   * setExampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock)}
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code deprecated("100%%")}.
    *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.exampleUsageCodeBlock(JavadocCodeBlockDto::new);
-   * }</pre>
-   *
-   * @param exampleUsageCodeBlockSupplier supplier for the usage-example code block, or {@code null}
-   *     to clear it
+   * @param descriptionFormat the format string for the deprecation description
+   * @param args optional arguments referenced by format specifiers
    * @return current instance of builder
    */
-  public JavadocDtoBuilder exampleUsageCodeBlock(
-      Supplier<JavadocCodeBlockDto> exampleUsageCodeBlockSupplier) {
-    this.exampleUsageCodeBlock = changedValue(exampleUsageCodeBlockSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>exampleUsageCodeBlock</code>.
-   *
-   * <p>Generated from setter {@link JavadocDto#setExampleUsageCodeBlock(JavadocCodeBlockDto)
-   * setExampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.exampleUsageCodeBlock(new JavadocCodeBlockDto());
-   * }</pre>
-   *
-   * @param exampleUsageCodeBlock the usage-example code block, or {@code null} to clear it
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder exampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock) {
-    this.exampleUsageCodeBlock = changedValue(exampleUsageCodeBlock);
-    return this;
+  public JavadocDtoBuilder deprecated(String descriptionFormat, Object... args) {
+    return tag(new JavadocTagDto(JavadocTag.DEPRECATED, String.format(descriptionFormat, args)));
   }
 
   /**
@@ -254,6 +233,109 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   }
 
   /**
+   * Sets the value for <code>exampleUsageCodeBlock</code> using a builder consumer that produces
+   * the value.
+   *
+   * <p>Generated from setter {@link JavadocDto#setExampleUsageCodeBlock(JavadocCodeBlockDto)
+   * setExampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.exampleUsageCodeBlock(javadocCodeBlockDtoBuilder -> javadocCodeBlockDtoBuilder);
+   * }</pre>
+   *
+   * @param exampleUsageCodeBlockBuilderConsumer consumer providing an instance of a builder for the
+   *     usage-example code block, or {@code null} to clear it
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder exampleUsageCodeBlock(
+      Consumer<JavadocCodeBlockDtoBuilder> exampleUsageCodeBlockBuilderConsumer) {
+    JavadocCodeBlockDtoBuilder builder =
+        this.exampleUsageCodeBlock.isSet()
+            ? new JavadocCodeBlockDtoBuilder(this.exampleUsageCodeBlock.value())
+            : JavadocCodeBlockDtoBuilder.create();
+    exampleUsageCodeBlockBuilderConsumer.accept(builder);
+    this.exampleUsageCodeBlock = changedValue(builder.build());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>exampleUsageCodeBlock</code> by invoking the provided supplier.
+   *
+   * <p>Generated from setter {@link JavadocDto#setExampleUsageCodeBlock(JavadocCodeBlockDto)
+   * setExampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.exampleUsageCodeBlock(JavadocCodeBlockDto::new);
+   * }</pre>
+   *
+   * @param exampleUsageCodeBlockSupplier supplier for the usage-example code block, or {@code null}
+   *     to clear it
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder exampleUsageCodeBlock(
+      Supplier<JavadocCodeBlockDto> exampleUsageCodeBlockSupplier) {
+    this.exampleUsageCodeBlock = changedValue(exampleUsageCodeBlockSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>exampleUsageCodeBlock</code>.
+   *
+   * <p>Generated from setter {@link JavadocDto#setExampleUsageCodeBlock(JavadocCodeBlockDto)
+   * setExampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.exampleUsageCodeBlock(new JavadocCodeBlockDto());
+   * }</pre>
+   *
+   * @param exampleUsageCodeBlock the usage-example code block, or {@code null} to clear it
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder exampleUsageCodeBlock(JavadocCodeBlockDto exampleUsageCodeBlock) {
+    this.exampleUsageCodeBlock = changedValue(exampleUsageCodeBlock);
+    return this;
+  }
+
+  /**
+   * Adds a {@code @param} tag with formatted description (shortcut mirroring {@link
+   * JavadocDto#addParam}).
+   *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code param("rate", "100%%")}.
+   *
+   * @param paramName the parameter name
+   * @param descriptionFormat the format string for the parameter description
+   * @param args optional arguments referenced by format specifiers
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder param(String paramName, String descriptionFormat, Object... args) {
+    return tag(
+        new JavadocTagDto(
+            JavadocTag.PARAM, paramName + " " + String.format(descriptionFormat, args)));
+  }
+
+  /**
+   * Adds a {@code @return} tag with formatted description (shortcut mirroring {@link
+   * JavadocDto#addReturn}).
+   *
+   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
+   * percent sign must be written as {@code %%}, e.g. {@code returns("100%%")}.
+   *
+   * @param descriptionFormat the format string for the return description
+   * @param args optional arguments referenced by format specifiers
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder returns(String descriptionFormat, Object... args) {
+    return tag(new JavadocTagDto(JavadocTag.RETURN, String.format(descriptionFormat, args)));
+  }
+
+  /**
    * Adds a single element to <code>tags</code>.
    *
    * <p>Configures {@link JavadocDto#getTags()}.
@@ -271,6 +353,17 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
     newCollection.add(element);
     this.tags = changedValue(newCollection);
     return this;
+  }
+
+  /**
+   * Adds a tag with the given name and value (shortcut mirroring {@link JavadocDto#addTag}).
+   *
+   * @param tagName the tag name without @ prefix
+   * @param tagValue the tag value
+   * @return current instance of builder
+   */
+  public JavadocDtoBuilder tag(String tagName, String tagValue) {
+    return tag(new JavadocTagDto(tagName, tagValue));
   }
 
   /**
@@ -332,71 +425,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   }
 
   /**
-   * Conditionally applies builder modifications if the condition is true.
-   *
-   * @param condition the condition to evaluate
-   * @param yesCondition the consumer to apply if condition is true
-   * @return this builder instance
-   */
-  public JavadocDtoBuilder conditional(
-      BooleanSupplier condition, Consumer<JavadocDtoBuilder> yesCondition) {
-    return conditional(condition, yesCondition, null);
-  }
-
-  /**
-   * Conditionally applies builder modifications based on a condition evaluation.
-   *
-   * @param condition the condition to evaluate
-   * @param trueCase the consumer to apply if condition is true
-   * @param falseCase the consumer to apply if condition is false (can be null)
-   * @return this builder instance
-   */
-  public JavadocDtoBuilder conditional(
-      BooleanSupplier condition,
-      Consumer<JavadocDtoBuilder> trueCase,
-      Consumer<JavadocDtoBuilder> falseCase) {
-    if (condition.getAsBoolean()) {
-      trueCase.accept(this);
-    } else if (falseCase != null) {
-      falseCase.accept(this);
-    }
-    return this;
-  }
-
-  /**
-   * Adds a {@code @param} tag with formatted description (shortcut mirroring {@link
-   * JavadocDto#addParam}).
-   *
-   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
-   * percent sign must be written as {@code %%}, e.g. {@code param("rate", "100%%")}.
-   *
-   * @param paramName the parameter name
-   * @param descriptionFormat the format string for the parameter description
-   * @param args optional arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder param(String paramName, String descriptionFormat, Object... args) {
-    return tag(
-        new JavadocTagDto(
-            JavadocTag.PARAM, paramName + " " + String.format(descriptionFormat, args)));
-  }
-
-  /**
-   * Adds a {@code @return} tag with formatted description (shortcut mirroring {@link
-   * JavadocDto#addReturn}).
-   *
-   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
-   * percent sign must be written as {@code %%}, e.g. {@code returns("100%%")}.
-   *
-   * @param descriptionFormat the format string for the return description
-   * @param args optional arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder returns(String descriptionFormat, Object... args) {
-    return tag(new JavadocTagDto(JavadocTag.RETURN, String.format(descriptionFormat, args)));
-  }
-
-  /**
    * Adds a {@code @throws} tag with formatted description (shortcut mirroring {@link
    * JavadocDto#addThrows}).
    *
@@ -413,32 +441,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
     return tag(
         new JavadocTagDto(
             JavadocTag.THROWS, exceptionName + " " + String.format(descriptionFormat, args)));
-  }
-
-  /**
-   * Adds a deprecation tag with formatted description (shortcut mirroring {@link
-   * JavadocDto#addDeprecated}).
-   *
-   * <p>The description is passed through {@link String#format(String, Object...)}; a literal
-   * percent sign must be written as {@code %%}, e.g. {@code deprecated("100%%")}.
-   *
-   * @param descriptionFormat the format string for the deprecation description
-   * @param args optional arguments referenced by format specifiers
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder deprecated(String descriptionFormat, Object... args) {
-    return tag(new JavadocTagDto(JavadocTag.DEPRECATED, String.format(descriptionFormat, args)));
-  }
-
-  /**
-   * Adds a tag with the given name and value (shortcut mirroring {@link JavadocDto#addTag}).
-   *
-   * @param tagName the tag name without @ prefix
-   * @param tagValue the tag value
-   * @return current instance of builder
-   */
-  public JavadocDtoBuilder tag(String tagName, String tagValue) {
-    return tag(new JavadocTagDto(tagName, tagValue));
   }
 
   /**
@@ -460,6 +462,31 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
                 body == null ? null : new JavadocCodeBlockDtoBuilder(body).build()));
     this.tags.ifSet(values -> result.getTags().addAll(Objects.requireNonNull(values)));
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    JavadocDtoBuilder that = (JavadocDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(description, that.description)
+        .append(exampleUsageCodeBlock, that.exampleUsageCodeBlock)
+        .append(tags, that.tags)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(description)
+        .append(exampleUsageCodeBlock)
+        .append(tags)
+        .toHashCode();
   }
 
   /**
