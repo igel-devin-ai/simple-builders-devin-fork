@@ -312,7 +312,8 @@ public final class InterfaceDeclarationDtoBuilder
   private static void applyConstantModifiers(ClassFieldDto value) {
     // fields in interfaces and annotation types are implicitly static final: enforce the
     // flags the language implies instead of rejecting or silently generating wrong code
-    Objects.requireNonNull(value).setStatic(true);
+    Objects.requireNonNull(value);
+    value.setStatic(true);
     value.setFinal(true);
   }
 

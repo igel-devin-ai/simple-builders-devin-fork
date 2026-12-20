@@ -780,7 +780,8 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Appends one entry to static fields.
+   * Appends one entry to static fields and marks it {@code static}, because fields in {@code
+   * staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
@@ -809,13 +810,20 @@ public final class RecordDeclarationDtoBuilder
     return this;
   }
 
+  /**
+   * Enforces the {@code static} flag: a field in the {@code staticFields} collection is static by
+   * construction.
+   *
+   * @param value field to adjust
+   */
   private static void applyStaticModifier(ClassFieldDto value) {
-    // a field in the staticFields collection is static by construction: enforce the flag
-    Objects.requireNonNull(value).setStatic(true);
+    Objects.requireNonNull(value);
+    value.setStatic(true);
   }
 
   /**
-   * Appends static fields configured by the consumer.
+   * Appends a static field configured by the consumer and marks it {@code static}, because fields
+   * in {@code staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
@@ -841,7 +849,8 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Replaces static fields, copying the collection container.
+   * Replaces static fields, copying the collection container and marking every field {@code
+   * static}, because fields in {@code staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
@@ -871,7 +880,8 @@ public final class RecordDeclarationDtoBuilder
   }
 
   /**
-   * Appends static fields configured by each consumer.
+   * Appends static fields configured by each consumer and marks them {@code static}, because fields
+   * in {@code staticFields} are static by construction.
    *
    * <h4>Example:</h4>
    *
