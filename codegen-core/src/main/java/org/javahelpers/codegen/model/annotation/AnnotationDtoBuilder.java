@@ -52,8 +52,8 @@ import org.javahelpers.codegen.model.type.TypeName;
  * the static {@code create()} method to obtain a new builder instance, configure the desired
  * properties using the setter methods, and then call {@code build()} to create the final DTO.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -61,30 +61,110 @@ import org.javahelpers.codegen.model.type.TypeName;
  * AnnotationDto result =
  *     AnnotationDtoBuilder.create()
  *         .annotationType(Deprecated.class)
- *         .annotationType(() -> TypeName.of(Deprecated.class))
- *         .annotationType(TypeName.of(Deprecated.class))
- *         .annotationType(Deprecated.class)
- *         .annotationType("java.lang", "Deprecated")
- *         .members(Map.entry("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
- *         .member("value", "name")
- *         .member("value", new ValueExpression("1", ValueExpression.Kind.RAW))
- *         .addMemberAnnotation("value", b -> b.annotationType(Deprecated.class))
- *         .addMemberString("value", "name")
- *         .addMemberInt("value", 42)
- *         .addMemberBoolean("value", true)
- *         .addMemberClass("value", String.class)
- *         .addMemberClass("value", new TypeName("org.example", "Person"))
- *         .addMemberEnum("value", Thread.State.RUNNABLE)
- *         .members(b -> b.put("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
- *         .members(() -> Map.of("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
- *         .members(Map.of("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
- *         .conditional(() -> true, b -> b.annotationType(Deprecated.class))
- *         .conditional(
- *             () -> true,
- *             b -> b.annotationType(Deprecated.class),
- *             b -> b.annotationType(Deprecated.class))
  *         .build();
- * AnnotationDto empty =
+ * AnnotationDto alternative1 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(() -> TypeName.of(Deprecated.class))
+ *         .build();
+ * AnnotationDto alternative2 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(TypeName.of(Deprecated.class))
+ *         .build();
+ * AnnotationDto alternative3 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType("java.lang", "Deprecated")
+ *         .build();
+ * AnnotationDto alternative4 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .members(
+ *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+ *         .build();
+ * AnnotationDto alternative5 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .member("since", "\"1.2\"")
+ *         .build();
+ * AnnotationDto alternative6 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .member("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING))
+ *         .build();
+ * AnnotationDto alternative7 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType("jakarta.persistence", "AssociationOverride")
+ *         .addMemberString("name", "address")
+ *         .addMemberAnnotation(
+ *             "joinTable",
+ *             b ->
+ *                 b.annotationType("jakarta.persistence", "JoinTable")
+ *                     .addMemberString("name", "person_address"))
+ *         .build();
+ * AnnotationDto alternative8 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(java.beans.BeanProperty.class)
+ *         .addMemberString("description", "Deprecation Reason")
+ *         .build();
+ * AnnotationDto alternative9 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType("org.junit.jupiter.api", "Order")
+ *         .addMemberInt("value", 1)
+ *         .build();
+ * AnnotationDto alternative10 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .addMemberBoolean("forRemoval", true)
+ *         .build();
+ * AnnotationDto alternative11 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(
+ *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+ *         .addMemberClass("forClass", String.class)
+ *         .build();
+ * AnnotationDto alternative12 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(
+ *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+ *         .addMemberClass("forClass", new TypeName("org.example", "Person"))
+ *         .build();
+ * AnnotationDto alternative13 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(java.lang.annotation.Retention.class)
+ *         .addMemberEnum("value", java.lang.annotation.RetentionPolicy.RUNTIME)
+ *         .build();
+ * AnnotationDto alternative14 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .members(
+ *             b -> b.put("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+ *         .build();
+ * AnnotationDto alternative15 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .members(
+ *             () -> Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+ *         .build();
+ * AnnotationDto alternative16 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .members(Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+ *         .build();
+ * AnnotationDto alternative17 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.removeLegacyApi"),
+ *             b -> b.addMemberBoolean("forRemoval", true))
+ *         .build();
+ * AnnotationDto alternative18 =
+ *     AnnotationDtoBuilder.create()
+ *         .annotationType(Deprecated.class)
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.removeLegacyApi"),
+ *             b -> b.addMemberBoolean("forRemoval", true),
+ *             b -> b.addMemberBoolean("forRemoval", false))
+ *         .build();
+ * AnnotationDto fresh =
  *     new AnnotationDtoBuilder()
  *         .annotationType(Deprecated.class)
  *         .build();
@@ -92,9 +172,10 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     new AnnotationDtoBuilder(result)
  *         .build();
  * AnnotationDto updated =
- *     result.with(b -> b.annotationType(Deprecated.class));
- * AnnotationDto editing =
- *     result.with()
+ *     result
+ *         .with(b -> b.addMemberString("since", "2.0"))
+ *         .with()
+ *         .addMemberBoolean("forRemoval", true)
  *         .build();
  * }</pre>
  */
@@ -128,9 +209,12 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationDto result =
-   *     new AnnotationDtoBuilder(
-   *         AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   * AnnotationDto person =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType(Deprecated.class)
+   *         .build();
+   * AnnotationDto copy =
+   *     new AnnotationDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -170,7 +254,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
    *         .annotationType(() -> TypeName.of(Deprecated.class))
    *         .build();
    * }</pre>
@@ -194,7 +277,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
    *         .annotationType(TypeName.of(Deprecated.class))
    *         .build();
    * }</pre>
@@ -216,7 +298,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .annotationType(Deprecated.class)
    *         .build();
    * }</pre>
    *
@@ -235,7 +316,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
    *         .annotationType("java.lang", "Deprecated")
    *         .build();
    * }</pre>
@@ -259,7 +339,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .members(Map.entry("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
+   *         .members(
+   *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
    *         .build();
    * }</pre>
    *
@@ -280,7 +361,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .member("value", "name")
+   *         .member("since", "\"1.2\"")
    *         .build();
    * }</pre>
    *
@@ -305,7 +386,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .member("value", new ValueExpression("1", ValueExpression.Kind.RAW))
+   *         .member("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING))
    *         .build();
    * }</pre>
    *
@@ -333,8 +414,13 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .addMemberAnnotation("value", b -> b.annotationType(Deprecated.class))
+   *         .annotationType("jakarta.persistence", "AssociationOverride")
+   *         .addMemberString("name", "address")
+   *         .addMemberAnnotation(
+   *             "joinTable",
+   *             b ->
+   *                 b.annotationType("jakarta.persistence", "JoinTable")
+   *                     .addMemberString("name", "person_address"))
    *         .build();
    * }</pre>
    *
@@ -366,8 +452,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .addMemberString("value", "name")
+   *         .annotationType(java.beans.BeanProperty.class)
+   *         .addMemberString("description", "Deprecation Reason")
    *         .build();
    * }</pre>
    *
@@ -387,8 +473,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .addMemberInt("value", 42)
+   *         .annotationType("org.junit.jupiter.api", "Order")
+   *         .addMemberInt("value", 1)
    *         .build();
    * }</pre>
    *
@@ -409,7 +495,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .addMemberBoolean("value", true)
+   *         .addMemberBoolean("forRemoval", true)
    *         .build();
    * }</pre>
    *
@@ -429,8 +515,9 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .addMemberClass("value", String.class)
+   *         .annotationType(
+   *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+   *         .addMemberClass("forClass", String.class)
    *         .build();
    * }</pre>
    *
@@ -450,8 +537,9 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .addMemberClass("value", new TypeName("org.example", "Person"))
+   *         .annotationType(
+   *             "org.javahelpers.simple.builders.core.annotations", "BuilderImplementation")
+   *         .addMemberClass("forClass", new TypeName("org.example", "Person"))
    *         .build();
    * }</pre>
    *
@@ -471,8 +559,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <pre>{@code
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .addMemberEnum("value", Thread.State.RUNNABLE)
+   *         .annotationType(java.lang.annotation.Retention.class)
+   *         .addMemberEnum("value", java.lang.annotation.RetentionPolicy.RUNTIME)
    *         .build();
    * }</pre>
    *
@@ -529,7 +617,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .members(b -> b.put("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
+   *         .members(
+   *             b -> b.put("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
    *         .build();
    * }</pre>
    *
@@ -559,7 +648,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .members(() -> Map.of("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
+   *         .members(
+   *             () -> Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
    *         .build();
    * }</pre>
    *
@@ -582,7 +672,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .members(Map.of("value", new ValueExpression("1", ValueExpression.Kind.RAW)))
+   *         .members(Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
    *         .build();
    * }</pre>
    *
@@ -603,7 +693,9 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .conditional(() -> true, b -> b.annotationType(Deprecated.class))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.removeLegacyApi"),
+   *             b -> b.addMemberBoolean("forRemoval", true))
    *         .build();
    * }</pre>
    *
@@ -626,9 +718,9 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
    *         .conditional(
-   *             () -> true,
-   *             b -> b.annotationType(Deprecated.class),
-   *             b -> b.annotationType(Deprecated.class))
+   *             () -> Boolean.getBoolean("person.removeLegacyApi"),
+   *             b -> b.addMemberBoolean("forRemoval", true),
+   *             b -> b.addMemberBoolean("forRemoval", false))
    *         .build();
    * }</pre>
    *
@@ -726,7 +818,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
      *         .annotationType(Deprecated.class)
      *         .build();
      * AnnotationDto updated =
-     *     person.with(b -> b.annotationType(Deprecated.class));
+     *     person
+     *         .with(b -> b.addMemberString("since", "2.0"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -755,8 +848,10 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
      *     AnnotationDtoBuilder.create()
      *         .annotationType(Deprecated.class)
      *         .build();
-     * AnnotationDto result =
-     *     person.with()
+     * AnnotationDto edited =
+     *     person
+     *         .with()
+     *         .addMemberString("since", "2.0")
      *         .build();
      * }</pre>
      *

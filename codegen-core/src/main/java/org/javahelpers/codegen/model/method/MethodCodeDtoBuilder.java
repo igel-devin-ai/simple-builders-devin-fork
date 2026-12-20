@@ -57,8 +57,8 @@ import org.javahelpers.codegen.model.type.TypeName;
  * static {@code create()} method to obtain a new builder instance, configure the desired properties
  * using the setter methods, and then call {@code build()} to create the final DTO.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -66,30 +66,109 @@ import org.javahelpers.codegen.model.type.TypeName;
  * MethodCodeDto result =
  *     MethodCodeDtoBuilder.create()
  *         .codeFormat("return name;")
- *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
- *         .codeArgument("name", "name")
- *         .codeArgument("name", new TypeName("org.example", "Person"))
- *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
- *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeBlockImport(new RegularImport(String.class))
- *         .codeBlockImport(String.class)
- *         .codeBlockImport(new TypeName("org.example", "Person"))
- *         .codeBlockImports(new RegularImport(String.class))
- *         .codeBlockImports(b -> b.add(new RegularImport(String.class)))
- *         .codeBlockImports(() -> Set.of(new RegularImport(String.class)))
- *         .codeBlockImports(Set.of(new RegularImport(String.class)))
- *         .staticImport(String.class, "CASE_INSENSITIVE_ORDER")
- *         .codeFormat(sb -> sb.append("return name;"))
- *         .codeFormat(() -> "return name;")
- *         .codeFormat("%s", "return name;")
- *         .codeFormat("return name;")
- *         .conditional(() -> true, b -> b.codeFormat("return name;"))
- *         .conditional(
- *             () -> true, b -> b.codeFormat("return name;"), b -> b.codeFormat("return name;"))
  *         .build();
- * MethodCodeDto empty =
+ * MethodCodeDto alternative1 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
+ *         .build();
+ * MethodCodeDto alternative2 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArgument("name", "name")
+ *         .build();
+ * MethodCodeDto alternative3 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("$personType:T person;")
+ *         .codeArgument("personType", new TypeName("org.example", "Person"))
+ *         .build();
+ * MethodCodeDto alternative4 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
+ *         .build();
+ * MethodCodeDto alternative5 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
+ *         .build();
+ * MethodCodeDto alternative6 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
+ *         .build();
+ * MethodCodeDto alternative7 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
+ *         .build();
+ * MethodCodeDto alternative8 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImport(new RegularImport(java.util.Objects.class))
+ *         .build();
+ * MethodCodeDto alternative9 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImport(java.util.Objects.class)
+ *         .build();
+ * MethodCodeDto alternative10 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImport(TypeName.of(java.util.Objects.class))
+ *         .build();
+ * MethodCodeDto alternative11 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(new RegularImport(java.util.Objects.class))
+ *         .build();
+ * MethodCodeDto alternative12 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
+ *         .build();
+ * MethodCodeDto alternative13 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
+ *         .build();
+ * MethodCodeDto alternative14 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
+ *         .build();
+ * MethodCodeDto alternative15 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return requireNonNull(name);")
+ *         .staticImport(java.util.Objects.class, "requireNonNull")
+ *         .build();
+ * MethodCodeDto alternative16 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat(sb -> sb.append("return name;"))
+ *         .build();
+ * MethodCodeDto alternative17 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat(() -> "return name;")
+ *         .build();
+ * MethodCodeDto alternative18 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("%s", "return name;")
+ *         .build();
+ * MethodCodeDto alternative19 =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return name;")
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.codeFormat("return displayName;"))
+ *         .build();
+ * MethodCodeDto alternative20 =
+ *     MethodCodeDtoBuilder.create()
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.codeFormat("return displayName;"),
+ *             b -> b.codeFormat("return name;"))
+ *         .build();
+ * MethodCodeDto fresh =
  *     new MethodCodeDtoBuilder()
  *         .codeFormat("return name;")
  *         .build();
@@ -97,9 +176,12 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     new MethodCodeDtoBuilder(result)
  *         .build();
  * MethodCodeDto updated =
- *     result.with(b -> b.codeFormat("return name;"));
- * MethodCodeDto editing =
- *     result.with()
+ *     result
+ *         .with(b -> b.codeFormat("return displayName;"));
+ * MethodCodeDto edited =
+ *     result
+ *         .with()
+ *         .codeFormat("return displayName;")
  *         .build();
  * }</pre>
  */
@@ -153,9 +235,12 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodCodeDto result =
-   *     new MethodCodeDtoBuilder(
-   *         MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   * MethodCodeDto person =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return name;")
+   *         .build();
+   * MethodCodeDto copy =
+   *     new MethodCodeDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -177,7 +262,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
    *         .build();
    * }</pre>
@@ -206,7 +291,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArgument("name", "name")
    *         .build();
    * }</pre>
@@ -228,8 +313,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeArgument("name", new TypeName("org.example", "Person"))
+   *         .codeFormat("$personType:T person;")
+   *         .codeArgument("personType", new TypeName("org.example", "Person"))
    *         .build();
    * }</pre>
    *
@@ -252,7 +337,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
    *         .build();
    * }</pre>
@@ -282,7 +367,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
    *         .build();
    * }</pre>
@@ -306,7 +391,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
    *         .build();
    * }</pre>
@@ -329,7 +414,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
    *         .build();
    * }</pre>
@@ -352,8 +437,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImport(new RegularImport(String.class))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(new RegularImport(java.util.Objects.class))
    *         .build();
    * }</pre>
    *
@@ -380,8 +465,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImport(String.class)
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(java.util.Objects.class)
    *         .build();
    * }</pre>
    *
@@ -400,8 +485,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImport(new TypeName("org.example", "Person"))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(TypeName.of(java.util.Objects.class))
    *         .build();
    * }</pre>
    *
@@ -423,8 +508,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(new RegularImport(String.class))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(new RegularImport(java.util.Objects.class))
    *         .build();
    * }</pre>
    *
@@ -447,8 +532,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(b -> b.add(new RegularImport(String.class)))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
    *         .build();
    * }</pre>
    *
@@ -477,8 +562,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(() -> Set.of(new RegularImport(String.class)))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
    *         .build();
    * }</pre>
    *
@@ -501,8 +586,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(Set.of(new RegularImport(String.class)))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
    *         .build();
    * }</pre>
    *
@@ -523,8 +608,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .staticImport(String.class, "CASE_INSENSITIVE_ORDER")
+   *         .codeFormat("return requireNonNull(name);")
+   *         .staticImport(java.util.Objects.class, "requireNonNull")
    *         .build();
    * }</pre>
    *
@@ -546,7 +631,6 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .codeFormat(sb -> sb.append("return name;"))
    *         .build();
    * }</pre>
@@ -571,7 +655,6 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .codeFormat(() -> "return name;")
    *         .build();
    * }</pre>
@@ -595,7 +678,6 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .codeFormat("%s", "return name;")
    *         .build();
    * }</pre>
@@ -620,7 +702,6 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
    *         .codeFormat("return name;")
-   *         .codeFormat("return name;")
    *         .build();
    * }</pre>
    *
@@ -641,7 +722,9 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
    *         .codeFormat("return name;")
-   *         .conditional(() -> true, b -> b.codeFormat("return name;"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.codeFormat("return displayName;"))
    *         .build();
    * }</pre>
    *
@@ -662,9 +745,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <pre>{@code
    * MethodCodeDto result =
    *     MethodCodeDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .conditional(
-   *             () -> true, b -> b.codeFormat("return name;"), b -> b.codeFormat("return name;"))
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.codeFormat("return displayName;"),
+   *             b -> b.codeFormat("return name;"))
    *         .build();
    * }</pre>
    *
@@ -758,7 +842,8 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
      *         .codeFormat("return name;")
      *         .build();
      * MethodCodeDto updated =
-     *     person.with(b -> b.codeFormat("return name;"));
+     *     person
+     *         .with(b -> b.codeFormat("return displayName;"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -787,8 +872,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
      *     MethodCodeDtoBuilder.create()
      *         .codeFormat("return name;")
      *         .build();
-     * MethodCodeDto result =
-     *     person.with()
+     * MethodCodeDto edited =
+     *     person
+     *         .with()
+     *         .codeFormat("return displayName;")
      *         .build();
      * }</pre>
      *

@@ -54,45 +54,84 @@ import org.javahelpers.codegen.model.type.TypeName;
  * static {@code create()} method to obtain a new builder instance, configure the desired properties
  * using the setter methods, and then call {@code build()} to create the final DTO.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
  * ConstructorDto result =
  *     ConstructorDtoBuilder.create()
- *         .visibility(AccessModifier.PUBLIC)
+ *         .build();
+ * ConstructorDto alternative1 =
+ *     ConstructorDtoBuilder.create()
+ *         .parameter(String.class, "name")
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .javadoc(b -> b.description("Creates a person."))
+ *         .methodCodeDto(b -> b.codeFormat("java.util.Objects.requireNonNull(name);"))
+ *         .visibility(() -> AccessModifier.PUBLIC)
+ *         .build();
+ * ConstructorDto alternative2 =
+ *     ConstructorDtoBuilder.create()
+ *         .parameter(String.class, "name")
  *         .annotation(Deprecated.class)
+ *         .javadoc(() -> JavadocDtoBuilder.create().description("Creates a person.").build())
+ *         .methodCodeDto(
+ *             () ->
+ *                 MethodCodeDtoBuilder.create()
+ *                     .codeFormat("java.util.Objects.requireNonNull(name);")
+ *                     .build())
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .build();
+ * ConstructorDto alternative3 =
+ *     ConstructorDtoBuilder.create()
+ *         .parameter(String.class, "name")
  *         .annotation("java.lang", "Deprecated")
+ *         .javadoc(JavadocDtoBuilder.create().description("Creates a person.").build())
+ *         .methodCodeDto(
+ *             MethodCodeDtoBuilder.create()
+ *                 .codeFormat("java.util.Objects.requireNonNull(name);")
+ *                 .build())
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.privateConstructor"),
+ *             b -> b.visibility(AccessModifier.PRIVATE))
+ *         .build();
+ * ConstructorDto alternative4 =
+ *     ConstructorDtoBuilder.create()
  *         .annotation(b -> b.annotationType(Deprecated.class))
- *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .annotations(
- *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .annotations(
- *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .javadoc(b -> b.description("A person."))
- *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
- *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
- *         .methodCodeDto(b -> b.codeFormat("return name;"))
- *         .methodCodeDto(() -> MethodCodeDtoBuilder.create().codeFormat("return name;").build())
- *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
  *         .parameter(
  *             MethodParameterDtoBuilder.create()
  *                 .parameterName("name")
  *                 .parameterTypeName(String.class)
  *                 .build())
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.privateConstructor"),
+ *             b -> b.visibility(AccessModifier.PRIVATE),
+ *             b -> b.visibility(AccessModifier.PUBLIC))
+ *         .build();
+ * ConstructorDto alternative5 =
+ *     ConstructorDtoBuilder.create()
+ *         .annotations(b -> b.annotationType(Deprecated.class))
  *         .parameter(
  *             b -> {
  *               b.parameterName("name");
  *               b.parameterTypeName(String.class);
  *             })
+ *         .build();
+ * ConstructorDto alternative6 =
+ *     ConstructorDtoBuilder.create()
+ *         .annotations(
+ *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *         .parameters(
  *             b -> {
  *               b.parameterName("name");
  *               b.parameterTypeName(String.class);
  *             })
+ *         .build();
+ * ConstructorDto alternative7 =
+ *     ConstructorDtoBuilder.create()
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *         .parameters(
  *             () ->
  *                 List.of(
@@ -100,35 +139,47 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                         .parameterName("name")
  *                         .parameterTypeName(String.class)
  *                         .build()))
+ *         .build();
+ * ConstructorDto alternative8 =
+ *     ConstructorDtoBuilder.create()
  *         .parameters(
  *             List.of(
  *                 MethodParameterDtoBuilder.create()
  *                     .parameterName("name")
  *                     .parameterTypeName(String.class)
  *                     .build()))
- *         .visibility(() -> AccessModifier.PUBLIC)
- *         .visibility(AccessModifier.PUBLIC)
- *         .conditional(() -> true, b -> b.visibility(AccessModifier.PUBLIC))
- *         .conditional(
- *             () -> true,
- *             b -> b.visibility(AccessModifier.PUBLIC),
- *             b -> b.visibility(AccessModifier.PUBLIC))
- *         .parameter(String.class, "name")
- *         .parameter(new TypeName("org.example", "Person"), "name")
- *         .code("return name;")
- *         .code("%s", "return name;")
  *         .build();
- * ConstructorDto empty =
+ * ConstructorDto alternative9 =
+ *     ConstructorDtoBuilder.create()
+ *         .parameter(String.class, "name")
+ *         .build();
+ * ConstructorDto alternative10 =
+ *     ConstructorDtoBuilder.create()
+ *         .parameter(TypeName.of(String.class), "name")
+ *         .build();
+ * ConstructorDto alternative11 =
+ *     ConstructorDtoBuilder.create()
+ *         .parameter(String.class, "name")
+ *         .code("java.util.Objects.requireNonNull(name);")
+ *         .build();
+ * ConstructorDto alternative12 =
+ *     ConstructorDtoBuilder.create()
+ *         .parameter(String.class, "name")
+ *         .code("%s", "java.util.Objects.requireNonNull(name);")
+ *         .build();
+ * ConstructorDto fresh =
  *     new ConstructorDtoBuilder()
- *         .visibility(AccessModifier.PUBLIC)
  *         .build();
  * ConstructorDto copy =
  *     new ConstructorDtoBuilder(result)
  *         .build();
  * ConstructorDto updated =
- *     result.with(b -> b.visibility(AccessModifier.PUBLIC));
- * ConstructorDto editing =
- *     result.with()
+ *     result
+ *         .with(b -> b.visibility(AccessModifier.PRIVATE));
+ * ConstructorDto edited =
+ *     result
+ *         .with()
+ *         .visibility(AccessModifier.PRIVATE)
  *         .build();
  * }</pre>
  */
@@ -157,7 +208,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     new ConstructorDtoBuilder()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .build();
    * }</pre>
    */
@@ -170,9 +220,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDto result =
-   *     new ConstructorDtoBuilder(
-   *         ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
+   * ConstructorDto person =
+   *     ConstructorDtoBuilder.create()
+   *         .build();
+   * ConstructorDto copy =
+   *     new ConstructorDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -194,7 +246,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .build();
    * }</pre>
    *
@@ -214,7 +265,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
    *         .build();
    * }</pre>
@@ -242,7 +292,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .annotation(Deprecated.class)
    *         .build();
    * }</pre>
@@ -262,7 +311,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .annotation("java.lang", "Deprecated")
    *         .build();
    * }</pre>
@@ -283,7 +331,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .annotation(b -> b.annotationType(Deprecated.class))
    *         .build();
    * }</pre>
@@ -306,7 +353,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .annotations(b -> b.annotationType(Deprecated.class))
    *         .build();
    * }</pre>
@@ -333,7 +379,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .annotations(
    *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
    *         .build();
@@ -357,7 +402,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .annotations(
    *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
    *         .build();
@@ -382,8 +426,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .javadoc(b -> b.description("A person."))
+   *         .javadoc(b -> b.description("Creates a person."))
    *         .build();
    * }</pre>
    *
@@ -411,8 +454,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
+   *         .javadoc(() -> JavadocDtoBuilder.create().description("Creates a person.").build())
    *         .build();
    * }</pre>
    *
@@ -435,8 +477,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+   *         .javadoc(JavadocDtoBuilder.create().description("Creates a person.").build())
    *         .build();
    * }</pre>
    *
@@ -459,8 +500,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .methodCodeDto(b -> b.codeFormat("return name;"))
+   *         .parameter(String.class, "name")
+   *         .methodCodeDto(b -> b.codeFormat("java.util.Objects.requireNonNull(name);"))
    *         .build();
    * }</pre>
    *
@@ -490,8 +531,12 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .methodCodeDto(() -> MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   *         .parameter(String.class, "name")
+   *         .methodCodeDto(
+   *             () ->
+   *                 MethodCodeDtoBuilder.create()
+   *                     .codeFormat("java.util.Objects.requireNonNull(name);")
+   *                     .build())
    *         .build();
    * }</pre>
    *
@@ -514,8 +559,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   *         .parameter(String.class, "name")
+   *         .methodCodeDto(
+   *             MethodCodeDtoBuilder.create()
+   *                 .codeFormat("java.util.Objects.requireNonNull(name);")
+   *                 .build())
    *         .build();
    * }</pre>
    *
@@ -537,7 +585,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .parameter(
    *             MethodParameterDtoBuilder.create()
    *                 .parameterName("name")
@@ -569,7 +616,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .parameter(
    *             b -> {
    *               b.parameterName("name");
@@ -596,7 +642,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .parameters(
    *             b -> {
    *               b.parameterName("name");
@@ -627,7 +672,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .parameters(
    *             () ->
    *                 List.of(
@@ -656,7 +700,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .parameters(
    *             List.of(
    *                 MethodParameterDtoBuilder.create()
@@ -685,7 +728,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .visibility(() -> AccessModifier.PUBLIC)
    *         .build();
    * }</pre>
@@ -710,7 +752,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
    *         .visibility(AccessModifier.PUBLIC)
-   *         .visibility(AccessModifier.PUBLIC)
    *         .build();
    * }</pre>
    *
@@ -730,8 +771,9 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .conditional(() -> true, b -> b.visibility(AccessModifier.PUBLIC))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.privateConstructor"),
+   *             b -> b.visibility(AccessModifier.PRIVATE))
    *         .build();
    * }</pre>
    *
@@ -752,10 +794,9 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .conditional(
-   *             () -> true,
-   *             b -> b.visibility(AccessModifier.PUBLIC),
+   *             () -> Boolean.getBoolean("person.privateConstructor"),
+   *             b -> b.visibility(AccessModifier.PRIVATE),
    *             b -> b.visibility(AccessModifier.PUBLIC))
    *         .build();
    * }</pre>
@@ -785,7 +826,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .parameter(String.class, "name")
    *         .build();
    * }</pre>
@@ -807,8 +847,7 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .parameter(new TypeName("org.example", "Person"), "name")
+   *         .parameter(TypeName.of(String.class), "name")
    *         .build();
    * }</pre>
    *
@@ -829,8 +868,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .code("return name;")
+   *         .parameter(String.class, "name")
+   *         .code("java.util.Objects.requireNonNull(name);")
    *         .build();
    * }</pre>
    *
@@ -850,8 +889,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .code("%s", "return name;")
+   *         .parameter(String.class, "name")
+   *         .code("%s", "java.util.Objects.requireNonNull(name);")
    *         .build();
    * }</pre>
    *
@@ -871,7 +910,6 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <pre>{@code
    * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
    *         .build();
    * }</pre>
    */
@@ -947,10 +985,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
      * <pre>{@code
      * ConstructorDto person =
      *     ConstructorDtoBuilder.create()
-     *         .visibility(AccessModifier.PUBLIC)
      *         .build();
      * ConstructorDto updated =
-     *     person.with(b -> b.visibility(AccessModifier.PUBLIC));
+     *     person
+     *         .with(b -> b.visibility(AccessModifier.PRIVATE));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -977,10 +1015,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
      * <pre>{@code
      * ConstructorDto person =
      *     ConstructorDtoBuilder.create()
-     *         .visibility(AccessModifier.PUBLIC)
      *         .build();
-     * ConstructorDto result =
-     *     person.with()
+     * ConstructorDto edited =
+     *     person
+     *         .with()
+     *         .visibility(AccessModifier.PRIVATE)
      *         .build();
      * }</pre>
      *

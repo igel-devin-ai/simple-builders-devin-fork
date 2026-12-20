@@ -69,8 +69,8 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * the desired properties using the setter methods, and then call {@code build()} to create the
  * final DTO.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -78,51 +78,116 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * BuilderMethodDto result =
  *     BuilderMethodDtoBuilder.create()
  *         .methodName("name")
+ *         .build();
+ * BuilderMethodDto alternative1 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+ *         .returnType(new TypeName("org.example", "PersonBuilder"))
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .annotation(Deprecated.class)
- *         .annotation("java.lang", "Deprecated")
- *         .annotation(b -> b.annotationType(Deprecated.class))
- *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .annotations(
- *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .annotations(
- *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .code(sb -> sb.append("return name;"))
- *         .code(() -> "return name;")
- *         .code("%s", "return name;")
- *         .code("return name;")
- *         .conditional(() -> true, b -> b.methodName("name"))
- *         .conditional(() -> true, b -> b.methodName("name"), b -> b.methodName("name"))
+ *         .code(sb -> sb.append("this.name = name; return this;"))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"), b -> b.methodName("displayName"))
  *         .constructorField(() -> true)
- *         .constructorField(true)
- *         .exampleChainFragment(sb -> sb.append(".name(\"Person\")"))
- *         .exampleChainFragment(() -> ".name(\"Person\")")
- *         .exampleChainFragment("%s", ".name(\"Person\")")
- *         .exampleChainFragment(".name(\"Person\")")
+ *         .exampleChainFragment(sb -> sb.append(".name(\"Ada Lovelace\")"))
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
+ *         .isStatic()
+ *         .javadoc(b -> b.description("Sets the person's display name."))
+ *         .modifier(() -> AccessModifier.PUBLIC)
+ *         .ordering(() -> 1)
+ *         .priority(() -> 100)
+ *         .sourceDescription(sb -> sb.append("Sets the person's display name."))
+ *         .sourceFieldName(sb -> sb.append("name"))
+ *         .build();
+ * BuilderMethodDto alternative2 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+ *         .returnType(new TypeName("org.example", "PersonBuilder"))
+ *         .annotation(Deprecated.class)
+ *         .code(() -> "this.name = name; return this;")
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.methodName("displayName"),
+ *             b -> b.methodName("name"))
+ *         .constructorField(true)
+ *         .exampleChainFragment(() -> ".name(\"Ada Lovelace\")")
  *         .genericParameter(b -> b.name("T"))
+ *         .isStatic(true)
+ *         .javadoc(
+ *             () -> JavadocDtoBuilder.create().description("Sets the person's display name.").build())
+ *         .modifier(AccessModifier.PUBLIC)
+ *         .ordering(1)
+ *         .priority(100)
+ *         .sourceDescription(() -> "Sets the person's display name.")
+ *         .sourceFieldName(() -> "name")
+ *         .build();
+ * BuilderMethodDto alternative3 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+ *         .returnType(new TypeName("org.example", "PersonBuilder"))
+ *         .annotation("java.lang", "Deprecated")
+ *         .code("%s", "this.name = name; return this;")
+ *         .exampleChainFragment("%s", ".name(\"Ada Lovelace\")")
  *         .genericParameter("T")
+ *         .javadoc(
+ *             JavadocDtoBuilder.create().description("Sets the person's display name.").build())
+ *         .sourceDescription("%s", "Sets the person's display name.")
+ *         .sourceFieldName("%s", "name")
+ *         .build();
+ * BuilderMethodDto alternative4 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+ *         .returnType(new TypeName("org.example", "PersonBuilder"))
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .code("this.name = name; return this;")
+ *         .exampleChainFragment(".name(\"Ada Lovelace\")")
  *         .genericParameter("T", TypeName.of(Number.class))
+ *         .sourceDescription("Sets the person's display name.")
+ *         .sourceFieldName("name")
+ *         .build();
+ * BuilderMethodDto alternative5 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .annotations(b -> b.annotationType(Deprecated.class))
  *         .genericParameterWithUpperBound("T", Number.class)
- *         .genericParameters(b -> b.name("T"))
- *         .genericParameters(
- *             () -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
- *         .genericParameters(List.of(GenericParameterDtoBuilder.create().name("T").build()))
  *         .parameter(
  *             MethodParameterDtoBuilder.create()
  *                 .parameterName("name")
  *                 .parameterTypeName(String.class)
  *                 .build())
+ *         .returnTypeGeneric(List.class, String.class)
+ *         .build();
+ * BuilderMethodDto alternative6 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .annotations(
+ *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .genericParameters(b -> b.name("T"))
  *         .parameter(
  *             b -> {
  *               b.parameterName("name");
  *               b.parameterTypeName(String.class);
  *             })
+ *         .returnTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
+ *         .build();
+ * BuilderMethodDto alternative7 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .genericParameters(
+ *             () -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
  *         .parameters(
  *             b -> {
  *               b.parameterName("name");
  *               b.parameterTypeName(String.class);
  *             })
+ *         .methodName(sb -> sb.append("getName"))
+ *         .build();
+ * BuilderMethodDto alternative8 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .genericParameters(List.of(GenericParameterDtoBuilder.create().name("T").build()))
  *         .parameters(
  *             () ->
  *                 List.of(
@@ -130,54 +195,98 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *                         .parameterName("name")
  *                         .parameterTypeName(String.class)
  *                         .build()))
+ *         .methodName(() -> "getName")
+ *         .build();
+ * BuilderMethodDto alternative9 =
+ *     BuilderMethodDtoBuilder.create()
  *         .parameters(
  *             List.of(
  *                 MethodParameterDtoBuilder.create()
  *                     .parameterName("name")
  *                     .parameterTypeName(String.class)
  *                     .build()))
- *         .returnTypeGeneric(ArrayList.class, String.class)
- *         .returnTypeGeneric(TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
- *         .isStatic()
- *         .isStatic(true)
- *         .javadoc(b -> b.description("A person."))
- *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
- *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
- *         .methodCodeDto(b -> b.codeFormat("return name;"))
- *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
- *         .methodName(sb -> sb.append("getName"))
- *         .methodName(() -> "getName")
  *         .methodName("%s", "getName")
- *         .methodName("getName")
- *         .modifier(() -> AccessModifier.PUBLIC)
- *         .modifier(AccessModifier.PUBLIC)
- *         .ordering(() -> 42)
- *         .ordering(42)
- *         .priority(() -> 42)
- *         .priority(42)
- *         .returnType(() -> new TypeName("org.example", "Person"))
- *         .returnType(new TypeName("org.example", "Person"))
- *         .returnType(String.class)
- *         .returnType("org.example", "Person")
- *         .returnTypeArray(String.class)
- *         .returnTypeArray(new TypeName("org.example", "Person"))
- *         .returnTypeList(String.class)
- *         .returnTypeList(new TypeName("org.example", "Person"))
- *         .returnTypeMap(String.class, String.class)
- *         .returnTypeMap(
- *             new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
- *         .returnTypeSet(String.class)
- *         .returnTypeSet(new TypeName("org.example", "Person"))
- *         .sourceDescription(sb -> sb.append("A person."))
- *         .sourceDescription(() -> "A person.")
- *         .sourceDescription("%s", "A person.")
- *         .sourceDescription("A person.")
- *         .sourceFieldName(sb -> sb.append("name"))
- *         .sourceFieldName(() -> "name")
- *         .sourceFieldName("%s", "name")
- *         .sourceFieldName("name")
  *         .build();
- * BuilderMethodDto empty =
+ * BuilderMethodDto alternative10 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+ *         .returnType(new TypeName("org.example", "PersonBuilder"))
+ *         .methodCodeDto(b -> b.codeFormat("this.name = name; return this;"))
+ *         .build();
+ * BuilderMethodDto alternative11 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+ *         .returnType(new TypeName("org.example", "PersonBuilder"))
+ *         .methodCodeDto(
+ *             MethodCodeDtoBuilder.create().codeFormat("this.name = name; return this;").build())
+ *         .build();
+ * BuilderMethodDto alternative12 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getName")
+ *         .build();
+ * BuilderMethodDto alternative13 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .returnType(() -> TypeName.of(String.class))
+ *         .build();
+ * BuilderMethodDto alternative14 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .returnType(TypeName.of(String.class))
+ *         .build();
+ * BuilderMethodDto alternative15 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .returnType(String.class)
+ *         .build();
+ * BuilderMethodDto alternative16 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("name")
+ *         .returnType("java.lang", "String")
+ *         .build();
+ * BuilderMethodDto alternative17 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeArray(String.class)
+ *         .build();
+ * BuilderMethodDto alternative18 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeArray(TypeName.of(String.class))
+ *         .build();
+ * BuilderMethodDto alternative19 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeList(String.class)
+ *         .build();
+ * BuilderMethodDto alternative20 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeList(TypeName.of(String.class))
+ *         .build();
+ * BuilderMethodDto alternative21 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getNamesByLocale")
+ *         .returnTypeMap(String.class, String.class)
+ *         .build();
+ * BuilderMethodDto alternative22 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getNamesByLocale")
+ *         .returnTypeMap(TypeName.of(String.class), TypeName.of(String.class))
+ *         .build();
+ * BuilderMethodDto alternative23 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeSet(String.class)
+ *         .build();
+ * BuilderMethodDto alternative24 =
+ *     BuilderMethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeSet(TypeName.of(String.class))
+ *         .build();
+ * BuilderMethodDto fresh =
  *     new BuilderMethodDtoBuilder()
  *         .methodName("name")
  *         .build();
@@ -185,9 +294,12 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     new BuilderMethodDtoBuilder(result)
  *         .build();
  * BuilderMethodDto updated =
- *     result.with(b -> b.methodName("name"));
- * BuilderMethodDto editing =
- *     result.with()
+ *     result
+ *         .with(b -> b.methodName("displayName"));
+ * BuilderMethodDto edited =
+ *     result
+ *         .with()
+ *         .methodName("displayName")
  *         .build();
  * }</pre>
  */
@@ -279,8 +391,12 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * BuilderMethodDto result =
-   *     new BuilderMethodDtoBuilder(BuilderMethodDtoBuilder.create().methodName("name").build())
+   * BuilderMethodDto person =
+   *     BuilderMethodDtoBuilder.create()
+   *         .methodName("name")
+   *         .build();
+   * BuilderMethodDto copy =
+   *     new BuilderMethodDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -482,7 +598,9 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .code(sb -> sb.append("return name;"))
+   *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+   *         .returnType(new TypeName("org.example", "PersonBuilder"))
+   *         .code(sb -> sb.append("this.name = name; return this;"))
    *         .build();
    * }</pre>
    *
@@ -507,7 +625,9 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .code(() -> "return name;")
+   *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+   *         .returnType(new TypeName("org.example", "PersonBuilder"))
+   *         .code(() -> "this.name = name; return this;")
    *         .build();
    * }</pre>
    *
@@ -531,7 +651,9 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .code("%s", "return name;")
+   *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+   *         .returnType(new TypeName("org.example", "PersonBuilder"))
+   *         .code("%s", "this.name = name; return this;")
    *         .build();
    * }</pre>
    *
@@ -555,7 +677,9 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .code("return name;")
+   *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+   *         .returnType(new TypeName("org.example", "PersonBuilder"))
+   *         .code("this.name = name; return this;")
    *         .build();
    * }</pre>
    *
@@ -576,7 +700,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .conditional(() -> true, b -> b.methodName("name"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"), b -> b.methodName("displayName"))
    *         .build();
    * }</pre>
    *
@@ -597,8 +722,10 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
-   *         .conditional(() -> true, b -> b.methodName("name"), b -> b.methodName("name"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.methodName("displayName"),
+   *             b -> b.methodName("name"))
    *         .build();
    * }</pre>
    *
@@ -679,7 +806,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .exampleChainFragment(sb -> sb.append(".name(\"Person\")"))
+   *         .exampleChainFragment(sb -> sb.append(".name(\"Ada Lovelace\")"))
    *         .build();
    * }</pre>
    *
@@ -707,7 +834,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .exampleChainFragment(() -> ".name(\"Person\")")
+   *         .exampleChainFragment(() -> ".name(\"Ada Lovelace\")")
    *         .build();
    * }</pre>
    *
@@ -733,7 +860,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .exampleChainFragment("%s", ".name(\"Person\")")
+   *         .exampleChainFragment("%s", ".name(\"Ada Lovelace\")")
    *         .build();
    * }</pre>
    *
@@ -758,7 +885,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .exampleChainFragment(".name(\"Person\")")
+   *         .exampleChainFragment(".name(\"Ada Lovelace\")")
    *         .build();
    * }</pre>
    *
@@ -1117,8 +1244,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
-   *         .returnTypeGeneric(ArrayList.class, String.class)
+   *         .methodName("getAliases")
+   *         .returnTypeGeneric(List.class, String.class)
    *         .build();
    * }</pre>
    *
@@ -1140,8 +1267,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
-   *         .returnTypeGeneric(TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
+   *         .methodName("getAliases")
+   *         .returnTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -1211,7 +1338,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .javadoc(b -> b.description("A person."))
+   *         .javadoc(b -> b.description("Sets the person's display name."))
    *         .build();
    * }</pre>
    *
@@ -1240,7 +1367,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
+   *         .javadoc(
+   *             () -> JavadocDtoBuilder.create().description("Sets the person's display name.").build())
    *         .build();
    * }</pre>
    *
@@ -1264,7 +1392,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+   *         .javadoc(
+   *             JavadocDtoBuilder.create().description("Sets the person's display name.").build())
    *         .build();
    * }</pre>
    *
@@ -1285,7 +1414,9 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .methodCodeDto(b -> b.codeFormat("return name;"))
+   *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+   *         .returnType(new TypeName("org.example", "PersonBuilder"))
+   *         .methodCodeDto(b -> b.codeFormat("this.name = name; return this;"))
    *         .build();
    * }</pre>
    *
@@ -1313,7 +1444,10 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   *         .parameter(b -> b.parameterName("name").parameterTypeName(String.class))
+   *         .returnType(new TypeName("org.example", "PersonBuilder"))
+   *         .methodCodeDto(
+   *             MethodCodeDtoBuilder.create().codeFormat("this.name = name; return this;").build())
    *         .build();
    * }</pre>
    *
@@ -1336,7 +1470,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
    *         .methodName(sb -> sb.append("getName"))
    *         .build();
    * }</pre>
@@ -1363,7 +1496,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
    *         .methodName(() -> "getName")
    *         .build();
    * }</pre>
@@ -1388,7 +1520,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
    *         .methodName("%s", "getName")
    *         .build();
    * }</pre>
@@ -1413,7 +1544,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
    *         .methodName("getName")
    *         .build();
    * }</pre>
@@ -1485,7 +1615,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .ordering(() -> 42)
+   *         .ordering(() -> 1)
    *         .build();
    * }</pre>
    *
@@ -1508,7 +1638,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .ordering(42)
+   *         .ordering(1)
    *         .build();
    * }</pre>
    *
@@ -1531,7 +1661,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .priority(() -> 42)
+   *         .priority(() -> 100)
    *         .build();
    * }</pre>
    *
@@ -1554,7 +1684,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .priority(42)
+   *         .priority(100)
    *         .build();
    * }</pre>
    *
@@ -1578,7 +1708,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .returnType(() -> new TypeName("org.example", "Person"))
+   *         .returnType(() -> TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -1602,7 +1732,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .returnType(new TypeName("org.example", "Person"))
+   *         .returnType(TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -1643,7 +1773,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .returnType("org.example", "Person")
+   *         .returnType("java.lang", "String")
    *         .build();
    * }</pre>
    *
@@ -1663,7 +1793,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
+   *         .methodName("getAliases")
    *         .returnTypeArray(String.class)
    *         .build();
    * }</pre>
@@ -1683,8 +1813,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
-   *         .returnTypeArray(new TypeName("org.example", "Person"))
+   *         .methodName("getAliases")
+   *         .returnTypeArray(TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -1703,7 +1833,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
+   *         .methodName("getAliases")
    *         .returnTypeList(String.class)
    *         .build();
    * }</pre>
@@ -1723,8 +1853,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
-   *         .returnTypeList(new TypeName("org.example", "Person"))
+   *         .methodName("getAliases")
+   *         .returnTypeList(TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -1743,7 +1873,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
+   *         .methodName("getNamesByLocale")
    *         .returnTypeMap(String.class, String.class)
    *         .build();
    * }</pre>
@@ -1764,9 +1894,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
-   *         .returnTypeMap(
-   *             new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
+   *         .methodName("getNamesByLocale")
+   *         .returnTypeMap(TypeName.of(String.class), TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -1786,7 +1915,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
+   *         .methodName("getAliases")
    *         .returnTypeSet(String.class)
    *         .build();
    * }</pre>
@@ -1806,8 +1935,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * <pre>{@code
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
-   *         .methodName("name")
-   *         .returnTypeSet(new TypeName("org.example", "Person"))
+   *         .methodName("getAliases")
+   *         .returnTypeSet(TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -1830,7 +1959,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .sourceDescription(sb -> sb.append("A person."))
+   *         .sourceDescription(sb -> sb.append("Sets the person's display name."))
    *         .build();
    * }</pre>
    *
@@ -1858,7 +1987,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .sourceDescription(() -> "A person.")
+   *         .sourceDescription(() -> "Sets the person's display name.")
    *         .build();
    * }</pre>
    *
@@ -1883,7 +2012,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .sourceDescription("%s", "A person.")
+   *         .sourceDescription("%s", "Sets the person's display name.")
    *         .build();
    * }</pre>
    *
@@ -1908,7 +2037,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * BuilderMethodDto result =
    *     BuilderMethodDtoBuilder.create()
    *         .methodName("name")
-   *         .sourceDescription("A person.")
+   *         .sourceDescription("Sets the person's display name.")
    *         .build();
    * }</pre>
    *
@@ -2170,7 +2299,8 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
      *         .methodName("name")
      *         .build();
      * BuilderMethodDto updated =
-     *     person.with(b -> b.methodName("name"));
+     *     person
+     *         .with(b -> b.methodName("displayName"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -2199,8 +2329,10 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
      *     BuilderMethodDtoBuilder.create()
      *         .methodName("name")
      *         .build();
-     * BuilderMethodDto result =
-     *     person.with()
+     * BuilderMethodDto edited =
+     *     person
+     *         .with()
+     *         .methodName("displayName")
      *         .build();
      * }</pre>
      *

@@ -57,8 +57,8 @@ import org.javahelpers.codegen.model.type.TypeName;
  * static {@code create()} method to obtain a new builder instance, configure the desired properties
  * using the setter methods, and then call {@code build()} to create the final DTO.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -66,30 +66,109 @@ import org.javahelpers.codegen.model.type.TypeName;
  * CodeTemplateDto result =
  *     CodeTemplateDtoBuilder.create()
  *         .codeFormat("return name;")
- *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
- *         .codeArgument("name", "name")
- *         .codeArgument("name", new TypeName("org.example", "Person"))
- *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
- *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeBlockImport(new RegularImport(String.class))
- *         .codeBlockImport(String.class)
- *         .codeBlockImport(new TypeName("org.example", "Person"))
- *         .codeBlockImports(new RegularImport(String.class))
- *         .codeBlockImports(b -> b.add(new RegularImport(String.class)))
- *         .codeBlockImports(() -> Set.of(new RegularImport(String.class)))
- *         .codeBlockImports(Set.of(new RegularImport(String.class)))
- *         .staticImport(String.class, "CASE_INSENSITIVE_ORDER")
- *         .codeFormat(sb -> sb.append("return name;"))
- *         .codeFormat(() -> "return name;")
- *         .codeFormat("%s", "return name;")
- *         .codeFormat("return name;")
- *         .conditional(() -> true, b -> b.codeFormat("return name;"))
- *         .conditional(
- *             () -> true, b -> b.codeFormat("return name;"), b -> b.codeFormat("return name;"))
  *         .build();
- * CodeTemplateDto empty =
+ * CodeTemplateDto alternative1 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
+ *         .build();
+ * CodeTemplateDto alternative2 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArgument("name", "name")
+ *         .build();
+ * CodeTemplateDto alternative3 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("$personType:T person;")
+ *         .codeArgument("personType", new TypeName("org.example", "Person"))
+ *         .build();
+ * CodeTemplateDto alternative4 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
+ *         .build();
+ * CodeTemplateDto alternative5 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
+ *         .build();
+ * CodeTemplateDto alternative6 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
+ *         .build();
+ * CodeTemplateDto alternative7 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
+ *         .build();
+ * CodeTemplateDto alternative8 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImport(new RegularImport(java.util.Objects.class))
+ *         .build();
+ * CodeTemplateDto alternative9 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImport(java.util.Objects.class)
+ *         .build();
+ * CodeTemplateDto alternative10 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImport(TypeName.of(java.util.Objects.class))
+ *         .build();
+ * CodeTemplateDto alternative11 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(new RegularImport(java.util.Objects.class))
+ *         .build();
+ * CodeTemplateDto alternative12 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
+ *         .build();
+ * CodeTemplateDto alternative13 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
+ *         .build();
+ * CodeTemplateDto alternative14 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return Objects.requireNonNull(name);")
+ *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
+ *         .build();
+ * CodeTemplateDto alternative15 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return requireNonNull(name);")
+ *         .staticImport(java.util.Objects.class, "requireNonNull")
+ *         .build();
+ * CodeTemplateDto alternative16 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat(sb -> sb.append("return name;"))
+ *         .build();
+ * CodeTemplateDto alternative17 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat(() -> "return name;")
+ *         .build();
+ * CodeTemplateDto alternative18 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("%s", "return name;")
+ *         .build();
+ * CodeTemplateDto alternative19 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .codeFormat("return name;")
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.codeFormat("return displayName;"))
+ *         .build();
+ * CodeTemplateDto alternative20 =
+ *     CodeTemplateDtoBuilder.create()
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.codeFormat("return displayName;"),
+ *             b -> b.codeFormat("return name;"))
+ *         .build();
+ * CodeTemplateDto fresh =
  *     new CodeTemplateDtoBuilder()
  *         .codeFormat("return name;")
  *         .build();
@@ -98,11 +177,14 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * class EditableTemplate extends CodeTemplateDto implements CodeTemplateDtoBuilder.With {}
  * EditableTemplate editable = new EditableTemplate();
- * editable.setCodeFormat(result.getCodeFormat());
+ * editable.setCodeFormat("return name;");
  * CodeTemplateDto updated =
- *     editable.with(b -> b.codeFormat("return name;"));
- * CodeTemplateDto editing =
- *     editable.with()
+ *     editable
+ *         .with(b -> b.codeFormat("return displayName;"));
+ * CodeTemplateDto edited =
+ *     editable
+ *         .with()
+ *         .codeFormat("return displayName;")
  *         .build();
  * }</pre>
  */
@@ -156,9 +238,12 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * CodeTemplateDto result =
-   *     new CodeTemplateDtoBuilder(
-   *         CodeTemplateDtoBuilder.create().codeFormat("return name;").build())
+   * CodeTemplateDto person =
+   *     CodeTemplateDtoBuilder.create()
+   *         .codeFormat("return name;")
+   *         .build();
+   * CodeTemplateDto copy =
+   *     new CodeTemplateDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -180,7 +265,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
    *         .build();
    * }</pre>
@@ -209,7 +294,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArgument("name", "name")
    *         .build();
    * }</pre>
@@ -231,8 +316,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeArgument("name", new TypeName("org.example", "Person"))
+   *         .codeFormat("$personType:T person;")
+   *         .codeArgument("personType", new TypeName("org.example", "Person"))
    *         .build();
    * }</pre>
    *
@@ -255,7 +340,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
    *         .build();
    * }</pre>
@@ -285,7 +370,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
    *         .build();
    * }</pre>
@@ -309,7 +394,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
    *         .build();
    * }</pre>
@@ -332,7 +417,7 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
+   *         .codeFormat("return $name:N;")
    *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
    *         .build();
    * }</pre>
@@ -355,8 +440,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImport(new RegularImport(String.class))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(new RegularImport(java.util.Objects.class))
    *         .build();
    * }</pre>
    *
@@ -383,8 +468,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImport(String.class)
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(java.util.Objects.class)
    *         .build();
    * }</pre>
    *
@@ -403,8 +488,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImport(new TypeName("org.example", "Person"))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(TypeName.of(java.util.Objects.class))
    *         .build();
    * }</pre>
    *
@@ -426,8 +511,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(new RegularImport(String.class))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(new RegularImport(java.util.Objects.class))
    *         .build();
    * }</pre>
    *
@@ -450,8 +535,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(b -> b.add(new RegularImport(String.class)))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
    *         .build();
    * }</pre>
    *
@@ -480,8 +565,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(() -> Set.of(new RegularImport(String.class)))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
    *         .build();
    * }</pre>
    *
@@ -504,8 +589,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .codeBlockImports(Set.of(new RegularImport(String.class)))
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
    *         .build();
    * }</pre>
    *
@@ -526,8 +611,8 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
-   *         .staticImport(String.class, "CASE_INSENSITIVE_ORDER")
+   *         .codeFormat("return requireNonNull(name);")
+   *         .staticImport(java.util.Objects.class, "requireNonNull")
    *         .build();
    * }</pre>
    *
@@ -550,7 +635,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .codeFormat(sb -> sb.append("return name;"))
    *         .build();
    * }</pre>
@@ -577,7 +661,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .codeFormat(() -> "return name;")
    *         .build();
    * }</pre>
@@ -602,7 +685,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .codeFormat("%s", "return name;")
    *         .build();
    * }</pre>
@@ -628,7 +710,6 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
    *         .codeFormat("return name;")
-   *         .codeFormat("return name;")
    *         .build();
    * }</pre>
    *
@@ -649,7 +730,9 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
    *         .codeFormat("return name;")
-   *         .conditional(() -> true, b -> b.codeFormat("return name;"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.codeFormat("return displayName;"))
    *         .build();
    * }</pre>
    *
@@ -670,9 +753,10 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    * <pre>{@code
    * CodeTemplateDto result =
    *     CodeTemplateDtoBuilder.create()
-   *         .codeFormat("return name;")
    *         .conditional(
-   *             () -> true, b -> b.codeFormat("return name;"), b -> b.codeFormat("return name;"))
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.codeFormat("return displayName;"),
+   *             b -> b.codeFormat("return name;"))
    *         .build();
    * }</pre>
    *
@@ -762,10 +846,11 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
      *
      * <pre>{@code
      * class EditableTemplate extends CodeTemplateDto implements CodeTemplateDtoBuilder.With {}
-     * EditableTemplate template = new EditableTemplate();
-     * template.setCodeFormat("return name;");
+     * EditableTemplate person = new EditableTemplate();
+     * person.setCodeFormat("return name;");
      * CodeTemplateDto updated =
-     *     template.with(b -> b.codeFormat("return name;"));
+     *     person
+     *         .with(b -> b.codeFormat("return displayName;"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -791,10 +876,12 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
      *
      * <pre>{@code
      * class EditableTemplate extends CodeTemplateDto implements CodeTemplateDtoBuilder.With {}
-     * EditableTemplate template = new EditableTemplate();
-     * template.setCodeFormat("return name;");
-     * CodeTemplateDto result =
-     *     template.with()
+     * EditableTemplate person = new EditableTemplate();
+     * person.setCodeFormat("return name;");
+     * CodeTemplateDto edited =
+     *     person
+     *         .with()
+     *         .codeFormat("return displayName;")
      *         .build();
      * }</pre>
      *

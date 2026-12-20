@@ -50,8 +50,8 @@ import org.javahelpers.codegen.model.method.MethodDto;
  * and nested types. Elements must have annotation-compatible return types and no parameters,
  * generics or body. Backend limitations are checked separately.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -59,77 +59,83 @@ import org.javahelpers.codegen.model.method.MethodDto;
  * AnnotationTypeDeclarationDto result =
  *     AnnotationTypeDeclarationDtoBuilder.create()
  *         .name("PersonInfo")
- *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .annotation(b -> b.annotationType(Deprecated.class))
- *         .annotation(Deprecated.class)
- *         .annotation("java.lang", "Deprecated")
- *         .annotations(
- *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .nestedAnnotationType(b -> b.name("PersonInfo"))
- *         .conditional(() -> true, b -> b.name("Person"))
- *         .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
- *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
- *         .javadoc(b -> b.description("A person."))
- *         .javadoc("A person.")
- *         .javadoc("%s", "A person.")
- *         .method(
- *             MethodDtoBuilder.create().methodName("getName").returnType(String.class).build())
- *         .method(
- *             b -> {
- *               b.methodName("getName");
- *               b.returnType(String.class);
- *             })
- *         .methods(
- *             List.of(MethodDtoBuilder.create().methodName("getName").returnType(String.class).build()))
- *         .methods(
- *             b -> {
- *               b.methodName("getName");
- *               b.returnType(String.class);
- *             })
+ *         .build();
+ * AnnotationTypeDeclarationDto alternative1 =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
  *         .name("PersonInfo")
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
+ *         .javadoc(
+ *             JavadocDtoBuilder.create().description("Marks person-related declarations.").build())
+ *         .method(
+ *             MethodDtoBuilder.create()
+ *                 .methodName("getName")
+ *                 .returnType(String.class)
+ *                 .code("return \"Ada Lovelace\";")
+ *                 .build())
+ *         .packageName("org.example")
+ *         .formattingMode(FormattingMode.NONE)
+ *         .importStatement(new RegularImport(String.class))
+ *         .constantField(
+ *             ClassFieldDtoBuilder.create()
+ *                 .fieldName("DEFAULT_NAME")
+ *                 .fieldType(String.class)
+ *                 .isStatic()
+ *                 .isFinal()
+ *                 .literalInitializer("\"Unknown\"")
+ *                 .build())
+ *         .element(
+ *             AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build())
+ *         .build();
+ * AnnotationTypeDeclarationDto alternative2 =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
+ *         .name("PersonInfo")
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.publicApi"),
+ *             b -> b.visibility(AccessModifier.PUBLIC),
+ *             b -> b.visibility(AccessModifier.PACKAGE_PRIVATE))
+ *         .javadoc(b -> b.description("Marks person-related declarations."))
+ *         .method(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
+ *             })
  *         .nestedClass(b -> b.name("Address"))
+ *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
+ *         .constantField(
+ *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+ *         .element(
+ *             b -> {
+ *               b.methodName("value");
+ *               b.returnType(String.class);
+ *             })
+ *         .build();
+ * AnnotationTypeDeclarationDto alternative3 =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
+ *         .name("PersonInfo")
+ *         .annotation(Deprecated.class)
+ *         .javadoc("Marks person-related declarations.")
+ *         .methods(
+ *             List.of(
+ *                 MethodDtoBuilder.create()
+ *                     .methodName("getName")
+ *                     .returnType(String.class)
+ *                     .code("return \"Ada Lovelace\";")
+ *                     .build()))
  *         .nestedEnum(
  *             b -> {
  *               b.name("PersonState");
  *               b.constant("READY");
  *             })
- *         .nestedInterface(b -> b.name("PersonView"))
- *         .nestedRecord(b -> b.name("PersonRecord"))
- *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
- *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .visibility(AccessModifier.PUBLIC)
- *         .packageName("org.example")
- *         .formattingMode(FormattingMode.NONE)
- *         .importStatement(new RegularImport(String.class))
- *         .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
- *         .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
- *         .importType(new TypeName("org.example", "Person"))
- *         .importType(String.class)
- *         .imports(Set.of(new RegularImport(String.class)))
- *         .imports(new RegularImport(String.class))
- *         .constantField(
- *             ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
- *         .constantField(
- *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+ *         .importStatic(java.util.Objects.class, "requireNonNull")
  *         .constantField(
  *             b -> {
- *               b.fieldName("name");
- *               b.fieldType(String.class);
- *             })
- *         .constantFields(
- *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
- *         .constantFields(
- *             b -> {
- *               b.fieldName("name");
- *               b.fieldType(String.class);
- *             })
- *         .element(
- *             AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build())
- *         .element(
- *             b -> {
- *               b.methodName("value");
- *               b.returnType(String.class);
+ *               b.fieldName("DEFAULT_NAME");
+ *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
  *             })
  *         .elements(
  *             List.of(
@@ -137,25 +143,75 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *                     .methodName("value")
  *                     .returnType(String.class)
  *                     .build()))
- *         .annotations(List.of())
- *         .methods(List.of())
- *         .nestedTypes(List.of())
- *         .constantFields(List.of())
- *         .elements(List.of())
  *         .build();
- * GenerationTargetDto target =
- *     new AnnotationTypeDeclarationDtoBuilder(result)
- *         .packageName("org.example")
- *         .buildTarget();
- * AnnotationTypeDeclarationDto empty =
+ * AnnotationTypeDeclarationDto alternative4 =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
+ *         .name("PersonInfo")
+ *         .annotation("java.lang", "Deprecated")
+ *         .javadoc("%s", "Marks person-related declarations.")
+ *         .methods(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
+ *             })
+ *         .nestedInterface(b -> b.name("PersonView"))
+ *         .importType(new TypeName("org.example", "Person"))
+ *         .constantFields(
+ *             List.of(
+ *                 ClassFieldDtoBuilder.create()
+ *                     .fieldName("DEFAULT_NAME")
+ *                     .fieldType(String.class)
+ *                     .isStatic()
+ *                     .isFinal()
+ *                     .literalInitializer("\"Unknown\"")
+ *                     .build()))
+ *         .build();
+ * AnnotationTypeDeclarationDto alternative5 =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
+ *         .name("PersonInfo")
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .nestedRecord(b -> b.name("PersonRecord"))
+ *         .importType(String.class)
+ *         .constantFields(
+ *             b -> {
+ *               b.fieldName("DEFAULT_NAME");
+ *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
+ *             })
+ *         .build();
+ * AnnotationTypeDeclarationDto alternative6 =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
+ *         .name("PersonInfo")
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
+ *         .imports(Set.of(new RegularImport(String.class)))
+ *         .build();
+ * AnnotationTypeDeclarationDto alternative7 =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
+ *         .name("PersonInfo")
+ *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
+ *         .imports(new RegularImport(String.class))
+ *         .build();
+ * AnnotationTypeDeclarationDto fresh =
  *     new AnnotationTypeDeclarationDtoBuilder()
  *         .name("PersonInfo")
  *         .build();
- * AnnotationTypeDeclarationDto editing =
- *     result.with()
+ * AnnotationTypeDeclarationDto copy =
+ *     new AnnotationTypeDeclarationDtoBuilder(result)
  *         .build();
+ * GenerationTargetDto target =
+ *     AnnotationTypeDeclarationDtoBuilder.create()
+ *         .name("PersonInfo")
+ *         .packageName("org.example")
+ *         .buildTarget();
  * AnnotationTypeDeclarationDto updated =
- *     result.with(b -> b.name("PersonInfo"));
+ *     result
+ *         .with(b -> b.name("PersonMetadata"));
+ * AnnotationTypeDeclarationDto edited =
+ *     result
+ *         .with()
+ *         .name("PersonMetadata")
+ *         .build();
  * }</pre>
  */
 public final class AnnotationTypeDeclarationDtoBuilder
@@ -203,9 +259,12 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationTypeDeclarationDto result =
-   *     new AnnotationTypeDeclarationDtoBuilder(
-   *         AnnotationTypeDeclarationDtoBuilder.create().name("PersonInfo").build())
+   * AnnotationTypeDeclarationDto person =
+   *     AnnotationTypeDeclarationDtoBuilder.create()
+   *         .name("PersonInfo")
+   *         .build();
+   * AnnotationTypeDeclarationDto copy =
+   *     new AnnotationTypeDeclarationDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -232,7 +291,13 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *     AnnotationTypeDeclarationDtoBuilder.create()
    *         .name("PersonInfo")
    *         .constantField(
-   *             ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+   *             ClassFieldDtoBuilder.create()
+   *                 .fieldName("DEFAULT_NAME")
+   *                 .fieldType(String.class)
+   *                 .isStatic()
+   *                 .isFinal()
+   *                 .literalInitializer("\"Unknown\"")
+   *                 .build())
    *         .build();
    * }</pre>
    *
@@ -286,8 +351,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .name("PersonInfo")
    *         .constantField(
    *             b -> {
-   *               b.fieldName("name");
-   *               b.fieldType(String.class);
+   *               b.fieldName("DEFAULT_NAME");
+   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>
@@ -312,7 +377,14 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *     AnnotationTypeDeclarationDtoBuilder.create()
    *         .name("PersonInfo")
    *         .constantFields(
-   *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+   *             List.of(
+   *                 ClassFieldDtoBuilder.create()
+   *                     .fieldName("DEFAULT_NAME")
+   *                     .fieldType(String.class)
+   *                     .isStatic()
+   *                     .isFinal()
+   *                     .literalInitializer("\"Unknown\"")
+   *                     .build()))
    *         .build();
    * }</pre>
    *
@@ -335,8 +407,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .name("PersonInfo")
    *         .constantFields(
    *             b -> {
-   *               b.fieldName("name");
-   *               b.fieldType(String.class);
+   *               b.fieldName("DEFAULT_NAME");
+   *               b.fieldType(String.class).isStatic().isFinal().literalInitializer("\"Unknown\"");
    *             })
    *         .build();
    * }</pre>
@@ -472,7 +544,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * <pre>{@code
    * String description =
    *     AnnotationTypeDeclarationDtoBuilder.create()
-   *         .name("Person")
+   *         .name("PersonInfo")
    *         .toString();
    * }</pre>
    *
@@ -492,11 +564,13 @@ public final class AnnotationTypeDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * AnnotationTypeDeclarationDto result =
+   * AnnotationTypeDeclarationDto person =
    *     AnnotationTypeDeclarationDtoBuilder.create()
-   *         .name("Person")
-   *         .build()
-   *         .with(b -> b.name("Renamed"));
+   *         .name("PersonInfo")
+   *         .build();
+   * AnnotationTypeDeclarationDto updated =
+   *     person
+   *         .with(b -> b.name("PersonMetadata"));
    * }</pre>
    */
   public interface With {
@@ -511,8 +585,10 @@ public final class AnnotationTypeDeclarationDtoBuilder
      *     AnnotationTypeDeclarationDtoBuilder.create()
      *         .name("PersonInfo")
      *         .build();
-     * AnnotationTypeDeclarationDto result =
-     *     person.with()
+     * AnnotationTypeDeclarationDto edited =
+     *     person
+     *         .with()
+     *         .name("PersonMetadata")
      *         .build();
      * }</pre>
      *
@@ -533,7 +609,8 @@ public final class AnnotationTypeDeclarationDtoBuilder
      *         .name("PersonInfo")
      *         .build();
      * AnnotationTypeDeclarationDto updated =
-     *     person.with(b -> b.name("PersonInfo"));
+     *     person
+     *         .with(b -> b.name("PersonMetadata"));
      * }</pre>
      *
      * @param consumer configures the new value

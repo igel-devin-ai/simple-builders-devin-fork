@@ -36,19 +36,25 @@ import java.util.List;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
  * List<String> result =
  *     new ArrayListBuilder<String>()
- *         .add("example name")
- *         .addAll(List.of("example name"))
+ *         .build();
+ * List<String> alternative1 =
+ *     new ArrayListBuilder<String>()
+ *         .add("Ada Lovelace")
+ *         .build();
+ * List<String> alternative2 =
+ *     new ArrayListBuilder<String>()
+ *         .addAll(List.of("Ada Lovelace"))
  *         .build();
  * List<String> copy =
- *     new ArrayListBuilder<String>(result)
+ *     new ArrayListBuilder<>(result)
  *         .build();
  * }</pre>
  *
@@ -77,7 +83,7 @@ public class ArrayListBuilder<T> {
    *
    * <pre>{@code
    * List<String> result =
-   *     new ArrayListBuilder<String>(List.of("example name"))
+   *     new ArrayListBuilder<>(List.of("Ada Lovelace"))
    *         .build();
    * }</pre>
    *
@@ -98,7 +104,7 @@ public class ArrayListBuilder<T> {
    * <pre>{@code
    * List<String> result =
    *     new ArrayListBuilder<String>()
-   *         .add("example name")
+   *         .add("Ada Lovelace")
    *         .build();
    * }</pre>
    *
@@ -119,7 +125,7 @@ public class ArrayListBuilder<T> {
    * <pre>{@code
    * List<String> result =
    *     new ArrayListBuilder<String>()
-   *         .addAll(List.of("example name"))
+   *         .addAll(List.of("Ada Lovelace"))
    *         .build();
    * }</pre>
    *

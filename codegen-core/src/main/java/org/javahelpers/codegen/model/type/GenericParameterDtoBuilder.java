@@ -50,8 +50,8 @@ import org.javahelpers.codegen.builders.TrackedValue;
  * the static {@code create()} method to obtain a new builder instance, configure the desired
  * properties using the setter methods, and then call {@code build()} to create the final DTO.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -59,21 +59,48 @@ import org.javahelpers.codegen.builders.TrackedValue;
  * GenericParameterDto result =
  *     GenericParameterDtoBuilder.create()
  *         .name("T")
- *         .conditional(() -> true, b -> b.name("T"))
- *         .conditional(() -> true, b -> b.name("T"), b -> b.name("T"))
- *         .name(sb -> sb.append("T"))
- *         .name(() -> "T")
- *         .name("%s", "T")
- *         .name("T")
- *         .upperBound(new TypeName("org.example", "Person"))
- *         .upperBound(String.class)
- *         .upperBounds(TypeName.of(Number.class))
- *         .upperBounds(Number.class)
- *         .upperBounds(b -> b.add(new TypeName("org.example", "Person")))
- *         .upperBounds(() -> List.of(new TypeName("org.example", "Person")))
- *         .upperBounds(List.of(new TypeName("org.example", "Person")))
  *         .build();
- * GenericParameterDto empty =
+ * GenericParameterDto alternative1 =
+ *     GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.usePersonTypeParameter"), b -> b.name("P"))
+ *         .upperBound(TypeName.of(Number.class))
+ *         .build();
+ * GenericParameterDto alternative2 =
+ *     GenericParameterDtoBuilder.create()
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.usePersonTypeParameter"),
+ *             b -> b.name("P"),
+ *             b -> b.name("T"))
+ *         .upperBound(Number.class)
+ *         .build();
+ * GenericParameterDto alternative3 =
+ *     GenericParameterDtoBuilder.create()
+ *         .name(sb -> sb.append("T"))
+ *         .upperBounds(TypeName.of(Number.class))
+ *         .build();
+ * GenericParameterDto alternative4 =
+ *     GenericParameterDtoBuilder.create()
+ *         .name(() -> "T")
+ *         .upperBounds(Number.class)
+ *         .build();
+ * GenericParameterDto alternative5 =
+ *     GenericParameterDtoBuilder.create()
+ *         .name("%s", "T")
+ *         .upperBounds(b -> b.add(TypeName.of(Number.class)))
+ *         .build();
+ * GenericParameterDto alternative6 =
+ *     GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .upperBounds(() -> List.of(TypeName.of(Number.class)))
+ *         .build();
+ * GenericParameterDto alternative7 =
+ *     GenericParameterDtoBuilder.create()
+ *         .name("T")
+ *         .upperBounds(List.of(TypeName.of(Number.class)))
+ *         .build();
+ * GenericParameterDto fresh =
  *     new GenericParameterDtoBuilder()
  *         .name("T")
  *         .build();
@@ -81,9 +108,12 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *     new GenericParameterDtoBuilder(result)
  *         .build();
  * GenericParameterDto updated =
- *     result.with(b -> b.name("T"));
- * GenericParameterDto editing =
- *     result.with()
+ *     result
+ *         .with(b -> b.name("P"));
+ * GenericParameterDto edited =
+ *     result
+ *         .with()
+ *         .name("P")
  *         .build();
  * }</pre>
  */
@@ -135,8 +165,12 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GenericParameterDto result =
-   *     new GenericParameterDtoBuilder(GenericParameterDtoBuilder.create().name("T").build())
+   * GenericParameterDto person =
+   *     GenericParameterDtoBuilder.create()
+   *         .name("T")
+   *         .build();
+   * GenericParameterDto copy =
+   *     new GenericParameterDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -156,7 +190,8 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
    *         .name("T")
-   *         .conditional(() -> true, b -> b.name("T"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.usePersonTypeParameter"), b -> b.name("P"))
    *         .build();
    * }</pre>
    *
@@ -177,8 +212,10 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * <pre>{@code
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
-   *         .name("T")
-   *         .conditional(() -> true, b -> b.name("T"), b -> b.name("T"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.usePersonTypeParameter"),
+   *             b -> b.name("P"),
+   *             b -> b.name("T"))
    *         .build();
    * }</pre>
    *
@@ -209,7 +246,6 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * <pre>{@code
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
-   *         .name("T")
    *         .name(sb -> sb.append("T"))
    *         .build();
    * }</pre>
@@ -235,7 +271,6 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * <pre>{@code
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
-   *         .name("T")
    *         .name(() -> "T")
    *         .build();
    * }</pre>
@@ -259,7 +294,6 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * <pre>{@code
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
-   *         .name("T")
    *         .name("%s", "T")
    *         .build();
    * }</pre>
@@ -284,7 +318,6 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
    *         .name("T")
-   *         .name("T")
    *         .build();
    * }</pre>
    *
@@ -307,7 +340,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
    *         .name("T")
-   *         .upperBound(new TypeName("org.example", "Person"))
+   *         .upperBound(TypeName.of(Number.class))
    *         .build();
    * }</pre>
    *
@@ -335,7 +368,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
    *         .name("T")
-   *         .upperBound(String.class)
+   *         .upperBound(Number.class)
    *         .build();
    * }</pre>
    *
@@ -400,7 +433,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
    *         .name("T")
-   *         .upperBounds(b -> b.add(new TypeName("org.example", "Person")))
+   *         .upperBounds(b -> b.add(TypeName.of(Number.class)))
    *         .build();
    * }</pre>
    *
@@ -430,7 +463,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
    *         .name("T")
-   *         .upperBounds(() -> List.of(new TypeName("org.example", "Person")))
+   *         .upperBounds(() -> List.of(TypeName.of(Number.class)))
    *         .build();
    * }</pre>
    *
@@ -453,7 +486,7 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
    * GenericParameterDto result =
    *     GenericParameterDtoBuilder.create()
    *         .name("T")
-   *         .upperBounds(List.of(new TypeName("org.example", "Person")))
+   *         .upperBounds(List.of(TypeName.of(Number.class)))
    *         .build();
    * }</pre>
    *
@@ -535,7 +568,8 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
      *         .name("T")
      *         .build();
      * GenericParameterDto updated =
-     *     person.with(b -> b.name("T"));
+     *     person
+     *         .with(b -> b.name("P"));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -564,8 +598,10 @@ public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameter
      *     GenericParameterDtoBuilder.create()
      *         .name("T")
      *         .build();
-     * GenericParameterDto result =
-     *     person.with()
+     * GenericParameterDto edited =
+     *     person
+     *         .with()
+     *         .name("P")
      *         .build();
      * }</pre>
      *

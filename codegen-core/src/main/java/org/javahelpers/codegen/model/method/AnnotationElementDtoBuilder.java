@@ -35,8 +35,8 @@ import org.javahelpers.codegen.model.type.TypeName;
  * MethodDtoBuilder}: annotation elements are implicitly public abstract, cannot have parameters,
  * generic parameters, a body or modifiers — so the element builder exposes only what is legal.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -45,15 +45,22 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     AnnotationElementDtoBuilder.create()
  *         .methodName("value")
  *         .returnType(String.class)
- *         .methodName("getName")
- *         .returnType(new TypeName("org.example", "Person"))
- *         .returnType(String.class)
- *         .defaultValue(new ValueExpression("\"name\"", ValueExpression.Kind.RAW))
- *         .defaultValue("\"name\"")
- *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .build();
+ * AnnotationElementDto alternative1 =
+ *     AnnotationElementDtoBuilder.create()
+ *         .methodName("value")
+ *         .returnType(TypeName.of(String.class))
+ *         .defaultValue(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
+ *         .javadoc(JavadocDtoBuilder.create().description("The person's display name.").build())
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *         .build();
- * AnnotationElementDto empty =
+ * AnnotationElementDto alternative2 =
+ *     AnnotationElementDtoBuilder.create()
+ *         .methodName("value")
+ *         .returnType(String.class)
+ *         .defaultValue("\"Ada Lovelace\"")
+ *         .build();
+ * AnnotationElementDto fresh =
  *     new AnnotationElementDtoBuilder()
  *         .methodName("value")
  *         .returnType(String.class)
@@ -107,9 +114,13 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDto result =
-   *     new AnnotationElementDtoBuilder(
-   *         AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build())
+   * AnnotationElementDto person =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
+   * AnnotationElementDto copy =
+   *     new AnnotationElementDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -131,9 +142,8 @@ public class AnnotationElementDtoBuilder {
    * <pre>{@code
    * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
-   *         .methodName("value")
    *         .returnType(String.class)
-   *         .methodName("getName")
+   *         .methodName("value")
    *         .build();
    * }</pre>
    *
@@ -154,8 +164,7 @@ public class AnnotationElementDtoBuilder {
    * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class)
-   *         .returnType(new TypeName("org.example", "Person"))
+   *         .returnType(TypeName.of(String.class))
    *         .build();
    * }</pre>
    *
@@ -177,7 +186,6 @@ public class AnnotationElementDtoBuilder {
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
    *         .returnType(String.class)
-   *         .returnType(String.class)
    *         .build();
    * }</pre>
    *
@@ -198,7 +206,7 @@ public class AnnotationElementDtoBuilder {
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
    *         .returnType(String.class)
-   *         .defaultValue(new ValueExpression("\"name\"", ValueExpression.Kind.RAW))
+   *         .defaultValue(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
    *         .build();
    * }</pre>
    *
@@ -220,7 +228,7 @@ public class AnnotationElementDtoBuilder {
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
    *         .returnType(String.class)
-   *         .defaultValue("\"name\"")
+   *         .defaultValue("\"Ada Lovelace\"")
    *         .build();
    * }</pre>
    *
@@ -241,7 +249,7 @@ public class AnnotationElementDtoBuilder {
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
    *         .returnType(String.class)
-   *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+   *         .javadoc(JavadocDtoBuilder.create().description("The person's display name.").build())
    *         .build();
    * }</pre>
    *

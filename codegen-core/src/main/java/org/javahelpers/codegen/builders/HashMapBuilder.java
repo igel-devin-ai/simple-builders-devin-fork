@@ -36,21 +36,33 @@ import java.util.Map;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
  * Map<String, Integer> result =
  *     new HashMapBuilder<String, Integer>()
- *         .put("name", 42)
- *         .putIfAbsent("name", 42)
- *         .putIfValueNotNull("name", 42)
- *         .putAll(Map.of("name", 42))
+ *         .build();
+ * Map<String, Integer> alternative1 =
+ *     new HashMapBuilder<String, Integer>()
+ *         .put("age", 37)
+ *         .build();
+ * Map<String, Integer> alternative2 =
+ *     new HashMapBuilder<String, Integer>()
+ *         .putIfAbsent("age", 37)
+ *         .build();
+ * Map<String, Integer> alternative3 =
+ *     new HashMapBuilder<String, Integer>()
+ *         .putIfValueNotNull("age", 37)
+ *         .build();
+ * Map<String, Integer> alternative4 =
+ *     new HashMapBuilder<String, Integer>()
+ *         .putAll(Map.of("age", 37))
  *         .build();
  * Map<String, Integer> copy =
- *     new HashMapBuilder<String, Integer>(result)
+ *     new HashMapBuilder<>(result)
  *         .build();
  * }</pre>
  *
@@ -80,7 +92,7 @@ public class HashMapBuilder<K, V> {
    *
    * <pre>{@code
    * Map<String, Integer> result =
-   *     new HashMapBuilder<String, Integer>(Map.of("name", 42))
+   *     new HashMapBuilder<>(Map.of("age", 37))
    *         .build();
    * }</pre>
    *
@@ -101,7 +113,7 @@ public class HashMapBuilder<K, V> {
    * <pre>{@code
    * Map<String, Integer> result =
    *     new HashMapBuilder<String, Integer>()
-   *         .put("name", 42)
+   *         .put("age", 37)
    *         .build();
    * }</pre>
    *
@@ -124,7 +136,7 @@ public class HashMapBuilder<K, V> {
    * <pre>{@code
    * Map<String, Integer> result =
    *     new HashMapBuilder<String, Integer>()
-   *         .putIfAbsent("name", 42)
+   *         .putIfAbsent("age", 37)
    *         .build();
    * }</pre>
    *
@@ -146,7 +158,7 @@ public class HashMapBuilder<K, V> {
    * <pre>{@code
    * Map<String, Integer> result =
    *     new HashMapBuilder<String, Integer>()
-   *         .putIfValueNotNull("name", 42)
+   *         .putIfValueNotNull("age", 37)
    *         .build();
    * }</pre>
    *
@@ -171,7 +183,7 @@ public class HashMapBuilder<K, V> {
    * <pre>{@code
    * Map<String, Integer> result =
    *     new HashMapBuilder<String, Integer>()
-   *         .putAll(Map.of("name", 42))
+   *         .putAll(Map.of("age", 37))
    *         .build();
    * }</pre>
    *

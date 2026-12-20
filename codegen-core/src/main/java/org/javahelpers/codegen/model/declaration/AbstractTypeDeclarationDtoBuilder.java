@@ -58,8 +58,8 @@ import org.javahelpers.codegen.model.type.TypeName;
  * duplicates), Javadoc, methods and nested declarations. Subclasses add kind-specific members;
  * Java-language constraints on method and field contents are validated separately.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -67,61 +67,99 @@ import org.javahelpers.codegen.model.type.TypeName;
  * ClassDeclarationDto result =
  *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
- *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *         .annotation(b -> b.annotationType(Deprecated.class))
- *         .annotation(Deprecated.class)
- *         .annotation("java.lang", "Deprecated")
- *         .annotations(
- *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *         .annotations(b -> b.annotationType(Deprecated.class))
- *         .nestedAnnotationType(b -> b.name("PersonInfo"))
- *         .conditional(() -> true, b -> b.name("Person"))
- *         .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
- *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
- *         .javadoc(b -> b.description("A person."))
- *         .javadoc("A person.")
- *         .javadoc("%s", "A person.")
- *         .method(
- *             MethodDtoBuilder.create().methodName("getName").returnType(String.class).build())
- *         .method(
- *             b -> {
- *               b.methodName("getName");
- *               b.returnType(String.class);
- *             })
- *         .methods(
- *             List.of(MethodDtoBuilder.create().methodName("getName").returnType(String.class).build()))
- *         .methods(
- *             b -> {
- *               b.methodName("getName");
- *               b.returnType(String.class);
- *             })
+ *         .build();
+ * ClassDeclarationDto alternative1 =
+ *     ClassDeclarationDtoBuilder.create()
  *         .name("Person")
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .method(
+ *             MethodDtoBuilder.create()
+ *                 .methodName("getName")
+ *                 .returnType(String.class)
+ *                 .code("return \"Ada Lovelace\";")
+ *                 .build())
+ *         .packageName("org.example")
+ *         .formattingMode(FormattingMode.NONE)
+ *         .importStatement(new RegularImport(String.class))
+ *         .build();
+ * ClassDeclarationDto alternative2 =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.publicApi"),
+ *             b -> b.visibility(AccessModifier.PUBLIC),
+ *             b -> b.visibility(AccessModifier.PACKAGE_PRIVATE))
+ *         .javadoc(b -> b.description("A person."))
+ *         .method(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
+ *             })
  *         .nestedClass(b -> b.name("Address"))
+ *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
+ *         .build();
+ * ClassDeclarationDto alternative3 =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .annotation(Deprecated.class)
+ *         .javadoc("A person.")
+ *         .methods(
+ *             List.of(
+ *                 MethodDtoBuilder.create()
+ *                     .methodName("getName")
+ *                     .returnType(String.class)
+ *                     .code("return \"Ada Lovelace\";")
+ *                     .build()))
  *         .nestedEnum(
  *             b -> {
  *               b.name("PersonState");
  *               b.constant("READY");
  *             })
- *         .nestedInterface(b -> b.name("PersonView"))
- *         .nestedRecord(b -> b.name("PersonRecord"))
- *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
- *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .visibility(AccessModifier.PUBLIC)
- *         .packageName("org.example")
- *         .formattingMode(FormattingMode.NONE)
- *         .importStatement(new RegularImport(String.class))
- *         .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
- *         .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
+ *         .importStatic(java.util.Objects.class, "requireNonNull")
+ *         .build();
+ * ClassDeclarationDto alternative4 =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .annotation("java.lang", "Deprecated")
+ *         .javadoc("%s", "A person.")
+ *         .methods(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class).code("return \"Ada Lovelace\";");
+ *             })
+ *         .nestedInterface(b -> b.name("PersonView"))
  *         .importType(new TypeName("org.example", "Person"))
+ *         .build();
+ * ClassDeclarationDto alternative5 =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .nestedRecord(b -> b.name("PersonRecord"))
  *         .importType(String.class)
+ *         .build();
+ * ClassDeclarationDto alternative6 =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
  *         .imports(Set.of(new RegularImport(String.class)))
+ *         .build();
+ * ClassDeclarationDto alternative7 =
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
+ *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
  *         .imports(new RegularImport(String.class))
- *         .annotations(List.of())
- *         .methods(List.of())
- *         .nestedTypes(List.of())
  *         .build();
  * GenerationTargetDto target =
- *     new ClassDeclarationDtoBuilder(result)
+ *     ClassDeclarationDtoBuilder.create()
+ *         .name("Person")
  *         .packageName("org.example")
  *         .buildTarget();
  * }</pre>
@@ -360,7 +398,8 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * ClassDeclarationDto result =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
-   *         .conditional(() -> true, b -> b.name("Person"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.publicApi"), b -> b.visibility(AccessModifier.PUBLIC))
    *         .build();
    * }</pre>
    *
@@ -382,7 +421,10 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * ClassDeclarationDto result =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
-   *         .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.publicApi"),
+   *             b -> b.visibility(AccessModifier.PUBLIC),
+   *             b -> b.visibility(AccessModifier.PACKAGE_PRIVATE))
    *         .build();
    * }</pre>
    *
@@ -494,7 +536,11 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
    *         .method(
-   *             MethodDtoBuilder.create().methodName("getName").returnType(String.class).build())
+   *             MethodDtoBuilder.create()
+   *                 .methodName("getName")
+   *                 .returnType(String.class)
+   *                 .code("return \"Ada Lovelace\";")
+   *                 .build())
    *         .build();
    * }</pre>
    *
@@ -520,7 +566,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    *         .method(
    *             b -> {
    *               b.methodName("getName");
-   *               b.returnType(String.class);
+   *               b.returnType(String.class).code("return \"Ada Lovelace\";");
    *             })
    *         .build();
    * }</pre>
@@ -544,7 +590,12 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
    *         .methods(
-   *             List.of(MethodDtoBuilder.create().methodName("getName").returnType(String.class).build()))
+   *             List.of(
+   *                 MethodDtoBuilder.create()
+   *                     .methodName("getName")
+   *                     .returnType(String.class)
+   *                     .code("return \"Ada Lovelace\";")
+   *                     .build()))
    *         .build();
    * }</pre>
    *
@@ -568,7 +619,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    *         .methods(
    *             b -> {
    *               b.methodName("getName");
-   *               b.returnType(String.class);
+   *               b.returnType(String.class).code("return \"Ada Lovelace\";");
    *             })
    *         .build();
    * }</pre>
@@ -592,7 +643,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * <pre>{@code
    * ClassDeclarationDto result =
    *     ClassDeclarationDtoBuilder.create()
-   *         .name("Person")
    *         .name("Person")
    *         .build();
    * }</pre>
@@ -848,7 +898,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * ClassDeclarationDto result =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
-   *         .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
+   *         .importStatic(TypeName.of(java.util.Objects.class), "requireNonNull")
    *         .build();
    * }</pre>
    *
@@ -870,7 +920,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * ClassDeclarationDto result =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
-   *         .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
+   *         .importStatic(java.util.Objects.class, "requireNonNull")
    *         .build();
    * }</pre>
    *
@@ -1023,6 +1073,7 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
    * GenerationTargetDto result =
    *     ClassDeclarationDtoBuilder.create()
    *         .name("Person")
+   *         .packageName("org.example")
    *         .buildTarget();
    * }</pre>
    *

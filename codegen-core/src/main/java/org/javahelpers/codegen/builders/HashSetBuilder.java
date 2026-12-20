@@ -36,19 +36,25 @@ import java.util.Set;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
  * <pre>{@code
  * Set<String> result =
  *     new HashSetBuilder<String>()
- *         .add("example name")
- *         .addAll(Set.of("example name"))
+ *         .build();
+ * Set<String> alternative1 =
+ *     new HashSetBuilder<String>()
+ *         .add("Ada Lovelace")
+ *         .build();
+ * Set<String> alternative2 =
+ *     new HashSetBuilder<String>()
+ *         .addAll(Set.of("Ada Lovelace"))
  *         .build();
  * Set<String> copy =
- *     new HashSetBuilder<String>(result)
+ *     new HashSetBuilder<>(result)
  *         .build();
  * }</pre>
  *
@@ -77,7 +83,7 @@ public class HashSetBuilder<T> {
    *
    * <pre>{@code
    * Set<String> result =
-   *     new HashSetBuilder<String>(Set.of("example name"))
+   *     new HashSetBuilder<>(Set.of("Ada Lovelace"))
    *         .build();
    * }</pre>
    *
@@ -97,7 +103,7 @@ public class HashSetBuilder<T> {
    * <pre>{@code
    * Set<String> result =
    *     new HashSetBuilder<String>()
-   *         .add("example name")
+   *         .add("Ada Lovelace")
    *         .build();
    * }</pre>
    *
@@ -118,7 +124,7 @@ public class HashSetBuilder<T> {
    * <pre>{@code
    * Set<String> result =
    *     new HashSetBuilder<String>()
-   *         .addAll(Set.of("example name"))
+   *         .addAll(Set.of("Ada Lovelace"))
    *         .build();
    * }</pre>
    *

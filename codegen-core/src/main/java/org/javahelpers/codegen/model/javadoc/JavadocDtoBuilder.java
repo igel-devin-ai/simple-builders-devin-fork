@@ -49,8 +49,8 @@ import org.javahelpers.codegen.builders.TrackedValue;
  * static {@code create()} method to obtain a new builder instance, configure the desired properties
  * using the setter methods, and then call {@code build()} to create the final DTO.
  *
- * <p>The example shows alternative overloads on one builder, then builds and copies the result.
- * Collection replacements select the final contents after the additive overload examples.
+ * <p>The example builds independent alternatives so each overload keeps its own result. Each chain
+ * retains its result rather than overwriting an earlier choice.
  *
  * <h4>Example:</h4>
  *
@@ -58,30 +58,63 @@ import org.javahelpers.codegen.builders.TrackedValue;
  * JavadocDto result =
  *     JavadocDtoBuilder.create()
  *         .description("A person.")
- *         .conditional(() -> true, b -> b.description("A person."))
+ *         .build();
+ * JavadocDto alternative1 =
+ *     JavadocDtoBuilder.create()
  *         .conditional(
- *             () -> true, b -> b.description("A person."), b -> b.description("A person."))
- *         .deprecated("%s", "name")
- *         .description(sb -> sb.append("A person."))
- *         .description(() -> "A person.")
- *         .description("%s", "A person.")
- *         .description("A person.")
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.description("A person with a display name."))
+ *         .deprecated("Use %s instead.", "getDisplayName()")
  *         .exampleUsageCodeBlock(b -> b.codeFormat("Person person;"))
+ *         .build();
+ * JavadocDto alternative2 =
+ *     JavadocDtoBuilder.create()
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.description("A person with a display name."),
+ *             b -> b.description("A person."))
  *         .exampleUsageCodeBlock(
  *             () -> JavadocCodeBlockDtoBuilder.create().codeFormat("Person person;").build())
+ *         .param("name", "the %s of the person", "display name")
+ *         .build();
+ * JavadocDto alternative3 =
+ *     JavadocDtoBuilder.create()
+ *         .description(sb -> sb.append("A person."))
  *         .exampleUsageCodeBlock(
  *             JavadocCodeBlockDtoBuilder.create().codeFormat("Person person;").build())
- *         .param("%s", "name")
- *         .returns("%s", "name")
- *         .tag(new JavadocTagDto("since", "1.0"))
- *         .tag("name", "name")
- *         .tags(new JavadocTagDto("since", "1.0"))
- *         .tags(b -> b.add(new JavadocTagDto("since", "1.0")))
- *         .tags(() -> List.of(new JavadocTagDto("since", "1.0")))
- *         .tags(List.of(new JavadocTagDto("since", "1.0")))
- *         .throwsTag("%s", "name")
+ *         .returns("the %s of the person", "display name")
  *         .build();
- * JavadocDto empty =
+ * JavadocDto alternative4 =
+ *     JavadocDtoBuilder.create()
+ *         .description(() -> "A person.")
+ *         .tag(new JavadocTagDto("since", "1.0"))
+ *         .build();
+ * JavadocDto alternative5 =
+ *     JavadocDtoBuilder.create()
+ *         .description("%s", "A person.")
+ *         .tag("since", "1.0")
+ *         .build();
+ * JavadocDto alternative6 =
+ *     JavadocDtoBuilder.create()
+ *         .tags(new JavadocTagDto("since", "1.0"))
+ *         .build();
+ * JavadocDto alternative7 =
+ *     JavadocDtoBuilder.create()
+ *         .tags(b -> b.add(new JavadocTagDto("since", "1.0")))
+ *         .build();
+ * JavadocDto alternative8 =
+ *     JavadocDtoBuilder.create()
+ *         .tags(() -> List.of(new JavadocTagDto("since", "1.0")))
+ *         .build();
+ * JavadocDto alternative9 =
+ *     JavadocDtoBuilder.create()
+ *         .tags(List.of(new JavadocTagDto("since", "1.0")))
+ *         .build();
+ * JavadocDto alternative10 =
+ *     JavadocDtoBuilder.create()
+ *         .throwsTag("IllegalArgumentException", "if %s is blank", "name")
+ *         .build();
+ * JavadocDto fresh =
  *     new JavadocDtoBuilder()
  *         .description("A person.")
  *         .build();
@@ -89,9 +122,12 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *     new JavadocDtoBuilder(result)
  *         .build();
  * JavadocDto updated =
- *     result.with(b -> b.description("A person."));
- * JavadocDto editing =
- *     result.with()
+ *     result
+ *         .with(b -> b.description("A person with a display name."));
+ * JavadocDto edited =
+ *     result
+ *         .with()
+ *         .description("A person with a display name.")
  *         .build();
  * }</pre>
  */
@@ -148,8 +184,12 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * JavadocDto result =
-   *     new JavadocDtoBuilder(JavadocDtoBuilder.create().description("A person.").build())
+   * JavadocDto person =
+   *     JavadocDtoBuilder.create()
+   *         .description("A person.")
+   *         .build();
+   * JavadocDto copy =
+   *     new JavadocDtoBuilder(person)
    *         .build();
    * }</pre>
    *
@@ -169,8 +209,9 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
-   *         .conditional(() -> true, b -> b.description("A person."))
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.description("A person with a display name."))
    *         .build();
    * }</pre>
    *
@@ -191,9 +232,10 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .conditional(
-   *             () -> true, b -> b.description("A person."), b -> b.description("A person."))
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.description("A person with a display name."),
+   *             b -> b.description("A person."))
    *         .build();
    * }</pre>
    *
@@ -226,8 +268,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
-   *         .deprecated("%s", "name")
+   *         .deprecated("Use %s instead.", "getDisplayName()")
    *         .build();
    * }</pre>
    *
@@ -249,7 +290,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .description(sb -> sb.append("A person."))
    *         .build();
    * }</pre>
@@ -274,7 +314,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .description(() -> "A person.")
    *         .build();
    * }</pre>
@@ -296,7 +335,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .description("%s", "A person.")
    *         .build();
    * }</pre>
@@ -321,7 +359,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
    *         .description("A person.")
-   *         .description("A person.")
    *         .build();
    * }</pre>
    *
@@ -345,7 +382,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .exampleUsageCodeBlock(b -> b.codeFormat("Person person;"))
    *         .build();
    * }</pre>
@@ -376,7 +412,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .exampleUsageCodeBlock(
    *             () -> JavadocCodeBlockDtoBuilder.create().codeFormat("Person person;").build())
    *         .build();
@@ -403,7 +438,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .exampleUsageCodeBlock(
    *             JavadocCodeBlockDtoBuilder.create().codeFormat("Person person;").build())
    *         .build();
@@ -429,8 +463,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
-   *         .param("%s", "name")
+   *         .param("name", "the %s of the person", "display name")
    *         .build();
    * }</pre>
    *
@@ -457,8 +490,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
-   *         .returns("%s", "name")
+   *         .returns("the %s of the person", "display name")
    *         .build();
    * }</pre>
    *
@@ -480,7 +512,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .tag(new JavadocTagDto("since", "1.0"))
    *         .build();
    * }</pre>
@@ -508,8 +539,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
-   *         .tag("name", "name")
+   *         .tag("since", "1.0")
    *         .build();
    * }</pre>
    *
@@ -531,7 +561,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .tags(new JavadocTagDto("since", "1.0"))
    *         .build();
    * }</pre>
@@ -554,7 +583,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .tags(b -> b.add(new JavadocTagDto("since", "1.0")))
    *         .build();
    * }</pre>
@@ -583,7 +611,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .tags(() -> List.of(new JavadocTagDto("since", "1.0")))
    *         .build();
    * }</pre>
@@ -606,7 +633,6 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
    *         .tags(List.of(new JavadocTagDto("since", "1.0")))
    *         .build();
    * }</pre>
@@ -631,8 +657,7 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * <pre>{@code
    * JavadocDto result =
    *     JavadocDtoBuilder.create()
-   *         .description("A person.")
-   *         .throwsTag("%s", "name")
+   *         .throwsTag("IllegalArgumentException", "if %s is blank", "name")
    *         .build();
    * }</pre>
    *
@@ -727,7 +752,8 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
      *         .description("A person.")
      *         .build();
      * JavadocDto updated =
-     *     person.with(b -> b.description("A person."));
+     *     person
+     *         .with(b -> b.description("A person with a display name."));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -756,8 +782,10 @@ public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
      *     JavadocDtoBuilder.create()
      *         .description("A person.")
      *         .build();
-     * JavadocDto result =
-     *     person.with()
+     * JavadocDto edited =
+     *     person
+     *         .with()
+     *         .description("A person with a display name.")
      *         .build();
      * }</pre>
      *
