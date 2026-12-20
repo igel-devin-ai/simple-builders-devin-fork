@@ -79,8 +79,9 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
  *         .nestedClass(b -> b.name("Address"))
  *         .nestedEnum(
  *             b -> {
- *               b.name("AddressState");
- *               b.constant("READY");
+ *               b.name("AddressState")
+ *                   .constant("READY")
+ *                   .constant("NOT_READY");
  *             })
  *         .nestedInterface(b -> b.name("AddressView"))
  *         .nestedRecord(b -> b.name("AddressRecord"))

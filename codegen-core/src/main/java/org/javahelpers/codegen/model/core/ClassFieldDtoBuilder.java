@@ -71,9 +71,9 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * <pre>{@code
  * ClassFieldDto birthDateField =
  *     ClassFieldDtoBuilder.create()
- *         .fieldName("birthDates")
+ *         .fieldName("BIRTH_DATES")
  *         .conditional(
- *             () -> Boolean.getBoolean("person.useBirthDateAlias"), b -> b.fieldName("datesOfBirth"))
+ *             () -> Boolean.getBoolean("person.useBirthDateAlias"), b -> b.fieldName("DATES_OF_BIRTH"))
  *         .fieldType(() -> TypeNameList.of(java.time.LocalDate.class))
  *         .fieldTypeImport(new RegularImport(java.time.LocalDate.class))
  *         .staticImport(java.util.Collections.class, "emptyList")
@@ -87,8 +87,8 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     new ClassFieldDtoBuilder()
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useBirthDateAlias"),
- *             b -> b.fieldName("datesOfBirth"),
- *             b -> b.fieldName("birthDates"))
+ *             b -> b.fieldName("DATES_OF_BIRTH"),
+ *             b -> b.fieldName("BIRTH_DATES"))
  *         .fieldType(TypeNameList.of(java.time.LocalDate.class))
  *         .fieldTypeImport(java.time.LocalDate.class)
  *         .staticImport(TypeName.of(java.util.Collections.class), "emptyList")
@@ -101,7 +101,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * ClassFieldDto birthDateFieldFromConsumer =
  *     new ClassFieldDtoBuilder(birthDateField)
- *         .fieldName(sb -> sb.append("birthDate"))
+ *         .fieldName(sb -> sb.append("BIRTH_DATE"))
  *         .fieldType(java.time.LocalDate.class)
  *         .fieldTypeImport("java.time", "LocalDate")
  *         .javadoc(JavadocDtoBuilder.create().description("The person's birth date.").build())
@@ -173,11 +173,11 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * ClassFieldDto updatedBirthDatesField =
  *     birthDateField
- *         .with(b -> b.fieldName("archivedBirthDates"));
+ *         .with(b -> b.fieldName("ARCHIVED_BIRTH_DATES"));
  * ClassFieldDto revisedBirthDatesField =
  *     birthDateField
  *         .with()
- *         .fieldName("recordedBirthDates")
+ *         .fieldName("RECORDED_BIRTH_DATES")
  *         .fieldType(String.class)
  *         .literalInitializer("\"1815-12-10\"")
  *         .build();
