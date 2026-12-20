@@ -41,25 +41,26 @@ import org.javahelpers.codegen.model.type.TypeName;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * AnnotationElementDtoBuilder builder =
+ * AnnotationElementDto result =
  *     AnnotationElementDtoBuilder.create()
  *         .methodName("value")
- *         .returnType(String.class);
- * builder
- *     .methodName("getName")
- *     .returnType(new TypeName("org.example", "Person"))
- *     .returnType(String.class)
- *     .defaultValue(new ValueExpression("\"name\"", ValueExpression.Kind.RAW))
- *     .defaultValue("\"name\"")
- *     .javadoc(JavadocDtoBuilder.create()
- *         .description("A person.")
- *         .build())
- *     .annotation(AnnotationDtoBuilder.create()
- *         .annotationType(Deprecated.class)
- *         .build());
- * AnnotationElementDto result = builder.build();
- * AnnotationElementDtoBuilder empty = new AnnotationElementDtoBuilder();
- * AnnotationElementDtoBuilder copy = new AnnotationElementDtoBuilder(result);
+ *         .returnType(String.class)
+ *         .methodName("getName")
+ *         .returnType(new TypeName("org.example", "Person"))
+ *         .returnType(String.class)
+ *         .defaultValue(new ValueExpression("\"name\"", ValueExpression.Kind.RAW))
+ *         .defaultValue("\"name\"")
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .build();
+ * AnnotationElementDto empty =
+ *     new AnnotationElementDtoBuilder()
+ *         .methodName("value")
+ *         .returnType(String.class)
+ *         .build();
+ * AnnotationElementDto copy =
+ *     new AnnotationElementDtoBuilder(result)
+ *         .build();
  * }</pre>
  */
 public class AnnotationElementDtoBuilder {
@@ -72,7 +73,11 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder = AnnotationElementDtoBuilder.create();
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
    * }</pre>
    *
    * @return new builder
@@ -87,7 +92,11 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder = new AnnotationElementDtoBuilder();
+   * AnnotationElementDto result =
+   *     new AnnotationElementDtoBuilder()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
    * }</pre>
    */
   public AnnotationElementDtoBuilder() {}
@@ -98,12 +107,10 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     new AnnotationElementDtoBuilder(
-   *         AnnotationElementDtoBuilder.create()
-   *             .methodName("value")
-   *             .returnType(String.class)
-   *             .build());
+   *         AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build())
+   *         .build();
    * }</pre>
    *
    * @param source the instance to copy values from
@@ -122,11 +129,12 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * builder.methodName("getName");
+   *         .returnType(String.class)
+   *         .methodName("getName")
+   *         .build();
    * }</pre>
    *
    * @param methodName the element name
@@ -143,11 +151,12 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * builder.returnType(new TypeName("org.example", "Person"));
+   *         .returnType(String.class)
+   *         .returnType(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param returnType the element type
@@ -164,11 +173,12 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * builder.returnType(String.class);
+   *         .returnType(String.class)
+   *         .returnType(String.class)
+   *         .build();
    * }</pre>
    *
    * @param returnType the element type
@@ -184,11 +194,12 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * builder.defaultValue(new ValueExpression("\"name\"", ValueExpression.Kind.RAW));
+   *         .returnType(String.class)
+   *         .defaultValue(new ValueExpression("\"name\"", ValueExpression.Kind.RAW))
+   *         .build();
    * }</pre>
    *
    * @param value the default expression
@@ -205,11 +216,12 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * builder.defaultValue("\"name\"");
+   *         .returnType(String.class)
+   *         .defaultValue("\"name\"")
+   *         .build();
    * }</pre>
    *
    * @param value the default expression text
@@ -225,13 +237,12 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * builder.javadoc(JavadocDtoBuilder.create()
-   *     .description("A person.")
-   *     .build());
+   *         .returnType(String.class)
+   *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+   *         .build();
    * }</pre>
    *
    * @param javadoc the javadoc
@@ -248,13 +259,12 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * builder.annotation(AnnotationDtoBuilder.create()
-   *     .annotationType(Deprecated.class)
-   *     .build());
+   *         .returnType(String.class)
+   *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   *         .build();
    * }</pre>
    *
    * @param annotation the annotation
@@ -271,11 +281,11 @@ public class AnnotationElementDtoBuilder {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * AnnotationElementDtoBuilder builder =
+   * AnnotationElementDto result =
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
-   *         .returnType(String.class);
-   * AnnotationElementDto result = builder.build();
+   *         .returnType(String.class)
+   *         .build();
    * }</pre>
    *
    * @return the element

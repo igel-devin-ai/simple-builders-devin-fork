@@ -53,46 +53,50 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * GetterInfoDtoBuilder builder =
+ * GetterInfoDto result =
  *     GetterInfoDtoBuilder.create()
  *         .getterName("getName")
- *         .deprecated(false);
- * builder
- *     .conditional(
- *         () -> true,
- *         b -> {
- *           b.getterName("getName");
- *           b.deprecated(false);
- *         })
- *     .conditional(
- *         () -> true,
- *         b -> {
- *           b.getterName("getName");
- *           b.deprecated(false);
- *         },
- *         b -> {
- *           b.getterName("getName");
- *           b.deprecated(false);
- *         })
- *     .deprecated(() -> true)
- *     .deprecated(true)
- *     .getterName(sb -> sb.append("getName"))
- *     .getterName(() -> "getName")
- *     .getterName("%s", "getName")
- *     .getterName("getName");
- * GetterInfoDto result = builder.build();
- * GetterInfoDtoBuilder empty = new GetterInfoDtoBuilder();
- * GetterInfoDtoBuilder copy = new GetterInfoDtoBuilder(result);
+ *         .deprecated(false)
+ *         .conditional(
+ *             () -> true,
+ *             b -> {
+ *               b.getterName("getName");
+ *               b.deprecated(false);
+ *             })
+ *         .conditional(
+ *             () -> true,
+ *             b -> {
+ *               b.getterName("getName");
+ *               b.deprecated(false);
+ *             },
+ *             b -> {
+ *               b.getterName("getName");
+ *               b.deprecated(false);
+ *             })
+ *         .deprecated(() -> true)
+ *         .deprecated(true)
+ *         .getterName(sb -> sb.append("getName"))
+ *         .getterName(() -> "getName")
+ *         .getterName("%s", "getName")
+ *         .getterName("getName")
+ *         .build();
+ * GetterInfoDto empty =
+ *     new GetterInfoDtoBuilder()
+ *         .getterName("getName")
+ *         .deprecated(false)
+ *         .build();
+ * GetterInfoDto copy =
+ *     new GetterInfoDtoBuilder(result)
+ *         .build();
  * GetterInfoDto updated =
  *     result.with(
  *         b -> {
  *           b.getterName("getName");
  *           b.deprecated(false);
  *         });
- * GetterInfoDtoBuilder editing = result.with();
- * builder.equals(builder);
- * builder.hashCode();
- * builder.toString();
+ * GetterInfoDto editing =
+ *     result.with()
+ *         .build();
  * }</pre>
  */
 public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
@@ -110,7 +114,11 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder = GetterInfoDtoBuilder.create();
+   * GetterInfoDto result =
+   *     GetterInfoDtoBuilder.create()
+   *         .getterName("getName")
+   *         .deprecated(false)
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code org.javahelpers.simple.builders.processor.model.core.GetterInfoDto}
@@ -126,7 +134,11 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder = new GetterInfoDtoBuilder();
+   * GetterInfoDto result =
+   *     new GetterInfoDtoBuilder()
+   *         .getterName("getName")
+   *         .deprecated(false)
+   *         .build();
    * }</pre>
    */
   public GetterInfoDtoBuilder() {}
@@ -138,12 +150,10 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     new GetterInfoDtoBuilder(
-   *         GetterInfoDtoBuilder.create()
-   *             .getterName("getName")
-   *             .deprecated(false)
-   *             .build());
+   *         GetterInfoDtoBuilder.create().getterName("getName").deprecated(false).build())
+   *         .build();
    * }</pre>
    *
    * @param instance object instance for initialisiation
@@ -159,16 +169,17 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.conditional(
-   *     () -> true,
-   *     b -> {
-   *       b.getterName("getName");
-   *       b.deprecated(false);
-   *     });
+   *         .deprecated(false)
+   *         .conditional(
+   *             () -> true,
+   *             b -> {
+   *               b.getterName("getName");
+   *               b.deprecated(false);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -186,20 +197,21 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.conditional(
-   *     () -> true,
-   *     b -> {
-   *       b.getterName("getName");
-   *       b.deprecated(false);
-   *     },
-   *     b -> {
-   *       b.getterName("getName");
-   *       b.deprecated(false);
-   *     });
+   *         .deprecated(false)
+   *         .conditional(
+   *             () -> true,
+   *             b -> {
+   *               b.getterName("getName");
+   *               b.deprecated(false);
+   *             },
+   *             b -> {
+   *               b.getterName("getName");
+   *               b.deprecated(false);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -228,11 +240,12 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.deprecated(() -> true);
+   *         .deprecated(false)
+   *         .deprecated(() -> true)
+   *         .build();
    * }</pre>
    *
    * @param deprecatedSupplier boolean supplier for deprecated
@@ -252,11 +265,12 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.deprecated(true);
+   *         .deprecated(false)
+   *         .deprecated(true)
+   *         .build();
    * }</pre>
    *
    * @param deprecated deprecated
@@ -276,11 +290,12 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.getterName(sb -> sb.append("getName"));
+   *         .deprecated(false)
+   *         .getterName(sb -> sb.append("getName"))
+   *         .build();
    * }</pre>
    *
    * @param getterNameStringBuilderConsumer consumer providing an instance of getterName
@@ -302,11 +317,12 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.getterName(() -> "getName");
+   *         .deprecated(false)
+   *         .getterName(() -> "getName")
+   *         .build();
    * }</pre>
    *
    * @param getterNameSupplier supplier for getterName
@@ -327,11 +343,12 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.getterName("%s", "getName");
+   *         .deprecated(false)
+   *         .getterName("%s", "getName")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -352,11 +369,12 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * builder.getterName("getName");
+   *         .deprecated(false)
+   *         .getterName("getName")
+   *         .build();
    * }</pre>
    *
    * @param getterName getterName
@@ -373,11 +391,11 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * GetterInfoDtoBuilder builder =
+   * GetterInfoDto result =
    *     GetterInfoDtoBuilder.create()
    *         .getterName("getName")
-   *         .deprecated(false);
-   * GetterInfoDto result = builder.build();
+   *         .deprecated(false)
+   *         .build();
    * }</pre>
    */
   @Override
@@ -477,7 +495,9 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
      *         .getterName("getName")
      *         .deprecated(false)
      *         .build();
-     * GetterInfoDtoBuilder builder = person.with();
+     * GetterInfoDto result =
+     *     person.with()
+     *         .build();
      * }</pre>
      *
      * @return a builder initialized with this instance's values

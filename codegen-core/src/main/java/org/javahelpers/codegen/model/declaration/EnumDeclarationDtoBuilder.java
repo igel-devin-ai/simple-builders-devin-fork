@@ -58,150 +58,127 @@ import org.javahelpers.codegen.model.type.EnumConstantDto;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * EnumDeclarationDtoBuilder builder =
+ * EnumDeclarationDto result =
  *     EnumDeclarationDtoBuilder.create()
  *         .name("PersonState")
- *         .constant("READY");
- * builder
- *     .annotation(AnnotationDtoBuilder.create()
- *         .annotationType(Deprecated.class)
- *         .build())
- *     .annotation(b -> b.annotationType(Deprecated.class))
- *     .annotation(Deprecated.class)
- *     .annotation("java.lang", "Deprecated")
- *     .annotations(
- *         List.of(AnnotationDtoBuilder.create()
- *             .annotationType(Deprecated.class)
- *             .build()))
- *     .annotations(b -> b.annotationType(Deprecated.class))
- *     .nestedAnnotationType(b -> b.name("PersonInfo"))
- *     .conditional(() -> true, b -> b.name("Person"))
- *     .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
- *     .javadoc(JavadocDtoBuilder.create()
- *         .description("A person.")
- *         .build())
- *     .javadoc(b -> b.description("A person."))
- *     .javadoc("A person.")
- *     .javadoc("%s", "A person.")
- *     .method(MethodDtoBuilder.create()
- *         .methodName("getName")
- *         .returnType(String.class)
- *         .build())
- *     .method(
- *         b -> {
- *           b.methodName("getName");
- *           b.returnType(String.class);
- *         })
- *     .methods(
- *         List.of(
- *             MethodDtoBuilder.create()
- *                 .methodName("getName")
- *                 .returnType(String.class)
- *                 .build()))
- *     .methods(
- *         b -> {
- *           b.methodName("getName");
- *           b.returnType(String.class);
- *         })
- *     .name("PersonState")
- *     .nestedClass(b -> b.name("Address"))
- *     .nestedEnum(
- *         b -> {
- *           b.name("PersonState");
- *           b.constant("READY");
- *         })
- *     .nestedInterface(b -> b.name("PersonView"))
- *     .nestedRecord(b -> b.name("PersonRecord"))
- *     .nestedType(ClassDeclarationDtoBuilder.create()
- *         .name("Address")
- *         .build())
- *     .nestedTypes(List.of(ClassDeclarationDtoBuilder.create()
- *         .name("Address")
- *         .build()))
- *     .visibility(AccessModifier.PUBLIC)
- *     .packageName("org.example")
- *     .formattingMode(FormattingMode.NONE)
- *     .importStatement(new RegularImport(String.class))
- *     .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
- *     .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
- *     .importType(new TypeName("org.example", "Person"))
- *     .importType(String.class)
- *     .imports(Set.of(new RegularImport(String.class)))
- *     .imports(new RegularImport(String.class))
- *     .constant(
- *         EnumDeclarationDtoBuilder.create()
- *             .name("PersonState")
- *             .constant("READY")
- *             .build()
- *             .getConstants()
- *             .get(0))
- *     .constant("READY")
- *     .constant("READY", "1")
- *     .constant("READY", new ValueExpression("1", ValueExpression.Kind.RAW))
- *     .constants(
- *         List.of(
+ *         .constant("READY")
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .annotation(Deprecated.class)
+ *         .annotation("java.lang", "Deprecated")
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .conditional(() -> true, b -> b.name("Person"))
+ *         .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .javadoc(b -> b.description("A person."))
+ *         .javadoc("A person.")
+ *         .javadoc("%s", "A person.")
+ *         .method(
+ *             MethodDtoBuilder.create().methodName("getName").returnType(String.class).build())
+ *         .method(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class);
+ *             })
+ *         .methods(
+ *             List.of(MethodDtoBuilder.create().methodName("getName").returnType(String.class).build()))
+ *         .methods(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class);
+ *             })
+ *         .name("PersonState")
+ *         .nestedClass(b -> b.name("Address"))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("PersonState");
+ *               b.constant("READY");
+ *             })
+ *         .nestedInterface(b -> b.name("PersonView"))
+ *         .nestedRecord(b -> b.name("PersonRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
+ *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .packageName("org.example")
+ *         .formattingMode(FormattingMode.NONE)
+ *         .importStatement(new RegularImport(String.class))
+ *         .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
+ *         .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
+ *         .importType(new TypeName("org.example", "Person"))
+ *         .importType(String.class)
+ *         .imports(Set.of(new RegularImport(String.class)))
+ *         .imports(new RegularImport(String.class))
+ *         .constant(
  *             EnumDeclarationDtoBuilder.create()
  *                 .name("PersonState")
  *                 .constant("READY")
  *                 .build()
  *                 .getConstants()
- *                 .get(0)))
- *     .constructor(ConstructorDtoBuilder.create()
- *         .visibility(AccessModifier.PUBLIC)
- *         .build())
- *     .constructor(b -> b.visibility(AccessModifier.PUBLIC))
- *     .constructors(
- *         List.of(ConstructorDtoBuilder.create()
- *             .visibility(AccessModifier.PUBLIC)
- *             .build()))
- *     .constructors(b -> b.visibility(AccessModifier.PUBLIC))
- *     .field(ClassFieldDtoBuilder.create()
- *         .fieldName("name")
- *         .fieldType(String.class)
- *         .build())
- *     .field(
- *         b -> {
- *           b.fieldName("name");
- *           b.fieldType(String.class);
- *         })
- *     .fields(
- *         List.of(
- *             ClassFieldDtoBuilder.create()
- *                 .fieldName("name")
- *                 .fieldType(String.class)
- *                 .build()))
- *     .fields(
- *         b -> {
- *           b.fieldName("name");
- *           b.fieldType(String.class);
- *         })
- *     .interfaceType(new InterfaceName("java.io", "Serializable"))
- *     .interfaceType(java.io.Serializable.class)
- *     .interfaceType("java.io", "Serializable")
- *     .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
- *     .interfaces(new InterfaceName("java.io", "Serializable"));
- * builder.annotations(List.of())
- *     .methods(List.of())
- *     .nestedTypes(List.of());
- * builder.interfaces(List.of());
- * builder.constructors(List.of());
- * builder.fields(List.of());
- * builder.constants(List.of());
- * builder.constant("READY");
- * EnumDeclarationDto result = builder.build();
- * GenerationTargetDto target = builder.buildTarget();
- * EnumDeclarationDtoBuilder empty = new EnumDeclarationDtoBuilder();
- * EnumDeclarationDtoBuilder copy = new EnumDeclarationDtoBuilder(result);
- * EnumDeclarationDtoBuilder editing = result.with();
+ *                 .get(0))
+ *         .constant("READY")
+ *         .constant("READY", "1")
+ *         .constant("READY", new ValueExpression("1", ValueExpression.Kind.RAW))
+ *         .constants(
+ *             List.of(
+ *                 EnumDeclarationDtoBuilder.create()
+ *                     .name("PersonState")
+ *                     .constant("READY")
+ *                     .build()
+ *                     .getConstants()
+ *                     .get(0)))
+ *         .constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
+ *         .constructor(b -> b.visibility(AccessModifier.PUBLIC))
+ *         .constructors(
+ *             List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build()))
+ *         .constructors(b -> b.visibility(AccessModifier.PUBLIC))
+ *         .field(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+ *         .field(
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .fields(
+ *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+ *         .fields(
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .interfaceType(new InterfaceName("java.io", "Serializable"))
+ *         .interfaceType(java.io.Serializable.class)
+ *         .interfaceType("java.io", "Serializable")
+ *         .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
+ *         .interfaces(new InterfaceName("java.io", "Serializable"))
+ *         .annotations(List.of())
+ *         .methods(List.of())
+ *         .nestedTypes(List.of())
+ *         .interfaces(List.of())
+ *         .constructors(List.of())
+ *         .fields(List.of())
+ *         .constants(List.of())
+ *         .constant("READY")
+ *         .build();
+ * GenerationTargetDto target =
+ *     new EnumDeclarationDtoBuilder(result)
+ *         .packageName("org.example")
+ *         .buildTarget();
+ * EnumDeclarationDto empty =
+ *     new EnumDeclarationDtoBuilder()
+ *         .name("PersonState")
+ *         .constant("READY")
+ *         .build();
+ * EnumDeclarationDto editing =
+ *     result.with()
+ *         .build();
  * EnumDeclarationDto updated =
  *     result.with(
  *         b -> {
  *           b.name("PersonState");
  *           b.constant("READY");
  *         });
- * builder.equals(builder);
- * builder.hashCode();
- * builder.toString();
  * }</pre>
  */
 public final class EnumDeclarationDtoBuilder
@@ -221,7 +198,11 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder = EnumDeclarationDtoBuilder.create();
+   * EnumDeclarationDto result =
+   *     EnumDeclarationDtoBuilder.create()
+   *         .name("PersonState")
+   *         .constant("READY")
+   *         .build();
    * }</pre>
    *
    * @return a new builder
@@ -236,7 +217,11 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder = new EnumDeclarationDtoBuilder();
+   * EnumDeclarationDto result =
+   *     new EnumDeclarationDtoBuilder()
+   *         .name("PersonState")
+   *         .constant("READY")
+   *         .build();
    * }</pre>
    */
   public EnumDeclarationDtoBuilder() {}
@@ -248,12 +233,10 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     new EnumDeclarationDtoBuilder(
-   *         EnumDeclarationDtoBuilder.create()
-   *             .name("PersonState")
-   *             .constant("READY")
-   *             .build());
+   *         EnumDeclarationDtoBuilder.create().name("PersonState").constant("READY").build())
+   *         .build();
    * }</pre>
    *
    * @param instance the source DTO to copy
@@ -281,17 +264,18 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
-   *     EnumDeclarationDtoBuilder.create()
-   *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constant(
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
    *         .constant("READY")
-   *         .build()
-   *         .getConstants()
-   *         .get(0));
+   *         .constant(
+   *             EnumDeclarationDtoBuilder.create()
+   *                 .name("PersonState")
+   *                 .constant("READY")
+   *                 .build()
+   *                 .getConstants()
+   *                 .get(0))
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -310,11 +294,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constant("READY");
+   *         .constant("READY")
+   *         .constant("READY")
+   *         .build();
    * }</pre>
    *
    * @param name the simple name
@@ -332,11 +317,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constant("READY", "1");
+   *         .constant("READY")
+   *         .constant("READY", "1")
+   *         .build();
    * }</pre>
    *
    * @param name the simple name
@@ -358,11 +344,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constant("READY", new ValueExpression("1", ValueExpression.Kind.RAW));
+   *         .constant("READY")
+   *         .constant("READY", new ValueExpression("1", ValueExpression.Kind.RAW))
+   *         .build();
    * }</pre>
    *
    * @param name the simple name
@@ -384,18 +371,19 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constants(
-   *     List.of(
-   *         EnumDeclarationDtoBuilder.create()
-   *             .name("PersonState")
-   *             .constant("READY")
-   *             .build()
-   *             .getConstants()
-   *             .get(0)));
+   *         .constant("READY")
+   *         .constants(
+   *             List.of(
+   *                 EnumDeclarationDtoBuilder.create()
+   *                     .name("PersonState")
+   *                     .constant("READY")
+   *                     .build()
+   *                     .getConstants()
+   *                     .get(0)))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -412,13 +400,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constructor(ConstructorDtoBuilder.create()
-   *     .visibility(AccessModifier.PUBLIC)
-   *     .build());
+   *         .constant("READY")
+   *         .constructor(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -437,11 +424,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constructor(b -> b.visibility(AccessModifier.PUBLIC));
+   *         .constant("READY")
+   *         .constructor(b -> b.visibility(AccessModifier.PUBLIC))
+   *         .build();
    * }</pre>
    *
    * @param consumer configures the new value
@@ -459,14 +447,13 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constructors(
-   *     List.of(ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC)
-   *         .build()));
+   *         .constant("READY")
+   *         .constructors(
+   *             List.of(ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build()))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -483,11 +470,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.constructors(b -> b.visibility(AccessModifier.PUBLIC));
+   *         .constant("READY")
+   *         .constructors(b -> b.visibility(AccessModifier.PUBLIC))
+   *         .build();
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -508,14 +496,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.field(ClassFieldDtoBuilder.create()
-   *     .fieldName("name")
-   *     .fieldType(String.class)
-   *     .build());
+   *         .constant("READY")
+   *         .field(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -534,15 +520,16 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.field(
-   *     b -> {
-   *       b.fieldName("name");
-   *       b.fieldType(String.class);
-   *     });
+   *         .constant("READY")
+   *         .field(
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param consumer configures the new value
@@ -560,15 +547,13 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.fields(
-   *     List.of(ClassFieldDtoBuilder.create()
-   *         .fieldName("name")
-   *         .fieldType(String.class)
-   *         .build()));
+   *         .constant("READY")
+   *         .fields(
+   *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -585,15 +570,16 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.fields(
-   *     b -> {
-   *       b.fieldName("name");
-   *       b.fieldType(String.class);
-   *     });
+   *         .constant("READY")
+   *         .fields(
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -613,11 +599,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.interfaceType(new InterfaceName("java.io", "Serializable"));
+   *         .constant("READY")
+   *         .interfaceType(new InterfaceName("java.io", "Serializable"))
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -636,11 +623,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.interfaceType(java.io.Serializable.class);
+   *         .constant("READY")
+   *         .interfaceType(java.io.Serializable.class)
+   *         .build();
    * }</pre>
    *
    * @param type the Java type
@@ -656,11 +644,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.interfaceType("java.io", "Serializable");
+   *         .constant("READY")
+   *         .interfaceType("java.io", "Serializable")
+   *         .build();
    * }</pre>
    *
    * @param packageName the package name
@@ -677,11 +666,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.interfaces(List.of(new InterfaceName("java.io", "Serializable")));
+   *         .constant("READY")
+   *         .interfaces(List.of(new InterfaceName("java.io", "Serializable")))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -698,11 +688,12 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder builder =
+   * EnumDeclarationDto result =
    *     EnumDeclarationDtoBuilder.create()
    *         .name("PersonState")
-   *         .constant("READY");
-   * builder.interfaces(new InterfaceName("java.io", "Serializable"));
+   *         .constant("READY")
+   *         .interfaces(new InterfaceName("java.io", "Serializable"))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -762,7 +753,10 @@ public final class EnumDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Person").toString();
+   * String description =
+   *     EnumDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .toString();
    * }</pre>
    *
    * @return the diagnostic representation
@@ -784,7 +778,11 @@ public final class EnumDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * EnumDeclarationDtoBuilder.create().name("Person").build().with(b -> b.name("Renamed"));
+   * EnumDeclarationDto result =
+   *     EnumDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .build()
+   *         .with(b -> b.name("Renamed"));
    * }</pre>
    */
   public interface With {
@@ -800,7 +798,9 @@ public final class EnumDeclarationDtoBuilder
      *         .name("PersonState")
      *         .constant("READY")
      *         .build();
-     * EnumDeclarationDtoBuilder builder = person.with();
+     * EnumDeclarationDto result =
+     *     person.with()
+     *         .build();
      * }</pre>
      *
      * @return a new builder

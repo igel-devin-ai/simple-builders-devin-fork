@@ -62,75 +62,73 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * MethodParameterDtoBuilder builder =
+ * MethodParameterDto result =
  *     MethodParameterDtoBuilder.create()
  *         .parameterName("name")
- *         .parameterTypeName(String.class);
- * builder
- *     .annotation(AnnotationDtoBuilder.create()
- *         .annotationType(Deprecated.class)
- *         .build())
- *     .annotation(Deprecated.class)
- *     .annotation("java.lang", "Deprecated")
- *     .annotation(b -> b.annotationType(Deprecated.class))
- *     .annotations(b -> b.annotationType(Deprecated.class))
- *     .annotations(
- *         () -> List.of(AnnotationDtoBuilder.create()
- *             .annotationType(Deprecated.class)
- *             .build()))
- *     .annotations(
- *         List.of(AnnotationDtoBuilder.create()
- *             .annotationType(Deprecated.class)
- *             .build()))
- *     .conditional(
- *         () -> true,
- *         b -> {
- *           b.parameterName("name");
- *           b.parameterTypeName(String.class);
- *         })
- *     .conditional(
- *         () -> true,
- *         b -> {
- *           b.parameterName("name");
- *           b.parameterTypeName(String.class);
- *         },
- *         b -> {
- *           b.parameterName("name");
- *           b.parameterTypeName(String.class);
- *         })
- *     .parameterName(sb -> sb.append("name"))
- *     .parameterName(() -> "name")
- *     .parameterName("%s", "name")
- *     .parameterName("name")
- *     .parameterTypeName(() -> new TypeName("org.example", "Person"))
- *     .parameterTypeName(new TypeName("org.example", "Person"))
- *     .parameterTypeName(String.class)
- *     .parameterTypeName("org.example", "Person")
- *     .parameterTypeNameArray(String.class)
- *     .parameterTypeNameArray(new TypeName("org.example", "Person"))
- *     .parameterTypeNameGeneric(ArrayList.class, String.class)
- *     .parameterTypeNameGeneric(
- *         TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
- *     .parameterTypeNameList(String.class)
- *     .parameterTypeNameList(new TypeName("org.example", "Person"))
- *     .parameterTypeNameMap(String.class, String.class)
- *     .parameterTypeNameMap(
- *         new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
- *     .parameterTypeNameSet(String.class)
- *     .parameterTypeNameSet(new TypeName("org.example", "Person"));
- * MethodParameterDto result = builder.build();
- * MethodParameterDtoBuilder empty = new MethodParameterDtoBuilder();
- * MethodParameterDtoBuilder copy = new MethodParameterDtoBuilder(result);
+ *         .parameterTypeName(String.class)
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .annotation(Deprecated.class)
+ *         .annotation("java.lang", "Deprecated")
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .annotations(
+ *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .conditional(
+ *             () -> true,
+ *             b -> {
+ *               b.parameterName("name");
+ *               b.parameterTypeName(String.class);
+ *             })
+ *         .conditional(
+ *             () -> true,
+ *             b -> {
+ *               b.parameterName("name");
+ *               b.parameterTypeName(String.class);
+ *             },
+ *             b -> {
+ *               b.parameterName("name");
+ *               b.parameterTypeName(String.class);
+ *             })
+ *         .parameterName(sb -> sb.append("name"))
+ *         .parameterName(() -> "name")
+ *         .parameterName("%s", "name")
+ *         .parameterName("name")
+ *         .parameterTypeName(() -> new TypeName("org.example", "Person"))
+ *         .parameterTypeName(new TypeName("org.example", "Person"))
+ *         .parameterTypeName(String.class)
+ *         .parameterTypeName("org.example", "Person")
+ *         .parameterTypeNameArray(String.class)
+ *         .parameterTypeNameArray(new TypeName("org.example", "Person"))
+ *         .parameterTypeNameGeneric(ArrayList.class, String.class)
+ *         .parameterTypeNameGeneric(
+ *             TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
+ *         .parameterTypeNameList(String.class)
+ *         .parameterTypeNameList(new TypeName("org.example", "Person"))
+ *         .parameterTypeNameMap(String.class, String.class)
+ *         .parameterTypeNameMap(
+ *             new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
+ *         .parameterTypeNameSet(String.class)
+ *         .parameterTypeNameSet(new TypeName("org.example", "Person"))
+ *         .build();
+ * MethodParameterDto empty =
+ *     new MethodParameterDtoBuilder()
+ *         .parameterName("name")
+ *         .parameterTypeName(String.class)
+ *         .build();
+ * MethodParameterDto copy =
+ *     new MethodParameterDtoBuilder(result)
+ *         .build();
  * MethodParameterDto updated =
  *     result.with(
  *         b -> {
  *           b.parameterName("name");
  *           b.parameterTypeName(String.class);
  *         });
- * MethodParameterDtoBuilder editing = result.with();
- * builder.equals(builder);
- * builder.hashCode();
- * builder.toString();
+ * MethodParameterDto editing =
+ *     result.with()
+ *         .build();
  * }</pre>
  */
 public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDto> {
@@ -150,7 +148,11 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder = MethodParameterDtoBuilder.create();
+   * MethodParameterDto result =
+   *     MethodParameterDtoBuilder.create()
+   *         .parameterName("name")
+   *         .parameterTypeName(String.class)
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code org.javahelpers.codegen.model.method.MethodParameterDto}
@@ -166,7 +168,11 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder = new MethodParameterDtoBuilder();
+   * MethodParameterDto result =
+   *     new MethodParameterDtoBuilder()
+   *         .parameterName("name")
+   *         .parameterTypeName(String.class)
+   *         .build();
    * }</pre>
    */
   public MethodParameterDtoBuilder() {}
@@ -178,12 +184,13 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     new MethodParameterDtoBuilder(
    *         MethodParameterDtoBuilder.create()
    *             .parameterName("name")
    *             .parameterTypeName(String.class)
-   *             .build());
+   *             .build())
+   *         .build();
    * }</pre>
    *
    * @param instance object instance for initialisiation
@@ -202,13 +209,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.annotation(AnnotationDtoBuilder.create()
-   *     .annotationType(Deprecated.class)
-   *     .build());
+   *         .parameterTypeName(String.class)
+   *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -232,11 +238,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.annotation(Deprecated.class);
+   *         .parameterTypeName(String.class)
+   *         .annotation(Deprecated.class)
+   *         .build();
    * }</pre>
    *
    * @param annotationType the annotation type (not null)
@@ -252,11 +259,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.annotation("java.lang", "Deprecated");
+   *         .parameterTypeName(String.class)
+   *         .annotation("java.lang", "Deprecated")
+   *         .build();
    * }</pre>
    *
    * @param packageName package of the annotation type
@@ -273,11 +281,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.annotation(b -> b.annotationType(Deprecated.class));
+   *         .parameterTypeName(String.class)
+   *         .annotation(b -> b.annotationType(Deprecated.class))
+   *         .build();
    * }</pre>
    *
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
@@ -296,11 +305,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.annotations(b -> b.annotationType(Deprecated.class));
+   *         .parameterTypeName(String.class)
+   *         .annotations(b -> b.annotationType(Deprecated.class))
+   *         .build();
    * }</pre>
    *
    * @param annotationBuilderConsumers consumers configuring the new elements (not null)
@@ -323,14 +333,13 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.annotations(
-   *     () -> List.of(AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .build()));
+   *         .parameterTypeName(String.class)
+   *         .annotations(
+   *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param annotationsSupplier supplier for the replacement collection (not null)
@@ -349,14 +358,13 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.annotations(
-   *     List.of(AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .build()));
+   *         .parameterTypeName(String.class)
+   *         .annotations(
+   *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param annotations the replacement collection (not null)
@@ -373,16 +381,17 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.conditional(
-   *     () -> true,
-   *     b -> {
-   *       b.parameterName("name");
-   *       b.parameterTypeName(String.class);
-   *     });
+   *         .parameterTypeName(String.class)
+   *         .conditional(
+   *             () -> true,
+   *             b -> {
+   *               b.parameterName("name");
+   *               b.parameterTypeName(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -400,20 +409,21 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.conditional(
-   *     () -> true,
-   *     b -> {
-   *       b.parameterName("name");
-   *       b.parameterTypeName(String.class);
-   *     },
-   *     b -> {
-   *       b.parameterName("name");
-   *       b.parameterTypeName(String.class);
-   *     });
+   *         .parameterTypeName(String.class)
+   *         .conditional(
+   *             () -> true,
+   *             b -> {
+   *               b.parameterName("name");
+   *               b.parameterTypeName(String.class);
+   *             },
+   *             b -> {
+   *               b.parameterName("name");
+   *               b.parameterTypeName(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -442,11 +452,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterName(sb -> sb.append("name"));
+   *         .parameterTypeName(String.class)
+   *         .parameterName(sb -> sb.append("name"))
+   *         .build();
    * }</pre>
    *
    * @param parameterNameStringBuilderConsumer consumer providing an instance of parameter name
@@ -469,11 +480,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterName(() -> "name");
+   *         .parameterTypeName(String.class)
+   *         .parameterName(() -> "name")
+   *         .build();
    * }</pre>
    *
    * @param parameterNameSupplier supplier for parameter name
@@ -494,11 +506,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterName("%s", "name");
+   *         .parameterTypeName(String.class)
+   *         .parameterName("%s", "name")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -519,11 +532,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterName("name");
+   *         .parameterTypeName(String.class)
+   *         .parameterName("name")
+   *         .build();
    * }</pre>
    *
    * @param parameterName parameter name
@@ -543,11 +557,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeName(() -> new TypeName("org.example", "Person"));
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeName(() -> new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param parameterTypeNameSupplier supplier for type of parameter
@@ -567,11 +582,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeName(new TypeName("org.example", "Person"));
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeName(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param parameterTypeName type of parameter
@@ -588,11 +604,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeName(String.class);
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeName(String.class)
+   *         .build();
    * }</pre>
    *
    * @param parameterTypeName the class to set as <code>parameterTypeName</code>
@@ -608,11 +625,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeName("org.example", "Person");
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeName("org.example", "Person")
+   *         .build();
    * }</pre>
    *
    * @param packageName the package of the type
@@ -630,11 +648,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameArray(String.class);
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameArray(String.class)
+   *         .build();
    * }</pre>
    *
    * @param innerClass the array component type
@@ -651,11 +670,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameArray(new TypeName("org.example", "Person"));
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameArray(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param innerType the array component type
@@ -672,11 +692,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameGeneric(ArrayList.class, String.class);
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameGeneric(ArrayList.class, String.class)
+   *         .build();
    * }</pre>
    *
    * @param outerType the generic outer type and type arguments
@@ -695,12 +716,13 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameGeneric(
-   *     TypeName.of(ArrayList.class), new TypeName("org.example", "Person"));
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameGeneric(
+   *             TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param outerType the generic outer type and type arguments
@@ -718,11 +740,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameList(String.class);
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameList(String.class)
+   *         .build();
    * }</pre>
    *
    * @param elementClass the list element type
@@ -738,11 +761,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameList(new TypeName("org.example", "Person"));
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameList(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param elementType the list element type
@@ -759,11 +783,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameMap(String.class, String.class);
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameMap(String.class, String.class)
+   *         .build();
    * }</pre>
    *
    * @param keyClass the map key and value types
@@ -781,12 +806,13 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameMap(
-   *     new TypeName("org.example", "Person"), new TypeName("org.example", "Person"));
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameMap(
+   *             new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param keyType the map key and value types
@@ -803,11 +829,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameSet(String.class);
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameSet(String.class)
+   *         .build();
    * }</pre>
    *
    * @param elementClass the set element type
@@ -823,11 +850,12 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * builder.parameterTypeNameSet(new TypeName("org.example", "Person"));
+   *         .parameterTypeName(String.class)
+   *         .parameterTypeNameSet(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param elementType the set element type
@@ -843,11 +871,11 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodParameterDtoBuilder builder =
+   * MethodParameterDto result =
    *     MethodParameterDtoBuilder.create()
    *         .parameterName("name")
-   *         .parameterTypeName(String.class);
-   * MethodParameterDto result = builder.build();
+   *         .parameterTypeName(String.class)
+   *         .build();
    * }</pre>
    */
   @Override
@@ -966,7 +994,9 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
      *         .parameterName("name")
      *         .parameterTypeName(String.class)
      *         .build();
-     * MethodParameterDtoBuilder builder = person.with();
+     * MethodParameterDto result =
+     *     person.with()
+     *         .build();
      * }</pre>
      *
      * @return a builder initialized with this instance's values

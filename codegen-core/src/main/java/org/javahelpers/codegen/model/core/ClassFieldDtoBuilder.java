@@ -69,86 +69,87 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * ClassFieldDtoBuilder builder =
+ * ClassFieldDto result =
  *     ClassFieldDtoBuilder.create()
  *         .fieldName("name")
- *         .fieldType(String.class);
- * builder
- *     .conditional(
- *         () -> true,
- *         b -> {
- *           b.fieldName("name");
- *           b.fieldType(String.class);
- *         })
- *     .conditional(
- *         () -> true,
- *         b -> {
- *           b.fieldName("name");
- *           b.fieldType(String.class);
- *         },
- *         b -> {
- *           b.fieldName("name");
- *           b.fieldType(String.class);
- *         })
- *     .fieldName(sb -> sb.append("name"))
- *     .fieldName(() -> "name")
- *     .fieldName("%s", "name")
- *     .fieldName("name")
- *     .fieldType(() -> new TypeName("org.example", "Person"))
- *     .fieldType(new TypeName("org.example", "Person"))
- *     .fieldType(String.class)
- *     .fieldType("org.example", "Person")
- *     .fieldTypeArray(String.class)
- *     .fieldTypeArray(new TypeName("org.example", "Person"))
- *     .fieldTypeGeneric(ArrayList.class, String.class)
- *     .fieldTypeGeneric(TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
- *     .fieldTypeImport(new RegularImport(String.class))
- *     .fieldTypeImport(String.class)
- *     .fieldTypeImport("org.example", "Person")
- *     .fieldTypeImport(new TypeName("org.example", "Person"))
- *     .fieldTypeImports(new RegularImport(String.class))
- *     .fieldTypeImports(b -> b.add(new RegularImport(String.class)))
- *     .fieldTypeImports(() -> Set.of(new RegularImport(String.class)))
- *     .fieldTypeImports(Set.of(new RegularImport(String.class)))
- *     .fieldTypeList(String.class)
- *     .fieldTypeList(new TypeName("org.example", "Person"))
- *     .fieldTypeMap(String.class, String.class)
- *     .fieldTypeMap(new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
- *     .fieldTypeSet(String.class)
- *     .fieldTypeSet(new TypeName("org.example", "Person"))
- *     .staticImport(String.class, "CASE_INSENSITIVE_ORDER")
- *     .staticImport(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
- *     .isFinal()
- *     .isFinal(true)
- *     .isStatic()
- *     .isStatic(true)
- *     .javadoc(b -> b.description("A person."))
- *     .javadoc(() -> JavadocDtoBuilder.create()
- *         .description("A person.")
- *         .build())
- *     .javadoc(JavadocDtoBuilder.create()
- *         .description("A person.")
- *         .build())
- *     .literalInitializer(sb -> sb.append("1"))
- *     .literalInitializer(() -> "1")
- *     .literalInitializer("%s", "1")
- *     .literalInitializer("1")
- *     .literalInitializer(new ValueExpression("1", ValueExpression.Kind.RAW))
- *     .visibility(() -> AccessModifier.PUBLIC)
- *     .visibility(AccessModifier.PUBLIC);
- * ClassFieldDto result = builder.build();
- * ClassFieldDtoBuilder empty = new ClassFieldDtoBuilder();
- * ClassFieldDtoBuilder copy = new ClassFieldDtoBuilder(result);
+ *         .fieldType(String.class)
+ *         .conditional(
+ *             () -> true,
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .conditional(
+ *             () -> true,
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             },
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .fieldName(sb -> sb.append("name"))
+ *         .fieldName(() -> "name")
+ *         .fieldName("%s", "name")
+ *         .fieldName("name")
+ *         .fieldType(() -> new TypeName("org.example", "Person"))
+ *         .fieldType(new TypeName("org.example", "Person"))
+ *         .fieldType(String.class)
+ *         .fieldType("org.example", "Person")
+ *         .fieldTypeArray(String.class)
+ *         .fieldTypeArray(new TypeName("org.example", "Person"))
+ *         .fieldTypeGeneric(ArrayList.class, String.class)
+ *         .fieldTypeGeneric(TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
+ *         .fieldTypeImport(new RegularImport(String.class))
+ *         .fieldTypeImport(String.class)
+ *         .fieldTypeImport("org.example", "Person")
+ *         .fieldTypeImport(new TypeName("org.example", "Person"))
+ *         .fieldTypeImports(new RegularImport(String.class))
+ *         .fieldTypeImports(b -> b.add(new RegularImport(String.class)))
+ *         .fieldTypeImports(() -> Set.of(new RegularImport(String.class)))
+ *         .fieldTypeImports(Set.of(new RegularImport(String.class)))
+ *         .fieldTypeList(String.class)
+ *         .fieldTypeList(new TypeName("org.example", "Person"))
+ *         .fieldTypeMap(String.class, String.class)
+ *         .fieldTypeMap(
+ *             new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
+ *         .fieldTypeSet(String.class)
+ *         .fieldTypeSet(new TypeName("org.example", "Person"))
+ *         .staticImport(String.class, "CASE_INSENSITIVE_ORDER")
+ *         .staticImport(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
+ *         .isFinal()
+ *         .isFinal(true)
+ *         .isStatic()
+ *         .isStatic(true)
+ *         .javadoc(b -> b.description("A person."))
+ *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .literalInitializer(sb -> sb.append("1"))
+ *         .literalInitializer(() -> "1")
+ *         .literalInitializer("%s", "1")
+ *         .literalInitializer("1")
+ *         .literalInitializer(new ValueExpression("1", ValueExpression.Kind.RAW))
+ *         .visibility(() -> AccessModifier.PUBLIC)
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .build();
+ * ClassFieldDto empty =
+ *     new ClassFieldDtoBuilder()
+ *         .fieldName("name")
+ *         .fieldType(String.class)
+ *         .build();
+ * ClassFieldDto copy =
+ *     new ClassFieldDtoBuilder(result)
+ *         .build();
  * ClassFieldDto updated =
  *     result.with(
  *         b -> {
  *           b.fieldName("name");
  *           b.fieldType(String.class);
  *         });
- * ClassFieldDtoBuilder editing = result.with();
- * builder.equals(builder);
- * builder.hashCode();
- * builder.toString();
+ * ClassFieldDto editing =
+ *     result.with()
+ *         .build();
  * }</pre>
  */
 public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
@@ -185,7 +186,11 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder = ClassFieldDtoBuilder.create();
+   * ClassFieldDto result =
+   *     ClassFieldDtoBuilder.create()
+   *         .fieldName("name")
+   *         .fieldType(String.class)
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code org.javahelpers.codegen.model.core.ClassFieldDto}
@@ -200,7 +205,11 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder = new ClassFieldDtoBuilder();
+   * ClassFieldDto result =
+   *     new ClassFieldDtoBuilder()
+   *         .fieldName("name")
+   *         .fieldType(String.class)
+   *         .build();
    * }</pre>
    */
   public ClassFieldDtoBuilder() {}
@@ -212,12 +221,10 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     new ClassFieldDtoBuilder(
-   *         ClassFieldDtoBuilder.create()
-   *             .fieldName("name")
-   *             .fieldType(String.class)
-   *             .build());
+   *         ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+   *         .build();
    * }</pre>
    *
    * @param instance object instance for initialisiation
@@ -239,16 +246,17 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.conditional(
-   *     () -> true,
-   *     b -> {
-   *       b.fieldName("name");
-   *       b.fieldType(String.class);
-   *     });
+   *         .fieldType(String.class)
+   *         .conditional(
+   *             () -> true,
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -266,20 +274,21 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.conditional(
-   *     () -> true,
-   *     b -> {
-   *       b.fieldName("name");
-   *       b.fieldType(String.class);
-   *     },
-   *     b -> {
-   *       b.fieldName("name");
-   *       b.fieldType(String.class);
-   *     });
+   *         .fieldType(String.class)
+   *         .conditional(
+   *             () -> true,
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             },
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -308,11 +317,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldName(sb -> sb.append("name"));
+   *         .fieldType(String.class)
+   *         .fieldName(sb -> sb.append("name"))
+   *         .build();
    * }</pre>
    *
    * @param fieldNameStringBuilderConsumer consumer providing an instance of fieldName
@@ -334,11 +344,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldName(() -> "name");
+   *         .fieldType(String.class)
+   *         .fieldName(() -> "name")
+   *         .build();
    * }</pre>
    *
    * @param fieldNameSupplier supplier for fieldName
@@ -359,11 +370,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldName("%s", "name");
+   *         .fieldType(String.class)
+   *         .fieldName("%s", "name")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -384,11 +396,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldName("name");
+   *         .fieldType(String.class)
+   *         .fieldName("name")
+   *         .build();
    * }</pre>
    *
    * @param fieldName fieldName
@@ -408,11 +421,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldType(() -> new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldType(() -> new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param fieldTypeSupplier supplier for fieldType
@@ -432,11 +446,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldType(new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldType(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param fieldType fieldType
@@ -453,11 +468,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldType(String.class);
+   *         .fieldType(String.class)
+   *         .fieldType(String.class)
+   *         .build();
    * }</pre>
    *
    * @param fieldType the class to set as <code>fieldType</code>
@@ -473,11 +489,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldType("org.example", "Person");
+   *         .fieldType(String.class)
+   *         .fieldType("org.example", "Person")
+   *         .build();
    * }</pre>
    *
    * @param packageName the package of the type
@@ -494,11 +511,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeArray(String.class);
+   *         .fieldType(String.class)
+   *         .fieldTypeArray(String.class)
+   *         .build();
    * }</pre>
    *
    * @param innerClass the array component type
@@ -514,11 +532,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeArray(new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldTypeArray(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param innerType the array component type
@@ -535,11 +554,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeGeneric(ArrayList.class, String.class);
+   *         .fieldType(String.class)
+   *         .fieldTypeGeneric(ArrayList.class, String.class)
+   *         .build();
    * }</pre>
    *
    * @param outerType the generic outer type and type arguments
@@ -557,11 +577,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeGeneric(TypeName.of(ArrayList.class), new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldTypeGeneric(TypeName.of(ArrayList.class), new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param outerType the generic outer type and type arguments
@@ -580,11 +601,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImport(new RegularImport(String.class));
+   *         .fieldType(String.class)
+   *         .fieldTypeImport(new RegularImport(String.class))
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -608,11 +630,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImport(String.class);
+   *         .fieldType(String.class)
+   *         .fieldTypeImport(String.class)
+   *         .build();
    * }</pre>
    *
    * @param clazz class to import
@@ -629,11 +652,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImport("org.example", "Person");
+   *         .fieldType(String.class)
+   *         .fieldTypeImport("org.example", "Person")
+   *         .build();
    * }</pre>
    *
    * @param packageName package of the type to import
@@ -650,11 +674,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImport(new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldTypeImport(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param typeName type to import
@@ -673,11 +698,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImports(new RegularImport(String.class));
+   *         .fieldType(String.class)
+   *         .fieldTypeImports(new RegularImport(String.class))
+   *         .build();
    * }</pre>
    *
    * @param fieldTypeImports the replacement collection (not null)
@@ -697,11 +723,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImports(b -> b.add(new RegularImport(String.class)));
+   *         .fieldType(String.class)
+   *         .fieldTypeImports(b -> b.add(new RegularImport(String.class)))
+   *         .build();
    * }</pre>
    *
    * @param fieldTypeImportsBuilderConsumer consumer providing an instance of a builder for the
@@ -727,11 +754,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImports(() -> Set.of(new RegularImport(String.class)));
+   *         .fieldType(String.class)
+   *         .fieldTypeImports(() -> Set.of(new RegularImport(String.class)))
+   *         .build();
    * }</pre>
    *
    * @param fieldTypeImportsSupplier supplier for the replacement collection (not null)
@@ -751,11 +779,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeImports(Set.of(new RegularImport(String.class)));
+   *         .fieldType(String.class)
+   *         .fieldTypeImports(Set.of(new RegularImport(String.class)))
+   *         .build();
    * }</pre>
    *
    * @param fieldTypeImports the replacement collection (not null)
@@ -772,11 +801,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeList(String.class);
+   *         .fieldType(String.class)
+   *         .fieldTypeList(String.class)
+   *         .build();
    * }</pre>
    *
    * @param elementClass the list element type
@@ -792,11 +822,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeList(new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldTypeList(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param elementType the list element type
@@ -812,11 +843,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeMap(String.class, String.class);
+   *         .fieldType(String.class)
+   *         .fieldTypeMap(String.class, String.class)
+   *         .build();
    * }</pre>
    *
    * @param keyClass the map key and value types
@@ -833,12 +865,13 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeMap(
-   *     new TypeName("org.example", "Person"), new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldTypeMap(
+   *             new TypeName("org.example", "Person"), new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param keyType the map key and value types
@@ -855,11 +888,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeSet(String.class);
+   *         .fieldType(String.class)
+   *         .fieldTypeSet(String.class)
+   *         .build();
    * }</pre>
    *
    * @param elementClass the set element type
@@ -875,11 +909,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.fieldTypeSet(new TypeName("org.example", "Person"));
+   *         .fieldType(String.class)
+   *         .fieldTypeSet(new TypeName("org.example", "Person"))
+   *         .build();
    * }</pre>
    *
    * @param elementType the set element type
@@ -896,11 +931,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.staticImport(String.class, "CASE_INSENSITIVE_ORDER");
+   *         .fieldType(String.class)
+   *         .staticImport(String.class, "CASE_INSENSITIVE_ORDER")
+   *         .build();
    * }</pre>
    *
    * @param clazz the class containing the static member
@@ -918,11 +954,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.staticImport(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER");
+   *         .fieldType(String.class)
+   *         .staticImport(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
+   *         .build();
    * }</pre>
    *
    * @param type the type containing the static member
@@ -941,11 +978,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.isFinal();
+   *         .fieldType(String.class)
+   *         .isFinal()
+   *         .build();
    * }</pre>
    *
    * @return current instance of builder
@@ -962,11 +1000,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.isFinal(true);
+   *         .fieldType(String.class)
+   *         .isFinal(true)
+   *         .build();
    * }</pre>
    *
    * @param isFinal true if the field should be final, false otherwise
@@ -985,11 +1024,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.isStatic();
+   *         .fieldType(String.class)
+   *         .isStatic()
+   *         .build();
    * }</pre>
    *
    * @return current instance of builder
@@ -1006,11 +1046,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.isStatic(true);
+   *         .fieldType(String.class)
+   *         .isStatic(true)
+   *         .build();
    * }</pre>
    *
    * @param isStatic true if the field should be static, false otherwise
@@ -1030,11 +1071,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.javadoc(b -> b.description("A person."));
+   *         .fieldType(String.class)
+   *         .javadoc(b -> b.description("A person."))
+   *         .build();
    * }</pre>
    *
    * @param javadocBuilderConsumer consumer providing an instance of a builder for javadoc
@@ -1059,13 +1101,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.javadoc(() -> JavadocDtoBuilder.create()
-   *     .description("A person.")
-   *     .build());
+   *         .fieldType(String.class)
+   *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
+   *         .build();
    * }</pre>
    *
    * @param javadocSupplier supplier for javadoc
@@ -1085,13 +1126,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.javadoc(JavadocDtoBuilder.create()
-   *     .description("A person.")
-   *     .build());
+   *         .fieldType(String.class)
+   *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+   *         .build();
    * }</pre>
    *
    * @param javadoc javadoc
@@ -1111,11 +1151,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.literalInitializer(sb -> sb.append("1"));
+   *         .fieldType(String.class)
+   *         .literalInitializer(sb -> sb.append("1"))
+   *         .build();
    * }</pre>
    *
    * @param literalInitializerStringBuilderConsumer consumer providing an instance of
@@ -1140,11 +1181,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.literalInitializer(() -> "1");
+   *         .fieldType(String.class)
+   *         .literalInitializer(() -> "1")
+   *         .build();
    * }</pre>
    *
    * @param literalInitializerSupplier supplier for literalInitializer
@@ -1168,11 +1210,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.literalInitializer("%s", "1");
+   *         .fieldType(String.class)
+   *         .literalInitializer("%s", "1")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -1194,11 +1237,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.literalInitializer("1");
+   *         .fieldType(String.class)
+   *         .literalInitializer("1")
+   *         .build();
    * }</pre>
    *
    * @param literalInitializer literalInitializer
@@ -1217,11 +1261,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.literalInitializer(new ValueExpression("1", ValueExpression.Kind.RAW));
+   *         .fieldType(String.class)
+   *         .literalInitializer(new ValueExpression("1", ValueExpression.Kind.RAW))
+   *         .build();
    * }</pre>
    *
    * @param literalInitializer initializer value expression
@@ -1241,11 +1286,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.visibility(() -> AccessModifier.PUBLIC);
+   *         .fieldType(String.class)
+   *         .visibility(() -> AccessModifier.PUBLIC)
+   *         .build();
    * }</pre>
    *
    * @param visibilitySupplier supplier for visibility
@@ -1265,11 +1311,12 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * builder.visibility(AccessModifier.PUBLIC);
+   *         .fieldType(String.class)
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .build();
    * }</pre>
    *
    * @param visibility visibility
@@ -1286,11 +1333,11 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ClassFieldDtoBuilder builder =
+   * ClassFieldDto result =
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
-   *         .fieldType(String.class);
-   * ClassFieldDto result = builder.build();
+   *         .fieldType(String.class)
+   *         .build();
    * }</pre>
    */
   @Override
@@ -1427,7 +1474,9 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
      *         .fieldName("name")
      *         .fieldType(String.class)
      *         .build();
-     * ClassFieldDtoBuilder builder = person.with();
+     * ClassFieldDto result =
+     *     person.with()
+     *         .build();
      * }</pre>
      *
      * @return a builder initialized with this instance's values

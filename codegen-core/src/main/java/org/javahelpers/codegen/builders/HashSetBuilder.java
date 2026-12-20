@@ -42,12 +42,14 @@ import java.util.Set;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * HashSetBuilder<String> builder = new HashSetBuilder<String>();
- * builder.add("example name")
- *     .addAll(Set.of("example name"));
- * Set<String> result = builder.build();
- * HashSetBuilder<String> empty = new HashSetBuilder<String>();
- * HashSetBuilder<String> copy = new HashSetBuilder<String>(result);
+ * Set<String> result =
+ *     new HashSetBuilder<String>()
+ *         .add("example name")
+ *         .addAll(Set.of("example name"))
+ *         .build();
+ * Set<String> copy =
+ *     new HashSetBuilder<String>(result)
+ *         .build();
  * }</pre>
  *
  * @param <T> the type of elements in the targeting Set
@@ -61,7 +63,9 @@ public class HashSetBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .build();
    * }</pre>
    */
   public HashSetBuilder() {}
@@ -72,7 +76,9 @@ public class HashSetBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashSetBuilder<String> builder = new HashSetBuilder<String>(Set.of("example name"));
+   * Set<String> result =
+   *     new HashSetBuilder<String>(Set.of("example name"))
+   *         .build();
    * }</pre>
    *
    * @param initialSet set to initialize from
@@ -89,8 +95,10 @@ public class HashSetBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
-   * builder.add("example name");
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .add("example name")
+   *         .build();
    * }</pre>
    *
    * @param element element to be appended
@@ -108,8 +116,10 @@ public class HashSetBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
-   * builder.addAll(Set.of("example name"));
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .addAll(Set.of("example name"))
+   *         .build();
    * }</pre>
    *
    * @param elements Set of elements to be appended
@@ -127,8 +137,9 @@ public class HashSetBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashSetBuilder<String> builder = new HashSetBuilder<String>();
-   * Set<String> result = builder.build();
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .build();
    * }</pre>
    *
    * @return a new insertion-ordered set containing all elements added to this builder

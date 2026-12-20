@@ -42,12 +42,14 @@ import java.util.List;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * ArrayListBuilder<String> builder = new ArrayListBuilder<String>();
- * builder.add("example name")
- *     .addAll(List.of("example name"));
- * List<String> result = builder.build();
- * ArrayListBuilder<String> empty = new ArrayListBuilder<String>();
- * ArrayListBuilder<String> copy = new ArrayListBuilder<String>(result);
+ * List<String> result =
+ *     new ArrayListBuilder<String>()
+ *         .add("example name")
+ *         .addAll(List.of("example name"))
+ *         .build();
+ * List<String> copy =
+ *     new ArrayListBuilder<String>(result)
+ *         .build();
  * }</pre>
  *
  * @param <T> the type of elements in the targeting list
@@ -61,7 +63,9 @@ public class ArrayListBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ArrayListBuilder<String> builder = new ArrayListBuilder<String>();
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .build();
    * }</pre>
    */
   public ArrayListBuilder() {}
@@ -72,7 +76,9 @@ public class ArrayListBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ArrayListBuilder<String> builder = new ArrayListBuilder<String>(List.of("example name"));
+   * List<String> result =
+   *     new ArrayListBuilder<String>(List.of("example name"))
+   *         .build();
    * }</pre>
    *
    * @param initialList list to initialize from
@@ -90,8 +96,10 @@ public class ArrayListBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ArrayListBuilder<String> builder = new ArrayListBuilder<String>();
-   * builder.add("example name");
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .add("example name")
+   *         .build();
    * }</pre>
    *
    * @param element Element to be appended
@@ -109,8 +117,10 @@ public class ArrayListBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ArrayListBuilder<String> builder = new ArrayListBuilder<String>();
-   * builder.addAll(List.of("example name"));
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .addAll(List.of("example name"))
+   *         .build();
    * }</pre>
    *
    * @param elements list of Elements to be appended
@@ -127,8 +137,9 @@ public class ArrayListBuilder<T> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ArrayListBuilder<String> builder = new ArrayListBuilder<String>();
-   * List<String> result = builder.build();
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .build();
    * }</pre>
    *
    * @return new ArrayList holding all elements which have been added before

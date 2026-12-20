@@ -58,131 +58,107 @@ import org.javahelpers.codegen.model.type.TypeName;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * InterfaceDeclarationDtoBuilder builder =
+ * InterfaceDeclarationDto result =
  *     InterfaceDeclarationDtoBuilder.create()
- *         .name("PersonView");
- * builder
- *     .annotation(AnnotationDtoBuilder.create()
- *         .annotationType(Deprecated.class)
- *         .build())
- *     .annotation(b -> b.annotationType(Deprecated.class))
- *     .annotation(Deprecated.class)
- *     .annotation("java.lang", "Deprecated")
- *     .annotations(
- *         List.of(AnnotationDtoBuilder.create()
- *             .annotationType(Deprecated.class)
- *             .build()))
- *     .annotations(b -> b.annotationType(Deprecated.class))
- *     .nestedAnnotationType(b -> b.name("PersonInfo"))
- *     .conditional(() -> true, b -> b.name("Person"))
- *     .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
- *     .javadoc(JavadocDtoBuilder.create()
- *         .description("A person.")
- *         .build())
- *     .javadoc(b -> b.description("A person."))
- *     .javadoc("A person.")
- *     .javadoc("%s", "A person.")
- *     .method(MethodDtoBuilder.create()
- *         .methodName("getName")
- *         .returnType(String.class)
- *         .build())
- *     .method(
- *         b -> {
- *           b.methodName("getName");
- *           b.returnType(String.class);
- *         })
- *     .methods(
- *         List.of(
- *             MethodDtoBuilder.create()
- *                 .methodName("getName")
- *                 .returnType(String.class)
- *                 .build()))
- *     .methods(
- *         b -> {
- *           b.methodName("getName");
- *           b.returnType(String.class);
- *         })
- *     .name("PersonView")
- *     .nestedClass(b -> b.name("Address"))
- *     .nestedEnum(
- *         b -> {
- *           b.name("PersonState");
- *           b.constant("READY");
- *         })
- *     .nestedInterface(b -> b.name("PersonView"))
- *     .nestedRecord(b -> b.name("PersonRecord"))
- *     .nestedType(ClassDeclarationDtoBuilder.create()
- *         .name("Address")
- *         .build())
- *     .nestedTypes(List.of(ClassDeclarationDtoBuilder.create()
- *         .name("Address")
- *         .build()))
- *     .visibility(AccessModifier.PUBLIC)
- *     .packageName("org.example")
- *     .formattingMode(FormattingMode.NONE)
- *     .importStatement(new RegularImport(String.class))
- *     .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
- *     .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
- *     .importType(new TypeName("org.example", "Person"))
- *     .importType(String.class)
- *     .imports(Set.of(new RegularImport(String.class)))
- *     .imports(new RegularImport(String.class))
- *     .constantField(
- *         ClassFieldDtoBuilder.create()
- *             .fieldName("name")
- *             .fieldType(String.class)
- *             .build())
- *     .constantField(String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
- *     .constantField(
- *         b -> {
- *           b.fieldName("name");
- *           b.fieldType(String.class);
- *         })
- *     .constantFields(
- *         List.of(
- *             ClassFieldDtoBuilder.create()
- *                 .fieldName("name")
- *                 .fieldType(String.class)
- *                 .build()))
- *     .constantFields(
- *         b -> {
- *           b.fieldName("name");
- *           b.fieldType(String.class);
- *         })
- *     .extendedInterface(new InterfaceName("java.io", "Serializable"))
- *     .extendedInterface(java.io.Serializable.class)
- *     .extendedInterface("java.io", "Serializable")
- *     .extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")))
- *     .extendedInterfaces(new InterfaceName("java.io", "Serializable"))
- *     .genericParameter(
- *         new GenericParameterDto[] {GenericParameterDtoBuilder.create()
- *             .name("T")
- *             .build()})
- *     .genericParameter(GenericParameterDtoBuilder.create()
- *         .name("T")
- *         .build())
- *     .genericParameter(b -> b.name("T"))
- *     .genericParameterWithUpperBound("T", Number.class)
- *     .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
- *     .generics(List.of(GenericParameterDtoBuilder.create()
- *         .name("T")
- *         .build()))
- *     .generics(b -> b.name("T"));
- * builder.annotations(List.of())
- *     .methods(List.of())
- *     .nestedTypes(List.of());
- * builder.generics(List.of());
- * builder.extendedInterfaces(List.of());
- * builder.constantFields(List.of());
- * InterfaceDeclarationDto result = builder.build();
- * GenerationTargetDto target = builder.buildTarget();
- * InterfaceDeclarationDtoBuilder empty = new InterfaceDeclarationDtoBuilder();
- * InterfaceDeclarationDtoBuilder copy = new InterfaceDeclarationDtoBuilder(result);
- * InterfaceDeclarationDtoBuilder editing = result.with();
- * InterfaceDeclarationDto updated = result.with(b -> b.name("PersonView"));
- * builder.equals(builder);
- * builder.hashCode();
- * builder.toString();
+ *         .name("PersonView")
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .annotation(Deprecated.class)
+ *         .annotation("java.lang", "Deprecated")
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .nestedAnnotationType(b -> b.name("PersonInfo"))
+ *         .conditional(() -> true, b -> b.name("Person"))
+ *         .conditional(() -> true, b -> b.name("Person"), b -> b.name("Person"))
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .javadoc(b -> b.description("A person."))
+ *         .javadoc("A person.")
+ *         .javadoc("%s", "A person.")
+ *         .method(
+ *             MethodDtoBuilder.create().methodName("getName").returnType(String.class).build())
+ *         .method(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class);
+ *             })
+ *         .methods(
+ *             List.of(MethodDtoBuilder.create().methodName("getName").returnType(String.class).build()))
+ *         .methods(
+ *             b -> {
+ *               b.methodName("getName");
+ *               b.returnType(String.class);
+ *             })
+ *         .name("PersonView")
+ *         .nestedClass(b -> b.name("Address"))
+ *         .nestedEnum(
+ *             b -> {
+ *               b.name("PersonState");
+ *               b.constant("READY");
+ *             })
+ *         .nestedInterface(b -> b.name("PersonView"))
+ *         .nestedRecord(b -> b.name("PersonRecord"))
+ *         .nestedType(ClassDeclarationDtoBuilder.create().name("Address").build())
+ *         .nestedTypes(List.of(ClassDeclarationDtoBuilder.create().name("Address").build()))
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .packageName("org.example")
+ *         .formattingMode(FormattingMode.NONE)
+ *         .importStatement(new RegularImport(String.class))
+ *         .importStatic(TypeName.of(String.class), "CASE_INSENSITIVE_ORDER")
+ *         .importStatic(String.class, "CASE_INSENSITIVE_ORDER")
+ *         .importType(new TypeName("org.example", "Person"))
+ *         .importType(String.class)
+ *         .imports(Set.of(new RegularImport(String.class)))
+ *         .imports(new RegularImport(String.class))
+ *         .constantField(
+ *             ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+ *         .constantField(
+ *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+ *         .constantField(
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .constantFields(
+ *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+ *         .constantFields(
+ *             b -> {
+ *               b.fieldName("name");
+ *               b.fieldType(String.class);
+ *             })
+ *         .extendedInterface(new InterfaceName("java.io", "Serializable"))
+ *         .extendedInterface(java.io.Serializable.class)
+ *         .extendedInterface("java.io", "Serializable")
+ *         .extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")))
+ *         .extendedInterfaces(new InterfaceName("java.io", "Serializable"))
+ *         .genericParameter(
+ *             new GenericParameterDto[] {GenericParameterDtoBuilder.create().name("T").build()})
+ *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
+ *         .genericParameter(b -> b.name("T"))
+ *         .genericParameterWithUpperBound("T", Number.class)
+ *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
+ *         .generics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .generics(b -> b.name("T"))
+ *         .annotations(List.of())
+ *         .methods(List.of())
+ *         .nestedTypes(List.of())
+ *         .generics(List.of())
+ *         .extendedInterfaces(List.of())
+ *         .constantFields(List.of())
+ *         .build();
+ * GenerationTargetDto target =
+ *     new InterfaceDeclarationDtoBuilder(result)
+ *         .packageName("org.example")
+ *         .buildTarget();
+ * InterfaceDeclarationDto empty =
+ *     new InterfaceDeclarationDtoBuilder()
+ *         .name("PersonView")
+ *         .build();
+ * InterfaceDeclarationDto editing =
+ *     result.with()
+ *         .build();
+ * InterfaceDeclarationDto updated =
+ *     result.with(b -> b.name("PersonView"));
  * }</pre>
  */
 public final class InterfaceDeclarationDtoBuilder
@@ -201,7 +177,10 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder = InterfaceDeclarationDtoBuilder.create();
+   * InterfaceDeclarationDto result =
+   *     InterfaceDeclarationDtoBuilder.create()
+   *         .name("PersonView")
+   *         .build();
    * }</pre>
    *
    * @return a new builder
@@ -216,7 +195,10 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder = new InterfaceDeclarationDtoBuilder();
+   * InterfaceDeclarationDto result =
+   *     new InterfaceDeclarationDtoBuilder()
+   *         .name("PersonView")
+   *         .build();
    * }</pre>
    */
   public InterfaceDeclarationDtoBuilder() {}
@@ -228,11 +210,10 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     new InterfaceDeclarationDtoBuilder(
-   *         InterfaceDeclarationDtoBuilder.create()
-   *             .name("PersonView")
-   *             .build());
+   *         InterfaceDeclarationDtoBuilder.create().name("PersonView").build())
+   *         .build();
    * }</pre>
    *
    * @param instance the source DTO to copy
@@ -258,14 +239,12 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.constantField(
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("name")
-   *         .fieldType(String.class)
-   *         .build());
+   *         .name("PersonView")
+   *         .constantField(
+   *             ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build())
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -288,10 +267,12 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.constantField(String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW));
+   *         .name("PersonView")
+   *         .constantField(
+   *             String.class, "name", new ValueExpression("1", ValueExpression.Kind.RAW))
+   *         .build();
    * }</pre>
    *
    * @param type the field type
@@ -311,14 +292,15 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.constantField(
-   *     b -> {
-   *       b.fieldName("name");
-   *       b.fieldType(String.class);
-   *     });
+   *         .name("PersonView")
+   *         .constantField(
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param consumer configures the new value
@@ -336,14 +318,12 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.constantFields(
-   *     List.of(ClassFieldDtoBuilder.create()
-   *         .fieldName("name")
-   *         .fieldType(String.class)
-   *         .build()));
+   *         .name("PersonView")
+   *         .constantFields(
+   *             List.of(ClassFieldDtoBuilder.create().fieldName("name").fieldType(String.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -360,14 +340,15 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.constantFields(
-   *     b -> {
-   *       b.fieldName("name");
-   *       b.fieldType(String.class);
-   *     });
+   *         .name("PersonView")
+   *         .constantFields(
+   *             b -> {
+   *               b.fieldName("name");
+   *               b.fieldType(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -388,10 +369,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.extendedInterface(new InterfaceName("java.io", "Serializable"));
+   *         .name("PersonView")
+   *         .extendedInterface(new InterfaceName("java.io", "Serializable"))
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -410,10 +392,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.extendedInterface(java.io.Serializable.class);
+   *         .name("PersonView")
+   *         .extendedInterface(java.io.Serializable.class)
+   *         .build();
    * }</pre>
    *
    * @param type the Java type
@@ -429,10 +412,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.extendedInterface("java.io", "Serializable");
+   *         .name("PersonView")
+   *         .extendedInterface("java.io", "Serializable")
+   *         .build();
    * }</pre>
    *
    * @param packageName the package name
@@ -449,10 +433,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")));
+   *         .name("PersonView")
+   *         .extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -469,10 +454,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.extendedInterfaces(new InterfaceName("java.io", "Serializable"));
+   *         .name("PersonView")
+   *         .extendedInterfaces(new InterfaceName("java.io", "Serializable"))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -488,13 +474,12 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.genericParameter(
-   *     new GenericParameterDto[] {GenericParameterDtoBuilder.create()
-   *         .name("T")
-   *         .build()});
+   *         .name("PersonView")
+   *         .genericParameter(
+   *             new GenericParameterDto[] {GenericParameterDtoBuilder.create().name("T").build()})
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -513,12 +498,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.genericParameter(GenericParameterDtoBuilder.create()
-   *     .name("T")
-   *     .build());
+   *         .name("PersonView")
+   *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
+   *         .build();
    * }</pre>
    *
    * @param value the value to use
@@ -537,10 +521,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.genericParameter(b -> b.name("T"));
+   *         .name("PersonView")
+   *         .genericParameter(b -> b.name("T"))
+   *         .build();
    * }</pre>
    *
    * @param consumer configures the new value
@@ -559,10 +544,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.genericParameterWithUpperBound("T", Number.class);
+   *         .name("PersonView")
+   *         .genericParameterWithUpperBound("T", Number.class)
+   *         .build();
    * }</pre>
    *
    * @param name the simple name
@@ -582,10 +568,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.genericParameterWithUpperBounds("T", TypeName.of(Number.class));
+   *         .name("PersonView")
+   *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
+   *         .build();
    * }</pre>
    *
    * @param name the simple name
@@ -603,12 +590,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.generics(List.of(GenericParameterDtoBuilder.create()
-   *     .name("T")
-   *     .build()));
+   *         .name("PersonView")
+   *         .generics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+   *         .build();
    * }</pre>
    *
    * @param values the values to use
@@ -625,10 +611,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder builder =
+   * InterfaceDeclarationDto result =
    *     InterfaceDeclarationDtoBuilder.create()
-   *         .name("PersonView");
-   * builder.generics(b -> b.name("T"));
+   *         .name("PersonView")
+   *         .generics(b -> b.name("T"))
+   *         .build();
    * }</pre>
    *
    * @param consumers configure the appended values
@@ -691,7 +678,10 @@ public final class InterfaceDeclarationDtoBuilder
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Person").toString();
+   * String description =
+   *     InterfaceDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .toString();
    * }</pre>
    *
    * @return the diagnostic representation
@@ -712,7 +702,11 @@ public final class InterfaceDeclarationDtoBuilder
    * <h2>Example:</h2>
    *
    * <pre>{@code
-   * InterfaceDeclarationDtoBuilder.create().name("Person").build().with(b -> b.name("Renamed"));
+   * InterfaceDeclarationDto result =
+   *     InterfaceDeclarationDtoBuilder.create()
+   *         .name("Person")
+   *         .build()
+   *         .with(b -> b.name("Renamed"));
    * }</pre>
    */
   public interface With {
@@ -727,7 +721,9 @@ public final class InterfaceDeclarationDtoBuilder
      *     InterfaceDeclarationDtoBuilder.create()
      *         .name("PersonView")
      *         .build();
-     * InterfaceDeclarationDtoBuilder builder = person.with();
+     * InterfaceDeclarationDto result =
+     *     person.with()
+     *         .build();
      * }</pre>
      *
      * @return a new builder
@@ -746,7 +742,8 @@ public final class InterfaceDeclarationDtoBuilder
      *     InterfaceDeclarationDtoBuilder.create()
      *         .name("PersonView")
      *         .build();
-     * InterfaceDeclarationDto updated = person.with(b -> b.name("PersonView"));
+     * InterfaceDeclarationDto updated =
+     *     person.with(b -> b.name("PersonView"));
      * }</pre>
      *
      * @param consumer configures the new value

@@ -60,86 +60,76 @@ import org.javahelpers.codegen.model.type.TypeName;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * ConstructorDtoBuilder builder =
+ * ConstructorDto result =
  *     ConstructorDtoBuilder.create()
- *         .visibility(AccessModifier.PUBLIC);
- * builder
- *     .annotation(AnnotationDtoBuilder.create()
- *         .annotationType(Deprecated.class)
- *         .build())
- *     .annotation(Deprecated.class)
- *     .annotation("java.lang", "Deprecated")
- *     .annotation(b -> b.annotationType(Deprecated.class))
- *     .annotations(b -> b.annotationType(Deprecated.class))
- *     .annotations(
- *         () -> List.of(AnnotationDtoBuilder.create()
- *             .annotationType(Deprecated.class)
- *             .build()))
- *     .annotations(
- *         List.of(AnnotationDtoBuilder.create()
- *             .annotationType(Deprecated.class)
- *             .build()))
- *     .javadoc(b -> b.description("A person."))
- *     .javadoc(() -> JavadocDtoBuilder.create()
- *         .description("A person.")
- *         .build())
- *     .javadoc(JavadocDtoBuilder.create()
- *         .description("A person.")
- *         .build())
- *     .methodCodeDto(b -> b.codeFormat("return name;"))
- *     .methodCodeDto(() -> MethodCodeDtoBuilder.create()
- *         .codeFormat("return name;")
- *         .build())
- *     .methodCodeDto(MethodCodeDtoBuilder.create()
- *         .codeFormat("return name;")
- *         .build())
- *     .parameter(
- *         MethodParameterDtoBuilder.create()
- *             .parameterName("name")
- *             .parameterTypeName(String.class)
- *             .build())
- *     .parameter(
- *         b -> {
- *           b.parameterName("name");
- *           b.parameterTypeName(String.class);
- *         })
- *     .parameters(
- *         b -> {
- *           b.parameterName("name");
- *           b.parameterTypeName(String.class);
- *         })
- *     .parameters(
- *         () ->
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .annotation(Deprecated.class)
+ *         .annotation("java.lang", "Deprecated")
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .annotations(
+ *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .javadoc(b -> b.description("A person."))
+ *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
+ *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+ *         .methodCodeDto(b -> b.codeFormat("return name;"))
+ *         .methodCodeDto(() -> MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+ *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+ *         .parameter(
+ *             MethodParameterDtoBuilder.create()
+ *                 .parameterName("name")
+ *                 .parameterTypeName(String.class)
+ *                 .build())
+ *         .parameter(
+ *             b -> {
+ *               b.parameterName("name");
+ *               b.parameterTypeName(String.class);
+ *             })
+ *         .parameters(
+ *             b -> {
+ *               b.parameterName("name");
+ *               b.parameterTypeName(String.class);
+ *             })
+ *         .parameters(
+ *             () ->
+ *                 List.of(
+ *                     MethodParameterDtoBuilder.create()
+ *                         .parameterName("name")
+ *                         .parameterTypeName(String.class)
+ *                         .build()))
+ *         .parameters(
  *             List.of(
  *                 MethodParameterDtoBuilder.create()
  *                     .parameterName("name")
  *                     .parameterTypeName(String.class)
  *                     .build()))
- *     .parameters(
- *         List.of(
- *             MethodParameterDtoBuilder.create()
- *                 .parameterName("name")
- *                 .parameterTypeName(String.class)
- *                 .build()))
- *     .visibility(() -> AccessModifier.PUBLIC)
- *     .visibility(AccessModifier.PUBLIC)
- *     .conditional(() -> true, b -> b.visibility(AccessModifier.PUBLIC))
- *     .conditional(
- *         () -> true,
- *         b -> b.visibility(AccessModifier.PUBLIC),
- *         b -> b.visibility(AccessModifier.PUBLIC))
- *     .parameter(String.class, "name")
- *     .parameter(new TypeName("org.example", "Person"), "name")
- *     .code("return name;")
- *     .code("%s", "return name;");
- * ConstructorDto result = builder.build();
- * ConstructorDtoBuilder empty = new ConstructorDtoBuilder();
- * ConstructorDtoBuilder copy = new ConstructorDtoBuilder(result);
- * ConstructorDto updated = result.with(b -> b.visibility(AccessModifier.PUBLIC));
- * ConstructorDtoBuilder editing = result.with();
- * builder.equals(builder);
- * builder.hashCode();
- * builder.toString();
+ *         .visibility(() -> AccessModifier.PUBLIC)
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .conditional(() -> true, b -> b.visibility(AccessModifier.PUBLIC))
+ *         .conditional(
+ *             () -> true,
+ *             b -> b.visibility(AccessModifier.PUBLIC),
+ *             b -> b.visibility(AccessModifier.PUBLIC))
+ *         .parameter(String.class, "name")
+ *         .parameter(new TypeName("org.example", "Person"), "name")
+ *         .code("return name;")
+ *         .code("%s", "return name;")
+ *         .build();
+ * ConstructorDto empty =
+ *     new ConstructorDtoBuilder()
+ *         .visibility(AccessModifier.PUBLIC)
+ *         .build();
+ * ConstructorDto copy =
+ *     new ConstructorDtoBuilder(result)
+ *         .build();
+ * ConstructorDto updated =
+ *     result.with(b -> b.visibility(AccessModifier.PUBLIC));
+ * ConstructorDto editing =
+ *     result.with()
+ *         .build();
  * }</pre>
  */
 public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
@@ -165,7 +155,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder = new ConstructorDtoBuilder();
+   * ConstructorDto result =
+   *     new ConstructorDtoBuilder()
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .build();
    * }</pre>
    */
   public ConstructorDtoBuilder() {}
@@ -177,11 +170,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     new ConstructorDtoBuilder(
-   *         ConstructorDtoBuilder.create()
-   *             .visibility(AccessModifier.PUBLIC)
-   *             .build());
+   *         ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build())
+   *         .build();
    * }</pre>
    *
    * @param instance object instance for initialisiation
@@ -200,7 +192,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder = ConstructorDtoBuilder.create();
+   * ConstructorDto result =
+   *     ConstructorDtoBuilder.create()
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code org.javahelpers.codegen.model.method.ConstructorDto}
@@ -217,12 +212,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.annotation(AnnotationDtoBuilder.create()
-   *     .annotationType(Deprecated.class)
-   *     .build());
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -246,10 +240,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.annotation(Deprecated.class);
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .annotation(Deprecated.class)
+   *         .build();
    * }</pre>
    *
    * @param annotationType the annotation type (not null)
@@ -265,10 +260,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.annotation("java.lang", "Deprecated");
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .annotation("java.lang", "Deprecated")
+   *         .build();
    * }</pre>
    *
    * @param packageName package of the annotation type
@@ -285,10 +281,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.annotation(b -> b.annotationType(Deprecated.class));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .annotation(b -> b.annotationType(Deprecated.class))
+   *         .build();
    * }</pre>
    *
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
@@ -307,10 +304,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.annotations(b -> b.annotationType(Deprecated.class));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .annotations(b -> b.annotationType(Deprecated.class))
+   *         .build();
    * }</pre>
    *
    * @param annotationBuilderConsumers consumers configuring the new elements (not null)
@@ -333,13 +331,12 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.annotations(
-   *     () -> List.of(AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .build()));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .annotations(
+   *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param annotationsSupplier supplier for the replacement collection (not null)
@@ -358,13 +355,12 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.annotations(
-   *     List.of(AnnotationDtoBuilder.create()
-   *         .annotationType(Deprecated.class)
-   *         .build()));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .annotations(
+   *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param annotations the replacement collection (not null)
@@ -384,10 +380,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.javadoc(b -> b.description("A person."));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .javadoc(b -> b.description("A person."))
+   *         .build();
    * }</pre>
    *
    * @param javadocBuilderConsumer consumer providing an instance of a builder for javadoc
@@ -412,12 +409,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.javadoc(() -> JavadocDtoBuilder.create()
-   *     .description("A person.")
-   *     .build());
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .javadoc(() -> JavadocDtoBuilder.create().description("A person.").build())
+   *         .build();
    * }</pre>
    *
    * @param javadocSupplier supplier for javadoc
@@ -437,12 +433,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.javadoc(JavadocDtoBuilder.create()
-   *     .description("A person.")
-   *     .build());
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .javadoc(JavadocDtoBuilder.create().description("A person.").build())
+   *         .build();
    * }</pre>
    *
    * @param javadoc javadoc
@@ -462,10 +457,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.methodCodeDto(b -> b.codeFormat("return name;"));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .methodCodeDto(b -> b.codeFormat("return name;"))
+   *         .build();
    * }</pre>
    *
    * @param methodCodeDtoBuilderConsumer consumer providing an instance of a builder for the method
@@ -492,12 +488,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.methodCodeDto(() -> MethodCodeDtoBuilder.create()
-   *     .codeFormat("return name;")
-   *     .build());
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .methodCodeDto(() -> MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   *         .build();
    * }</pre>
    *
    * @param methodCodeDtoSupplier supplier for the method code DTO
@@ -517,12 +512,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.methodCodeDto(MethodCodeDtoBuilder.create()
-   *     .codeFormat("return name;")
-   *     .build());
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   *         .build();
    * }</pre>
    *
    * @param methodCodeDto the method code DTO
@@ -541,14 +535,15 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.parameter(
-   *     MethodParameterDtoBuilder.create()
-   *         .parameterName("name")
-   *         .parameterTypeName(String.class)
-   *         .build());
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .parameter(
+   *             MethodParameterDtoBuilder.create()
+   *                 .parameterName("name")
+   *                 .parameterTypeName(String.class)
+   *                 .build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -572,14 +567,15 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.parameter(
-   *     b -> {
-   *       b.parameterName("name");
-   *       b.parameterTypeName(String.class);
-   *     });
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .parameter(
+   *             b -> {
+   *               b.parameterName("name");
+   *               b.parameterTypeName(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param parameterBuilderConsumer consumer configuring the new element (not null)
@@ -598,14 +594,15 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.parameters(
-   *     b -> {
-   *       b.parameterName("name");
-   *       b.parameterTypeName(String.class);
-   *     });
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .parameters(
+   *             b -> {
+   *               b.parameterName("name");
+   *               b.parameterTypeName(String.class);
+   *             })
+   *         .build();
    * }</pre>
    *
    * @param parameterBuilderConsumers consumers configuring the new elements (not null)
@@ -628,16 +625,17 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.parameters(
-   *     () ->
-   *         List.of(
-   *             MethodParameterDtoBuilder.create()
-   *                 .parameterName("name")
-   *                 .parameterTypeName(String.class)
-   *                 .build()));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .parameters(
+   *             () ->
+   *                 List.of(
+   *                     MethodParameterDtoBuilder.create()
+   *                         .parameterName("name")
+   *                         .parameterTypeName(String.class)
+   *                         .build()))
+   *         .build();
    * }</pre>
    *
    * @param parametersSupplier supplier for the replacement collection (not null)
@@ -656,15 +654,16 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.parameters(
-   *     List.of(
-   *         MethodParameterDtoBuilder.create()
-   *             .parameterName("name")
-   *             .parameterTypeName(String.class)
-   *             .build()));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .parameters(
+   *             List.of(
+   *                 MethodParameterDtoBuilder.create()
+   *                     .parameterName("name")
+   *                     .parameterTypeName(String.class)
+   *                     .build()))
+   *         .build();
    * }</pre>
    *
    * @param parameters the replacement collection (not null)
@@ -684,10 +683,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.visibility(() -> AccessModifier.PUBLIC);
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .visibility(() -> AccessModifier.PUBLIC)
+   *         .build();
    * }</pre>
    *
    * @param visibilitySupplier supplier for visibility
@@ -707,10 +707,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.visibility(AccessModifier.PUBLIC);
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .build();
    * }</pre>
    *
    * @param visibility visibility
@@ -727,10 +728,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.conditional(() -> true, b -> b.visibility(AccessModifier.PUBLIC));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .conditional(() -> true, b -> b.visibility(AccessModifier.PUBLIC))
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -748,13 +750,14 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.conditional(
-   *     () -> true,
-   *     b -> b.visibility(AccessModifier.PUBLIC),
-   *     b -> b.visibility(AccessModifier.PUBLIC));
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .conditional(
+   *             () -> true,
+   *             b -> b.visibility(AccessModifier.PUBLIC),
+   *             b -> b.visibility(AccessModifier.PUBLIC))
+   *         .build();
    * }</pre>
    *
    * @param condition the condition to evaluate
@@ -780,10 +783,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.parameter(String.class, "name");
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .parameter(String.class, "name")
+   *         .build();
    * }</pre>
    *
    * @param type the parameter type
@@ -801,10 +805,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.parameter(new TypeName("org.example", "Person"), "name");
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .parameter(new TypeName("org.example", "Person"), "name")
+   *         .build();
    * }</pre>
    *
    * @param type the parameter type
@@ -822,10 +827,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.code("return name;");
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .code("return name;")
+   *         .build();
    * }</pre>
    *
    * @param code codeformat with placeholders
@@ -842,10 +848,11 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * builder.code("%s", "return name;");
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .code("%s", "return name;")
+   *         .build();
    * }</pre>
    *
    * @param format codeformat with placeholders
@@ -862,10 +869,10 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * ConstructorDtoBuilder builder =
+   * ConstructorDto result =
    *     ConstructorDtoBuilder.create()
-   *         .visibility(AccessModifier.PUBLIC);
-   * ConstructorDto result = builder.build();
+   *         .visibility(AccessModifier.PUBLIC)
+   *         .build();
    * }</pre>
    */
   @Override
@@ -942,7 +949,8 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
      *     ConstructorDtoBuilder.create()
      *         .visibility(AccessModifier.PUBLIC)
      *         .build();
-     * ConstructorDto updated = person.with(b -> b.visibility(AccessModifier.PUBLIC));
+     * ConstructorDto updated =
+     *     person.with(b -> b.visibility(AccessModifier.PUBLIC));
      * }</pre>
      *
      * @param b the consumer to apply modifications
@@ -971,7 +979,9 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
      *     ConstructorDtoBuilder.create()
      *         .visibility(AccessModifier.PUBLIC)
      *         .build();
-     * ConstructorDtoBuilder builder = person.with();
+     * ConstructorDto result =
+     *     person.with()
+     *         .build();
      * }</pre>
      *
      * @return a builder initialized with this instance's values

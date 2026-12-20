@@ -42,15 +42,16 @@ import java.util.Map;
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
- * builder
- *     .put("name", 42)
- *     .putIfAbsent("name", 42)
- *     .putIfValueNotNull("name", 42)
- *     .putAll(Map.of("name", 42));
- * Map<String, Integer> result = builder.build();
- * HashMapBuilder<String, Integer> empty = new HashMapBuilder<String, Integer>();
- * HashMapBuilder<String, Integer> copy = new HashMapBuilder<String, Integer>(result);
+ * Map<String, Integer> result =
+ *     new HashMapBuilder<String, Integer>()
+ *         .put("name", 42)
+ *         .putIfAbsent("name", 42)
+ *         .putIfValueNotNull("name", 42)
+ *         .putAll(Map.of("name", 42))
+ *         .build();
+ * Map<String, Integer> copy =
+ *     new HashMapBuilder<String, Integer>(result)
+ *         .build();
  * }</pre>
  *
  * @param <K> the type of keys in the targeting map
@@ -65,7 +66,9 @@ public class HashMapBuilder<K, V> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .build();
    * }</pre>
    */
   public HashMapBuilder() {}
@@ -76,8 +79,9 @@ public class HashMapBuilder<K, V> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashMapBuilder<String, Integer> builder =
-   *     new HashMapBuilder<String, Integer>(Map.of("name", 42));
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>(Map.of("name", 42))
+   *         .build();
    * }</pre>
    *
    * @param initialMap map to initialize from
@@ -95,8 +99,10 @@ public class HashMapBuilder<K, V> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
-   * builder.put("name", 42);
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .put("name", 42)
+   *         .build();
    * }</pre>
    *
    * @param key key with which the specified value is to be associated
@@ -116,8 +122,10 @@ public class HashMapBuilder<K, V> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
-   * builder.putIfAbsent("name", 42);
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .putIfAbsent("name", 42)
+   *         .build();
    * }</pre>
    *
    * @param key key with which the specified value is to be associated
@@ -136,8 +144,10 @@ public class HashMapBuilder<K, V> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
-   * builder.putIfValueNotNull("name", 42);
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .putIfValueNotNull("name", 42)
+   *         .build();
    * }</pre>
    *
    * @param key key with which the specified value is to be associated
@@ -159,8 +169,10 @@ public class HashMapBuilder<K, V> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
-   * builder.putAll(Map.of("name", 42));
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .putAll(Map.of("name", 42))
+   *         .build();
    * }</pre>
    *
    * @param pMap mappings to be added to HashMapBuilder
@@ -177,8 +189,9 @@ public class HashMapBuilder<K, V> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * HashMapBuilder<String, Integer> builder = new HashMapBuilder<String, Integer>();
-   * Map<String, Integer> result = builder.build();
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .build();
    * }</pre>
    *
    * @return new HashMap holding all mappings which have been defined before
