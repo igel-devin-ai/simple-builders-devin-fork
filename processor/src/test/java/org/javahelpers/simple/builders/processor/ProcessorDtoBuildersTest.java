@@ -68,6 +68,11 @@ class ProcessorDtoBuildersTest {
   }
 
   @Test
+  void getterInfoDeprecatedDefaultsFalse() {
+    assertFalse(GetterInfoDtoBuilder.create().getterName("getValue").build().deprecated());
+  }
+
+  @Test
   void booleanPropertiesAcceptBooleanSuppliers() {
     for (boolean value : List.of(true, false)) {
       BooleanSupplier supplier = () -> value;
@@ -165,8 +170,7 @@ class ProcessorDtoBuildersTest {
 
   @Test
   void getterInfoDtoBuilderBuildsRecord() {
-    GetterInfoDto dto =
-        GetterInfoDtoBuilder.create().getterName("getPersons").deprecated(false).build();
+    GetterInfoDto dto = GetterInfoDtoBuilder.create().getterName("getPersons").build();
 
     assertEquals("getPersons", dto.getGetterName());
     assertFalse(dto.deprecated());

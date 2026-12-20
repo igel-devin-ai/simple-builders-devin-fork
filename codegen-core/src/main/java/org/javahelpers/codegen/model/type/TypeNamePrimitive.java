@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.model.type;
 
+import java.util.Locale;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -90,6 +91,16 @@ public class TypeNamePrimitive extends TypeName {
 
   /** The primitive type represented by this instance. */
   private final PrimitiveTypeEnum type;
+
+  /**
+   * Returns the primitive type represented by a primitive {@link Class}.
+   *
+   * @param clazz primitive class to map
+   * @return primitive type name
+   */
+  static TypeNamePrimitive fromPrimitiveClass(Class<?> clazz) {
+    return type(PrimitiveTypeEnum.valueOf(clazz.getName().toUpperCase(Locale.ROOT)));
+  }
 
   /**
    * Factory method to create a new TypeNamePrimitive instance for the specified primitive type.

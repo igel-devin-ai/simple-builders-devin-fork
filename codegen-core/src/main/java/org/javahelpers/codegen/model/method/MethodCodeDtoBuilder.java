@@ -57,15 +57,73 @@ import org.javahelpers.codegen.model.type.TypeName;
  * static {@code create()} method to obtain a new builder instance, configure the desired properties
  * using the setter methods, and then call {@code build()} to create the final DTO.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * MethodCodeDto result = MethodCodeDtoBuilder.create()
- *     .codeFormat("example codeFormat")
- *     .codeFormat("Hello %s", "World")
- *     .codeFormat(() -> "example codeFormat")
- *     .codeFormat(sb -> sb.append("text"))
- *     .build();
+ * MethodCodeDto methodBody =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
+ *         .codeBlockImport(new RegularImport(java.util.Objects.class))
+ *         .codeFormat(sb -> sb.append("return $name:N;"))
+ *         .build();
+ * MethodCodeDto methodBodyByPackageAndName =
+ *     new MethodCodeDtoBuilder()
+ *         .codeArgument("name", "name")
+ *         .codeBlockImport(java.util.Objects.class)
+ *         .codeFormat(() -> "return $name:N;")
+ *         .build();
+ * MethodCodeDto methodBodyFromTypeName =
+ *     new MethodCodeDtoBuilder(methodBody)
+ *         .codeArgument("personType", new TypeName("org.example", "Person"))
+ *         .codeBlockImport(TypeName.of(java.util.Objects.class))
+ *         .codeFormat("%s", "$personType:T person;")
+ *         .build();
+ * MethodCodeDto methodBodyFromConsumer =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
+ *         .codeBlockImports(new RegularImport(java.util.Objects.class))
+ *         .codeFormat("return $name:N;")
+ *         .build();
+ * MethodCodeDto methodBodyFromSupplier =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
+ *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.codeFormat("return displayName;"))
+ *         .build();
+ * MethodCodeDto methodBodyWithCodeArguments =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
+ *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.codeFormat("return displayName;"),
+ *             b -> b.codeFormat("return name;"))
+ *         .build();
+ * MethodCodeDto methodBodyWithCodeBlockImports =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return $name:N;")
+ *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
+ *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
+ *         .build();
+ * MethodCodeDto methodBodyByClass =
+ *     MethodCodeDtoBuilder.create()
+ *         .codeFormat("return name;")
+ *         .staticImport(java.util.Objects.class, "requireNonNull")
+ *         .build();
+ * MethodCodeDto updatedMethodBody =
+ *     methodBody
+ *         .with(b -> b.codeFormat("return displayName;"));
+ * MethodCodeDto revisedMethodBody =
+ *     methodBody
+ *         .with()
+ *         .codeFormat("return preferredName;")
+ *         .build();
  * }</pre>
  */
 public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
@@ -85,7 +143,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodCodeDtoBuilder builder = MethodCodeDtoBuilder.create();
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return name;")
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code org.javahelpers.codegen.model.method.MethodCodeDto}
@@ -96,12 +157,33 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
 
   /**
    * Empty constructor of builder for {@code org.javahelpers.codegen.model.method.MethodCodeDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     new MethodCodeDtoBuilder()
+   *         .codeFormat("return name;")
+   *         .build();
+   * }</pre>
    */
   public MethodCodeDtoBuilder() {}
 
   /**
    * Initialisation of builder for {@code org.javahelpers.codegen.model.method.MethodCodeDto} by a
    * instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto methodBody =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return name;")
+   *         .build();
+   * MethodCodeDto copy =
+   *     new MethodCodeDtoBuilder(methodBody)
+   *         .build();
+   * }</pre>
    *
    * @param instance object instance for initialisiation
    */
@@ -115,6 +197,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * Adds a single element to <code>codeArguments</code>.
    *
    * <p>Configures {@link MethodCodeDto#getCodeArguments()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return $name:N;")
+   *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
+   *         .build();
+   * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
@@ -135,6 +227,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * Adds a text placeholder argument for the code format (shortcut mirroring {@link
    * CodeTemplateDto#addArgument(String, String)}).
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return $name:N;")
+   *         .codeArgument("name", "name")
+   *         .build();
+   * }</pre>
+   *
    * @param name name in codeformat
    * @param value value to fill in codeformat
    * @return current instance of builder
@@ -146,6 +248,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   /**
    * Adds a type placeholder argument for the code format; the type is registered as code-block
    * import (shortcut mirroring {@link CodeTemplateDto#addArgument(String, TypeName)}).
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("$personType:T person;")
+   *         .codeArgument("personType", new TypeName("org.example", "Person"))
+   *         .build();
+   * }</pre>
    *
    * @param name name in codeformat
    * @param value type value to fill in codeformat
@@ -160,6 +272,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * Sets the value for <code>codeArguments</code> using a builder consumer that produces the value.
    *
    * <p>Configures {@link MethodCodeDto#getCodeArguments()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return $name:N;")
+   *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
+   *         .build();
+   * }</pre>
    *
    * @param codeArgumentsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -181,6 +303,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    *
    * <p>Configures {@link MethodCodeDto#getCodeArguments()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return $name:N;")
+   *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
+   *         .build();
+   * }</pre>
+   *
    * @param codeArgumentsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
    */
@@ -195,6 +327,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    *
    * <p>Configures {@link MethodCodeDto#getCodeArguments()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return $name:N;")
+   *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
+   *         .build();
+   * }</pre>
+   *
    * @param codeArguments the replacement collection (not null)
    * @return current instance of builder
    */
@@ -208,6 +350,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    *
    * <p>Configures {@link MethodCodeDto#getCodeArguments()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return $name:N;")
+   *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
+   *         .build();
+   * }</pre>
+   *
    * @param codeArguments the replacement collection (not null)
    * @return current instance of builder
    */
@@ -220,6 +372,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * Adds a single element to <code>codeBlockImports</code>.
    *
    * <p>Configures {@link MethodCodeDto#getCodeBlockImports()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(new RegularImport(java.util.Objects.class))
+   *         .build();
+   * }</pre>
    *
    * @param element the element to add
    * @return current instance of builder
@@ -239,6 +401,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   /**
    * Adds a code block import for the given class.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(java.util.Objects.class)
+   *         .build();
+   * }</pre>
+   *
    * @param clazz class to import
    * @return this builder
    */
@@ -248,6 +420,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
 
   /**
    * Adds a code block import for the given type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImport(TypeName.of(java.util.Objects.class))
+   *         .build();
+   * }</pre>
    *
    * @param typeName type to import
    * @return this builder
@@ -262,6 +444,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    *
    * <p>Configures {@link MethodCodeDto#getCodeBlockImports()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(new RegularImport(java.util.Objects.class))
+   *         .build();
+   * }</pre>
+   *
    * @param codeBlockImports the replacement collection (not null)
    * @return current instance of builder
    */
@@ -275,6 +467,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * value.
    *
    * <p>Configures {@link MethodCodeDto#getCodeBlockImports()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
+   *         .build();
+   * }</pre>
    *
    * @param codeBlockImportsBuilderConsumer consumer providing an instance of a builder for the
    *     replacement collection (not null)
@@ -296,6 +498,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    *
    * <p>Configures {@link MethodCodeDto#getCodeBlockImports()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
+   *         .build();
+   * }</pre>
+   *
    * @param codeBlockImportsSupplier supplier for the replacement collection (not null)
    * @return current instance of builder
    */
@@ -310,6 +522,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    *
    * <p>Configures {@link MethodCodeDto#getCodeBlockImports()}.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return Objects.requireNonNull(name);")
+   *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
+   *         .build();
+   * }</pre>
+   *
    * @param codeBlockImports the replacement collection (not null)
    * @return current instance of builder
    */
@@ -321,6 +543,16 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   /**
    * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
    * CodeTemplateDto#addStaticImport}).
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return requireNonNull(name);")
+   *         .staticImport(java.util.Objects.class, "requireNonNull")
+   *         .build();
+   * }</pre>
    *
    * @param clazz the class containing the static member
    * @param memberName the name of the static member
@@ -338,7 +570,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.codeFormat(sb -> sb.append("text"));
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat(sb -> sb.append("return name;"))
+   *         .build();
    * }</pre>
    *
    * @param codeFormatStringBuilderConsumer consumer providing an instance of Codeformat
@@ -359,7 +594,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.codeFormat(() -> "example codeFormat");
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat(() -> "return name;")
+   *         .build();
    * }</pre>
    *
    * @param codeFormatSupplier supplier for Codeformat
@@ -379,7 +617,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.codeFormat("Hello %s", "World");
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("%s", "return name;")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -399,7 +640,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.codeFormat("example codeFormat");
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return name;")
+   *         .build();
    * }</pre>
    *
    * @param codeFormat Codeformat
@@ -413,6 +657,18 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   /**
    * Conditionally applies builder modifications if the condition is true.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return name;")
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.codeFormat("return displayName;"))
+   *         .build();
+   * }</pre>
+   *
    * @param condition the condition to evaluate
    * @param yesCondition the consumer to apply if condition is true
    * @return this builder instance
@@ -424,6 +680,18 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
 
   /**
    * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.codeFormat("return displayName;"),
+   *             b -> b.codeFormat("return name;"))
+   *         .build();
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param trueCase the consumer to apply if condition is true
@@ -448,7 +716,10 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodCodeDto result = builder.build();
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return name;")
+   *         .build();
    * }</pre>
    */
   @Override
@@ -463,6 +734,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -478,6 +750,7 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37).append(codeBlockImports).append(codeFormat).toHashCode();
   }
@@ -502,6 +775,18 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
      * Initializes a builder from an instance of this class, using methods of this builder to change
      * values and returns the new built object.
      *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * MethodCodeDto methodBody =
+     *     MethodCodeDtoBuilder.create()
+     *         .codeFormat("return name;")
+     *         .build();
+     * MethodCodeDto updated =
+     *     methodBody
+     *         .with(b -> b.codeFormat("return displayName;"));
+     * }</pre>
+     *
      * @param b the consumer to apply modifications
      * @return the modified instance
      */
@@ -520,6 +805,20 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
 
     /**
      * Creates a builder initialized from this instance.
+     *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * MethodCodeDto methodBody =
+     *     MethodCodeDtoBuilder.create()
+     *         .codeFormat("return name;")
+     *         .build();
+     * MethodCodeDto edited =
+     *     methodBody
+     *         .with()
+     *         .codeFormat("return displayName;")
+     *         .build();
+     * }</pre>
      *
      * @return a builder initialized with this instance's values
      */
