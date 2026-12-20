@@ -485,6 +485,31 @@ class GenerationTargetValidatorTest {
             .buildTarget());
   }
 
+  /** A package name that is not a valid Java qualified name is rejected. */
+  @Test
+  void illegalPackageNameFails() {
+    assertFailsValidationWithMessage(
+        "Illegal package name",
+        ClassDeclarationDtoBuilder.create().packageName("123invalid").name("Target").buildTarget());
+  }
+
+  /** A field initialized with a nested annotation is only legal inside annotation members. */
+  @Test
+  void nestedAnnotationFieldInitializerFails() {
+    ClassDeclarationDto declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Target")
+            .field(f -> f.fieldName("value").fieldType(String.class))
+            .build();
+    declaration
+        .getFields()
+        .get(0)
+        .setLiteralInitializer(
+            new ValueExpression(
+                AnnotationDtoBuilder.create().annotationType("com.example", "Marker").build()));
+    assertFailsValidationWithMessage("only legal inside annotation members", declaration);
+  }
+
   /** Two static imports of the same member name from different owners cannot both be used. */
   @Test
   void staticImportCollisionFails() {

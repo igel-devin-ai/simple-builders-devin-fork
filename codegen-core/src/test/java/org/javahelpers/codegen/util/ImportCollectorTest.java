@@ -300,6 +300,23 @@ class ImportCollectorTest {
     assertEquals(List.of("java.io.File"), fqns(classDef));
   }
 
+  /** An annotation member that is itself an annotation contributes the nested annotation type. */
+  @Test
+  void importsAnnotationsUsedAsAnnotationMembers() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .annotation(
+                a ->
+                    a.annotationType("com.example", "Outer")
+                        .addMemberAnnotation(
+                            "value", nested -> nested.annotationType("com.other", "Nested")))
+            .buildTarget();
+
+    assertEquals(List.of("com.other.Nested"), fqns(classDef));
+  }
+
   @Test
   void importsNestedTypesForSimpleNameUse() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");

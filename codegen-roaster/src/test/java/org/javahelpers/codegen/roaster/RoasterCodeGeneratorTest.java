@@ -583,6 +583,42 @@ class RoasterCodeGeneratorTest {
         classDef);
   }
 
+  /** A javadoc example block without any description renders the example on its own. */
+  @Test
+  void rendersJavadocExampleWithoutDescription() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("DocBuilder")
+                .visibility(AccessModifier.PUBLIC)
+                .method(
+                    m ->
+                        m.methodName("apply")
+                            .returnType(TypeNamePrimitive.VOID)
+                            .modifier(AccessModifier.PUBLIC)
+                            .javadoc(
+                                javadoc ->
+                                    javadoc.exampleUsageCodeBlock(
+                                        b -> b.codeFormat("builder.apply();"))))
+                .build(),
+            FormattingMode.NONE);
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class DocBuilder {
+          /**
+           * <h4>Example:</h4><pre>{@code
+           * builder.apply();
+           * }</pre>
+           */
+          public void apply() {
+          }
+        }""",
+        classDef);
+  }
+
   @Test
   void generatesNestedInterfaceWithAbstractMethod() throws Exception {
     GenerationTargetDto classDef =

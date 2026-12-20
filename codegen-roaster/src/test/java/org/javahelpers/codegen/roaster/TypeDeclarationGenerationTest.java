@@ -507,6 +507,111 @@ class TypeDeclarationGenerationTest {
         """);
   }
 
+  /** A record with several type parameters renders all of them in the generic header. */
+  @Test
+  void multiParameterGenericRecordRendersAllTypeParameters() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedRecord(
+                    n ->
+                        n.name("Pair")
+                            .visibility(AccessModifier.PUBLIC)
+                            .genericParameter(g -> g.name("T"))
+                            .genericParameter(g -> g.name("R"))
+                            .component(
+                                f -> f.fieldName("first").fieldType(new TypeNameVariable("T")))
+                            .component(
+                                f -> f.fieldName("second").fieldType(new TypeNameVariable("R"))))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          public record Pair<T, R>(T first, R second) {
+          }
+        }
+        """,
+        target);
+    assertCompiles(generate(target));
+  }
+
+  /** A top-level class without a package renders in the default package: no package statement. */
+  @Test
+  void defaultPackageClassRendersWithoutPackageStatement() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .field(f -> f.fieldName("value").fieldType(String.class))
+            .buildTarget();
+
+    assertGeneratedSource(
+        """
+        public class Dto {
+          private String value;
+        }
+        """,
+        target);
+  }
+
+  /** A top-level record without a package renders in the default package as well. */
+  @Test
+  void defaultPackageRecordRendersWithoutPackageStatement() throws Exception {
+    GenerationTargetDto target =
+        RecordDeclarationDtoBuilder.create()
+            .name("Point")
+            .visibility(AccessModifier.PUBLIC)
+            .component(f -> f.fieldName("x").fieldType(TypeNamePrimitive.INT))
+            .buildTarget();
+
+    assertGeneratedSource(
+        """
+        public record Point(int x) {
+        }
+        """,
+        target);
+  }
+
+  /** AccessModifier.DEFAULT renders as package-private: no visibility keyword in the output. */
+  @Test
+  void defaultAccessModifierRendersPackagePrivate() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.DEFAULT)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .visibility(AccessModifier.DEFAULT))
+                .method(
+                    m ->
+                        m.methodName("value")
+                            .returnType(String.class)
+                            .modifier(AccessModifier.DEFAULT)
+                            .code("return value;"))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package com.example;
+        class Dto {
+          String value;
+          String value() {
+            return value;
+          }
+        }
+        """,
+        target);
+  }
+
   /** Type-variable bounds of sibling records do not leak into one another. */
   @Test
   void genericRecordBoundsAreScopedToTheirDeclaration() throws Exception {
