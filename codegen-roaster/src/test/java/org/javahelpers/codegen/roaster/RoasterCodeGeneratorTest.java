@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
@@ -115,9 +116,13 @@ class RoasterCodeGeneratorTest {
 
   @Test
   void safeVarargsFinalStaticAndPrivateMethodsCompile() throws Exception {
-    for (Consumer<MethodDtoBuilder> customizer :
-        List.<Consumer<MethodDtoBuilder>>of(
-            m -> m.isFinal(true), m -> m.isStatic(true), m -> m.modifier(AccessModifier.PRIVATE))) {
+    record SafeVarargsCase(String modifiers, Consumer<MethodDtoBuilder> customizer) {}
+    for (SafeVarargsCase testCase :
+        List.of(
+            new SafeVarargsCase("public final", m -> m.isFinal(true)),
+            new SafeVarargsCase("public static", m -> m.isStatic(true)),
+            new SafeVarargsCase("private", m -> m.modifier(AccessModifier.PRIVATE)))) {
+      Consumer<MethodDtoBuilder> customizer = testCase.customizer();
       var method =
           MethodDtoBuilder.create()
               .methodName("safe")
@@ -138,6 +143,14 @@ class RoasterCodeGeneratorTest {
               .buildTarget();
       GenerationTargetValidator.validate(target);
       String source = generate(target).generatedSource();
+      assertTrue(
+          source.contains(
+              """
+              @SafeVarargs
+              \t%s void safe(List<String>... values) {
+              """
+                  .formatted(testCase.modifiers())),
+          source);
       assertThat(
               CodegenTestUtils.createCompiler()
                   .withOptions("-proc:none", "-Xlint:unchecked", "-Werror")

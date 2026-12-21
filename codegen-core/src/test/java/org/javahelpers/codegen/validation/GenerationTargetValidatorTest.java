@@ -682,7 +682,7 @@ class GenerationTargetValidatorTest {
             .methodName("safe")
             .returnType(TypeNamePrimitive.VOID)
             .modifier(AccessModifier.PUBLIC)
-            .annotation(AnnotationDtoBuilder.create().annotationType(SafeVarargs.class).build())
+            .annotation(SafeVarargs.class)
             .parameter(
                 p ->
                     p.parameterName("values")

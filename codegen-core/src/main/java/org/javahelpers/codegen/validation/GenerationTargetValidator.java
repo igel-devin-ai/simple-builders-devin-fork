@@ -184,18 +184,7 @@ public final class GenerationTargetValidator {
               || ctx.declaration() instanceof AnnotationTypeDeclarationDto)) {
         addViolation("Method '%s' in %s cannot be final", method.getMethodName(), ctx.name());
       }
-      boolean hasSafeVarargs =
-          method.getAnnotations().stream()
-              .anyMatch(
-                  annotation ->
-                      "java.lang.SafeVarargs"
-                          .equals(annotation.getAnnotationType().getFullQualifiedName()));
-      boolean isPrivate = method.getModifier().filter(AccessModifier.PRIVATE::equals).isPresent();
-      if (hasSafeVarargs && !method.isFinal() && !method.isStatic() && !isPrivate) {
-        addViolation(
-            "Method '%s' is annotated with @SafeVarargs but is neither final, static nor private in %s",
-            method.getMethodName(), ctx.name());
-      }
+      validateSafeVarargsModifiers(method, ctx);
       String signature = JavaSignatures.methodSignature(method, ctx.typeVariableUpperBounds());
       if (!signatures.add(signature)) {
         addViolation(
@@ -204,6 +193,21 @@ public final class GenerationTargetValidator {
             """,
             signature, ctx.name());
       }
+    }
+  }
+
+  private void validateSafeVarargsModifiers(MethodDto method, DeclarationContext ctx) {
+    boolean hasSafeVarargs =
+        method.getAnnotations().stream()
+            .anyMatch(
+                annotation ->
+                    "java.lang.SafeVarargs"
+                        .equals(annotation.getAnnotationType().getFullQualifiedName()));
+    boolean isPrivate = method.getModifier().filter(AccessModifier.PRIVATE::equals).isPresent();
+    if (hasSafeVarargs && !method.isFinal() && !method.isStatic() && !isPrivate) {
+      addViolation(
+          "Method '%s' is annotated with @SafeVarargs but is neither final, static nor private in %s",
+          method.getMethodName(), ctx.name());
     }
   }
 
