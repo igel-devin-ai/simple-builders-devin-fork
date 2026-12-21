@@ -522,11 +522,7 @@ public final class JavaLangAnalyser {
       properties.put(name, new ReadableProperty(name, name + "()", component.asType()));
     }
     for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(typeElement))) {
-      if (isNotStatic(method)
-          && hasNoParameters(method)
-          && method.getReturnType().getKind() != VOID
-          && isNoMethodOfObjectClass(method, context)
-          && context.isAccessibleFromGeneratedPackage(method)) {
+      if (isReadableAccessor(method, context)) {
         String name = propertyNameOf(method);
         properties.putIfAbsent(
             name,
@@ -992,6 +988,21 @@ public final class JavaLangAnalyser {
   }
 
   /**
+   * Structural definition of a readable accessor: no parameters, a non-void return type, neither
+   * static nor private, not declared on {@link java.lang.Object} and accessible from the generated
+   * package.
+   */
+  private static boolean isReadableAccessor(
+      ExecutableElement method, AnnotationProcessingContext context) {
+    return hasNoParameters(method)
+        && method.getReturnType().getKind() != VOID
+        && isNotStatic(method)
+        && isNotPrivate(method)
+        && isNoMethodOfObjectClass(method, context)
+        && context.isAccessibleFromGeneratedPackage(method);
+  }
+
+  /**
    * Finds all getter-shaped methods of a type (including inherited): no parameters, a non-void
    * return type, neither static nor private, not declared on {@link java.lang.Object}, accessible
    * from the generated package and named after the JavaBeans getter conventions ({@code getX} or
@@ -1016,13 +1027,7 @@ public final class JavaLangAnalyser {
               && name.length() > 2
               && Character.isUpperCase(name.charAt(2))
               && method.getReturnType().getKind() == BOOLEAN;
-      if ((getShaped || isShaped)
-          && hasNoParameters(method)
-          && method.getReturnType().getKind() != VOID
-          && isNotStatic(method)
-          && isNotPrivate(method)
-          && isNoMethodOfObjectClass(method, context)
-          && context.isAccessibleFromGeneratedPackage(method)) {
+      if ((getShaped || isShaped) && isReadableAccessor(method, context)) {
         getters.add(method);
       }
     }
