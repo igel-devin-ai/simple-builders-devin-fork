@@ -947,61 +947,54 @@ class TypeDeclarationGenerationTest {
   }
 
   @Test
-  void rendersEnumConstantBodyWithFieldsAndMethods() throws Exception {
+  void rendersTopLevelEnumConstantBodyAsTextBlock() throws Exception {
     GenerationTargetDto classDef =
         target(
             "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
+            EnumDeclarationDtoBuilder.create()
+                .name("Speed")
                 .visibility(AccessModifier.PUBLIC)
-                .nestedEnum(
-                    n ->
-                        n.name("Speed")
-                            .visibility(AccessModifier.PUBLIC)
-                            .constant(
-                                c ->
-                                    c.name("FAST")
-                                        .argument("100")
-                                        .field(
-                                            f ->
-                                                f.fieldName("cache")
-                                                    .fieldType(TypeNamePrimitive.INT))
-                                        .method(
-                                            m ->
-                                                m.methodName("speed")
-                                                    .modifier(AccessModifier.PUBLIC)
-                                                    .returnType(TypeNamePrimitive.INT)
-                                                    .code("return 100;")))
-                            .constant(c -> c.name("SLOW").argument("10"))
-                            .constructor(
-                                cn ->
-                                    cn.visibility(AccessModifier.PRIVATE)
-                                        .parameter(
-                                            p ->
-                                                p.parameterName("velocity")
-                                                    .parameterTypeName(TypeNamePrimitive.INT))))
+                .constant(
+                    c ->
+                        c.name("FAST")
+                            .argument("100")
+                            .field(f -> f.fieldName("cache").fieldType(TypeNamePrimitive.INT))
+                            .method(
+                                m ->
+                                    m.methodName("speed")
+                                        .modifier(AccessModifier.PUBLIC)
+                                        .returnType(TypeNamePrimitive.INT)
+                                        .code("return 100;")))
+                .constant(c -> c.name("SLOW").argument("10"))
+                .constructor(
+                    cn ->
+                        cn.visibility(AccessModifier.PRIVATE)
+                            .parameter(
+                                p ->
+                                    p.parameterName("velocity")
+                                        .parameterTypeName(TypeNamePrimitive.INT)))
                 .build());
 
-    assertGeneratedSource(
+    String generated = generate(classDef);
+    assertNormalizedEquals(
         """
         package com.example;
-        public class Dto {
-          public enum Speed {
-            FAST(100) {
-              private int cache;
-              public int speed() {
-                return 100;
-              }
-            },
-            SLOW(10);
-
-            private Speed(int velocity) {
+        public enum Speed {
+          FAST(100) {
+            private int cache;
+            public int speed() {
+              return 100;
             }
+          },
+          SLOW(10);
+
+          private Speed(int velocity) {
           }
         }
         """,
-        classDef);
-    assertCompiles(generate(classDef));
+        generated,
+        "generated enum must match the expected source");
+    assertCompilesAs("com.example.Speed", generated);
   }
 
   @Test
@@ -1070,8 +1063,12 @@ class TypeDeclarationGenerationTest {
 
   /** Compiles generated source and optional consumers with the shared compile-testing support. */
   private static void assertCompiles(String source, String... consumers) {
+    assertCompilesAs("com.example.Dto", source, consumers);
+  }
+
+  private static void assertCompilesAs(String typeName, String source, String... consumers) {
     List<JavaFileObject> files = new ArrayList<>();
-    files.add(JavaFileObjects.forSourceString("com.example.Dto", source));
+    files.add(JavaFileObjects.forSourceString(typeName, source));
     for (String consumer : consumers) {
       files.add(CodegenTestUtils.forSource(consumer));
     }
