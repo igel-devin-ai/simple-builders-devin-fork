@@ -34,9 +34,7 @@ import java.util.List;
 import java.util.Set;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.util.ElementFilter;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -165,8 +163,11 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       builderProperties.add(field.getOriginalFieldName());
       builderProperties.add(field.getFieldNameInBuilder());
     }
-    for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
-      List<String> candidates = getterOnlyPropertyNames(method, context);
+    for (ExecutableElement method : JavaLangAnalyser.findGetterMethods(annotatedType, context)) {
+      if (!hasNotAnnotation(IgnoreInBuilder.class, method)) {
+        continue;
+      }
+      List<String> candidates = getterOnlyPropertyNames(method);
       // boolean is-getters serve both the stripped ('ready') and the prefixed ('isReady')
       // property name, matching setter-derived properties like setIsReady -> isReady
       if (!candidates.isEmpty() && Collections.disjoint(candidates, builderProperties)) {
@@ -187,33 +188,16 @@ public class ConstructorEnhancer implements BuilderEnhancer {
         .isPresent();
   }
 
-  private static List<String> getterOnlyPropertyNames(
-      ExecutableElement method, BuilderProcessingContext context) {
-    if (!method.getParameters().isEmpty()
-        || method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID
-        || method.getModifiers().contains(Modifier.STATIC)
-        || method.getModifiers().contains(Modifier.PRIVATE)
-        || !hasNotAnnotation(IgnoreInBuilder.class, method)
-        || !context.isMemberAccessibleFromBuilderPackage(method)
-        || method.getEnclosingElement() instanceof TypeElement owner
-            && "java.lang.Object".equals(owner.getQualifiedName().toString())) {
-      return List.of();
-    }
+  private static List<String> getterOnlyPropertyNames(ExecutableElement method) {
     String name = method.getSimpleName().toString();
-    if (name.startsWith("get") && name.length() > 3 && Character.isUpperCase(name.charAt(3))) {
+    if (name.startsWith("get")) {
       String propertyName = propertyNameFromAccessor(method);
       return SourceVersion.isName(propertyName) ? List.of(propertyName) : List.of();
     }
-    if (name.startsWith("is")
-        && name.length() > 2
-        && Character.isUpperCase(name.charAt(2))
-        && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.BOOLEAN) {
-      String stripped = StringUtils.uncapitalize(name.substring(2));
-      return !stripped.isEmpty() && SourceVersion.isName(stripped)
-          ? List.of(stripped, name)
-          : List.of();
-    }
-    return List.of();
+    String stripped = StringUtils.uncapitalize(name.substring(2));
+    return !stripped.isEmpty() && SourceVersion.isName(stripped)
+        ? List.of(stripped, name)
+        : List.of();
   }
 
   private static void warnAboutUncopyableProperties(

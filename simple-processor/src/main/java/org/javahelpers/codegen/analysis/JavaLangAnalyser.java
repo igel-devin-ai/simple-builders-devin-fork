@@ -26,6 +26,7 @@ package org.javahelpers.codegen.analysis;
 
 import static javax.lang.model.element.Modifier.PRIVATE;
 import static javax.lang.model.element.Modifier.STATIC;
+import static javax.lang.model.type.TypeKind.BOOLEAN;
 import static javax.lang.model.type.TypeKind.VOID;
 
 import java.lang.annotation.Annotation;
@@ -997,6 +998,44 @@ public final class JavaLangAnalyser {
    * @param accessor the accessor method element
    * @return the property name
    */
+  /**
+   * Finds all getter-shaped methods of a type (including inherited): no parameters, a non-void
+   * return type, neither static nor private, not declared on {@link java.lang.Object}, accessible
+   * from the generated package and named after the JavaBeans getter conventions ({@code getX} or
+   * boolean {@code isX}).
+   *
+   * @param typeElement the type to inspect
+   * @param context the processing context, used to access all members
+   * @return the getter methods in declaration order
+   */
+  public static List<ExecutableElement> findGetterMethods(
+      TypeElement typeElement, AnnotationProcessingContext context) {
+    if (typeElement == null) {
+      return List.of();
+    }
+    List<ExecutableElement> getters = new ArrayList<>();
+    for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(typeElement))) {
+      String name = method.getSimpleName().toString();
+      boolean getShaped =
+          name.startsWith("get") && name.length() > 3 && Character.isUpperCase(name.charAt(3));
+      boolean isShaped =
+          name.startsWith("is")
+              && name.length() > 2
+              && Character.isUpperCase(name.charAt(2))
+              && method.getReturnType().getKind() == BOOLEAN;
+      if ((getShaped || isShaped)
+          && hasNoParameters(method)
+          && method.getReturnType().getKind() != VOID
+          && isNotStatic(method)
+          && isNotPrivate(method)
+          && isNoMethodOfObjectClass(method, context)
+          && context.isAccessibleFromGeneratedPackage(method)) {
+        getters.add(method);
+      }
+    }
+    return getters;
+  }
+
   public static String propertyNameFromAccessor(ExecutableElement accessor) {
     String name = accessor.getSimpleName().toString();
     if ((name.startsWith("set") || name.startsWith("get"))
