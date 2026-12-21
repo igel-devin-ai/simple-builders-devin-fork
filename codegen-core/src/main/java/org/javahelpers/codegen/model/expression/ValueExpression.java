@@ -51,7 +51,6 @@ public class ValueExpression {
   public enum Kind {
     /** Raw Java source expression, passed through verbatim (e.g. {@code 42}, {@code \{1, 2\}}). */
     RAW,
-    /** Java string literal, already escaped and quoted (e.g. {@code "\"abc\""}). */
     /**
      * String value: the value is the unquoted text; the generator escapes and quotes it as a Java
      * string literal. Pre-quoted source literals belong in {@link Kind#RAW}.
@@ -77,7 +76,7 @@ public class ValueExpression {
     ANNOTATION
   }
 
-  /** The member value as Java source expression (e.g. {@code "\"abc\""}, {@code String.class}). */
+  /** The member value; interpretation depends on {@link #getKind()}. */
   private final String value;
 
   /** Type referenced by this member for import handling, or {@code null} if none. */
@@ -92,7 +91,7 @@ public class ValueExpression {
   /**
    * Creates a member without a referenced type.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    */
   public ValueExpression(String value) {
     this(value, null, Kind.RAW);
@@ -101,7 +100,7 @@ public class ValueExpression {
   /**
    * Creates a member without a referenced type.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    * @param kind kind defining how the value has to be interpreted
    */
   public ValueExpression(String value, Kind kind) {
@@ -111,7 +110,7 @@ public class ValueExpression {
   /**
    * Creates a member.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    * @param referencedType type referenced by this member for import handling, or {@code null}
    */
   public ValueExpression(String value, TypeName referencedType) {
@@ -121,7 +120,7 @@ public class ValueExpression {
   /**
    * Creates a member.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    * @param referencedType type referenced by this member for import handling, or {@code null}
    * @param kind kind defining how the value has to be interpreted
    */
