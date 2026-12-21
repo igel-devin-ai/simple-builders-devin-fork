@@ -26,7 +26,7 @@ package org.javahelpers.codegen.model.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -49,18 +49,24 @@ class EnumConstantDtoBuilderTest {
   }
 
   @Test
-  void copiesPreserveStateWithoutSharingCollections() {
+  void copiesPreserveStateAsSnapshots() {
     EnumConstantDto original = constantBuilder().build();
-
     EnumConstantDto copy = original.with(b -> {});
-    EnumConstantDto modified = original.with(b -> b.argument("50"));
 
     assertEquals(original, copy);
-    assertNotSame(original.getArguments(), copy.getArguments());
-    assertNotSame(original.getFields(), copy.getFields());
-    assertNotSame(original.getMethods(), copy.getMethods());
-    assertEquals(1, original.getArguments().size());
-    assertEquals(2, modified.getArguments().size());
+
+    original.addArgument("50");
+    assertEquals(2, original.getArguments().size());
+    assertEquals(1, copy.getArguments().size());
+  }
+
+  @Test
+  void exposedCollectionsAreUnmodifiable() {
+    EnumConstantDto constant = constantBuilder().build();
+
+    assertThrows(UnsupportedOperationException.class, constant.getArguments()::clear);
+    assertThrows(UnsupportedOperationException.class, constant.getFields()::clear);
+    assertThrows(UnsupportedOperationException.class, constant.getMethods()::clear);
   }
 
   @Test

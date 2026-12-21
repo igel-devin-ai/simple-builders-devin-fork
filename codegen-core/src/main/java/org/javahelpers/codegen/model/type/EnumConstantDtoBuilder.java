@@ -227,9 +227,9 @@ public class EnumConstantDtoBuilder implements IBuilderBase<EnumConstantDto> {
   public EnumConstantDto build() {
     EnumConstantDto result = new EnumConstantDto();
     name.ifSet(result::setName);
-    arguments.ifSet(values -> result.getArguments().addAll(values));
-    fields.ifSet(values -> result.getFields().addAll(values));
-    methods.ifSet(values -> result.getMethods().addAll(values));
+    arguments.ifSet(values -> values.forEach(result::addArgument));
+    fields.ifSet(values -> values.forEach(result::addField));
+    methods.ifSet(values -> values.forEach(result::addMethod));
     return result;
   }
 

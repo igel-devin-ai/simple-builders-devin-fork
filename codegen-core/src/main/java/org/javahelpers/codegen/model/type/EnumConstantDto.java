@@ -25,6 +25,7 @@
 package org.javahelpers.codegen.model.type;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
@@ -54,10 +55,10 @@ public class EnumConstantDto implements EnumConstantDtoBuilder.With {
   /**
    * Gets the constructor argument expressions.
    *
-   * @return mutable list of argument expressions in source syntax
+   * @return unmodifiable list of argument expressions in source syntax
    */
   public List<ValueExpression> getArguments() {
-    return arguments;
+    return Collections.unmodifiableList(arguments);
   }
 
   /**
@@ -81,10 +82,10 @@ public class EnumConstantDto implements EnumConstantDtoBuilder.With {
   /**
    * Gets the fields of the constant-specific class body.
    *
-   * @return mutable list of body fields
+   * @return unmodifiable list of body fields
    */
   public List<ClassFieldDto> getFields() {
-    return fields;
+    return Collections.unmodifiableList(fields);
   }
 
   /**
@@ -99,10 +100,10 @@ public class EnumConstantDto implements EnumConstantDtoBuilder.With {
   /**
    * Gets the methods of the constant-specific class body.
    *
-   * @return mutable list of body methods
+   * @return unmodifiable list of body methods
    */
   public List<MethodDto> getMethods() {
-    return methods;
+    return Collections.unmodifiableList(methods);
   }
 
   /**
