@@ -66,49 +66,192 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  * the desired properties using the setter methods, and then call {@code build()} to create the
  * final DTO.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * BuilderFieldDto result = BuilderFieldDtoBuilder.create()
- *     .defaultValue("example defaultValue")
- *     .defaultValue("Hello %s", "World")
- *     .defaultValue(() -> "example defaultValue")
- *     .defaultValue(sb -> sb.append("text"))
- *     .fieldGenerics(List.of(GenericParameterDtoBuilder.create().build()))
- *     .fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().build()))
- *     .fieldGeneric(element -> {})
- *     .fieldGeneric(first -> {}, second -> {})
- *     .fieldGeneric(GenericParameterDtoBuilder.create().build())
- *     .fieldNameInBuilder("example fieldNameInBuilder")
- *     .fieldNameInBuilder("Hello %s", "World")
- *     .fieldNameInBuilder(() -> "example fieldNameInBuilder")
- *     .fieldNameInBuilder(sb -> sb.append("text"))
- *     .getterInfo(GetterInfoDtoBuilder.create().build())
- *     .getterInfo(() -> GetterInfoDtoBuilder.create().build())
- *     .getterInfo(getterInfoDtoBuilder -> getterInfoDtoBuilder)
- *     .javaDoc(new JavadocDto())
- *     .javaDoc(JavadocDto::new)
- *     .javaDoc(javadocDtoBuilder -> javadocDtoBuilder)
- *     .nonNullable(true)
- *     .nonNullable(() -> true)
- *     .originalFieldName("example originalFieldName")
- *     .originalFieldName("Hello %s", "World")
- *     .originalFieldName(() -> "example originalFieldName")
- *     .originalFieldName(sb -> sb.append("text"))
- *     .originalJavaDocDescription("example originalJavaDocDescription")
- *     .originalJavaDocDescription("Hello %s", "World")
- *     .originalJavaDocDescription(() -> "example originalJavaDocDescription")
- *     .originalJavaDocDescription(sb -> sb.append("text"))
- *     .parameterAnnotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .parameterAnnotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .parameterAnnotation(element -> {})
- *     .parameterAnnotation(first -> {}, second -> {})
- *     .parameterAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *     .setterName("example setterName")
- *     .setterName("Hello %s", "World")
- *     .setterName(() -> "example setterName")
- *     .setterName(sb -> sb.append("text"))
- *     .build();
+ * BuilderFieldDto genericAliasesField =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.usePreferredAliases"),
+ *             b -> b.fieldNameInBuilder("preferredAliases"))
+ *         .defaultValue(sb -> sb.append("List.of()"))
+ *         .deprecationInfo(
+ *             () ->
+ *                 new DeprecationInfoDto(
+ *                     AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(),
+ *                     "Use preferredAliases instead."))
+ *         .fieldGeneric(GenericParameterDtoBuilder.create().name("T").build())
+ *         .fieldTypeGeneric(List.class, String.class)
+ *         .getterInfo(
+ *             b -> b.getterName("getAliases"))
+ *         .method(
+ *             BuilderMethodDtoBuilder.create()
+ *                 .methodName("aliases")
+ *                 .parameter(p -> p.parameterName("aliases").parameterTypeName(TypeNameList.of(String.class)))
+ *                 .returnType(new TypeName("org.example", "PersonBuilder"))
+ *                 .code("this.aliases = aliases; return this;")
+ *                 .build())
+ *         .nonNullable(() -> true)
+ *         .javaDoc(b -> b.description("The person's aliases."))
+ *         .originalFieldName(sb -> sb.append("aliases"))
+ *         .originalJavaDocDescription(sb -> sb.append("The person's aliases."))
+ *         .parameterAnnotation(
+ *             AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .setterName(sb -> sb.append("setAliases"))
+ *         .build();
+ * BuilderFieldDto genericAliasesFieldFromSupplier =
+ *     new BuilderFieldDtoBuilder()
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.usePreferredAliases"),
+ *             b -> b.fieldNameInBuilder("preferredAliases"),
+ *             b -> b.fieldNameInBuilder("aliases"))
+ *         .defaultValue(() -> "List.of()")
+ *         .deprecationInfo(
+ *             new DeprecationInfoDto(
+ *                 AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(),
+ *                 "Use preferredAliases instead."))
+ *         .fieldGeneric(b -> b.name("T"))
+ *         .fieldTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
+ *         .getterInfo(
+ *             () -> GetterInfoDtoBuilder.create().getterName("getAliases").build())
+ *         .method(
+ *             b ->
+ *                 b.methodName("aliases")
+ *                     .parameter(p -> p.parameterName("aliases").parameterTypeName(TypeNameList.of(String.class)))
+ *                     .returnType(new TypeName("org.example", "PersonBuilder"))
+ *                     .code("this.aliases = aliases; return this;"))
+ *         .nonNullable(true)
+ *         .javaDoc(
+ *             () -> JavadocDtoBuilder.create().description("The person's aliases.").build())
+ *         .originalFieldName(() -> "aliases")
+ *         .originalJavaDocDescription(() -> "The person's aliases.")
+ *         .parameterAnnotation(Deprecated.class)
+ *         .setterName(() -> "setAliases")
+ *         .build();
+ * BuilderFieldDto originalNameField =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("name")
+ *         .fieldType(String.class)
+ *         .build();
+ * BuilderFieldDto builderField =
+ *     new BuilderFieldDtoBuilder(originalNameField)
+ *         .defaultValue("%s", "\"Ada Lovelace\"")
+ *         .fieldGeneric(b -> b.name("T"), b -> b.name("U"))
+ *         .fieldNameInBuilder(sb -> sb.append("name"))
+ *         .fieldType(() -> TypeName.of(String.class))
+ *         .getterInfo(
+ *             GetterInfoDtoBuilder.create().getterName("getName").build())
+ *         .methods(
+ *             b ->
+ *                 b.methodName("name")
+ *                     .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+ *                     .returnType(new TypeName("org.example", "PersonBuilder"))
+ *                     .code("this.name = name; return this;"))
+ *         .javaDoc(JavadocDtoBuilder.create().description("The person's display name.").build())
+ *         .originalFieldName("%s", "name")
+ *         .originalJavaDocDescription("%s", "The person's display name.")
+ *         .parameterAnnotation("java.lang", "Deprecated")
+ *         .setterName("%s", "setName")
+ *         .build();
+ * BuilderFieldDto builderFieldWithDefaultValue =
+ *     BuilderFieldDtoBuilder.create()
+ *         .defaultValue("\"Ada Lovelace\"")
+ *         .fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .fieldNameInBuilder(() -> "name")
+ *         .fieldType(TypeName.of(String.class))
+ *         .methods(
+ *             () ->
+ *                 List.of(
+ *                     BuilderMethodDtoBuilder.create()
+ *                         .methodName("name")
+ *                         .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+ *                         .returnType(new TypeName("org.example", "PersonBuilder"))
+ *                         .code("this.name = name; return this;")
+ *                         .build()))
+ *         .originalFieldName("name")
+ *         .originalJavaDocDescription("The person's display name.")
+ *         .parameterAnnotation(b -> b.annotationType(Deprecated.class))
+ *         .setterName("setName")
+ *         .build();
+ * BuilderFieldDto builderFieldWithFieldGenerics =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldGenerics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .fieldNameInBuilder("%s", "name")
+ *         .fieldType(String.class)
+ *         .methods(
+ *             List.of(
+ *                 BuilderMethodDtoBuilder.create()
+ *                     .methodName("name")
+ *                     .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+ *                     .returnType(new TypeName("org.example", "PersonBuilder"))
+ *                     .code("this.name = name; return this;")
+ *                     .build()))
+ *         .parameterAnnotation(
+ *             b -> b.annotationType(Deprecated.class),
+ *             b -> b.annotationType(SuppressWarnings.class).addMemberString("value", "unchecked"))
+ *         .build();
+ * BuilderFieldDto builderFieldWithFieldNameInBuilder =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("name")
+ *         .fieldType("java.lang", "String")
+ *         .parameterAnnotations(
+ *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .build();
+ * BuilderFieldDto aliasesArrayField =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeArray(String.class)
+ *         .parameterAnnotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .build();
+ * BuilderFieldDto aliasesArrayFieldFromTypeName =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeArray(TypeName.of(String.class))
+ *         .build();
+ * BuilderFieldDto aliasesField =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeList(String.class)
+ *         .build();
+ * BuilderFieldDto aliasesFieldFromTypeName =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeList(TypeName.of(String.class))
+ *         .build();
+ * BuilderFieldDto namesByLocaleField =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("namesByLocale")
+ *         .fieldTypeMap(String.class, String.class)
+ *         .build();
+ * BuilderFieldDto namesByLocaleFieldFromTypeName =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("namesByLocale")
+ *         .fieldTypeMap(TypeName.of(String.class), TypeName.of(String.class))
+ *         .build();
+ * BuilderFieldDto uniqueAliasesField =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeSet(String.class)
+ *         .build();
+ * BuilderFieldDto uniqueAliasesFieldFromTypeName =
+ *     BuilderFieldDtoBuilder.create()
+ *         .fieldNameInBuilder("aliases")
+ *         .fieldTypeSet(TypeName.of(String.class))
+ *         .build();
+ * BuilderFieldDto updatedAliasesField =
+ *     genericAliasesField
+ *         .with(b -> b.fieldNameInBuilder("archivedAliases"));
+ * BuilderFieldDto revisedAliasesField =
+ *     genericAliasesField
+ *         .with()
+ *         .fieldNameInBuilder("displayAliases")
+ *         .originalFieldName("displayAliases")
+ *         .build();
  * }</pre>
  */
 public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
@@ -158,7 +301,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * BuilderFieldDtoBuilder builder = BuilderFieldDtoBuilder.create();
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code
@@ -171,12 +318,35 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Empty constructor of builder for {@code
    * org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     new BuilderFieldDtoBuilder()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .build();
+   * }</pre>
    */
   public BuilderFieldDtoBuilder() {}
 
   /**
    * Initialisation of builder for {@code
    * org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto} by a instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto builderField =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .build();
+   * BuilderFieldDto copy =
+   *     new BuilderFieldDtoBuilder(builderField)
+   *         .build();
+   * }</pre>
    *
    * @param instance object instance for initialisiation
    */
@@ -199,6 +369,19 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Conditionally applies builder modifications if the condition is true.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.fieldNameInBuilder("displayName"))
+   *         .build();
+   * }</pre>
+   *
    * @param condition the condition to evaluate
    * @param yesCondition the consumer to apply if condition is true
    * @return this builder instance
@@ -210,6 +393,19 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldType(String.class)
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.fieldNameInBuilder("displayName"),
+   *             b -> b.fieldNameInBuilder("name"))
+   *         .build();
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param trueCase the consumer to apply if condition is true
@@ -237,7 +433,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.defaultValue(sb -> sb.append("text"));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .defaultValue(sb -> sb.append("\"Ada Lovelace\""))
+   *         .build();
    * }</pre>
    *
    * @param defaultValueStringBuilderConsumer consumer providing an instance of defaultValue
@@ -260,7 +461,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.defaultValue(() -> "example defaultValue");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .defaultValue(() -> "\"Ada Lovelace\"")
+   *         .build();
    * }</pre>
    *
    * @param defaultValueSupplier supplier for defaultValue
@@ -281,7 +487,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.defaultValue("Hello %s", "World");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .defaultValue("%s", "\"Ada Lovelace\"")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -302,7 +513,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.defaultValue("example defaultValue");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .defaultValue("\"Ada Lovelace\"")
+   *         .build();
    * }</pre>
    *
    * @param defaultValue defaultValue
@@ -319,6 +535,21 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <p>Generated from setter {@link BuilderFieldDto#setDeprecationInfo(DeprecationInfoDto)
    * setDeprecationInfo(DeprecationInfoDto deprecationInfo)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .deprecationInfo(
+   *             () ->
+   *                 new DeprecationInfoDto(
+   *                     AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(),
+   *                     "Use displayName instead."))
+   *         .build();
+   * }</pre>
+   *
    * @param deprecationInfoSupplier supplier for deprecationInfo
    * @return current instance of builder
    */
@@ -333,6 +564,20 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    *
    * <p>Generated from setter {@link BuilderFieldDto#setDeprecationInfo(DeprecationInfoDto)
    * setDeprecationInfo(DeprecationInfoDto deprecationInfo)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .deprecationInfo(
+   *             new DeprecationInfoDto(
+   *                 AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(),
+   *                 "Use displayName instead."))
+   *         .build();
+   * }</pre>
    *
    * @param deprecationInfo deprecationInfo
    * @return current instance of builder
@@ -351,7 +596,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.fieldGeneric(GenericParameterDtoBuilder.create().build());
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .fieldGeneric(GenericParameterDtoBuilder.create().name("T").build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -372,6 +622,17 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Appends one element to <code>fieldGenerics</code>, configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .fieldGeneric(b -> b.name("T"))
+   *         .build();
+   * }</pre>
+   *
    * @param fieldGenericBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -384,6 +645,17 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Appends elements to <code>fieldGenerics</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .fieldGeneric(b -> b.name("T"), b -> b.name("U"))
+   *         .build();
+   * }</pre>
    *
    * @param fieldGenericBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -406,7 +678,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().build()));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
+   *         .build();
    * }</pre>
    *
    * @param fieldGenericsSupplier supplier for fieldGenerics
@@ -427,7 +704,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.fieldGenerics(List.of(GenericParameterDtoBuilder.create().build()));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .fieldGenerics(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+   *         .build();
    * }</pre>
    *
    * @param fieldGenerics fieldGenerics
@@ -442,6 +724,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * Sets <code>fieldType</code> to a TypeNameGeneric built from the given generic outer type and
    * type arguments.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeGeneric(List.class, String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param outerType the generic outer type and type arguments
    * @param innerTypeArguments the generic outer type and type arguments
    * @return fluent {@code builder} instance
@@ -454,6 +746,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets <code>fieldType</code> to a TypeNameGeneric built from the given generic outer type and
    * type arguments.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
+   *         .build();
+   * }</pre>
    *
    * @param outerType the generic outer type and type arguments
    * @param innerTypeArguments the generic outer type and type arguments
@@ -473,7 +775,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.fieldNameInBuilder(sb -> sb.append("text"));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldType(String.class)
+   *         .fieldNameInBuilder(sb -> sb.append("name"))
+   *         .build();
    * }</pre>
    *
    * @param fieldNameInBuilderStringBuilderConsumer consumer providing an instance of
@@ -497,7 +803,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.fieldNameInBuilder(() -> "example fieldNameInBuilder");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldType(String.class)
+   *         .fieldNameInBuilder(() -> "name")
+   *         .build();
    * }</pre>
    *
    * @param fieldNameInBuilderSupplier supplier for fieldNameInBuilder
@@ -518,7 +828,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.fieldNameInBuilder("Hello %s", "World");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldType(String.class)
+   *         .fieldNameInBuilder("%s", "name")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -539,7 +853,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.fieldNameInBuilder("example fieldNameInBuilder");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldType(String.class)
+   *         .fieldNameInBuilder("name")
+   *         .build();
    * }</pre>
    *
    * @param fieldNameInBuilder fieldNameInBuilder
@@ -556,6 +874,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <p>Generated from setter {@link BuilderFieldDto#setFieldType(TypeName) setFieldType(TypeName
    * fieldType)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(() -> TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param fieldTypeSupplier supplier for fieldType
    * @return current instance of builder
    */
@@ -570,6 +898,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <p>Generated from setter {@link BuilderFieldDto#setFieldType(TypeName) setFieldType(TypeName
    * fieldType)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param fieldType fieldType
    * @return current instance of builder
    */
@@ -581,6 +919,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets <code>fieldType</code> by class.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param fieldType the class to set as <code>fieldType</code>
    * @return fluent {@code builder} instance
    */
@@ -590,6 +938,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Sets the value for <code>fieldType</code> from a package and simple class name.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType("java.lang", "String")
+   *         .build();
+   * }</pre>
    *
    * @param packageName package of the type
    * @param className simple name of the type
@@ -602,6 +960,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets <code>fieldType</code> to a TypeNameArray built from the given array component type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeArray(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param innerClass the array component type
    * @return fluent {@code builder} instance
    */
@@ -611,6 +979,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Sets <code>fieldType</code> to a TypeNameArray built from the given array component type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeArray(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
    *
    * @param innerType the array component type
    * @return fluent {@code builder} instance
@@ -622,6 +1000,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeList(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param elementClass the list element type
    * @return fluent {@code builder} instance
    */
@@ -632,6 +1020,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeList(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param elementType the list element type
    * @return fluent {@code builder} instance
    */
@@ -641,6 +1039,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("namesByLocale")
+   *         .fieldTypeMap(String.class, String.class)
+   *         .build();
+   * }</pre>
    *
    * @param keyClass the map key and value types
    * @param valueClass the map key and value types
@@ -653,6 +1061,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets <code>fieldType</code> to a TypeNameMap built from the given map key and value types.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("namesByLocale")
+   *         .fieldTypeMap(TypeName.of(String.class), TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param keyType the map key and value types
    * @param valueType the map key and value types
    * @return fluent {@code builder} instance
@@ -664,6 +1082,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeSet(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param elementClass the set element type
    * @return fluent {@code builder} instance
    */
@@ -673,6 +1101,16 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Sets <code>fieldType</code> to a TypeNameSet built from the given set element type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("aliases")
+   *         .fieldTypeSet(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
    *
    * @param elementType the set element type
    * @return fluent {@code builder} instance
@@ -690,7 +1128,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.getterInfo(getterInfoDtoBuilder -> getterInfoDtoBuilder);
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .getterInfo(
+   *             b -> b.getterName("getName"))
+   *         .build();
    * }</pre>
    *
    * @param getterInfoBuilderConsumer consumer providing an instance of a builder for getterInfo
@@ -716,7 +1160,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.getterInfo(() -> GetterInfoDtoBuilder.create().build());
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .getterInfo(
+   *             () -> GetterInfoDtoBuilder.create().getterName("getName").build())
+   *         .build();
    * }</pre>
    *
    * @param getterInfoSupplier supplier for getterInfo
@@ -736,7 +1186,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.getterInfo(GetterInfoDtoBuilder.create().build());
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .getterInfo(
+   *             GetterInfoDtoBuilder.create().getterName("getName").build())
+   *         .build();
    * }</pre>
    *
    * @param getterInfo getterInfo
@@ -755,7 +1211,18 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.method(BuilderMethodDtoBuilder.create().methodName("run").build());
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .method(
+   *             BuilderMethodDtoBuilder.create()
+   *                 .methodName("name")
+   *                 .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+   *                 .returnType(new TypeName("org.example", "PersonBuilder"))
+   *                 .code("this.name = name; return this;")
+   *                 .build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -776,6 +1243,22 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Appends one element to <code>methods</code>, configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .method(
+   *             b ->
+   *                 b.methodName("name")
+   *                     .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+   *                     .returnType(new TypeName("org.example", "PersonBuilder"))
+   *                     .code("this.name = name; return this;"))
+   *         .build();
+   * }</pre>
+   *
    * @param methodBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -787,6 +1270,22 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Appends elements to <code>methods</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .methods(
+   *             b ->
+   *                 b.methodName("name")
+   *                     .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+   *                     .returnType(new TypeName("org.example", "PersonBuilder"))
+   *                     .code("this.name = name; return this;"))
+   *         .build();
+   * }</pre>
    *
    * @param methodBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -808,7 +1307,20 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .methods(
+   *             () ->
+   *                 List.of(
+   *                     BuilderMethodDtoBuilder.create()
+   *                         .methodName("name")
+   *                         .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+   *                         .returnType(new TypeName("org.example", "PersonBuilder"))
+   *                         .code("this.name = name; return this;")
+   *                         .build()))
+   *         .build();
    * }</pre>
    *
    * @param methodsSupplier supplier for methods
@@ -827,7 +1339,19 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methods(List.of(BuilderMethodDtoBuilder.create().methodName("run").build()));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .methods(
+   *             List.of(
+   *                 BuilderMethodDtoBuilder.create()
+   *                     .methodName("name")
+   *                     .parameter(p -> p.parameterName("name").parameterTypeName(String.class))
+   *                     .returnType(new TypeName("org.example", "PersonBuilder"))
+   *                     .code("this.name = name; return this;")
+   *                     .build()))
+   *         .build();
    * }</pre>
    *
    * @param methods methods
@@ -847,7 +1371,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.nonNullable(() -> true);
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .nonNullable(() -> true)
+   *         .build();
    * }</pre>
    *
    * @param nonNullableSupplier boolean supplier for nonNullable
@@ -867,7 +1396,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.nonNullable(true);
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .nonNullable(true)
+   *         .build();
    * }</pre>
    *
    * @param nonNullable nonNullable
@@ -887,7 +1421,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javaDoc(javadocDtoBuilder -> javadocDtoBuilder);
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .javaDoc(b -> b.description("The person's display name."))
+   *         .build();
    * }</pre>
    *
    * @param javaDocBuilderConsumer consumer providing an instance of a builder for javaDoc
@@ -912,7 +1451,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javaDoc(JavadocDto::new);
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .javaDoc(
+   *             () -> JavadocDtoBuilder.create().description("The person's display name.").build())
+   *         .build();
    * }</pre>
    *
    * @param javaDocSupplier supplier for javaDoc
@@ -932,7 +1477,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javaDoc(new JavadocDto());
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .javaDoc(JavadocDtoBuilder.create().description("The person's display name.").build())
+   *         .build();
    * }</pre>
    *
    * @param javaDoc javaDoc
@@ -952,7 +1502,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalFieldName(sb -> sb.append("text"));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalFieldName(sb -> sb.append("name"))
+   *         .build();
    * }</pre>
    *
    * @param originalFieldNameStringBuilderConsumer consumer providing an instance of
@@ -976,7 +1531,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalFieldName(() -> "example originalFieldName");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalFieldName(() -> "name")
+   *         .build();
    * }</pre>
    *
    * @param originalFieldNameSupplier supplier for originalFieldName
@@ -997,7 +1557,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalFieldName("Hello %s", "World");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalFieldName("%s", "name")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -1018,7 +1583,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalFieldName("example originalFieldName");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalFieldName("name")
+   *         .build();
    * }</pre>
    *
    * @param originalFieldName originalFieldName
@@ -1038,7 +1608,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalJavaDocDescription(sb -> sb.append("text"));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalJavaDocDescription(sb -> sb.append("The person's display name."))
+   *         .build();
    * }</pre>
    *
    * @param originalJavaDocDescriptionStringBuilderConsumer consumer providing an instance of
@@ -1062,7 +1637,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalJavaDocDescription(() -> "example originalJavaDocDescription");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalJavaDocDescription(() -> "The person's display name.")
+   *         .build();
    * }</pre>
    *
    * @param originalJavaDocDescriptionSupplier supplier for originalJavaDocDescription
@@ -1084,7 +1664,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalJavaDocDescription("Hello %s", "World");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalJavaDocDescription("%s", "The person's display name.")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -1105,7 +1690,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.originalJavaDocDescription("example originalJavaDocDescription");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .originalJavaDocDescription("The person's display name.")
+   *         .build();
    * }</pre>
    *
    * @param originalJavaDocDescription originalJavaDocDescription
@@ -1125,7 +1715,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameterAnnotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .parameterAnnotation(
+   *             AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -1146,6 +1742,17 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Adds one annotation of the given type to <code>parameterAnnotations</code>.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .parameterAnnotation(Deprecated.class)
+   *         .build();
+   * }</pre>
+   *
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
@@ -1156,6 +1763,17 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Adds one annotation of the given type to <code>parameterAnnotations</code>.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .parameterAnnotation("java.lang", "Deprecated")
+   *         .build();
+   * }</pre>
    *
    * @param packageName package of the annotation type
    * @param className simple name of the annotation type
@@ -1169,6 +1787,17 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   /**
    * Appends one element to <code>parameterAnnotations</code>, configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .parameterAnnotation(b -> b.annotationType(Deprecated.class))
+   *         .build();
+   * }</pre>
+   *
    * @param parameterAnnotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -1181,6 +1810,18 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /**
    * Appends elements to <code>parameterAnnotations</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .parameterAnnotation(
+   *             b -> b.annotationType(Deprecated.class), b -> b.annotationType(Deprecated.class))
+   *         .build();
+   * }</pre>
    *
    * @param parameterAnnotationBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -1203,7 +1844,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameterAnnotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .parameterAnnotations(
+   *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param parameterAnnotationsSupplier supplier for parameterAnnotations
@@ -1224,7 +1871,13 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameterAnnotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .parameterAnnotations(
+   *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param parameterAnnotations parameterAnnotations
@@ -1244,7 +1897,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.setterName(sb -> sb.append("text"));
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .setterName(sb -> sb.append("setName"))
+   *         .build();
    * }</pre>
    *
    * @param setterNameStringBuilderConsumer consumer providing an instance of setterName
@@ -1267,7 +1925,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.setterName(() -> "example setterName");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .setterName(() -> "setName")
+   *         .build();
    * }</pre>
    *
    * @param setterNameSupplier supplier for setterName
@@ -1288,7 +1951,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.setterName("Hello %s", "World");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .setterName("%s", "setName")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -1309,7 +1977,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.setterName("example setterName");
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .setterName("setName")
+   *         .build();
    * }</pre>
    *
    * @param setterName setterName
@@ -1326,7 +1999,11 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * BuilderFieldDto result = builder.build();
+   * BuilderFieldDto result =
+   *     BuilderFieldDtoBuilder.create()
+   *         .fieldNameInBuilder("name")
+   *         .fieldType(String.class)
+   *         .build();
    * }</pre>
    */
   @Override
@@ -1353,6 +2030,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -1379,6 +2057,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .append(defaultValue)
@@ -1427,6 +2106,19 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
      * Initializes a builder from an instance of this class, using methods of this builder to change
      * values and returns the new built object.
      *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * BuilderFieldDto builderField =
+     *     BuilderFieldDtoBuilder.create()
+     *         .fieldNameInBuilder("name")
+     *         .fieldType(String.class)
+     *         .build();
+     * BuilderFieldDto updated =
+     *     builderField
+     *         .with(b -> b.fieldNameInBuilder("displayName"));
+     * }</pre>
+     *
      * @param b the consumer to apply modifications
      * @return the modified instance
      */
@@ -1445,6 +2137,22 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
     /**
      * Creates a builder initialized from this instance.
+     *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * BuilderFieldDto builderField =
+     *     BuilderFieldDtoBuilder.create()
+     *         .fieldNameInBuilder("name")
+     *         .fieldType(String.class)
+     *         .build();
+     * BuilderFieldDto edited =
+     *     builderField
+     *         .with()
+     *         .fieldNameInBuilder("displayName")
+     *         .originalFieldName("displayName")
+     *         .build();
+     * }</pre>
      *
      * @return a builder initialized with this instance's values
      */
