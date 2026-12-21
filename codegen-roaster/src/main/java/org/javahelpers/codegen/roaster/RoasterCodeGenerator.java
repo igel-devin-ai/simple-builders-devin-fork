@@ -615,6 +615,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                   .map(argument -> RoasterMapper.mapValueExpression(argument, collidingSimpleNames))
                   .toArray(String[]::new));
         }
+        for (ClassFieldDto field : constant.getFields()) {
+          appendClassField(constantSource.getBody(), field, collidingSimpleNames);
+        }
+        for (MethodDto method : constant.getMethods()) {
+          appendMethod(constantSource.getBody(), method, collidingSimpleNames);
+        }
       }
     }
 

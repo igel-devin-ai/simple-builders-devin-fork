@@ -34,6 +34,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.annotation.processing.AbstractProcessor;
+import javax.annotation.processing.RoundEnvironment;
+import javax.lang.model.SourceVersion;
+import javax.lang.model.element.TypeElement;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.OptionState;
@@ -64,6 +69,8 @@ import org.junit.jupiter.api.io.TempDir;
  * </ol>
  */
 class ConfigurationProcessingTest {
+
+  private static final String PACKAGE = "pkg.skip";
 
   /**
    * Completeness test: All configuration options must be settable via builder.
@@ -797,5 +804,114 @@ class ConfigurationProcessingTest {
         "AddressDtoFactory street(String street)",
         "AddressDtoFactory city(String city)",
         "static AddressDtoFactory create()");
+  }
+
+  private JavaFileObject skippableDto() {
+    return ProcessorTestUtils.simpleBuilderClass(
+        PACKAGE,
+        "SkippedDto",
+        """
+        private String name;
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+        """);
+  }
+
+  @Test
+  void skipOption_WhenEnabled_ShouldGenerateNothingAndLogOneNote() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.skip=true")
+            .compile(skippableDto());
+
+    assertThat(compilation).succeeded();
+    assertTrue(compilation.generatedSourceFile(PACKAGE + ".SkippedDtoBuilder").isEmpty());
+    long notes =
+        compilation.notes().stream()
+            .filter(d -> d.getMessage(null).contains("skipped (simplebuilder.skip=true)"))
+            .count();
+    assertEquals(1, notes, "exactly one skip note");
+  }
+
+  @Test
+  void skipOption_WhenEnabled_ShouldSuppressValidationDiagnostics() {
+    // a hand-written builder colliding with the generated one normally fails generation; with the
+    // processor switched off not even that diagnostic may appear
+    JavaFileObject colliding =
+        com.google.testing.compile.JavaFileObjects.forSourceLines(
+            PACKAGE + ".SkippedDtoBuilder",
+            "package " + PACKAGE + ";",
+            "public class SkippedDtoBuilder {}");
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.skip=true")
+            .compile(skippableDto(), colliding);
+
+    assertThat(compilation).succeeded();
+    assertThat(compilation).hadWarningCount(0);
+  }
+
+  @Test
+  void skipOption_WhenEnabled_ShouldLeaveAnnotationsForOtherProcessors() {
+    AtomicBoolean sawSimpleBuilder = new AtomicBoolean();
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler(
+                new BuilderProcessor(),
+                new AbstractProcessor() {
+                  @Override
+                  public Set<String> getSupportedAnnotationTypes() {
+                    return Set.of("org.javahelpers.simple.builders.core.annotations.SimpleBuilder");
+                  }
+
+                  @Override
+                  public SourceVersion getSupportedSourceVersion() {
+                    return SourceVersion.latestSupported();
+                  }
+
+                  @Override
+                  public boolean process(
+                      Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
+                    if (!roundEnv.processingOver() && !annotations.isEmpty()) {
+                      sawSimpleBuilder.set(true);
+                    }
+                    return false;
+                  }
+                })
+            .withOptions("-Asimplebuilder.skip=true")
+            .compile(skippableDto());
+
+    assertThat(compilation).succeeded();
+    assertTrue(sawSimpleBuilder.get(), "second processor must still see @SimpleBuilder");
+  }
+
+  @Test
+  void skipOption_WhenUnset_ShouldGenerateNormally() {
+    Compilation compilation = ProcessorTestUtils.createCompiler().compile(skippableDto());
+
+    assertThat(compilation).succeeded();
+    assertTrue(compilation.generatedSourceFile(PACKAGE + ".SkippedDtoBuilder").isPresent());
+  }
+
+  @Test
+  void skipOption_WhenDisabled_ShouldGenerateNormally() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.skip=false")
+            .compile(skippableDto());
+
+    assertThat(compilation).succeeded();
+    assertTrue(compilation.generatedSourceFile(PACKAGE + ".SkippedDtoBuilder").isPresent());
+  }
+
+  @Test
+  void skipOption_WithInvalidValue_ShouldFailNamingAllowedValues() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.skip=maybe")
+            .compile(skippableDto());
+
+    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorContaining("Invalid value 'maybe' for simplebuilder.skip");
+    assertThat(compilation).hadErrorContaining("'true' and 'false'");
   }
 }

@@ -36,16 +36,50 @@ import java.util.Set;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
+ * <h4>Example:</h4>
+ *
+ * <pre>{@code
+ * Set<String> names =
+ *     new HashSetBuilder<String>()
+ *         .add("Ada Lovelace")
+ *         .addAll(Set.of("Grace Hopper"))
+ *         .build();
+ * Set<String> copiedNames =
+ *     new HashSetBuilder<>(names)
+ *         .build();
+ * }</pre>
+ *
  * @param <T> the type of elements in the targeting Set
  */
 public class HashSetBuilder<T> {
   private final Set<T> mSet = new LinkedHashSet<>();
 
-  /** Creates an empty HashSetBuilder. */
+  /**
+   * Creates an empty HashSetBuilder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .build();
+   * }</pre>
+   */
   public HashSetBuilder() {}
 
   /**
    * Creates a HashSetBuilder initialized with the elements from the given set.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Set<String> result =
+   *     new HashSetBuilder<>(Set.of("Ada Lovelace"))
+   *         .build();
+   * }</pre>
    *
    * @param initialSet set to initialize from
    */
@@ -57,6 +91,15 @@ public class HashSetBuilder<T> {
 
   /**
    * Appends the element to the internal set. Calling add-function on inner HashSet field.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .add("Ada Lovelace")
+   *         .build();
+   * }</pre>
    *
    * @param element element to be appended
    * @return current instance of ArrayListBuilder for using in stream-notation
@@ -70,6 +113,15 @@ public class HashSetBuilder<T> {
    * Appends a list of elements to the end of the internal list. Calling addAll-function on inner
    * HashSet field.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .addAll(Set.of("Ada Lovelace"))
+   *         .build();
+   * }</pre>
+   *
    * @param elements Set of elements to be appended
    * @return current instance of HashSetBuilder for using in stream-notation
    */
@@ -81,6 +133,14 @@ public class HashSetBuilder<T> {
   /**
    * Builds a new Set containing all elements that have been added to this builder. The returned Set
    * is a new instance, so subsequent modifications to the builder will not affect the returned Set.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Set<String> result =
+   *     new HashSetBuilder<String>()
+   *         .build();
+   * }</pre>
    *
    * @return a new insertion-ordered set containing all elements added to this builder
    */
