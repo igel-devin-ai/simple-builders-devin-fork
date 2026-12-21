@@ -614,8 +614,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                   .toArray(String[]::new));
         }
         for (ClassFieldDto field : constant.getFields()) {
-          appendClassField(
-              (FieldHolderSource<?>) constantSource.getBody(), field, collidingSimpleNames);
+          appendClassField(constantSource.getBody(), field, collidingSimpleNames);
         }
         for (MethodDto method : constant.getMethods()) {
           appendMethod(constantSource.getBody(), method, collidingSimpleNames);
