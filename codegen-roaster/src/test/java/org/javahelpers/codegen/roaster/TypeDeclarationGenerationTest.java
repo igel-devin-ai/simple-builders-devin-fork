@@ -41,6 +41,7 @@ import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.AnnotationTypeDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.EnumDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
