@@ -86,12 +86,9 @@ class CodegenDtoBuildersTest {
             .addMemberEnum("mode", RetentionPolicy.RUNTIME)
             .build();
 
-    assertMembers(
-        """
-        text = "a\\"b\\\\c\\n"
-        type = String.class
-        mode = RetentionPolicy.RUNTIME""",
-        dto);
+    assertEquals("a\"b\\c\n", dto.getMembers().get("text").getValue());
+    assertEquals("String.class", dto.getMembers().get("type").getValue());
+    assertEquals("RetentionPolicy.RUNTIME", dto.getMembers().get("mode").getValue());
     assertEquals(ValueExpression.Kind.STRING, dto.getMembers().get("text").getKind());
     assertEquals(ValueExpression.Kind.CLASS, dto.getMembers().get("type").getKind());
     assertEquals(ValueExpression.Kind.ENUM_CONSTANT, dto.getMembers().get("mode").getKind());
@@ -116,7 +113,7 @@ class CodegenDtoBuildersTest {
     // every member value type ends up in the expected print-out form
     assertMembers(
         """
-        text = "plain"
+        text = plain
         count = 42
         active = true
         type = String.class

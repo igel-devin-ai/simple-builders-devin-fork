@@ -28,6 +28,7 @@ import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
@@ -943,6 +944,26 @@ class TypeDeclarationGenerationTest {
               nested));
     }
     return cases.stream();
+  }
+
+  @Test
+  void rendersStringKindInitializerQuotedAndEscaped() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("label")
+                            .fieldType(String.class)
+                            .literalInitializer(ValueExpression.string("hello world")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("= \"hello world\""), generated);
+    assertCompiles(generated);
   }
 
   private static EnumConstantDto enumConstant(String name, Object... arguments) {

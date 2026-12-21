@@ -43,6 +43,7 @@ import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
+import org.javahelpers.codegen.util.JavaLiterals;
 
 /** Helper functions to create Roaster-compatible source code strings from DTOs. */
 public final class RoasterMapper {
@@ -267,7 +268,10 @@ public final class RoasterMapper {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
     }
-    String value = expression.getValue();
+    String value =
+        expression.getKind() == ValueExpression.Kind.STRING
+            ? JavaLiterals.quote(expression.getValue())
+            : expression.getValue();
     TypeName memberType = expression.getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
       String simplePrefix = memberType.getClassName() + ".";
