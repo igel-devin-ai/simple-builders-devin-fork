@@ -178,7 +178,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
           newCollection = new $collectionImpl:T<>();
         }
         newCollection.add(element);
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue(newCollection);
+        this.$fieldName:N = $changedValue:M(newCollection);
         return this;
         """);
     TypeName collectionImplType = new TypeName("java.util", collectionImpl);
@@ -187,7 +187,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
     methodDto.addArgument("collectionImpl", collectionImplType);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("elementType", elementType);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.getMethodCodeDto().addCodeBlockImport(collectionImplType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 

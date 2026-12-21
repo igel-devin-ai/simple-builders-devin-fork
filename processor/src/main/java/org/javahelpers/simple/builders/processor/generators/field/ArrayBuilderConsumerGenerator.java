@@ -147,7 +147,7 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
             builder = new $helperType:T(Arrays.asList());
           }
           $dtoMethodParam:N.accept(builder);
-          this.$fieldName:N = $builderFieldWrapper:T.changedValue(
+          this.$fieldName:N = $changedValue:M(
               ArrayUtils.toPrimitive(builder.build().toArray(new $elementType:B[0])));
           return this;
           """);
@@ -162,7 +162,7 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
             builder = new $helperType:T(Arrays.asList());
           }
           $dtoMethodParam:N.accept(builder);
-          this.$fieldName:N = $builderFieldWrapper:T.changedValue(builder.build().toArray(new $elementType:T[0]));
+          this.$fieldName:N = $changedValue:M(builder.build().toArray(new $elementType:T[0]));
           return this;
           """);
     }
@@ -170,7 +170,7 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("helperType", builderTypeGeneric);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.addArgument("elementType", elementType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
     methodDto.setJavadoc(

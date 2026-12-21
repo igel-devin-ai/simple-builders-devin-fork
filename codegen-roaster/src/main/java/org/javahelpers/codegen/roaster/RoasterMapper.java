@@ -32,8 +32,11 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMemberPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -347,15 +350,43 @@ public final class RoasterMapper {
         code =
             code.replace(
                 "$" + label + ":B", mapBoxedType(typePlaceholder.getValue(), collidingSimpleNames));
+      } else if (placeHolderValue instanceof MethodCodeStaticMemberPlaceholder staticMember) {
+        code =
+            code.replace(
+                "$" + label + ":M",
+                mapStaticMemberReference(staticMember, codeDto, collidingSimpleNames));
       } else {
         throw new RoasterMapperException(
             "Unsupported placeholder type: %s", placeHolderValue.getClass().getName());
       }
     }
-    code = code.replace("TrackedValue.initialValue", "initialValue");
-    code = code.replace("TrackedValue.changedValue", "changedValue");
-    code = code.replace("TrackedValue.unsetValue", "unsetValue");
     return code;
+  }
+
+  /**
+   * Renders a static member reference: the plain member name when the unit statically imports it
+   * (exact member or wildcard import of the owner), otherwise the qualified {@code Owner.member}
+   * reference with collision qualification of the owner type.
+   */
+  private static String mapStaticMemberReference(
+      MethodCodeStaticMemberPlaceholder placeholder,
+      CodeTemplateDto codeDto,
+      Set<String> collidingSimpleNames) {
+    TypeName owner = placeholder.getValue();
+    String member = placeholder.getMember();
+    for (ImportStatement importStatement : codeDto.getCodeBlockImports()) {
+      if (importStatement instanceof StaticImport staticImport
+          && staticImport.getType().getRawQualifiedName().equals(owner.getRawQualifiedName())
+          && (staticImport.getMemberName().equals(member)
+              || "*".equals(staticImport.getMemberName()))) {
+        return member;
+      }
+    }
+    String ownerSource =
+        collidingSimpleNames.contains(owner.getClassName())
+            ? owner.getRawQualifiedName()
+            : owner.getClassName();
+    return ownerSource + "." + member;
   }
 
   /**

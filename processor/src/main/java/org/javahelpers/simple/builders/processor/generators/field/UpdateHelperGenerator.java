@@ -173,13 +173,13 @@ public class UpdateHelperGenerator implements MethodGenerator {
         if (!this.$fieldName:N.isSet()) {
           throw new $illegalStateException:T("Cannot update '$originalFieldName:N' before it is set");
         }
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue($param:N.$applyMethod:N(this.$fieldName:N.value()));
+        this.$fieldName:N = $changedValue:M($param:N.$applyMethod:N(this.$fieldName:N.value()));
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("originalFieldName", originalFieldName);
     methodDto.addArgument("param", parameterName);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.addArgument("illegalStateException", map2TypeName(IllegalStateException.class));
     methodDto.addArgument("applyMethod", applyMethod);
     methodDto.getMethodCodeDto().addCodeBlockImport(IllegalStateException.class);
