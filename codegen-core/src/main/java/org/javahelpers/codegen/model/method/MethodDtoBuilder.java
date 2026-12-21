@@ -63,42 +63,160 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  * static {@code create()} method to obtain a new builder instance, configure the desired properties
  * using the setter methods, and then call {@code build()} to create the final DTO.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * MethodDto result = MethodDtoBuilder.create()
- *     .methodName("example methodName")
- *     .methodName("Hello %s", "World")
- *     .methodName(() -> "example methodName")
- *     .methodName(sb -> sb.append("text"))
- *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .annotation(element -> element.annotationType(Deprecated.class))
- *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
- *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *     .code("example code")
- *     .code("Hello %s", "World")
- *     .code(() -> "example code")
- *     .code(sb -> sb.append("text"))
- *     .genericParameters(List.of(GenericParameterDtoBuilder.create().build()))
- *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create().build()))
- *     .genericParameter(element -> {})
- *     .genericParameter(first -> {}, second -> {})
- *     .genericParameter(GenericParameterDtoBuilder.create().build())
- *     .javadoc(new JavadocDto())
- *     .javadoc(JavadocDto::new)
- *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
- *     .methodCodeDto(new MethodCodeDto())
- *     .methodCodeDto(MethodCodeDto::new)
- *     .methodCodeDto(methodCodeDtoBuilder -> methodCodeDtoBuilder)
- *     .parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
- *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
- *     .parameter(element -> element.parameterName("value").parameterTypeName(String.class))
- *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
- *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
- *     .isStatic(true)
- *     .isStatic()
- *     .build();
+ * MethodDto getter =
+ *     MethodDtoBuilder.create()
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .code(sb -> sb.append("return name;"))
+ *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
+ *         .isStatic()
+ *         .javadoc(b -> b.description("Returns the person's display name."))
+ *         .methodName(sb -> sb.append("getName"))
+ *         .modifier(() -> AccessModifier.PUBLIC)
+ *         .parameter(
+ *             MethodParameterDtoBuilder.create()
+ *                 .parameterName("name")
+ *                 .parameterTypeName(String.class)
+ *                 .build())
+ *         .returnType(() -> TypeName.of(String.class))
+ *         .build();
+ * MethodDto getterByClass =
+ *     new MethodDtoBuilder()
+ *         .annotation(Deprecated.class)
+ *         .code(() -> "return name;")
+ *         .genericParameter(b -> b.name("T"))
+ *         .isStatic(true)
+ *         .javadoc(
+ *             () -> JavadocDtoBuilder.create().description("Returns the person's display name.").build())
+ *         .methodName(() -> "getName")
+ *         .modifier(AccessModifier.PUBLIC)
+ *         .parameter(
+ *             b -> {
+ *               b.parameterName("name");
+ *               b.parameterTypeName(String.class);
+ *             })
+ *         .returnType(TypeName.of(String.class))
+ *         .build();
+ * MethodDto getterByPackageAndName =
+ *     new MethodDtoBuilder(getter)
+ *         .annotation("java.lang", "Deprecated")
+ *         .code("%s", "return name;")
+ *         .genericParameters(b -> b.name("T"))
+ *         .javadoc(
+ *             JavadocDtoBuilder.create().description("Returns the person's display name.").build())
+ *         .methodName("%s", "getName")
+ *         .parameters(
+ *             b -> {
+ *               b.parameterName("name");
+ *               b.parameterTypeName(String.class);
+ *             })
+ *         .returnType(String.class)
+ *         .build();
+ * MethodDto getterFromConsumer =
+ *     MethodDtoBuilder.create()
+ *         .annotation(b -> b.annotationType(Deprecated.class))
+ *         .code("return name;")
+ *         .genericParameters(
+ *             () -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .methodName("getName")
+ *         .parameters(
+ *             () ->
+ *                 List.of(
+ *                     MethodParameterDtoBuilder.create()
+ *                         .parameterName("name")
+ *                         .parameterTypeName(String.class)
+ *                         .build()))
+ *         .returnType("java.lang", "String")
+ *         .build();
+ * MethodDto aliasesGetter =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .annotations(b -> b.annotationType(Deprecated.class))
+ *         .genericParameters(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+ *         .methodCodeDto(b -> b.codeFormat("return name;"))
+ *         .parameters(
+ *             List.of(
+ *                 MethodParameterDtoBuilder.create()
+ *                     .parameterName("name")
+ *                     .parameterTypeName(String.class)
+ *                     .build()))
+ *         .returnTypeList(String.class)
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"), b -> b.methodName("getDisplayName"))
+ *         .build();
+ * MethodDto aliasesGetterFromSupplier =
+ *     MethodDtoBuilder.create()
+ *         .annotations(
+ *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .methodCodeDto(() -> MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+ *         .returnTypeList(TypeName.of(String.class))
+ *         .conditional(
+ *             () -> Boolean.getBoolean("person.useDisplayName"),
+ *             b -> b.methodName("getDisplayName"),
+ *             b -> b.methodName("getName"))
+ *         .parameter(String.class, "name")
+ *         .genericParameter("T")
+ *         .build();
+ * MethodDto uniqueAliasesGetter =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .annotations(
+ *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+ *         .returnTypeSet(String.class)
+ *         .parameter(new TypeName("org.example", "Person"), "name")
+ *         .genericParameter("T", TypeName.of(Number.class))
+ *         .build();
+ * MethodDto uniqueAliasesGetterFromTypeName =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeSet(TypeName.of(String.class))
+ *         .genericParameterWithUpperBound("T", Number.class)
+ *         .build();
+ * MethodDto aliasesArrayGetter =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeArray(String.class)
+ *         .build();
+ * MethodDto aliasesArrayGetterFromTypeName =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeArray(TypeName.of(String.class))
+ *         .build();
+ * MethodDto genericAliasesGetter =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeGeneric(List.class, String.class)
+ *         .build();
+ * MethodDto genericAliasesGetterFromTypeName =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getAliases")
+ *         .returnTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
+ *         .build();
+ * MethodDto namesByLocaleGetter =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getNamesByLocale")
+ *         .returnTypeMap(String.class, String.class)
+ *         .build();
+ * MethodDto namesByLocaleGetterFromTypeName =
+ *     MethodDtoBuilder.create()
+ *         .methodName("getNamesByLocale")
+ *         .returnTypeMap(TypeName.of(String.class), TypeName.of(String.class))
+ *         .build();
+ * MethodDto updatedGetter =
+ *     getter
+ *         .with(b -> b.methodName("getPreferredName"));
+ * MethodDto revisedGetter =
+ *     getter
+ *         .with()
+ *         .methodName("getPreferredName")
+ *         .javadoc(JavadocDtoBuilder.create().description("Returns the preferred name.").build())
+ *         .build();
  * }</pre>
  */
 public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
@@ -135,12 +253,37 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
-  /** Empty constructor of builder for {@code org.javahelpers.codegen.model.method.MethodDto}. */
+  /**
+   * Empty constructor of builder for {@code org.javahelpers.codegen.model.method.MethodDto}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     new MethodDtoBuilder()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .build();
+   * }</pre>
+   */
   public MethodDtoBuilder() {}
 
   /**
    * Initialisation of builder for {@code org.javahelpers.codegen.model.method.MethodDto} by a
    * instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto getter =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .build();
+   * MethodDto copy =
+   *     new MethodDtoBuilder(getter)
+   *         .build();
+   * }</pre>
    *
    * @param instance object instance for initialisiation
    */
@@ -162,7 +305,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodDtoBuilder builder = MethodDtoBuilder.create();
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .build();
    * }</pre>
    *
    * @return builder for {@code org.javahelpers.codegen.model.method.MethodDto}
@@ -179,7 +326,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build());
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -200,6 +352,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Adds one annotation of the given type to <code>annotations</code>.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .annotation(Deprecated.class)
+   *         .build();
+   * }</pre>
+   *
    * @param annotationType the annotation type (not null)
    * @return current instance of builder
    */
@@ -209,6 +372,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .annotation("java.lang", "Deprecated")
+   *         .build();
+   * }</pre>
    *
    * @param packageName package of the annotation type
    * @param className simple name of the annotation type
@@ -221,6 +395,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Appends one element to <code>annotations</code>, configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .annotation(b -> b.annotationType(Deprecated.class))
+   *         .build();
+   * }</pre>
+   *
    * @param annotationBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -232,6 +417,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Appends elements to <code>annotations</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .annotations(b -> b.annotationType(Deprecated.class))
+   *         .build();
+   * }</pre>
    *
    * @param annotationBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -253,7 +449,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .annotations(
+   *             () -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param annotationsSupplier supplier for the replacement collection (not null)
@@ -272,7 +474,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .annotations(
+   *             List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+   *         .build();
    * }</pre>
    *
    * @param annotations the replacement collection (not null)
@@ -291,7 +499,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.code(sb -> sb.append("text"));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .code(sb -> sb.append("return name;"))
+   *         .build();
    * }</pre>
    *
    * @param codeStringBuilderConsumer consumer providing an instance of Codeformat with placeholders
@@ -312,7 +525,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.code(() -> "example code");
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .code(() -> "return name;")
+   *         .build();
    * }</pre>
    *
    * @param codeSupplier supplier for Codeformat with placeholders
@@ -332,7 +550,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.code("Hello %s", "World");
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .code("%s", "return name;")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -352,7 +575,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.code("example code");
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .code("return name;")
+   *         .build();
    * }</pre>
    *
    * @param code Codeformat with placeholders
@@ -371,7 +599,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.genericParameter(GenericParameterDtoBuilder.create().build());
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -392,6 +625,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Appends one element to <code>genericParameters</code>, configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameter(b -> b.name("T"))
+   *         .build();
+   * }</pre>
+   *
    * @param genericParameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -404,6 +648,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Appends elements to <code>genericParameters</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameters(b -> b.name("T"))
+   *         .build();
+   * }</pre>
    *
    * @param genericParameterBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -425,7 +680,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.genericParameters(() -> List.of(GenericParameterDtoBuilder.create().build()));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameters(
+   *             () -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
+   *         .build();
    * }</pre>
    *
    * @param genericParametersSupplier supplier for the replacement collection (not null)
@@ -445,7 +706,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.genericParameters(List.of(GenericParameterDtoBuilder.create().build()));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameters(List.of(GenericParameterDtoBuilder.create().name("T").build()))
+   *         .build();
    * }</pre>
    *
    * @param genericParameters the replacement collection (not null)
@@ -464,7 +730,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.isStatic();
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .isStatic()
+   *         .build();
    * }</pre>
    *
    * @return current instance of builder
@@ -481,7 +752,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.isStatic(true);
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .isStatic(true)
+   *         .build();
    * }</pre>
    *
    * @param isStatic true if the method should be static, false otherwise
@@ -501,7 +777,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javadoc(javadocDtoBuilder -> javadocDtoBuilder);
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .javadoc(b -> b.description("Returns the person's display name."))
+   *         .build();
    * }</pre>
    *
    * @param javadocBuilderConsumer consumer providing an instance of a builder for the Javadoc
@@ -527,7 +808,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javadoc(JavadocDto::new);
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .javadoc(
+   *             () -> JavadocDtoBuilder.create().description("Returns the person's display name.").build())
+   *         .build();
    * }</pre>
    *
    * @param javadocSupplier supplier for the Javadoc comment
@@ -547,7 +834,13 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.javadoc(new JavadocDto());
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .javadoc(
+   *             JavadocDtoBuilder.create().description("Returns the person's display name.").build())
+   *         .build();
    * }</pre>
    *
    * @param javadoc the Javadoc comment
@@ -566,7 +859,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methodCodeDto(methodCodeDtoBuilder -> methodCodeDtoBuilder);
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .methodCodeDto(b -> b.codeFormat("return name;"))
+   *         .build();
    * }</pre>
    *
    * @param methodCodeDtoBuilderConsumer consumer providing an instance of a builder for the
@@ -592,7 +890,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methodCodeDto(MethodCodeDto::new);
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .methodCodeDto(() -> MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   *         .build();
    * }</pre>
    *
    * @param methodCodeDtoSupplier supplier for the structured method body (not null)
@@ -611,7 +914,12 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methodCodeDto(new MethodCodeDto());
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return name;").build())
+   *         .build();
    * }</pre>
    *
    * @param methodCodeDto the structured method body (not null)
@@ -631,7 +939,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methodName(sb -> sb.append("text"));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .returnType(String.class)
+   *         .methodName(sb -> sb.append("getName"))
+   *         .build();
    * }</pre>
    *
    * @param methodNameStringBuilderConsumer consumer providing an instance of methodName
@@ -653,7 +965,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methodName(() -> "example methodName");
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .returnType(String.class)
+   *         .methodName(() -> "getName")
+   *         .build();
    * }</pre>
    *
    * @param methodNameSupplier supplier for methodName
@@ -674,7 +990,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methodName("Hello %s", "World");
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .returnType(String.class)
+   *         .methodName("%s", "getName")
+   *         .build();
    * }</pre>
    *
    * @param format A format string
@@ -695,7 +1015,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.methodName("example methodName");
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .returnType(String.class)
+   *         .methodName("getName")
+   *         .build();
    * }</pre>
    *
    * @param methodName methodName
@@ -712,6 +1036,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <p>Generated from setter {@link MethodDto#setModifier(AccessModifier)
    * setModifier(AccessModifier modifier)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .modifier(() -> AccessModifier.PUBLIC)
+   *         .build();
+   * }</pre>
+   *
    * @param modifierSupplier supplier for access modifier of type {@code AccessModifier}
    * @return current instance of builder
    */
@@ -725,6 +1060,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    *
    * <p>Generated from setter {@link MethodDto#setModifier(AccessModifier)
    * setModifier(AccessModifier modifier)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .modifier(AccessModifier.PUBLIC)
+   *         .build();
+   * }</pre>
    *
    * @param modifier access modifier of type {@code AccessModifier}
    * @return current instance of builder
@@ -742,7 +1088,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build());
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .parameter(
+   *             MethodParameterDtoBuilder.create()
+   *                 .parameterName("name")
+   *                 .parameterTypeName(String.class)
+   *                 .build())
+   *         .build();
    * }</pre>
    *
    * @param element the element to add
@@ -763,6 +1118,21 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Appends one element to <code>parameters</code>, configured through its builder.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .parameter(
+   *             b -> {
+   *               b.parameterName("name");
+   *               b.parameterTypeName(String.class);
+   *             })
+   *         .build();
+   * }</pre>
+   *
    * @param parameterBuilderConsumer consumer configuring the new element (not null)
    * @return current instance of builder
    */
@@ -774,6 +1144,21 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Appends elements to <code>parameters</code>, each configured through its builder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .parameters(
+   *             b -> {
+   *               b.parameterName("name");
+   *               b.parameterTypeName(String.class);
+   *             })
+   *         .build();
+   * }</pre>
    *
    * @param parameterBuilderConsumers consumers configuring the new elements (not null)
    * @return current instance of builder
@@ -795,7 +1180,18 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .parameters(
+   *             () ->
+   *                 List.of(
+   *                     MethodParameterDtoBuilder.create()
+   *                         .parameterName("name")
+   *                         .parameterTypeName(String.class)
+   *                         .build()))
+   *         .build();
    * }</pre>
    *
    * @param parametersSupplier supplier for the replacement collection (not null)
@@ -814,7 +1210,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()));
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .parameters(
+   *             List.of(
+   *                 MethodParameterDtoBuilder.create()
+   *                     .parameterName("name")
+   *                     .parameterTypeName(String.class)
+   *                     .build()))
+   *         .build();
    * }</pre>
    *
    * @param parameters the replacement collection (not null)
@@ -831,6 +1237,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <p>Generated from parameter in constructor {@link MethodDto#MethodDto(String, TypeName)
    * MethodDto(String methodName, TypeName returnType)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(() -> TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param returnTypeSupplier supplier for returnType
    * @return current instance of builder
    */
@@ -845,6 +1261,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <p>Generated from parameter in constructor {@link MethodDto#MethodDto(String, TypeName)
    * MethodDto(String methodName, TypeName returnType)}
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param returnType returnType
    * @return current instance of builder
    */
@@ -856,6 +1282,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeList(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param elementClass the list element type
    * @return fluent {@code builder} instance
    */
@@ -865,6 +1301,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Sets <code>returnType</code> to a TypeNameList built from the given list element type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeList(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
    *
    * @param elementType the list element type
    * @return fluent {@code builder} instance
@@ -876,6 +1322,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeSet(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param elementClass the set element type
    * @return fluent {@code builder} instance
    */
@@ -885,6 +1341,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Sets <code>returnType</code> to a TypeNameSet built from the given set element type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeSet(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
    *
    * @param elementType the set element type
    * @return fluent {@code builder} instance
@@ -896,6 +1362,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets <code>returnType</code> to a TypeNameArray built from the given array component type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeArray(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param innerClass the array component type
    * @return fluent {@code builder} instance
    */
@@ -905,6 +1381,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Sets <code>returnType</code> to a TypeNameArray built from the given array component type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeArray(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
    *
    * @param innerType the array component type
    * @return fluent {@code builder} instance
@@ -916,6 +1402,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
    * type arguments.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeGeneric(List.class, String.class)
+   *         .build();
+   * }</pre>
    *
    * @param outerType the generic outer type and type arguments
    * @param innerTypeArguments the generic outer type and type arguments
@@ -929,6 +1425,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * Sets <code>returnType</code> to a TypeNameGeneric built from the given generic outer type and
    * type arguments.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getAliases")
+   *         .returnTypeGeneric(TypeName.of(List.class), TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param outerType the generic outer type and type arguments
    * @param innerTypeArguments the generic outer type and type arguments
    * @return fluent {@code builder} instance
@@ -939,6 +1445,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Sets <code>returnType</code> to a TypeNameMap built from the given map key and value types.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getNamesByLocale")
+   *         .returnTypeMap(String.class, String.class)
+   *         .build();
+   * }</pre>
    *
    * @param keyClass the map key and value types
    * @param valueClass the map key and value types
@@ -951,6 +1467,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets <code>returnType</code> to a TypeNameMap built from the given map key and value types.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getNamesByLocale")
+   *         .returnTypeMap(TypeName.of(String.class), TypeName.of(String.class))
+   *         .build();
+   * }</pre>
+   *
    * @param keyType the map key and value types
    * @param valueType the map key and value types
    * @return fluent {@code builder} instance
@@ -962,6 +1488,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Sets <code>returnType</code> by class.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param returnType the class to set as <code>returnType</code>
    * @return fluent {@code builder} instance
    */
@@ -971,6 +1507,16 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Sets the value for <code>returnType</code> from package and class name.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType("java.lang", "String")
+   *         .build();
+   * }</pre>
    *
    * @param packageName the package of the type
    * @param className the simple name of the type
@@ -983,6 +1529,18 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Conditionally applies builder modifications if the condition is true.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"), b -> b.methodName("getDisplayName"))
+   *         .build();
+   * }</pre>
+   *
    * @param condition the condition to evaluate
    * @param yesCondition the consumer to apply if condition is true
    * @return this builder instance
@@ -994,6 +1552,19 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Conditionally applies builder modifications based on a condition evaluation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .returnType(String.class)
+   *         .conditional(
+   *             () -> Boolean.getBoolean("person.useDisplayName"),
+   *             b -> b.methodName("getDisplayName"),
+   *             b -> b.methodName("getName"))
+   *         .build();
+   * }</pre>
    *
    * @param condition the condition to evaluate
    * @param trueCase the consumer to apply if condition is true
@@ -1015,6 +1586,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Adds a parameter with the given type and name.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .parameter(String.class, "name")
+   *         .build();
+   * }</pre>
+   *
    * @param type the parameter type
    * @param name the parameter name
    * @return current instance of builder
@@ -1026,6 +1608,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Adds a parameter with the given type and name.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .parameter(new TypeName("org.example", "Person"), "name")
+   *         .build();
+   * }</pre>
    *
    * @param type the parameter type
    * @param name the parameter name
@@ -1039,6 +1632,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   /**
    * Adds an unbounded generic parameter with the given name.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameter("T")
+   *         .build();
+   * }</pre>
+   *
    * @param name the name of the generic parameter
    * @return current instance of builder
    */
@@ -1048,6 +1652,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Adds a generic parameter with the given name and upper bounds.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameter("T", TypeName.of(Number.class))
+   *         .build();
+   * }</pre>
    *
    * @param name the name of the generic parameter
    * @param upperBounds the upper bounds of the generic parameter
@@ -1060,6 +1675,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /**
    * Adds a generic parameter with the given name and upper bound classes.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .genericParameterWithUpperBound("T", Number.class)
+   *         .build();
+   * }</pre>
    *
    * @param name name of the generic parameter
    * @param upperBounds upper bound classes of the generic parameter
@@ -1087,7 +1713,11 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * MethodDto result = builder.build();
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .build();
    * }</pre>
    */
   @Override
@@ -1125,6 +1755,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public boolean equals(Object o) {
     if (this == o) {
       return true;
@@ -1148,6 +1779,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   @Override
+  /** {@inheritDoc} */
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .append(methodName)
@@ -1190,6 +1822,19 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
      * Initializes a builder from an instance of this class, using methods of this builder to change
      * values and returns the new built object.
      *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * MethodDto getter =
+     *     MethodDtoBuilder.create()
+     *         .methodName("getName")
+     *         .returnType(String.class)
+     *         .build();
+     * MethodDto updated =
+     *     getter
+     *         .with(b -> b.methodName("getDisplayName"));
+     * }</pre>
+     *
      * @param b the consumer to apply modifications
      * @return the modified instance
      */
@@ -1208,6 +1853,22 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
     /**
      * Creates a builder initialized from this instance.
+     *
+     * <h4>Example:</h4>
+     *
+     * <pre>{@code
+     * MethodDto getter =
+     *     MethodDtoBuilder.create()
+     *         .methodName("getName")
+     *         .returnType(String.class)
+     *         .build();
+     * MethodDto edited =
+     *     getter
+     *         .with()
+     *         .methodName("getDisplayName")
+     *         .javadoc(JavadocDtoBuilder.create().description("Returns the preferred name.").build())
+     *         .build();
+     * }</pre>
      *
      * @return a builder initialized with this instance's values
      */

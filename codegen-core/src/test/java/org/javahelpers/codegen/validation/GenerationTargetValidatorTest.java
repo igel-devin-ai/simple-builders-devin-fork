@@ -45,6 +45,7 @@ import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.EnumDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.StaticImport;
@@ -52,6 +53,7 @@ import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.junit.jupiter.api.DynamicTest;
@@ -835,6 +837,110 @@ class GenerationTargetValidatorTest {
       type.addAnnotation(annotation(Single.class));
       return type;
     }
+  }
+
+  @Test
+  void acceptsValidEnumConstantBody() {
+    assertDoesNotThrow(
+        () ->
+            validate(
+                EnumDeclarationDtoBuilder.create()
+                    .name("Speed")
+                    .constant(
+                        c ->
+                            c.name("FAST")
+                                .argument("100")
+                                .method(
+                                    m ->
+                                        m.methodName("speed")
+                                            .returnType(TypeNamePrimitive.INT)
+                                            .code("return 100;"))
+                                .field(
+                                    f ->
+                                        f.fieldName("cache")
+                                            .fieldType(TypeNamePrimitive.INT)
+                                            .isStatic(true)
+                                            .isFinal(true)
+                                            .literalInitializer("0")))
+                    .constructor(
+                        cn ->
+                            cn.visibility(AccessModifier.PRIVATE)
+                                .parameter(
+                                    p ->
+                                        p.parameterName("velocity")
+                                            .parameterTypeName(TypeNamePrimitive.INT)))
+                    .build()));
+  }
+
+  @Test
+  void rejectsStaticMethodInEnumConstantBody() {
+    assertFailsValidationWithMessage(
+        "Method 'speed' in body of enum constant 'FAST'",
+        EnumDeclarationDtoBuilder.create()
+            .name("Speed")
+            .constant(
+                c ->
+                    c.name("FAST")
+                        .method(m -> m.methodName("speed").isStatic(true).code("return 100;")))
+            .build());
+  }
+
+  @Test
+  void rejectsNonConstantStaticFieldInEnumConstantBody() {
+    assertFailsValidationWithMessage(
+        "Field 'cache' in body of enum constant 'FAST'",
+        EnumDeclarationDtoBuilder.create()
+            .name("Speed")
+            .constant(
+                c ->
+                    c.name("FAST")
+                        .field(
+                            f ->
+                                f.fieldName("cache")
+                                    .fieldType(TypeNamePrimitive.INT)
+                                    .isStatic(true)))
+            .build());
+  }
+
+  @Test
+  void rejectsBodilessMethodInEnumConstantBody() {
+    assertFailsValidationWithMessage(
+        "must define a body",
+        EnumDeclarationDtoBuilder.create()
+            .name("Speed")
+            .constant(c -> c.name("FAST").method(m -> m.methodName("speed")))
+            .build());
+  }
+
+  @Test
+  void acceptsDeeplyNestedTypes() {
+    assertDoesNotThrow(
+        () ->
+            validate(
+                ClassDeclarationDtoBuilder.create()
+                    .name("Outer")
+                    .nestedClass(
+                        n ->
+                            n.name("Middle")
+                                .nestedEnum(e -> e.name("Inner").constant("ONE").constant("TWO")))
+                    .build()));
+  }
+
+  @Test
+  void rejectsDuplicateMethodSignatureInDeeplyNestedType() {
+    assertFailsValidationWithMessage(
+        "Duplicate method signature",
+        ClassDeclarationDtoBuilder.create()
+            .name("Outer")
+            .nestedClass(
+                n ->
+                    n.name("Middle")
+                        .nestedClass(
+                            i ->
+                                i.name("Inner")
+                                    .method(m -> m.methodName("run").code("return;"))
+                                    .method(m -> m.methodName("run").code("return;"))))
+            .build());
   }
 
   private static void validate(TypeDeclarationDto declaration) throws CodeGenerationException {
