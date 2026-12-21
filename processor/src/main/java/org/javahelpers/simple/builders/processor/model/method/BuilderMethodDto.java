@@ -67,6 +67,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   /** Whether the method is static. */
   private boolean isStatic = false;
 
+  /** Whether the method is final. */
   private boolean isFinal = false;
 
   /** Priority for method conflict resolution. Higher wins. */
@@ -350,14 +351,6 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return isStatic;
   }
 
-  public boolean isFinal() {
-    return isFinal;
-  }
-
-  public void setFinal(boolean isFinal) {
-    this.isFinal = isFinal;
-  }
-
   /**
    * Sets whether this method is static.
    *
@@ -365,6 +358,24 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public void setStatic(boolean isStatic) {
     this.isStatic = isStatic;
+  }
+
+  /**
+   * Returns whether this method is final.
+   *
+   * @return true if the method is final, false otherwise
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether this method is final.
+   *
+   * @param isFinal true if the method should be final, false otherwise
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
   }
 
   /**
@@ -608,6 +619,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return new EqualsBuilder()
         .append(modifier, that.modifier)
         .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
         .append(priority, that.priority)
         .append(ordering, that.ordering)
         .append(methodName, that.methodName)
@@ -629,6 +641,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return new HashCodeBuilder(17, 37)
         .append(modifier)
         .append(isStatic)
+        .append(isFinal)
         .append(priority)
         .append(ordering)
         .append(methodName)
@@ -668,6 +681,11 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     // Add static if applicable
     if (isStatic) {
       sb.append("static ");
+    }
+
+    // Add final if applicable
+    if (isFinal) {
+      sb.append("final ");
     }
 
     // Add return type (void if not specified)

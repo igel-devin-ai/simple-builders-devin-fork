@@ -75,6 +75,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .code(sb -> sb.append("return name;"))
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .isStatic()
+ *         .isFinal()
  *         .javadoc(b -> b.description("Returns the person's display name."))
  *         .methodName(sb -> sb.append("getName"))
  *         .modifier(() -> AccessModifier.PUBLIC)
@@ -91,6 +92,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .code(() -> "return name;")
  *         .genericParameter(b -> b.name("T"))
  *         .isStatic(true)
+ *         .isFinal(true)
  *         .javadoc(
  *             () -> JavadocDtoBuilder.create().description("Returns the person's display name.").build())
  *         .methodName(() -> "getName")
@@ -773,10 +775,45 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Marks the method as final by setting <code>isFinal</code> to true.
+   *
+   * <p>Generated from setter {@link MethodDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .isFinal()
+   *         .build();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public MethodDtoBuilder isFinal() {
+    return isFinal(true);
+  }
+
+  /**
    * Sets the value for <code>isFinal</code>.
    *
-   * @param isFinal true if the method should be final
-   * @return fluent builder instance
+   * <p>Generated from setter {@link MethodDto#setFinal(boolean) setFinal(boolean isFinal)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodDto result =
+   *     MethodDtoBuilder.create()
+   *         .methodName("getName")
+   *         .returnType(String.class)
+   *         .isFinal(true)
+   *         .build();
+   * }</pre>
+   *
+   * @param isFinal true if the method should be final, false otherwise
+   * @return current instance of builder
    */
   public MethodDtoBuilder isFinal(boolean isFinal) {
     this.isFinal = changedValue(isFinal);
@@ -1791,6 +1828,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
         .append(modifier, that.modifier)
         .append(parameters, that.parameters)
         .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
         .isEquals();
   }
 
@@ -1808,6 +1846,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
         .append(modifier)
         .append(parameters)
         .append(isStatic)
+        .append(isFinal)
         .toHashCode();
   }
 

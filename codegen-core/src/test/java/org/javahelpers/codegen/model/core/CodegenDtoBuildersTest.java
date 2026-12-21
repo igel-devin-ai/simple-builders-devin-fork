@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.lang.annotation.RetentionPolicy;
 import java.util.*;
 import java.util.stream.Stream;
+import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -63,6 +64,23 @@ class CodegenDtoBuildersTest {
   void staticFlagNoArgSetsTrue() {
     assertTrue(MethodDtoBuilder.create().methodName("apply").isStatic().build().isStatic());
     assertFalse(MethodDtoBuilder.create().methodName("apply").build().isStatic());
+  }
+
+  @Test
+  void finalFlagParticipatesInMethodContracts() {
+    MethodDto instanceMethod = MethodDtoBuilder.create().methodName("apply").build();
+    MethodDto finalMethod = MethodDtoBuilder.create().methodName("apply").isFinal().build();
+
+    assertNotEquals(instanceMethod, finalMethod);
+    assertNotEquals(new MethodDtoBuilder(instanceMethod), new MethodDtoBuilder(finalMethod));
+    assertEquals(
+        "public final void apply()",
+        MethodDtoBuilder.create()
+            .methodName("apply")
+            .modifier(AccessModifier.PUBLIC)
+            .isFinal(true)
+            .build()
+            .toString());
   }
 
   @Test

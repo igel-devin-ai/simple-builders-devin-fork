@@ -207,6 +207,8 @@ class DtoBuilderCopyTest {
     assertEquals(value, nestedCopy.isFinal());
     assertEquals(
         value, MethodDtoBuilder.create().methodName("run").isStatic(value).build().isStatic());
+    MethodDto method = MethodDtoBuilder.create().methodName("run").isFinal(value).build();
+    assertEquals(value, new MethodDtoBuilder(method).build().isFinal());
   }
 
   @Test

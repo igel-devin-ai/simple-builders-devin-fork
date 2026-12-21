@@ -187,13 +187,32 @@ class ProcessorDtoBuilderCopyTest {
   }
 
   @Test
+  void finalityParticipatesInMethodContracts() {
+    BuilderMethodDto instanceMethod = BuilderMethodDtoBuilder.create().methodName("run").build();
+    BuilderMethodDto finalMethod =
+        BuilderMethodDtoBuilder.create().methodName("run").isFinal().build();
+
+    assertNotEquals(instanceMethod, finalMethod);
+    assertNotEquals(
+        new BuilderMethodDtoBuilder(instanceMethod), new BuilderMethodDtoBuilder(finalMethod));
+    assertEquals(
+        "public final void run()",
+        BuilderMethodDtoBuilder.create()
+            .methodName("run")
+            .modifier(AccessModifier.PUBLIC)
+            .isFinal(true)
+            .build()
+            .toString());
+  }
+
+  @Test
   void finalityCanBeConfiguredAndCleared() {
     assertFalse(BuilderMethodDtoBuilder.create().build().isFinal());
     assertTrue(BuilderMethodDtoBuilder.create().isFinal(true).build().isFinal());
-    BuilderMethodDto original = BuilderMethodDtoBuilder.create().isFinal(() -> true).build();
+    BuilderMethodDto original = BuilderMethodDtoBuilder.create().isFinal().build();
     assertTrue(original.isFinal());
     assertFalse(new BuilderMethodDtoBuilder(original).isFinal(false).build().isFinal());
-    assertFalse(original.with(b -> b.isFinal(() -> false)).isFinal());
+    assertFalse(original.with(b -> b.isFinal(false)).isFinal());
   }
 
   private static AnnotationDto annotation() {

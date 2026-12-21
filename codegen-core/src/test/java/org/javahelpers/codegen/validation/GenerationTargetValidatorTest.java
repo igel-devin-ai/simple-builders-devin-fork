@@ -633,6 +633,23 @@ class GenerationTargetValidatorTest {
   }
 
   @Test
+  void finalMethodsRejectedInInterfacesAndAnnotationTypes() {
+    MethodDto finalMethod =
+        MethodDtoBuilder.create()
+            .methodName("run")
+            .returnType(TypeNamePrimitive.VOID)
+            .isFinal()
+            .build();
+
+    assertFailsValidationWithMessage(
+        "cannot be final",
+        InterfaceDeclarationDtoBuilder.create().name("Host").method(finalMethod).build());
+    assertFailsValidationWithMessage(
+        "cannot be final",
+        AnnotationTypeDeclarationDtoBuilder.create().name("Host").method(finalMethod).build());
+  }
+
+  @Test
   void safeVarargsAcceptedOnFinalStaticAndPrivateMethods() {
     for (var method :
         List.of(

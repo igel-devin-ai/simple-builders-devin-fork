@@ -88,7 +88,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .exampleChainFragment(sb -> sb.append(".name(\"Ada Lovelace\")"))
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .isStatic()
- *         .isFinal(() -> true)
+ *         .isFinal()
  *         .javadoc(b -> b.description("Sets the person's display name."))
  *         .modifier(() -> AccessModifier.PUBLIC)
  *         .ordering(() -> 1)
@@ -317,6 +317,9 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /** Tracked value for <code>isStatic</code>: isStatic. */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
+  /**
+   * Tracked value for <code>isFinal</code>: true if the method should be final, false otherwise.
+   */
   private TrackedValue<Boolean> isFinal = unsetValue();
 
   private TrackedValue<List<MethodParameterDto>> parameters = unsetValue();
@@ -1306,24 +1309,47 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Sets whether the method is final.
+   * Marks the method as final by setting <code>isFinal</code> to true.
    *
-   * @param isFinal whether the method is final
+   * <p>Generated from setter {@link BuilderMethodDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderMethodDto result =
+   *     BuilderMethodDtoBuilder.create()
+   *         .methodName("name")
+   *         .isFinal()
+   *         .build();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder isFinal() {
+    return isFinal(true);
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link BuilderMethodDto#setFinal(boolean) setFinal(boolean isFinal)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderMethodDto result =
+   *     BuilderMethodDtoBuilder.create()
+   *         .methodName("name")
+   *         .isFinal(true)
+   *         .build();
+   * }</pre>
+   *
+   * @param isFinal true if the method should be final, false otherwise
    * @return current instance of builder
    */
   public BuilderMethodDtoBuilder isFinal(boolean isFinal) {
     this.isFinal = changedValue(isFinal);
     return this;
-  }
-
-  /**
-   * Sets whether the method is final from a supplier.
-   *
-   * @param isFinalSupplier boolean supplier for finality
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder isFinal(BooleanSupplier isFinalSupplier) {
-    return isFinal(isFinalSupplier.getAsBoolean());
   }
 
   /**
@@ -2230,6 +2256,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
         .append(sourceDescription, that.sourceDescription)
         .append(sourceFieldName, that.sourceFieldName)
         .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
         .append(parameters, that.parameters)
         .append(genericParameters, that.genericParameters)
         .append(annotations, that.annotations)
@@ -2253,6 +2280,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
         .append(sourceDescription)
         .append(sourceFieldName)
         .append(isStatic)
+        .append(isFinal)
         .append(parameters)
         .append(genericParameters)
         .append(annotations)

@@ -179,6 +179,11 @@ public final class GenerationTargetValidator {
       validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'", ctx);
       validateName(method.getMethodName(), "method name", ctx);
       validateGenericNames(method.getGenericParameters(), ctx);
+      if (method.isFinal()
+          && (ctx.declaration() instanceof InterfaceDeclarationDto
+              || ctx.declaration() instanceof AnnotationTypeDeclarationDto)) {
+        addViolation("Method '%s' in %s cannot be final", method.getMethodName(), ctx.name());
+      }
       boolean hasSafeVarargs =
           method.getAnnotations().stream()
               .anyMatch(
