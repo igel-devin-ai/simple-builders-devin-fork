@@ -36,17 +36,53 @@ import java.util.Map;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
+ * <h4>Example:</h4>
+ *
+ * <pre>{@code
+ * Map<String, Integer> agesByName =
+ *     new HashMapBuilder<String, Integer>()
+ *         .put("Ada Lovelace", 37)
+ *         .putIfAbsent("Grace Hopper", 85)
+ *         .putIfValueNotNull("Alan Turing", 41)
+ *         .putAll(Map.of("Katherine Johnson", 101))
+ *         .build();
+ * Map<String, Integer> copiedAges =
+ *     new HashMapBuilder<>(agesByName)
+ *         .build();
+ * }</pre>
+ *
  * @param <K> the type of keys in the targeting map
  * @param <V> the type of values in the targeting map
  */
 public class HashMapBuilder<K, V> {
   private final Map<K, V> mMap = new HashMap<>();
 
-  /** Creates an empty HashMapBuilder. */
+  /**
+   * Creates an empty HashMapBuilder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .build();
+   * }</pre>
+   */
   public HashMapBuilder() {}
 
   /**
    * Creates a HashMapBuilder initialized with the mappings from the given map.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<>(Map.of("age", 37))
+   *         .build();
+   * }</pre>
    *
    * @param initialMap map to initialize from
    */
@@ -59,6 +95,15 @@ public class HashMapBuilder<K, V> {
   /**
    * Associates the specified value with the specified key in this map. Using an inner HashMap
    * implementation. If the key already exists in the map, the old value is replaced.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .put("age", 37)
+   *         .build();
+   * }</pre>
    *
    * @param key key with which the specified value is to be associated
    * @param value value to be associated with the specified key
@@ -74,6 +119,15 @@ public class HashMapBuilder<K, V> {
    * already associated. Using an inner HashMap implementation. If {@code null} is associated with
    * the specific key, it will be replaced.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .putIfAbsent("age", 37)
+   *         .build();
+   * }</pre>
+   *
    * @param key key with which the specified value is to be associated
    * @param value value to be associated with the specified key
    * @return Current instance of HashMapBuilder for using in stream-notation
@@ -86,6 +140,15 @@ public class HashMapBuilder<K, V> {
   /**
    * Associates the specified value with the specified key in this map, if the specified value is
    * not null. Using an inner HashMap implementation.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .putIfValueNotNull("age", 37)
+   *         .build();
+   * }</pre>
    *
    * @param key key with which the specified value is to be associated
    * @param value value to be associated with the specified key
@@ -103,6 +166,15 @@ public class HashMapBuilder<K, V> {
    * HashMap implementation. These mappings will replace any mappings that the inner map of
    * HashMapBuilder had before.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .putAll(Map.of("age", 37))
+   *         .build();
+   * }</pre>
+   *
    * @param pMap mappings to be added to HashMapBuilder
    * @return Current instance of HashMapBuilder for method chaining
    */
@@ -113,6 +185,14 @@ public class HashMapBuilder<K, V> {
 
   /**
    * Builds a new Map based on the mappings defined by the other functions.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * Map<String, Integer> result =
+   *     new HashMapBuilder<String, Integer>()
+   *         .build();
+   * }</pre>
    *
    * @return new HashMap holding all mappings which have been defined before
    */

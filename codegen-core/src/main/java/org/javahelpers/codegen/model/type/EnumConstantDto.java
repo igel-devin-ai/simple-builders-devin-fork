@@ -25,29 +25,40 @@
 package org.javahelpers.codegen.model.type;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.method.MethodDto;
 
 /**
  * A single enum constant: its name plus optional constructor argument expressions, e.g. {@code
  * FAST(100)} in {@code enum Speed { FAST(100) }}. Arguments are {@link ValueExpression} value
  * expressions — the same model as annotation members, including typed references whose imports are
  * collected during generation.
+ *
+ * <p>A constant may also carry a constant-specific class body with methods and fields, e.g. {@code
+ * FAST(100) { @Override int speed() { return 100; } }} — following anonymous-class rules: no
+ * constructors, no static members except constants, and every method must have a body.
  */
-public class EnumConstantDto {
+public class EnumConstantDto implements EnumConstantDtoBuilder.With {
 
   private String name;
 
   private final List<ValueExpression> arguments = new ArrayList<>();
 
+  private final List<ClassFieldDto> fields = new ArrayList<>();
+
+  private final List<MethodDto> methods = new ArrayList<>();
+
   /**
    * Gets the constructor argument expressions.
    *
-   * @return mutable list of argument expressions in source syntax
+   * @return unmodifiable list of argument expressions in source syntax
    */
   public List<ValueExpression> getArguments() {
-    return arguments;
+    return Collections.unmodifiableList(arguments);
   }
 
   /**
@@ -66,6 +77,42 @@ public class EnumConstantDto {
    */
   public void addArgument(String expression) {
     addArgument(new ValueExpression(expression, ValueExpression.Kind.RAW));
+  }
+
+  /**
+   * Gets the fields of the constant-specific class body.
+   *
+   * @return unmodifiable list of body fields
+   */
+  public List<ClassFieldDto> getFields() {
+    return Collections.unmodifiableList(fields);
+  }
+
+  /**
+   * Adds a field to the constant-specific class body.
+   *
+   * @param field body field
+   */
+  public void addField(ClassFieldDto field) {
+    this.fields.add(Objects.requireNonNull(field, "field cannot be null"));
+  }
+
+  /**
+   * Gets the methods of the constant-specific class body.
+   *
+   * @return unmodifiable list of body methods
+   */
+  public List<MethodDto> getMethods() {
+    return Collections.unmodifiableList(methods);
+  }
+
+  /**
+   * Adds a method to the constant-specific class body.
+   *
+   * @param method body method
+   */
+  public void addMethod(MethodDto method) {
+    this.methods.add(Objects.requireNonNull(method, "method cannot be null"));
   }
 
   /**
@@ -94,12 +141,15 @@ public class EnumConstantDto {
     if (!(o instanceof EnumConstantDto other)) {
       return false;
     }
-    return Objects.equals(name, other.name) && arguments.equals(other.arguments);
+    return Objects.equals(name, other.name)
+        && arguments.equals(other.arguments)
+        && fields.equals(other.fields)
+        && methods.equals(other.methods);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(name, arguments);
+    return Objects.hash(name, arguments, fields, methods);
   }
 
   @Override

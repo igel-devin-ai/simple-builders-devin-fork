@@ -35,10 +35,29 @@ import org.javahelpers.codegen.model.type.TypeName;
  * MethodDtoBuilder}: annotation elements are implicitly public abstract, cannot have parameters,
  * generic parameters, a body or modifiers — so the element builder exposes only what is legal.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
  * <h4>Example:</h4>
  *
  * <pre>{@code
- * AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).defaultValue("\"x\"");
+ * AnnotationElementDto annotationElement =
+ *     AnnotationElementDtoBuilder.create()
+ *         .methodName("value")
+ *         .returnType(TypeName.of(String.class))
+ *         .defaultValue(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
+ *         .javadoc(JavadocDtoBuilder.create().description("The person's display name.").build())
+ *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *         .build();
+ * AnnotationElementDto annotationElementByClass =
+ *     new AnnotationElementDtoBuilder()
+ *         .methodName("value")
+ *         .returnType(String.class)
+ *         .defaultValue("\"Ada Lovelace\"")
+ *         .build();
+ * AnnotationElementDto copiedAnnotationElement =
+ *     new AnnotationElementDtoBuilder(annotationElement)
+ *         .build();
  * }</pre>
  */
 public class AnnotationElementDtoBuilder {
@@ -48,17 +67,52 @@ public class AnnotationElementDtoBuilder {
   /**
    * Creates a new builder instance.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @return new builder
    */
   public static AnnotationElementDtoBuilder create() {
     return new AnnotationElementDtoBuilder();
   }
 
-  /** Default constructor. */
+  /**
+   * Default constructor.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     new AnnotationElementDtoBuilder()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
+   * }</pre>
+   */
   public AnnotationElementDtoBuilder() {}
 
   /**
    * Copy constructor, pre-filling the builder from an existing instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto annotationElement =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
+   * AnnotationElementDto copy =
+   *     new AnnotationElementDtoBuilder(annotationElement)
+   *         .build();
+   * }</pre>
    *
    * @param source the instance to copy values from
    */
@@ -73,6 +127,16 @@ public class AnnotationElementDtoBuilder {
   /**
    * Sets the element name.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .returnType(String.class)
+   *         .methodName("value")
+   *         .build();
+   * }</pre>
+   *
    * @param methodName the element name
    * @return current instance of builder
    */
@@ -83,6 +147,16 @@ public class AnnotationElementDtoBuilder {
 
   /**
    * Sets the element type.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(TypeName.of(String.class))
+   *         .build();
+   * }</pre>
    *
    * @param returnType the element type
    * @return current instance of builder
@@ -95,6 +169,16 @@ public class AnnotationElementDtoBuilder {
   /**
    * Sets the element type.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
+   * }</pre>
+   *
    * @param returnType the element type
    * @return current instance of builder
    */
@@ -104,6 +188,17 @@ public class AnnotationElementDtoBuilder {
 
   /**
    * Sets the default expression of the element.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .defaultValue(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
+   *         .build();
+   * }</pre>
    *
    * @param value the default expression
    * @return current instance of builder
@@ -116,6 +211,17 @@ public class AnnotationElementDtoBuilder {
   /**
    * Sets the default expression of the element as raw expression text.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .defaultValue("\"Ada Lovelace\"")
+   *         .build();
+   * }</pre>
+   *
    * @param value the default expression text
    * @return current instance of builder
    */
@@ -125,6 +231,17 @@ public class AnnotationElementDtoBuilder {
 
   /**
    * Sets the javadoc of the element.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .javadoc(JavadocDtoBuilder.create().description("The person's display name.").build())
+   *         .build();
+   * }</pre>
    *
    * @param javadoc the javadoc
    * @return current instance of builder
@@ -137,6 +254,17 @@ public class AnnotationElementDtoBuilder {
   /**
    * Adds an annotation to the element.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   *         .build();
+   * }</pre>
+   *
    * @param annotation the annotation
    * @return current instance of builder
    */
@@ -147,6 +275,16 @@ public class AnnotationElementDtoBuilder {
 
   /**
    * Builds the configured element instance.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationElementDto result =
+   *     AnnotationElementDtoBuilder.create()
+   *         .methodName("value")
+   *         .returnType(String.class)
+   *         .build();
+   * }</pre>
    *
    * @return the element
    */

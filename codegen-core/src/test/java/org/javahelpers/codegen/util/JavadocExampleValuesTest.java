@@ -87,6 +87,8 @@ class JavadocExampleValuesTest {
         Arguments.of(TypeName.of(LocalDate.class), "day", "LocalDate.now()"),
         Arguments.of(TypeName.of(LocalTime.class), "time", "LocalTime.now()"),
         Arguments.of(TypeName.of(LocalDateTime.class), "stamp", "LocalDateTime.now()"),
+        Arguments.of(
+            TypeName.of(TypeName.class), "type", "new TypeName(\"org.example\", \"Person\")"),
         // String uses the field name to derive the example
         Arguments.of(TypeName.of(String.class), "category", "\"example category\""),
         // Collection and composite types

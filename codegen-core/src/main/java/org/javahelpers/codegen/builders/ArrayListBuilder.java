@@ -36,16 +36,50 @@ import java.util.List;
  * codegen-core does not depend on the builders runtime module. The DTO builders committed in this
  * module must work without forcing a simple-builders-core dependency onto codegen users.
  *
+ * <p>The examples combine compatible settings and retain distinct objects for mutually exclusive
+ * overloads.
+ *
+ * <h4>Example:</h4>
+ *
+ * <pre>{@code
+ * List<String> names =
+ *     new ArrayListBuilder<String>()
+ *         .add("Ada Lovelace")
+ *         .addAll(List.of("Grace Hopper"))
+ *         .build();
+ * List<String> copiedNames =
+ *     new ArrayListBuilder<>(names)
+ *         .build();
+ * }</pre>
+ *
  * @param <T> the type of elements in the targeting list
  */
 public class ArrayListBuilder<T> {
   private final List<T> mList = new ArrayList<>();
 
-  /** Creates an empty ArrayListBuilder. */
+  /**
+   * Creates an empty ArrayListBuilder.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .build();
+   * }</pre>
+   */
   public ArrayListBuilder() {}
 
   /**
    * Creates an ArrayListBuilder initialized with the elements from the given list.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * List<String> result =
+   *     new ArrayListBuilder<>(List.of("Ada Lovelace"))
+   *         .build();
+   * }</pre>
    *
    * @param initialList list to initialize from
    */
@@ -59,6 +93,15 @@ public class ArrayListBuilder<T> {
    * Appends the element to the end of the internal list. Calling add-function on inner ArrayList
    * field.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .add("Ada Lovelace")
+   *         .build();
+   * }</pre>
+   *
    * @param element Element to be appended
    * @return current instance of ArrayListBuilder for using in stream-notation
    */
@@ -71,6 +114,15 @@ public class ArrayListBuilder<T> {
    * Appends a list of elements to the end of the internal list. Calling addAll-function on inner
    * ArrayList field.
    *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .addAll(List.of("Ada Lovelace"))
+   *         .build();
+   * }</pre>
+   *
    * @param elements list of Elements to be appended
    * @return current instance of ArrayListBuilder for using in stream-notation
    */
@@ -81,6 +133,14 @@ public class ArrayListBuilder<T> {
 
   /**
    * Builds a new list based on the elements appended by the other functions.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * List<String> result =
+   *     new ArrayListBuilder<String>()
+   *         .build();
+   * }</pre>
    *
    * @return new ArrayList holding all elements which have been added before
    */
