@@ -992,13 +992,6 @@ public final class JavaLangAnalyser {
   }
 
   /**
-   * Derives the property name from a setter or getter accessor name by stripping the prefix and
-   * uncapitalizing.
-   *
-   * @param accessor the accessor method element
-   * @return the property name
-   */
-  /**
    * Finds all getter-shaped methods of a type (including inherited): no parameters, a non-void
    * return type, neither static nor private, not declared on {@link java.lang.Object}, accessible
    * from the generated package and named after the JavaBeans getter conventions ({@code getX} or
@@ -1036,6 +1029,13 @@ public final class JavaLangAnalyser {
     return getters;
   }
 
+  /**
+   * Derives the property name from a setter or getter accessor name by stripping the prefix and
+   * uncapitalizing.
+   *
+   * @param accessor the accessor method element
+   * @return the property name
+   */
   public static String propertyNameFromAccessor(ExecutableElement accessor) {
     String name = accessor.getSimpleName().toString();
     if ((name.startsWith("set") || name.startsWith("get"))
