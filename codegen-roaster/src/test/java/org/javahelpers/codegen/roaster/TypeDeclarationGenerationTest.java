@@ -28,6 +28,7 @@ import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
@@ -196,6 +197,92 @@ class TypeDeclarationGenerationTest {
             : declaration);
   }
 
+  @Test
+  void rendersTopLevelEnumConstantBodyAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            EnumDeclarationDtoBuilder.create()
+                .name("Speed")
+                .visibility(AccessModifier.PUBLIC)
+                .constant(
+                    c ->
+                        c.name("FAST")
+                            .argument("100")
+                            .field(f -> f.fieldName("cache").fieldType(TypeNamePrimitive.INT))
+                            .method(
+                                m ->
+                                    m.methodName("speed")
+                                        .modifier(AccessModifier.PUBLIC)
+                                        .returnType(TypeNamePrimitive.INT)
+                                        .code("return 100;")))
+                .constant(c -> c.name("SLOW").argument("10"))
+                .constructor(
+                    cn ->
+                        cn.visibility(AccessModifier.PRIVATE)
+                            .parameter(
+                                p ->
+                                    p.parameterName("velocity")
+                                        .parameterTypeName(TypeNamePrimitive.INT)))
+                .build());
+
+    String generated = generate(classDef);
+    assertNormalizedEquals(
+        """
+        package com.example;
+        public enum Speed {
+          FAST(100) {
+            private int cache;
+            public int speed() {
+              return 100;
+            }
+          },
+          SLOW(10);
+
+          private Speed(int velocity) {
+          }
+        }
+        """,
+        generated,
+        "generated enum must match the expected source");
+    assertCompilesAs("com.example.Speed", generated);
+  }
+
+  @Test
+  void rendersDeeplyNestedTypesAtDepthThree() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedClass(
+                    n ->
+                        n.name("Middle")
+                            .visibility(AccessModifier.PUBLIC)
+                            .isStatic(true)
+                            .nestedEnum(
+                                e ->
+                                    e.name("Inner")
+                                        .visibility(AccessModifier.PUBLIC)
+                                        .constant("ONE")
+                                        .constant("TWO"))
+                            .nestedRecord(
+                                r ->
+                                    r.name("Point")
+                                        .visibility(AccessModifier.PUBLIC)
+                                        .component(
+                                            c ->
+                                                c.fieldName("x").fieldType(TypeNamePrimitive.INT))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("class Middle"), generated);
+    assertTrue(generated.contains("enum Inner"), generated);
+    assertTrue(generated.contains("record Point"), generated);
+    assertCompiles(generated);
+  }
+
   private static String generate(GenerationTargetDto classDef) throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     new RoasterCodeGenerator(env)
@@ -214,8 +301,12 @@ class TypeDeclarationGenerationTest {
 
   /** Compiles generated source and optional consumers with the shared compile-testing support. */
   private static void assertCompiles(String source, String... consumers) {
+    assertCompilesAs("com.example.Dto", source, consumers);
+  }
+
+  private static void assertCompilesAs(String typeName, String source, String... consumers) {
     List<JavaFileObject> files = new ArrayList<>();
-    files.add(JavaFileObjects.forSourceString("com.example.Dto", source));
+    files.add(JavaFileObjects.forSourceString(typeName, source));
     for (String consumer : consumers) {
       files.add(CodegenTestUtils.forSource(consumer));
     }
