@@ -27,9 +27,7 @@ package org.javahelpers.codegen.model.type;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.stream.Collectors;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -154,66 +152,11 @@ public class EnumConstantDto implements EnumConstantDtoBuilder.With {
     return Objects.hash(name, arguments, fields, methods);
   }
 
-  /**
-   * Returns a deterministic structural representation for debugging and tests. This is not
-   * backend-generated Java source: imports, annotations, generic signatures, collision handling and
-   * placeholder resolution remain renderer responsibilities.
-   */
   @Override
   public String toString() {
     if (name == null) {
       return super.toString();
     }
-    StringBuilder result = new StringBuilder(name);
-    if (!arguments.isEmpty()) {
-      result.append('(');
-      result.append(
-          arguments.stream().map(ValueExpression::getValue).collect(Collectors.joining(", ")));
-      result.append(')');
-    }
-    if (fields.isEmpty() && methods.isEmpty()) {
-      return result.toString();
-    }
-    result.append(" {");
-    fields.forEach(field -> result.append("\n  ").append(renderField(field)));
-    methods.forEach(
-        method -> result.append("\n  ").append(renderMethod(method).replace("\n", "\n  ")));
-    result.append('\n').append('}');
-    return result.toString();
-  }
-
-  private static String renderField(ClassFieldDto field) {
-    StringBuilder result = new StringBuilder();
-    if (field.getVisibility() != null) {
-      result.append(field.getVisibility().toString().toLowerCase(Locale.ROOT)).append(' ');
-    }
-    if (field.isStatic()) {
-      result.append("static ");
-    }
-    if (field.isFinal()) {
-      result.append("final ");
-    }
-    if (field.getFieldType() != null) {
-      result.append(field.getFieldType().getClassName()).append(' ');
-    }
-    result.append(field.getFieldName());
-    if (field.getLiteralInitializer() != null) {
-      result.append(" = ").append(field.getLiteralInitializer().getValue());
-    }
-    return result.append(';').toString();
-  }
-
-  private static String renderMethod(MethodDto method) {
-    StringBuilder result = new StringBuilder(method.toString());
-    if (!method.hasCode()) {
-      return result.append(';').toString();
-    }
-    result.append(" {");
-    String code = method.getMethodCodeDto().getCodeFormat();
-    if (code != null && !code.isBlank()) {
-      code.lines().forEach(line -> result.append("\n  ").append(line));
-    }
-    result.append('\n').append('}');
-    return result.toString();
+    return arguments.isEmpty() ? name : name + "(" + arguments.size() + " args)";
   }
 }

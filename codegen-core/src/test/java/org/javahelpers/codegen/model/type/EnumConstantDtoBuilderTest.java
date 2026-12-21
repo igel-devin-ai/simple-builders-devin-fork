@@ -30,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.junit.jupiter.api.Test;
 
@@ -62,19 +61,6 @@ class EnumConstantDtoBuilderTest {
   }
 
   @Test
-  void toStringShowsConstantBodyAsTextBlock() {
-    assertEquals(
-        """
-        FAST(100) {
-          private int cache;
-          public int speed() {
-            return 100;
-          }
-        }""",
-        constantBuilder().build().toString());
-  }
-
-  @Test
   void exposedCollectionsAreUnmodifiable() {
     EnumConstantDto constant = constantBuilder().build();
 
@@ -102,11 +88,6 @@ class EnumConstantDtoBuilderTest {
         .name("FAST")
         .argument("100")
         .field(f -> f.fieldName("cache").fieldType(TypeNamePrimitive.INT))
-        .method(
-            m ->
-                m.methodName("speed")
-                    .modifier(AccessModifier.PUBLIC)
-                    .returnType(TypeNamePrimitive.INT)
-                    .code("return 100;"));
+        .method(m -> m.methodName("speed").returnType(TypeNamePrimitive.INT).code("return 100;"));
   }
 }
