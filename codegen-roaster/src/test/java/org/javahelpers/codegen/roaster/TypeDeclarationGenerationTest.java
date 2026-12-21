@@ -982,11 +982,26 @@ class TypeDeclarationGenerationTest {
                                                     .parameterTypeName(TypeNamePrimitive.INT))))
                 .build());
 
-    String generated = generate(classDef);
-    assertTrue(generated.contains("FAST(100)"), generated);
-    assertTrue(generated.contains("int speed()"), generated);
-    assertTrue(generated.contains("return 100;"), generated);
-    assertCompiles(generated);
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          public enum Speed {
+            FAST(100) {
+              private int cache;
+              public int speed() {
+                return 100;
+              }
+            },
+            SLOW(10);
+
+            private Speed(int velocity) {
+            }
+          }
+        }
+        """,
+        classDef);
+    assertCompiles(generate(classDef));
   }
 
   @Test

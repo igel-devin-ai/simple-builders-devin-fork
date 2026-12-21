@@ -97,6 +97,7 @@ class DtoBuilderCopyTest {
                 .codeBlockImport(String.class)
                 .build(),
             constructor(),
+            enumConstant(),
             body(),
             method(),
             parameter(),
@@ -304,6 +305,15 @@ class DtoBuilderCopyTest {
         .annotation(annotation())
         .parameter(parameter())
         .methodCodeDto(body())
+        .build();
+  }
+
+  private static EnumConstantDto enumConstant() {
+    return EnumConstantDtoBuilder.create()
+        .name("FAST")
+        .argument("100")
+        .field(f -> f.fieldName("cache").fieldType(TypeNamePrimitive.INT))
+        .method(m -> m.methodName("speed").returnType(TypeNamePrimitive.INT).methodCodeDto(body()))
         .build();
   }
 

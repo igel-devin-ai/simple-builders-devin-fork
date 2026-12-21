@@ -24,8 +24,19 @@
 
 package org.javahelpers.codegen.model.type;
 
+import static org.javahelpers.codegen.builders.TrackedValue.changedValue;
+import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
+import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.javahelpers.codegen.builders.IBuilderBase;
+import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
@@ -42,13 +53,19 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  * EnumConstantDto constant = EnumConstantDtoBuilder.create()
  *     .name("FAST")
  *     .argument("100")
- *     .method(m -> m.methodName("speed").methodCode("return 100;").build())
+ *     .method(m -> m.methodName("speed").code("return 100;"))
  *     .build();
  * }</pre>
  */
-public class EnumConstantDtoBuilder {
+public class EnumConstantDtoBuilder implements IBuilderBase<EnumConstantDto> {
 
-  private final EnumConstantDto instance = new EnumConstantDto();
+  private TrackedValue<String> name = unsetValue();
+
+  private TrackedValue<List<ValueExpression>> arguments = unsetValue();
+
+  private TrackedValue<List<ClassFieldDto>> fields = unsetValue();
+
+  private TrackedValue<List<MethodDto>> methods = unsetValue();
 
   /**
    * Creates a new builder instance.
@@ -57,6 +74,22 @@ public class EnumConstantDtoBuilder {
    */
   public static EnumConstantDtoBuilder create() {
     return new EnumConstantDtoBuilder();
+  }
+
+  /** Creates an empty builder. */
+  public EnumConstantDtoBuilder() {}
+
+  /**
+   * Initializes a builder from a DTO, copying collection containers but retaining references to
+   * their elements.
+   *
+   * @param instance source DTO
+   */
+  public EnumConstantDtoBuilder(EnumConstantDto instance) {
+    this.name = initialValue(instance.getName());
+    this.arguments = initialValue(new ArrayList<>(instance.getArguments()));
+    this.fields = initialValue(new ArrayList<>(instance.getFields()));
+    this.methods = initialValue(new ArrayList<>(instance.getMethods()));
   }
 
   /**
@@ -72,7 +105,7 @@ public class EnumConstantDtoBuilder {
    * @return this builder
    */
   public EnumConstantDtoBuilder name(String name) {
-    instance.setName(name);
+    this.name = changedValue(Objects.requireNonNull(name));
     return this;
   }
 
@@ -89,8 +122,7 @@ public class EnumConstantDtoBuilder {
    * @return this builder
    */
   public EnumConstantDtoBuilder argument(String expression) {
-    instance.addArgument(expression);
-    return this;
+    return argument(new ValueExpression(expression, ValueExpression.Kind.RAW));
   }
 
   /**
@@ -106,7 +138,9 @@ public class EnumConstantDtoBuilder {
    * @return this builder
    */
   public EnumConstantDtoBuilder argument(ValueExpression expression) {
-    instance.addArgument(expression);
+    List<ValueExpression> values = new ArrayList<>(arguments.valueOr(List.of()));
+    values.add(Objects.requireNonNull(expression));
+    this.arguments = changedValue(values);
     return this;
   }
 
@@ -123,7 +157,9 @@ public class EnumConstantDtoBuilder {
    * @return this builder
    */
   public EnumConstantDtoBuilder field(ClassFieldDto field) {
-    instance.addField(Objects.requireNonNull(field));
+    List<ClassFieldDto> values = new ArrayList<>(fields.valueOr(List.of()));
+    values.add(Objects.requireNonNull(field));
+    this.fields = changedValue(values);
     return this;
   }
 
@@ -158,7 +194,9 @@ public class EnumConstantDtoBuilder {
    * @return this builder
    */
   public EnumConstantDtoBuilder method(MethodDto method) {
-    instance.addMethod(Objects.requireNonNull(method));
+    List<MethodDto> values = new ArrayList<>(methods.valueOr(List.of()));
+    values.add(Objects.requireNonNull(method));
+    this.methods = changedValue(values);
     return this;
   }
 
@@ -185,7 +223,86 @@ public class EnumConstantDtoBuilder {
    *
    * @return the configured {@link EnumConstantDto}
    */
+  @Override
   public EnumConstantDto build() {
-    return instance;
+    EnumConstantDto result = new EnumConstantDto();
+    name.ifSet(result::setName);
+    arguments.ifSet(values -> result.getArguments().addAll(values));
+    fields.ifSet(values -> result.getFields().addAll(values));
+    methods.ifSet(values -> result.getMethods().addAll(values));
+    return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    EnumConstantDtoBuilder that = (EnumConstantDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(name, that.name)
+        .append(arguments, that.arguments)
+        .append(fields, that.fields)
+        .append(methods, that.methods)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(name)
+        .append(arguments)
+        .append(fields)
+        .append(methods)
+        .toHashCode();
+  }
+
+  /**
+   * Returns a string representation of this builder, including the state of each tracked value.
+   *
+   * @return string representation of the builder
+   */
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this)
+        .append("name", name)
+        .append("arguments", arguments)
+        .append("fields", fields)
+        .append("methods", methods)
+        .toString();
+  }
+
+  /** Interface that can be implemented by the DTO to provide fluent modification methods. */
+  public interface With {
+    /**
+     * Initializes a builder from an instance of this class, applies modifications and returns the
+     * new built object.
+     *
+     * @param consumer consumer to apply modifications
+     * @return the modified instance
+     */
+    default EnumConstantDto with(Consumer<EnumConstantDtoBuilder> consumer) {
+      EnumConstantDtoBuilder builder = with();
+      consumer.accept(builder);
+      return builder.build();
+    }
+
+    /**
+     * Creates a builder initialized from this instance.
+     *
+     * @return a builder initialized with this instance's values
+     */
+    default EnumConstantDtoBuilder with() {
+      try {
+        return new EnumConstantDtoBuilder(EnumConstantDto.class.cast(this));
+      } catch (ClassCastException ex) {
+        throw new IllegalArgumentException(
+            "The interface 'EnumConstantDtoBuilder.With' should only be implemented by classes, which could be casted to 'EnumConstantDto'",
+            ex);
+      }
+    }
   }
 }

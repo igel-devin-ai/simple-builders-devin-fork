@@ -41,7 +41,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  * FAST(100) { @Override int speed() { return 100; } }} — following anonymous-class rules: no
  * constructors, no static members except constants, and every method must have a body.
  */
-public class EnumConstantDto {
+public class EnumConstantDto implements EnumConstantDtoBuilder.With {
 
   private String name;
 
