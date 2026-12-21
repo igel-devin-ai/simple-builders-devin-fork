@@ -335,6 +335,7 @@ public final class GenerationTargetValidator {
           || fields.stream().anyMatch(f -> Objects.equals(f.getFieldName(), constant.getName()))) {
         addViolation("Duplicate enum constant '%s' in %s", constant.getName(), ctx.name());
       }
+      validateEnumConstantBody(constant, ctx);
     }
     enumeration.getConstructors().stream()
         .filter(
@@ -345,6 +346,39 @@ public final class GenerationTargetValidator {
         .forEach(
             constructor ->
                 addViolation("Enum constructors cannot be public or protected in %s", ctx.name()));
+  }
+
+  private void validateEnumConstantBody(EnumConstantDto constant, DeclarationContext ctx) {
+    // Constant-specific class bodies follow anonymous-class rules (JLS 15.9.5): no static members
+    // except constants and no abstract methods — every method must define a body.
+    validateFields(constant.getFields(), ctx);
+    validateMethods(constant.getMethods(), ctx);
+    constant.getFields().stream()
+        .filter(
+            field ->
+                field.isStatic() && (!field.isFinal() || field.getLiteralInitializer() == null))
+        .forEach(
+            field ->
+                addViolation(
+                    "Field '%s' in body of enum constant '%s' in %s cannot be static unless final and initialized",
+                    field.getFieldName(), constant.getName(), ctx.name()));
+    constant.getMethods().stream()
+        .filter(MethodDto::isStatic)
+        .forEach(
+            method ->
+                addViolation(
+                    "Method '%s' in body of enum constant '%s' in %s cannot be static",
+                    method.getMethodName(), constant.getName(), ctx.name()));
+    constant.getMethods().stream()
+        .filter(
+            method ->
+                method.getMethodCodeDto() == null
+                    || StringUtils.isBlank(method.getMethodCodeDto().getCodeFormat()))
+        .forEach(
+            method ->
+                addViolation(
+                    "Method '%s' in body of enum constant '%s' in %s must define a body",
+                    method.getMethodName(), constant.getName(), ctx.name()));
   }
 
   private void validateNestedTypes(
