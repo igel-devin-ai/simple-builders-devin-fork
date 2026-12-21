@@ -25,9 +25,7 @@
 package org.javahelpers.simple.builders.processor.generators.builder;
 
 import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation;
-import static org.javahelpers.codegen.analysis.JavaLangAnalyser.propertyNameFromAccessor;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -35,7 +33,9 @@ import java.util.Set;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -167,10 +167,11 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       if (!hasNotAnnotation(IgnoreInBuilder.class, method)) {
         continue;
       }
-      List<String> candidates = getterOnlyPropertyNames(method);
+      List<String> candidates = getterPropertyNames(method);
       // boolean is-getters serve both the stripped ('ready') and the prefixed ('isReady')
       // property name, matching setter-derived properties like setIsReady -> isReady
-      if (!candidates.isEmpty() && Collections.disjoint(candidates, builderProperties)) {
+      if (!candidates.isEmpty()
+          && CollectionUtils.intersection(candidates, builderProperties).isEmpty()) {
         boolean ignored =
             candidates.stream()
                 .anyMatch(candidate -> hasIgnoredSetter(annotatedType, candidate, context));
@@ -188,16 +189,17 @@ public class ConstructorEnhancer implements BuilderEnhancer {
         .isPresent();
   }
 
-  private static List<String> getterOnlyPropertyNames(ExecutableElement method) {
+  private static List<String> getterPropertyNames(ExecutableElement method) {
     String name = method.getSimpleName().toString();
-    if (name.startsWith("get")) {
-      String propertyName = propertyNameFromAccessor(method);
-      return SourceVersion.isName(propertyName) ? List.of(propertyName) : List.of();
+    String stripped = Strings.CS.removeStart(name, name.startsWith("get") ? "get" : "is");
+    String propertyName = StringUtils.uncapitalize(stripped);
+    if (propertyName.isEmpty() || !SourceVersion.isName(propertyName)) {
+      return List.of();
     }
-    String stripped = StringUtils.uncapitalize(name.substring(2));
-    return !stripped.isEmpty() && SourceVersion.isName(stripped)
-        ? List.of(stripped, name)
-        : List.of();
+    if (name.startsWith("is")) {
+      return List.of(propertyName, name);
+    }
+    return List.of(propertyName);
   }
 
   private static void warnAboutUncopyableProperties(
