@@ -810,6 +810,27 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       return false;
     }
 
+    /**
+     * Structured check whether a type, or any type nested inside it, must stay fully qualified
+     * because its simple name collides with another type of the generated class.
+     *
+     * <p>Background: {@link RoasterMapper#mapType} already renders such types fully qualified. But
+     * Roaster's {@code setType}/{@code setReturnType} normalize qualified names on their own: they
+     * shorten {@code java.lang} types and imported types to the simple name. Next to an imported
+     * {@code z.String}, a field declared as {@code java.lang.String} would then be written as
+     * {@code String} and silently refer to {@code z.String}; the code still compiles, so the error
+     * only shows at runtime. When this method returns {@code true}, the caller uses the declaration
+     * form ({@code addField("type name;")} or {@code addMethod("type name();")}), which keeps the
+     * qualification exactly as mapped.
+     *
+     * <p>The check recurses into array component types, generic raw types and type arguments,
+     * wildcard bounds and the enclosing types of nested types, because a collision anywhere in the
+     * type is enough to need the declaration form.
+     *
+     * @param type the type to check, may be {@code null} (e.g. a {@code void} return type)
+     * @param collisions colliding simple names with the type that may keep the simple name
+     * @return {@code true} if at least one part of the type has to be rendered fully qualified
+     */
     private boolean requiresQualifiedType(TypeName type, CollidingSimpleNames collisions) {
       if (type == null) {
         return false;
