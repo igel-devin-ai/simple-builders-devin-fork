@@ -263,13 +263,17 @@ public class TypeName {
   }
 
   /**
-   * Creates a new instance of {@code TypeName} from an existing {@code Class}.
+   * Creates a new instance of {@code TypeName} from an existing {@code Class}. Primitive classes
+   * are mapped to corresponding {@link TypeNamePrimitive} instances.
    *
    * @param clazz existing class to retrieve package and class-name from
    * @return a new TypeName instance representing the given class
    */
   public static TypeName of(Class<?> clazz) {
-    return new TypeName(clazz.getPackage().getName(), clazz.getSimpleName());
+    if (clazz.isPrimitive()) {
+      return TypeNamePrimitive.fromPrimitiveClass(clazz);
+    }
+    return new TypeName(clazz.getPackageName(), clazz.getSimpleName());
   }
 
   @Override

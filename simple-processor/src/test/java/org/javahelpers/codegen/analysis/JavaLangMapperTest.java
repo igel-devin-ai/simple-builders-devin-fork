@@ -89,6 +89,11 @@ class JavaLangMapperTest {
   }
 
   @Test
+  void map2TypeName_mapsPrimitiveClass() {
+    assertEquals(TypeNamePrimitive.INT, JavaLangMapper.map2TypeName(int.class));
+  }
+
+  @Test
   void mapToTypeName_mapsTypeElement() {
     AtomicReference<TypeName> result = new AtomicReference<>();
     probe(
