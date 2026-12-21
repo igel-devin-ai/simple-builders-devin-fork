@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
-import java.util.Set;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -45,10 +44,19 @@ import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
+import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link RoasterMapper}'s type/annotation/code-template rendering. */
 class RoasterMapperTest {
+
+  private static CollidingSimpleNames collisions(String... simpleNames) {
+    CollidingSimpleNames collisions = new CollidingSimpleNames();
+    for (String simpleName : simpleNames) {
+      collisions.add(simpleName);
+    }
+    return collisions;
+  }
 
   @Test
   void mapType_preservesAnnotationsOnOwnerArguments() {
@@ -61,73 +69,76 @@ class RoasterMapperTest {
     assertEquals(
         """
         other.Outer<java.lang.@Nullable String>.Inner""",
-        RoasterMapper.mapType(new TypeNameNested(owner, "Inner"), Set.of()));
+        RoasterMapper.mapType(new TypeNameNested(owner, "Inner"), collisions()));
   }
 
   @Test
   void rendersWildcardBoundsRecursively() {
-    assertEquals("?", RoasterMapper.mapType(new TypeNameWildcard(), Set.of()));
+    assertEquals("?", RoasterMapper.mapType(new TypeNameWildcard(), collisions()));
     assertEquals(
         "? extends Number",
-        RoasterMapper.mapType(TypeNameWildcard.extendsBound(TypeName.of(Number.class)), Set.of()));
+        RoasterMapper.mapType(
+            TypeNameWildcard.extendsBound(TypeName.of(Number.class)), collisions()));
     assertEquals(
         "? super List<String>",
         RoasterMapper.mapType(
-            TypeNameWildcard.superBound(new TypeNameGeneric(List.class, String.class)), Set.of()));
+            TypeNameWildcard.superBound(new TypeNameGeneric(List.class, String.class)),
+            collisions()));
     assertEquals(
         "List<?>",
         RoasterMapper.mapType(
             new TypeNameGeneric(TypeName.of(List.class), List.of(new TypeNameWildcard())),
-            Set.of()));
+            collisions()));
   }
 
   @Test
   void mapType_rendersPlainClassName() {
-    assertEquals("String", RoasterMapper.mapType(TypeName.of(String.class), Set.of()));
+    assertEquals("String", RoasterMapper.mapType(TypeName.of(String.class), collisions()));
   }
 
   @Test
   void mapType_rendersVariableName() {
-    assertEquals("T", RoasterMapper.mapType(new TypeNameVariable("T"), Set.of()));
+    assertEquals("T", RoasterMapper.mapType(new TypeNameVariable("T"), collisions()));
   }
 
   @Test
   void mapType_rendersPrimitive() {
-    assertEquals("int", RoasterMapper.mapType(TypeNamePrimitive.INT, Set.of()));
+    assertEquals("int", RoasterMapper.mapType(TypeNamePrimitive.INT, collisions()));
   }
 
   @Test
   void mapType_rendersArrayOfInnerType() {
     assertEquals(
-        "String[]", RoasterMapper.mapType(new TypeNameArray(TypeName.of(String.class)), Set.of()));
+        "String[]",
+        RoasterMapper.mapType(new TypeNameArray(TypeName.of(String.class)), collisions()));
   }
 
   @Test
   void mapType_rendersGenericWithInnerArguments() {
     TypeNameGeneric generic = new TypeNameGeneric(List.class, String.class);
-    assertEquals("List<String>", RoasterMapper.mapType(generic, Set.of()));
+    assertEquals("List<String>", RoasterMapper.mapType(generic, collisions()));
   }
 
   @Test
   void mapType_qualifiesCollidingGenericRawTypeOnly() {
     TypeNameGeneric generic = new TypeNameGeneric(List.class, String.class);
-    assertEquals("java.util.List<String>", RoasterMapper.mapType(generic, Set.of("List")));
+    assertEquals("java.util.List<String>", RoasterMapper.mapType(generic, collisions("List")));
     assertEquals(
         "java.util.List<java.lang.String>",
-        RoasterMapper.mapType(generic, Set.of("List", "String")));
+        RoasterMapper.mapType(generic, collisions("List", "String")));
   }
 
   @Test
   void mapType_rendersRawGenericWithoutArguments() {
     TypeNameGeneric generic = new TypeNameGeneric(List.class);
-    assertEquals("List", RoasterMapper.mapType(generic, Set.of()));
+    assertEquals("List", RoasterMapper.mapType(generic, collisions()));
   }
 
   @Test
   void mapType_rendersNestedTypeSimpleUnlessColliding() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
-    assertEquals("Inner", RoasterMapper.mapType(nested, Set.of()));
-    assertEquals("com.example.Outer.Inner", RoasterMapper.mapType(nested, Set.of("Inner")));
+    assertEquals("Inner", RoasterMapper.mapType(nested, collisions()));
+    assertEquals("com.example.Outer.Inner", RoasterMapper.mapType(nested, collisions("Inner")));
   }
 
   @Test
@@ -136,15 +147,16 @@ class RoasterMapperTest {
         new TypeNameGeneric(
             new TypeNameNested(new TypeName("com.example", "Outer"), "Pair"),
             TypeName.of(String.class));
-    assertEquals("Pair<String>", RoasterMapper.mapType(generic, Set.of()));
-    assertEquals("com.example.Outer.Pair<String>", RoasterMapper.mapType(generic, Set.of("Pair")));
+    assertEquals("Pair<String>", RoasterMapper.mapType(generic, collisions()));
+    assertEquals(
+        "com.example.Outer.Pair<String>", RoasterMapper.mapType(generic, collisions("Pair")));
   }
 
   @Test
   void mapType_rendersParameterizedOwnerAndMemberArguments() {
     TypeName inner = TypeName.parse("test.Outer<String>.Inner<Integer>");
     assertEquals(
-        "test.Outer<java.lang.String>.Inner<Integer>", RoasterMapper.mapType(inner, Set.of()));
+        "test.Outer<java.lang.String>.Inner<Integer>", RoasterMapper.mapType(inner, collisions()));
   }
 
   @Test
@@ -153,7 +165,7 @@ class RoasterMapperTest {
     AnnotationDto nonNull =
         AnnotationDtoBuilder.create().annotationType("test.anno", "NonNull").build();
     annotated.addAnnotation(nonNull);
-    assertEquals("@NonNull String", RoasterMapper.mapType(annotated, Set.of()));
+    assertEquals("@NonNull String", RoasterMapper.mapType(annotated, collisions()));
   }
 
   @Test
@@ -169,32 +181,32 @@ class RoasterMapperTest {
     assertEquals(
         """
         @Meta(value = "x", order = 3) String""",
-        RoasterMapper.mapType(annotated, Set.of()));
+        RoasterMapper.mapType(annotated, collisions()));
   }
 
   @Test
   void mapBoxedType_boxesAllPrimitives() {
-    assertEquals("Boolean", RoasterMapper.mapBoxedType(TypeNamePrimitive.BOOLEAN, Set.of()));
-    assertEquals("Byte", RoasterMapper.mapBoxedType(TypeNamePrimitive.BYTE, Set.of()));
-    assertEquals("Character", RoasterMapper.mapBoxedType(TypeNamePrimitive.CHAR, Set.of()));
-    assertEquals("Double", RoasterMapper.mapBoxedType(TypeNamePrimitive.DOUBLE, Set.of()));
-    assertEquals("Float", RoasterMapper.mapBoxedType(TypeNamePrimitive.FLOAT, Set.of()));
-    assertEquals("Integer", RoasterMapper.mapBoxedType(TypeNamePrimitive.INT, Set.of()));
-    assertEquals("Long", RoasterMapper.mapBoxedType(TypeNamePrimitive.LONG, Set.of()));
-    assertEquals("Short", RoasterMapper.mapBoxedType(TypeNamePrimitive.SHORT, Set.of()));
-    assertEquals("Void", RoasterMapper.mapBoxedType(TypeNamePrimitive.VOID, Set.of()));
+    assertEquals("Boolean", RoasterMapper.mapBoxedType(TypeNamePrimitive.BOOLEAN, collisions()));
+    assertEquals("Byte", RoasterMapper.mapBoxedType(TypeNamePrimitive.BYTE, collisions()));
+    assertEquals("Character", RoasterMapper.mapBoxedType(TypeNamePrimitive.CHAR, collisions()));
+    assertEquals("Double", RoasterMapper.mapBoxedType(TypeNamePrimitive.DOUBLE, collisions()));
+    assertEquals("Float", RoasterMapper.mapBoxedType(TypeNamePrimitive.FLOAT, collisions()));
+    assertEquals("Integer", RoasterMapper.mapBoxedType(TypeNamePrimitive.INT, collisions()));
+    assertEquals("Long", RoasterMapper.mapBoxedType(TypeNamePrimitive.LONG, collisions()));
+    assertEquals("Short", RoasterMapper.mapBoxedType(TypeNamePrimitive.SHORT, collisions()));
+    assertEquals("Void", RoasterMapper.mapBoxedType(TypeNamePrimitive.VOID, collisions()));
   }
 
   @Test
   void mapBoxedType_passesThroughNonPrimitives() {
-    assertEquals("String", RoasterMapper.mapBoxedType(TypeName.of(String.class), Set.of()));
+    assertEquals("String", RoasterMapper.mapBoxedType(TypeName.of(String.class), collisions()));
   }
 
   @Test
   void mapAnnotation_rendersMarkerWithoutMembers() {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create().annotationType("test.anno", "Marker").build();
-    assertEquals("@Marker", RoasterMapper.mapAnnotation(annotation, Set.of()));
+    assertEquals("@Marker", RoasterMapper.mapAnnotation(annotation, collisions()));
   }
 
   @Test
@@ -208,7 +220,7 @@ class RoasterMapperTest {
     assertEquals(
         """
         @Meta(value = "x", order = 3)""",
-        RoasterMapper.mapAnnotation(annotation, Set.of()));
+        RoasterMapper.mapAnnotation(annotation, collisions()));
   }
 
   @Test
@@ -220,10 +232,13 @@ class RoasterMapperTest {
             .build();
 
     assertEquals(
-        "@Meta(mode = RetentionPolicy.RUNTIME)", RoasterMapper.mapAnnotation(annotation, Set.of()));
+        """
+        @Meta(mode = RetentionPolicy.RUNTIME)""",
+        RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
     assertEquals(
-        "@Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)",
-        RoasterMapper.mapAnnotation(annotation, Set.of("RetentionPolicy")));
+        """
+        @Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)""",
+        RoasterMapper.mapAnnotation(annotation, collisions("RetentionPolicy")));
   }
 
   @Test
@@ -240,14 +255,10 @@ class RoasterMapperTest {
             .build();
 
     String expected =
-        "@Meta("
-            + "text = \"a\\\"b\\\\c\\n\", "
-            + "count = 42, "
-            + "active = true, "
-            + "type = String.class, "
-            + "mode = RetentionPolicy.RUNTIME, "
-            + "raw = {1, 2, 3})";
-    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, Set.of()));
+        """
+        @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, \
+        type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})""";
+    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
   }
 
   @Test
@@ -263,17 +274,17 @@ class RoasterMapperTest {
                 })
             .build();
     assertThrows(
-        RoasterMapperException.class, () -> RoasterMapper.mapAnnotation(annotation, Set.of()));
+        RoasterMapperException.class, () -> RoasterMapper.mapAnnotation(annotation, collisions()));
   }
 
   @Test
   void mapInterfaceToTypeName_rendersSimpleAndParameterized() {
     InterfaceName plain = new InterfaceName("java.util.function", "Supplier");
-    assertEquals("Supplier", RoasterMapper.mapInterfaceToTypeName(plain, Set.of()));
+    assertEquals("Supplier", RoasterMapper.mapInterfaceToTypeName(plain, collisions()));
 
     InterfaceName generic = new InterfaceName("java.util.function", "Supplier");
     generic.addTypeParameter(TypeName.of(String.class));
-    assertEquals("Supplier<String>", RoasterMapper.mapInterfaceToTypeName(generic, Set.of()));
+    assertEquals("Supplier<String>", RoasterMapper.mapInterfaceToTypeName(generic, collisions()));
   }
 
   @Test
@@ -281,7 +292,7 @@ class RoasterMapperTest {
     InterfaceName iface = new InterfaceName("java.io", "Serializable");
     AnnotationDto marker = AnnotationDtoBuilder.create().annotationType("test.anno", "Tag").build();
     iface.addAnnotation(marker);
-    assertEquals("@Tag Serializable", RoasterMapper.mapInterfaceToTypeName(iface, Set.of()));
+    assertEquals("@Tag Serializable", RoasterMapper.mapInterfaceToTypeName(iface, collisions()));
   }
 
   @Test
@@ -296,7 +307,8 @@ class RoasterMapperTest {
     iface.addTypeParameter(TypeName.of(String.class));
     // hasTypeParameters() calls getTypeParameters() -> throws
     assertThrows(
-        RoasterMapperException.class, () -> RoasterMapper.mapInterfaceToTypeName(iface, Set.of()));
+        RoasterMapperException.class,
+        () -> RoasterMapper.mapInterfaceToTypeName(iface, collisions()));
   }
 
   @Test
@@ -312,7 +324,7 @@ class RoasterMapperTest {
 
     assertEquals(
         "return \"val\", int, Integer, literal;",
-        RoasterMapper.resolveCodeTemplate(code, Set.of()));
+        RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test
@@ -323,7 +335,7 @@ class RoasterMapperTest {
         "init", new TypeName("com.example.util", "Factory"), "initialValue");
 
     assertEquals(
-        "this.field = initialValue(x);", RoasterMapper.resolveCodeTemplate(code, Set.of()));
+        "this.field = initialValue(x);", RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test
@@ -335,7 +347,7 @@ class RoasterMapperTest {
             "init", new TypeName("com.example.util", "Factory"), "initialValue"));
 
     assertEquals(
-        "this.field = Factory.initialValue(x);", RoasterMapper.resolveCodeTemplate(code, Set.of()));
+        "this.field = Factory.initialValue(x);", RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test
@@ -348,7 +360,7 @@ class RoasterMapperTest {
 
     assertEquals(
         "this.field = com.example.util.Factory.initialValue(x);",
-        RoasterMapper.resolveCodeTemplate(code, Set.of("Factory")));
+        RoasterMapper.resolveCodeTemplate(code, collisions("Factory")));
   }
 
   @Test
@@ -360,7 +372,7 @@ class RoasterMapperTest {
 
     assertEquals(
         "log(\"calls Factory.initialValue here\"); this.field = initialValue(x);",
-        RoasterMapper.resolveCodeTemplate(code, Set.of()));
+        RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test
@@ -371,7 +383,7 @@ class RoasterMapperTest {
             .codeArgument(new MethodCodePlaceholder<String>("x", "v") {})
             .build();
     assertThrows(
-        RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, Set.of()));
+        RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test
@@ -398,7 +410,7 @@ class RoasterMapperTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta("x"))""",
-        RoasterMapper.mapAnnotation(annotation, Set.of()));
+        RoasterMapper.mapAnnotation(annotation, collisions()));
   }
 
   @Test
@@ -417,7 +429,7 @@ class RoasterMapperTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta(value = "x", order = 3))""",
-        RoasterMapper.mapAnnotation(annotation, Set.of()));
+        RoasterMapper.mapAnnotation(annotation, collisions()));
   }
 
   @Test
@@ -435,7 +447,7 @@ class RoasterMapperTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME))""",
-        RoasterMapper.mapAnnotation(annotation, Set.of()));
+        RoasterMapper.mapAnnotation(annotation, collisions()));
   }
 
   @Test
@@ -449,6 +461,6 @@ class RoasterMapperTest {
     assertEquals(
         """
         @OuterMeta(inner = @test.anno.InnerMeta)""",
-        RoasterMapper.mapAnnotation(annotation, Set.of("InnerMeta")));
+        RoasterMapper.mapAnnotation(annotation, collisions("InnerMeta")));
   }
 }
