@@ -67,6 +67,9 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   /** Whether the method is static. */
   private boolean isStatic = false;
 
+  /** Whether the method is final. */
+  private boolean isFinal = false;
+
   /** Priority for method conflict resolution. Higher wins. */
   private int priority = 0;
 
@@ -358,6 +361,24 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Returns whether this method is final.
+   *
+   * @return true if the method is final, false otherwise
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether this method is final.
+   *
+   * @param isFinal true if the method should be final, false otherwise
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
+  }
+
+  /**
    * Gets the return type of the method.
    *
    * @return the return type as TypeName
@@ -416,6 +437,18 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  /**
+   * Adds an annotation of the given type to this method.
+   *
+   * @param annotationType annotation class
+   */
+  public void addAnnotation(Class<?> annotationType) {
+    addAnnotation(
+        org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+            .annotationType(annotationType)
+            .build());
   }
 
   /**
@@ -586,6 +619,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return new EqualsBuilder()
         .append(modifier, that.modifier)
         .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
         .append(priority, that.priority)
         .append(ordering, that.ordering)
         .append(methodName, that.methodName)
@@ -607,6 +641,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return new HashCodeBuilder(17, 37)
         .append(modifier)
         .append(isStatic)
+        .append(isFinal)
         .append(priority)
         .append(ordering)
         .append(methodName)
@@ -646,6 +681,11 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     // Add static if applicable
     if (isStatic) {
       sb.append("static ");
+    }
+
+    // Add final if applicable
+    if (isFinal) {
+      sb.append("final ");
     }
 
     // Add return type (void if not specified)

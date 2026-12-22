@@ -49,6 +49,8 @@ import org.javahelpers.codegen.model.declaration.EnumDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -629,6 +631,64 @@ class GenerationTargetValidatorTest {
             .constructor(
                 c -> c.parameter(p -> p.parameterName("second").parameterTypeName(String.class)))
             .build());
+  }
+
+  @Test
+  void finalMethodsRejectedInInterfacesAndAnnotationTypes() {
+    MethodDto finalMethod =
+        MethodDtoBuilder.create()
+            .methodName("run")
+            .returnType(TypeNamePrimitive.VOID)
+            .isFinal()
+            .build();
+
+    assertFailsValidationWithMessage(
+        "cannot be final",
+        InterfaceDeclarationDtoBuilder.create().name("Host").method(finalMethod).build());
+    assertFailsValidationWithMessage(
+        "cannot be final",
+        AnnotationTypeDeclarationDtoBuilder.create().name("Host").method(finalMethod).build());
+  }
+
+  @Test
+  void safeVarargsAcceptedOnFinalStaticAndPrivateMethods() {
+    for (var method :
+        List.of(
+            buildSafeVarargsMethod(m -> m.isFinal(true)),
+            buildSafeVarargsMethod(m -> m.isStatic(true)),
+            buildSafeVarargsMethod(m -> m.modifier(AccessModifier.PRIVATE)))) {
+      assertDoesNotThrow(
+          () -> validate(ClassDeclarationDtoBuilder.create().name("Host").method(method).build()));
+    }
+  }
+
+  @Test
+  void safeVarargsRejectedOnOverridableMethod() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                validate(
+                    ClassDeclarationDtoBuilder.create()
+                        .name("Host")
+                        .method(buildSafeVarargsMethod(m -> {}))
+                        .build()));
+    assertTrue(exception.getMessage().contains("neither final, static nor private"));
+  }
+
+  private static MethodDto buildSafeVarargsMethod(Consumer<MethodDtoBuilder> customizer) {
+    var builder =
+        MethodDtoBuilder.create()
+            .methodName("safe")
+            .returnType(TypeNamePrimitive.VOID)
+            .modifier(AccessModifier.PUBLIC)
+            .annotation(SafeVarargs.class)
+            .parameter(
+                p ->
+                    p.parameterName("values")
+                        .parameterTypeNameArray(new TypeNameGeneric(List.class, String.class)));
+    customizer.accept(builder);
+    return builder.build();
   }
 
   @Nested

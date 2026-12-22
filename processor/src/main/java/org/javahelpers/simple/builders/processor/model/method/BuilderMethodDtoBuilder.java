@@ -88,6 +88,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .exampleChainFragment(sb -> sb.append(".name(\"Ada Lovelace\")"))
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .isStatic()
+ *         .isFinal()
  *         .javadoc(b -> b.description("Sets the person's display name."))
  *         .modifier(() -> AccessModifier.PUBLIC)
  *         .ordering(() -> 1)
@@ -109,6 +110,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .exampleChainFragment(() -> ".name(\"Ada Lovelace\")")
  *         .genericParameter(b -> b.name("T"))
  *         .isStatic(true)
+ *         .isFinal(true)
  *         .javadoc(
  *             () -> JavadocDtoBuilder.create().description("Sets the person's display name.").build())
  *         .modifier(AccessModifier.PUBLIC)
@@ -315,6 +317,11 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   /** Tracked value for <code>isStatic</code>: isStatic. */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
+  /**
+   * Tracked value for <code>isFinal</code>: true if the method should be final, false otherwise.
+   */
+  private TrackedValue<Boolean> isFinal = unsetValue();
+
   private TrackedValue<List<MethodParameterDto>> parameters = unsetValue();
 
   private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();
@@ -389,6 +396,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.sourceDescription = initialValue(instance.getSourceDescription());
     this.sourceFieldName = initialValue(instance.getSourceFieldName());
     this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
     this.parameters = initialValue(instance.getParameters());
     this.genericParameters = initialValue(instance.getGenericParameters());
     this.annotations = initialValue(instance.getAnnotations());
@@ -1301,6 +1309,50 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
+   * Marks the method as final by setting <code>isFinal</code> to true.
+   *
+   * <p>Generated from setter {@link BuilderMethodDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderMethodDto result =
+   *     BuilderMethodDtoBuilder.create()
+   *         .methodName("name")
+   *         .isFinal()
+   *         .build();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder isFinal() {
+    return isFinal(true);
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link BuilderMethodDto#setFinal(boolean) setFinal(boolean isFinal)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * BuilderMethodDto result =
+   *     BuilderMethodDtoBuilder.create()
+   *         .methodName("name")
+   *         .isFinal(true)
+   *         .build();
+   * }</pre>
+   *
+   * @param isFinal true if the method should be final, false otherwise
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
+    return this;
+  }
+
+  /**
    * Sets the value for <code>javadoc</code> using a builder consumer that produces the value.
    *
    * <p>Generated from setter {@link BuilderMethodDto#setJavadoc(JavadocDto) setJavadoc(JavadocDto
@@ -2172,6 +2224,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.sourceDescription.ifSet(result::setSourceDescription);
     this.sourceFieldName.ifSet(result::setSourceFieldName);
     this.isStatic.ifSet(result::setStatic);
+    this.isFinal.ifSet(result::setFinal);
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.genericParameters.ifSet(
         values -> result.getGenericParameters().addAll(Objects.requireNonNull(values)));
@@ -2203,6 +2256,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
         .append(sourceDescription, that.sourceDescription)
         .append(sourceFieldName, that.sourceFieldName)
         .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
         .append(parameters, that.parameters)
         .append(genericParameters, that.genericParameters)
         .append(annotations, that.annotations)
@@ -2226,6 +2280,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
         .append(sourceDescription)
         .append(sourceFieldName)
         .append(isStatic)
+        .append(isFinal)
         .append(parameters)
         .append(genericParameters)
         .append(annotations)
@@ -2253,6 +2308,7 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
         .append("sourceDescription", this.sourceDescription)
         .append("sourceFieldName", this.sourceFieldName)
         .append("isStatic", this.isStatic)
+        .append("isFinal", this.isFinal)
         .append("parameters", this.parameters)
         .append("genericParameters", this.genericParameters)
         .append("annotations", this.annotations)
