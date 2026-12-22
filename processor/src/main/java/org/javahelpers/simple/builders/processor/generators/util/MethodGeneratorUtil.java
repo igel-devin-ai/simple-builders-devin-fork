@@ -66,6 +66,8 @@ public final class MethodGeneratorUtil {
   public static final TypeName TRACKED_VALUE_TYPE =
       TypeName.of(org.javahelpers.simple.builders.core.util.TrackedValue.class);
 
+  private static final String CHANGED_VALUE_MEMBER = "changedValue";
+
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation
   }
@@ -208,7 +210,8 @@ public final class MethodGeneratorUtil {
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParams", params);
-    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
+    methodDto.addStaticMemberArgument(
+        CHANGED_VALUE_MEMBER, TRACKED_VALUE_TYPE, CHANGED_VALUE_MEMBER);
 
     methodDto.setPriority(
         transform == null ? BuilderMethodDto.PRIORITY_HIGHEST : BuilderMethodDto.PRIORITY_HIGH);
@@ -281,7 +284,8 @@ public final class MethodGeneratorUtil {
     methodDto.addArgument("helperType", fieldBuilderType);
     methodDto.addArgument("buildExpression", buildExpression);
     additionalTemplateArguments.forEach(methodDto::addArgument);
-    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
+    methodDto.addStaticMemberArgument(
+        CHANGED_VALUE_MEMBER, TRACKED_VALUE_TYPE, CHANGED_VALUE_MEMBER);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();
     methodDto.setJavadoc(
@@ -447,7 +451,8 @@ public final class MethodGeneratorUtil {
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("helperType", fieldType);
-    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
+    methodDto.addStaticMemberArgument(
+        CHANGED_VALUE_MEMBER, TRACKED_VALUE_TYPE, CHANGED_VALUE_MEMBER);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();
