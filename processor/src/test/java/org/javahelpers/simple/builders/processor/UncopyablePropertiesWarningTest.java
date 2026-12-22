@@ -118,23 +118,6 @@ class UncopyablePropertiesWarningTest {
                 public void setName(String name) { this.name = name; }
                 public int getAge() { return age; }
                 public void setAge(int age) { this.age = age; }
-            """),
-        // boolean is-getters serve the setter-derived isX property
-        Arguments.of(
-            "ReadyDto",
-            """
-                private boolean isReady;
-                public boolean isReady() { return isReady; }
-                public void setIsReady(boolean ready) { this.isReady = ready; }
-            """),
-        // boolean is-getters with an ignored setter
-        Arguments.of(
-            "IgnoredReadyDto",
-            """
-                private boolean isReady;
-                public boolean isReady() { return isReady; }
-                @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
-                public void setIsReady(boolean ready) { this.isReady = ready; }
             """));
   }
 

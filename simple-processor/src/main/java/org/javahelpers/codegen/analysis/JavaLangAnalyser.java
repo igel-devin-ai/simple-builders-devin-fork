@@ -565,7 +565,7 @@ public final class JavaLangAnalyser {
    * @param method the accessor method to derive the property name from
    * @return the property name
    */
-  private static String propertyNameOf(ExecutableElement method) {
+  public static String propertyNameOf(ExecutableElement method) {
     String name = method.getSimpleName().toString();
     if (name.startsWith("get") && name.length() > 3 && Character.isUpperCase(name.charAt(3))) {
       return StringUtils.uncapitalize(name.substring(3));
@@ -987,6 +987,14 @@ public final class JavaLangAnalyser {
             .formatted(element.getSimpleName(), MAX_ENCLOSING_DEPTH));
   }
 
+  private static boolean isBooleanType(TypeMirror type, AnnotationProcessingContext context) {
+    if (type.getKind() == BOOLEAN) {
+      return true;
+    }
+    TypeElement booleanElement = context.getTypeElement("java.lang.Boolean");
+    return booleanElement != null && context.isSameType(type, booleanElement.asType());
+  }
+
   /**
    * Structural definition of a readable accessor: no parameters, a non-void return type, neither
    * static nor private, not declared on {@link java.lang.Object} and accessible from the generated
@@ -1026,7 +1034,7 @@ public final class JavaLangAnalyser {
           name.startsWith("is")
               && name.length() > 2
               && Character.isUpperCase(name.charAt(2))
-              && method.getReturnType().getKind() == BOOLEAN;
+              && isBooleanType(method.getReturnType(), context);
       if ((getShaped || isShaped) && isReadableAccessor(method, context)) {
         getters.add(method);
       }

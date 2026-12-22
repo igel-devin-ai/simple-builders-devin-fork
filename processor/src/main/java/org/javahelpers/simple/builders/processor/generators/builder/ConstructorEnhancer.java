@@ -26,16 +26,14 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 
 import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation;
 
-import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -158,48 +156,33 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       BuilderDefinitionDto builderDto,
       BuilderProcessingContext context,
       Set<String> uncopyableProperties) {
-    Set<String> builderProperties = new HashSet<>();
-    for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
-      builderProperties.add(field.getOriginalFieldName());
-      builderProperties.add(field.getFieldNameInBuilder());
-    }
-    for (ExecutableElement method : JavaLangAnalyser.findGetterMethods(annotatedType, context)) {
-      if (!hasNotAnnotation(IgnoreInBuilder.class, method)) {
-        continue;
-      }
-      List<String> candidates = getterPropertyNames(method);
-      // boolean is-getters serve both the stripped ('ready') and the prefixed ('isReady')
-      // property name, matching setter-derived properties like setIsReady -> isReady
-      if (!candidates.isEmpty()
-          && CollectionUtils.intersection(candidates, builderProperties).isEmpty()) {
-        boolean ignored =
-            candidates.stream()
-                .anyMatch(candidate -> hasIgnoredSetter(annotatedType, candidate, context));
-        if (!ignored) {
-          uncopyableProperties.add(candidates.get(0));
-        }
-      }
-    }
+    Set<String> builderProperties =
+        builderDto.getAllFieldsForBuilder().stream()
+            .map(BuilderFieldDto::getOriginalFieldName)
+            .collect(Collectors.toSet());
+    JavaLangAnalyser.findGetterMethods(annotatedType, context).stream()
+        .filter(method -> !hasIgnoreAnnotation(method))
+        .map(ConstructorEnhancer::getterPropertyName)
+        .filter(Objects::nonNull)
+        .filter(propertyName -> !builderProperties.contains(propertyName))
+        .filter(propertyName -> !hasIgnoredSetter(annotatedType, propertyName, context))
+        .forEach(uncopyableProperties::add);
+  }
+
+  private static boolean hasIgnoreAnnotation(ExecutableElement method) {
+    return !hasNotAnnotation(IgnoreInBuilder.class, method);
   }
 
   private static boolean hasIgnoredSetter(
       TypeElement annotatedType, String propertyName, BuilderProcessingContext context) {
     return JavaLangAnalyser.findSetterForField(annotatedType, propertyName, context)
-        .filter(setter -> !hasNotAnnotation(IgnoreInBuilder.class, setter))
+        .filter(ConstructorEnhancer::hasIgnoreAnnotation)
         .isPresent();
   }
 
-  private static List<String> getterPropertyNames(ExecutableElement method) {
-    String name = method.getSimpleName().toString();
-    String stripped = Strings.CS.removeStart(name, name.startsWith("get") ? "get" : "is");
-    String propertyName = StringUtils.uncapitalize(stripped);
-    if (propertyName.isEmpty() || !SourceVersion.isName(propertyName)) {
-      return List.of();
-    }
-    if (name.startsWith("is")) {
-      return List.of(propertyName, name);
-    }
-    return List.of(propertyName);
+  private static String getterPropertyName(ExecutableElement method) {
+    String propertyName = JavaLangAnalyser.propertyNameOf(method);
+    return propertyName.isEmpty() || !SourceVersion.isName(propertyName) ? null : propertyName;
   }
 
   private static void warnAboutUncopyableProperties(
@@ -216,13 +199,14 @@ public class ConstructorEnhancer implements BuilderEnhancer {
         .forEach(uncopyableProperties::add);
     addGetterOnlyUncopyableProperties(annotatedType, builderDto, context, uncopyableProperties);
     if (!uncopyableProperties.isEmpty()) {
+      int uncopyableCount = uncopyableProperties.size();
       context.warning(
           annotatedType,
           "%s: with()/copy constructor cannot copy %d propert%s: %s",
           annotatedType.getSimpleName(),
-          uncopyableProperties.size(),
-          uncopyableProperties.size() == 1 ? "y" : "ies",
-          String.join(", ", uncopyableProperties));
+          uncopyableCount,
+          uncopyableCount == 1 ? "y" : "ies",
+          StringUtils.join(uncopyableProperties, ", "));
     }
   }
 }
