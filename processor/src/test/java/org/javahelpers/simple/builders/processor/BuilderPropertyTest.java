@@ -633,7 +633,8 @@ class BuilderPropertyTest {
           @Deprecated @BuilderProperty("other") public void setValue(String other) {}
         }
         """));
-    assertThat(compilation).succeededWithoutWarnings();
+    // the explicitly mapped write-only property 'other' cannot be copied and warns by design
+    assertThat(compilation).succeeded();
     ProcessorAsserts.assertNotContaining(
         loadGeneratedSource(compilation, "RemappedConstructorDtoBuilder"),
         """
