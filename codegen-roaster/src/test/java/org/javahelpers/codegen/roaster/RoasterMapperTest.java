@@ -347,7 +347,8 @@ class RoasterMapperTest {
             "init", new TypeName("com.example.util", "Factory"), "initialValue"));
 
     assertEquals(
-        "this.field = Factory.initialValue(x);", RoasterMapper.resolveCodeTemplate(code, collisions()));
+        "this.field = Factory.initialValue(x);",
+        RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test
