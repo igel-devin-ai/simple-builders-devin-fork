@@ -41,6 +41,11 @@ class JavaLiteralsTest {
   }
 
   @Test
+  void quote_ShorthandControlCharacters_AreEscaped() {
+    assertEquals("\"\\b\\f\\r\\t\"", JavaLiterals.quote("\b\f\r\t"));
+  }
+
+  @Test
   void quote_ControlCharacters_UseUnicodeEscapes() {
     assertEquals("\"\\u0001\"", JavaLiterals.quote("\u0001"));
   }
