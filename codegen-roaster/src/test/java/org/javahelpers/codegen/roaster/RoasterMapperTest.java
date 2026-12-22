@@ -32,6 +32,7 @@ import java.util.List;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
@@ -323,7 +324,102 @@ class RoasterMapperTest {
 
     assertEquals(
         "return \"val\", int, Integer, literal;",
-        RoasterMapper.resolveCodeTemplate(code, collisions()));
+        RoasterMapper.resolveCodeTemplate(code, collisions(), List.of()));
+  }
+
+  @Test
+  void resolveCodeTemplate_shortensImportedStaticMember() {
+    TypeName owner = new TypeName("example", "Factory");
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $factory:T.create();")
+            .codeArgument("factory", owner)
+            .build();
+
+    assertEquals(
+        "return create();",
+        RoasterMapper.resolveCodeTemplate(
+            code, collisions(), List.of(new StaticImport(owner, "create"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_keepsNonImportedMemberQualified() {
+    TypeName owner = new TypeName("example", "Factory");
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $factory:T.other();")
+            .codeArgument("factory", owner)
+            .build();
+
+    assertEquals(
+        "return Factory.other();",
+        RoasterMapper.resolveCodeTemplate(
+            code, collisions(), List.of(new StaticImport(owner, "create"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_doesNotShortenDifferentOwner() {
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $factory:T.create();")
+            .codeArgument("factory", new TypeName("example", "Factory"))
+            .build();
+
+    assertEquals(
+        "return Factory.create();",
+        RoasterMapper.resolveCodeTemplate(
+            code,
+            collisions(),
+            List.of(new StaticImport(new TypeName("other", "Factory"), "create"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_shortensWildcardImportedMembers() {
+    TypeName owner = new TypeName("example", "Factory");
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("$factory:T.create(); return $factory:T.DEFAULT;")
+            .codeArgument("factory", owner)
+            .build();
+
+    assertEquals(
+        "create(); return DEFAULT;",
+        RoasterMapper.resolveCodeTemplate(
+            code, collisions(), List.of(new StaticImport(owner, "*"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_withoutImportsPreservesCollisionQualification() {
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $factory:T.create();")
+            .codeArgument("factory", new TypeName("example", "Factory"))
+            .build();
+
+    assertEquals(
+        "return example.Factory.create();",
+        RoasterMapper.resolveCodeTemplate(code, collisions("Factory"), List.of()));
+  }
+
+  @Test
+  void resolveCodeTemplate_doesNotShortenGenericOwner() {
+    TypeName owner = new TypeName("example", "Factory");
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat("return $factory:T.create();")
+            .codeArgument("factory", new TypeNameGeneric(owner, TypeName.of(String.class)))
+            .build();
+
+    assertEquals(
+        "return Factory<String>.create();",
+        RoasterMapper.resolveCodeTemplate(
+            code, collisions(), List.of(new StaticImport(owner, "create"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_emptyTemplateRemainsEmpty() {
+    CodeTemplateDto code = CodeTemplateDtoBuilder.create().codeFormat("").build();
+    assertEquals("", RoasterMapper.resolveCodeTemplate(code, collisions(), List.of()));
   }
 
   @Test
@@ -334,7 +430,8 @@ class RoasterMapperTest {
             .codeArgument(new MethodCodePlaceholder<String>("x", "v") {})
             .build();
     assertThrows(
-        RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, collisions()));
+        RoasterMapperException.class,
+        () -> RoasterMapper.resolveCodeTemplate(code, collisions(), List.of()));
   }
 
   @Test

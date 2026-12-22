@@ -444,13 +444,13 @@ class CustomizingDocumentationTest {
                                     .codeFormat(
                                         \"""
                                         if ($paramName:N != null && $paramName:N.contains("@")) {
-                                          this.$fieldName:N = $builderFieldWrapper:T.changedValue($paramName:N);
+                                          this.$fieldName:N = $trackedValueType:T.changedValue($paramName:N);
                                           return this; }
                                         throw new IllegalArgumentException("Invalid email: " + $paramName:N);
                                         \""")
                                     .codeArgument("paramName", parameterName)
                                     .codeArgument("fieldName", fieldName)
-                                    .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
+                                    .codeArgument("trackedValueType", TRACKED_VALUE_TYPE))
                             .build());
                 }
 

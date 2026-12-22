@@ -24,13 +24,18 @@
 
 package org.javahelpers.codegen.roaster;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
@@ -332,12 +337,15 @@ public final class RoasterMapper {
    * qualifying ambiguous simple names.
    *
    * @param codeDto code template DTO
+   * @param unitImports imports of the compilation unit
    * @param collidingSimpleNames simple names used by more than one distinct type in the generated
    *     class
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(
-      CodeTemplateDto codeDto, CollidingSimpleNames collidingSimpleNames) {
+      CodeTemplateDto codeDto,
+      CollidingSimpleNames collidingSimpleNames,
+      Collection<? extends ImportStatement> unitImports) {
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
       String label = placeHolderValue.getLabel();
@@ -346,6 +354,33 @@ public final class RoasterMapper {
         code = code.replace("$" + label + ":L", stringPlaceholder.getValue());
         code = code.replace("$" + label + ":S", quote(stringPlaceholder.getValue()));
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
+        TypeName owner = typePlaceholder.getValue();
+        if (owner.getClass() == TypeName.class) {
+          Pattern memberReference =
+              Pattern.compile(
+                  Pattern.quote("$" + label + ":T")
+                      + "\\.([\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*)");
+          code =
+              memberReference
+                  .matcher(code)
+                  .replaceAll(
+                      match -> {
+                        String member = match.group(1);
+                        boolean imported =
+                            unitImports.stream()
+                                .filter(StaticImport.class::isInstance)
+                                .map(StaticImport.class::cast)
+                                .anyMatch(
+                                    value ->
+                                        value
+                                                .getType()
+                                                .getFullQualifiedName()
+                                                .equals(owner.getFullQualifiedName())
+                                            && (value.getMemberName().equals(member)
+                                                || value.getMemberName().equals("*")));
+                        return Matcher.quoteReplacement(imported ? member : match.group());
+                      });
+        }
         code =
             code.replace(
                 "$" + label + ":T", mapType(typePlaceholder.getValue(), collidingSimpleNames));

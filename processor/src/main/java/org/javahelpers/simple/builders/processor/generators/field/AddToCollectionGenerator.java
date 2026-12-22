@@ -24,6 +24,7 @@
 
 package org.javahelpers.simple.builders.processor.generators.field;
 
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_TYPE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragment;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
@@ -179,7 +180,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
           newCollection = new $collectionImpl:T<>();
         }
         newCollection.add(element);
-        this.$fieldName:N = changedValue(newCollection);
+        this.$fieldName:N = $trackedValueType:T.changedValue(newCollection);
         return this;
         """);
     TypeName collectionImplType = new TypeName("java.util", collectionImpl);
@@ -188,6 +189,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
     methodDto.addArgument("collectionImpl", collectionImplType);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("elementType", elementType);
+    methodDto.addArgument("trackedValueType", TRACKED_VALUE_TYPE);
     methodDto.getMethodCodeDto().addCodeBlockImport(collectionImplType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
