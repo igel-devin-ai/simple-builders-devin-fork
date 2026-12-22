@@ -331,6 +331,51 @@ class ImportCollectorTest {
   }
 
   @Test
+  void selectsLexicographicallyFirstCollisionWinner() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    TypeNameNested nested = new TypeNameNested(new TypeName("other", "Outer"), "Inner");
+    collector.addTypeImports(nested);
+    collector.addTypeImports(new TypeName("other2", "Inner"));
+
+    ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
+
+    assertTrue(collisions.canUseSimpleName(nested));
+  }
+
+  @Test
+  void skippedImportsCannotWinCollisions() {
+    for (String packageName : List.of("java.lang", "test")) {
+      ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+      TypeName skipped = new TypeName(packageName, "String");
+      TypeName imported = new TypeName("z", "String");
+      collector.addTypeImports(skipped);
+      collector.addTypeImports(imported);
+
+      ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
+
+      assertTrue(collisions.useFullQualifiedName(skipped));
+      assertTrue(collisions.canUseSimpleName(imported));
+      assertEquals(Set.of("String"), collisions);
+    }
+  }
+
+  @Test
+  void collisionsWithoutImportsHaveNoWinner() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    TypeName samePackage = new TypeName("test", "String");
+    TypeName javaLang = TypeName.of(String.class);
+    collector.addTypeImports(samePackage);
+    collector.addTypeImports(javaLang);
+
+    ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
+
+    assertTrue(collisions.useFullQualifiedName(samePackage));
+    assertTrue(collisions.useFullQualifiedName(javaLang));
+    assertEquals(Set.of("String"), collisions);
+    assertTrue(collector.getSortedImports().isEmpty());
+  }
+
+  @Test
   void detectsNestedSimpleNameCollisions() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
     collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
