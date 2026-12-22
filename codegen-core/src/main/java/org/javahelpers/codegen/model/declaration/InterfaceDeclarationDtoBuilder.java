@@ -91,7 +91,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *             ClassFieldDtoBuilder.create()
  *                 .fieldName("DEFAULT_NAME")
  *                 .fieldType(String.class)
- *                 .literalInitializer("\"Unknown\"")
+ *                 .literalInitializer(ValueExpression.string("Unknown"))
  *                 .build())
  *         .extendedInterface(new InterfaceName("java.io", "Serializable"))
  *         .genericParameter(
@@ -115,7 +115,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .constantField(
  *             String.class,
  *             "DEFAULT_NAME",
- *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
+ *             ValueExpression.string("Unknown"))
  *         .extendedInterface(java.io.Serializable.class)
  *         .genericParameter(GenericParameterDtoBuilder.create().name("T").build())
  *         .build();
@@ -136,7 +136,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .constantField(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
  *             })
  *         .extendedInterface("java.io", "Serializable")
  *         .genericParameter(b -> b.name("T"))
@@ -157,7 +157,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 ClassFieldDtoBuilder.create()
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
- *                     .literalInitializer("\"Unknown\"")
+ *                     .literalInitializer(ValueExpression.string("Unknown"))
  *                     .build()))
  *         .extendedInterfaces(List.of(new InterfaceName("java.io", "Serializable")))
  *         .genericParameterWithUpperBound("T", Number.class)
@@ -171,7 +171,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .constantFields(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
  *             })
  *         .extendedInterfaces(new InterfaceName("java.io", "Serializable"))
  *         .genericParameterWithUpperBounds("T", TypeName.of(Number.class))
@@ -294,7 +294,7 @@ public final class InterfaceDeclarationDtoBuilder
    *             ClassFieldDtoBuilder.create()
    *                 .fieldName("DEFAULT_NAME")
    *                 .fieldType(String.class)
-   *                 .literalInitializer("\"Unknown\"")
+   *                 .literalInitializer(ValueExpression.string("Unknown"))
    *                 .build())
    *         .build();
    * }</pre>
@@ -336,7 +336,7 @@ public final class InterfaceDeclarationDtoBuilder
    *         .constantField(
    *             String.class,
    *             "DEFAULT_NAME",
-   *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
+   *             ValueExpression.string("Unknown"))
    *         .build();
    * }</pre>
    *
@@ -363,7 +363,7 @@ public final class InterfaceDeclarationDtoBuilder
    *         .constantField(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
    *             })
    *         .build();
    * }</pre>
@@ -392,7 +392,7 @@ public final class InterfaceDeclarationDtoBuilder
    *                 ClassFieldDtoBuilder.create()
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
-   *                     .literalInitializer("\"Unknown\"")
+   *                     .literalInitializer(ValueExpression.string("Unknown"))
    *                     .build()))
    *         .build();
    * }</pre>
@@ -420,7 +420,7 @@ public final class InterfaceDeclarationDtoBuilder
    *         .constantFields(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
    *             })
    *         .build();
    * }</pre>

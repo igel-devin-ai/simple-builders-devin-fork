@@ -62,7 +62,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     AnnotationDtoBuilder.create()
  *         .annotationType(Deprecated.class)
  *         .members(
- *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+ *             Map.entry("since", ValueExpression.string("1.2")))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.removeLegacyApi"),
  *             b -> b.addMemberBoolean("forRemoval", true),
@@ -72,7 +72,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     new AnnotationDtoBuilder()
  *         .annotationType(() -> TypeName.of(Deprecated.class))
  *         .members(
- *             b -> b.put("since", new ValueExpression("\"1.0\"", ValueExpression.Kind.STRING)))
+ *             b -> b.put("since", ValueExpression.string("1.0")))
  *         .addMemberBoolean("forRemoval", true)
  *         .build();
  * AnnotationDto scheduledRemoval =
@@ -80,12 +80,12 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .annotationType(TypeName.of(Deprecated.class))
  *         .members(
  *             () -> Map.of("forRemoval", new ValueExpression("true", ValueExpression.Kind.RAW)))
- *         .member("since", new ValueExpression("\"2.0\"", ValueExpression.Kind.STRING))
+ *         .member("since", ValueExpression.string("2.0"))
  *         .build();
  * AnnotationDto byPackageAndName =
  *     AnnotationDtoBuilder.create()
  *         .annotationType("java.lang", "Deprecated")
- *         .members(Map.of("since", new ValueExpression("\"1.5\"", ValueExpression.Kind.STRING)))
+ *         .members(Map.of("since", ValueExpression.string("1.5")))
  *         .member("forRemoval", "true")
  *         .build();
  * AnnotationDto displayNameProperty =
@@ -300,7 +300,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
    *         .members(
-   *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *             Map.entry("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *
@@ -321,7 +321,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .member("since", "\"1.2\"")
+   *         .member("since", ValueExpression.string("1.2"))
    *         .build();
    * }</pre>
    *
@@ -346,7 +346,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .member("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING))
+   *         .member("since", ValueExpression.string("1.2"))
    *         .build();
    * }</pre>
    *
@@ -546,7 +546,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
    *         .members(
-   *             b -> b.put("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *             b -> b.put("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *
@@ -577,7 +577,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
    *         .members(
-   *             () -> Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *             () -> Map.of("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *
@@ -600,7 +600,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .members(Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *         .members(Map.of("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *
