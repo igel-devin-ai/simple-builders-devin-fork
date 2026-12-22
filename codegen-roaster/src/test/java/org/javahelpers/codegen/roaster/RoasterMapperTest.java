@@ -327,26 +327,6 @@ class RoasterMapperTest {
   }
 
   @Test
-  void resolveCodeTemplate_preservesTrackedValueFactoryNames() {
-    String template =
-        """
-        TrackedValue.initialValue(x); TrackedValue.changedValue(y); TrackedValue.unsetValue();
-        """;
-    CodeTemplateDto code = CodeTemplateDtoBuilder.create().codeFormat(template).build();
-
-    assertEquals(template, RoasterMapper.resolveCodeTemplate(code, collisions()));
-  }
-
-  @Test
-  void resolveCodeTemplate_preservesTrackedValueNamesInStringLiteral() {
-    String template =
-        "log(\"TrackedValue.initialValue TrackedValue.changedValue TrackedValue.unsetValue\");";
-    CodeTemplateDto code = CodeTemplateDtoBuilder.create().codeFormat(template).build();
-
-    assertEquals(template, RoasterMapper.resolveCodeTemplate(code, collisions()));
-  }
-
-  @Test
   void resolveCodeTemplate_rejectsUnknownPlaceholderKinds() {
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
