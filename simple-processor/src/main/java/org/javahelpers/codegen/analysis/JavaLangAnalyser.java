@@ -26,6 +26,7 @@ package org.javahelpers.codegen.analysis;
 
 import static javax.lang.model.element.Modifier.PRIVATE;
 import static javax.lang.model.element.Modifier.STATIC;
+import static javax.lang.model.type.TypeKind.BOOLEAN;
 import static javax.lang.model.type.TypeKind.VOID;
 
 import java.lang.annotation.Annotation;
@@ -521,11 +522,7 @@ public final class JavaLangAnalyser {
       properties.put(name, new ReadableProperty(name, name + "()", component.asType()));
     }
     for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(typeElement))) {
-      if (isNotStatic(method)
-          && hasNoParameters(method)
-          && method.getReturnType().getKind() != VOID
-          && isNoMethodOfObjectClass(method, context)
-          && context.isAccessibleFromGeneratedPackage(method)) {
+      if (isReadableAccessor(method, context)) {
         String name = propertyNameOf(method);
         properties.putIfAbsent(
             name,
@@ -568,7 +565,7 @@ public final class JavaLangAnalyser {
    * @param method the accessor method to derive the property name from
    * @return the property name
    */
-  private static String propertyNameOf(ExecutableElement method) {
+  public static String propertyNameOf(ExecutableElement method) {
     String name = method.getSimpleName().toString();
     if (name.startsWith("get") && name.length() > 3 && Character.isUpperCase(name.charAt(3))) {
       return StringUtils.uncapitalize(name.substring(3));
@@ -988,5 +985,79 @@ public final class JavaLangAnalyser {
     throw new IllegalStateException(
         "Enclosing-element chain of '%s' exceeds %d levels — possible cycle in the element model"
             .formatted(element.getSimpleName(), MAX_ENCLOSING_DEPTH));
+  }
+
+  private static boolean isBooleanType(TypeMirror type, AnnotationProcessingContext context) {
+    if (type.getKind() == BOOLEAN) {
+      return true;
+    }
+    TypeElement booleanElement = context.getTypeElement("java.lang.Boolean");
+    return booleanElement != null && context.isSameType(type, booleanElement.asType());
+  }
+
+  /**
+   * Structural definition of a readable accessor: no parameters, a non-void return type, neither
+   * static nor private, not declared on {@link java.lang.Object} and accessible from the generated
+   * package.
+   */
+  private static boolean isReadableAccessor(
+      ExecutableElement method, AnnotationProcessingContext context) {
+    return hasNoParameters(method)
+        && method.getReturnType().getKind() != VOID
+        && isNotStatic(method)
+        && isNotPrivate(method)
+        && isNoMethodOfObjectClass(method, context)
+        && context.isAccessibleFromGeneratedPackage(method);
+  }
+
+  /**
+   * Finds all getter-shaped methods of a type (including inherited): no parameters, a non-void
+   * return type, neither static nor private, not declared on {@link java.lang.Object}, accessible
+   * from the generated package and named after the JavaBeans getter conventions ({@code getX} or
+   * boolean {@code isX}).
+   *
+   * @param typeElement the type to inspect
+   * @param context the processing context, used to access all members
+   * @return the getter methods in declaration order
+   */
+  public static List<ExecutableElement> findGetterMethods(
+      TypeElement typeElement, AnnotationProcessingContext context) {
+    if (typeElement == null) {
+      return List.of();
+    }
+    List<ExecutableElement> getters = new ArrayList<>();
+    for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(typeElement))) {
+      String name = method.getSimpleName().toString();
+      boolean getShaped =
+          name.startsWith("get") && name.length() > 3 && Character.isUpperCase(name.charAt(3));
+      boolean isShaped =
+          name.startsWith("is")
+              && name.length() > 2
+              && Character.isUpperCase(name.charAt(2))
+              && isBooleanType(method.getReturnType(), context);
+      if ((getShaped || isShaped) && isReadableAccessor(method, context)) {
+        getters.add(method);
+      }
+    }
+    return getters;
+  }
+
+  /**
+   * Derives the property name from a setter or getter accessor name by stripping the prefix and
+   * uncapitalizing.
+   *
+   * @param accessor the accessor method element
+   * @return the property name
+   */
+  public static String propertyNameFromAccessor(ExecutableElement accessor) {
+    String name = accessor.getSimpleName().toString();
+    if ((name.startsWith("set") || name.startsWith("get"))
+        && name.length() > 3
+        && Character.isUpperCase(name.charAt(3))) {
+      name =
+          org.apache.commons.lang3.Strings.CS.removeStart(
+              name, name.startsWith("set") ? "set" : "get");
+    }
+    return org.apache.commons.lang3.StringUtils.uncapitalize(name);
   }
 }
