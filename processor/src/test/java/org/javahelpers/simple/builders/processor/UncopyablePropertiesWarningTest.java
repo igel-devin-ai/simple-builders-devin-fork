@@ -154,6 +154,26 @@ class UncopyablePropertiesWarningTest {
     assertTrue(warning.contains("getterOnly"), warning);
   }
 
+  /** Getter-only wrapped-Boolean properties are detected like primitive boolean getters. */
+  @Test
+  void warnsForGetterOnlyWrappedBooleanProperty() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "WrappedBooleanDto",
+                """
+                    private String name;
+                    public String getName() { return name; }
+                    public void setName(String name) { this.name = name; }
+                    public Boolean isActive() { return Boolean.TRUE; }
+                """));
+
+    assertThat(compilation).succeeded();
+    assertEquals(1, copyWarnings(compilation));
+    assertTrue(copyWarningText(compilation).contains("active"), copyWarningText(compilation));
+  }
+
   /** Ignored getter-only state is intentionally outside the builder and produces no warning. */
   @Test
   void ignoredGetterOnlyStateNoWarning() {
