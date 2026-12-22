@@ -26,7 +26,6 @@ package org.javahelpers.simple.builders.processor.generators.field;
 
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.SUFFIX_SUPPLIER;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_TYPE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentWithSupplier;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.createBuilderMethod;
 
@@ -180,12 +179,11 @@ public class SupplierMethodGenerator implements MethodGenerator {
 
     methodDto.setCode(
         """
-        this.$fieldName:N = $changedValue:M($dtoMethodParam:N.$supplierAccessor:N());
+        this.$fieldName:N = changedValue($dtoMethodParam:N.$supplierAccessor:N());
         return this;
         """);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParam", parameterName);
-    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.addArgument("supplierAccessor", supplierAccessor);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
 

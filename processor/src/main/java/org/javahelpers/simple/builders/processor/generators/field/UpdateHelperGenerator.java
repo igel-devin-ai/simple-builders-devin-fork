@@ -25,7 +25,6 @@
 package org.javahelpers.simple.builders.processor.generators.field;
 
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_TYPE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentTemplate;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.builderBackedExampleResolver;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.generateBuilderMethodName;
@@ -173,13 +172,12 @@ public class UpdateHelperGenerator implements MethodGenerator {
         if (!this.$fieldName:N.isSet()) {
           throw new $illegalStateException:T("Cannot update '$originalFieldName:N' before it is set");
         }
-        this.$fieldName:N = $changedValue:M($param:N.$applyMethod:N(this.$fieldName:N.value()));
+        this.$fieldName:N = changedValue($param:N.$applyMethod:N(this.$fieldName:N.value()));
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("originalFieldName", originalFieldName);
     methodDto.addArgument("param", parameterName);
-    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.addArgument("illegalStateException", map2TypeName(IllegalStateException.class));
     methodDto.addArgument("applyMethod", applyMethod);
     methodDto.getMethodCodeDto().addCodeBlockImport(IllegalStateException.class);

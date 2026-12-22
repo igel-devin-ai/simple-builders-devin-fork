@@ -111,32 +111,6 @@ public class CodeTemplateDto {
     addCodeBlockImport(value);
   }
 
-  /**
-   * Adds a static member reference placeholder, rendered as {@code $name:M}: the plain member name
-   * when statically imported, otherwise the qualified {@code Owner.member} reference. Registers the
-   * static import of the member in the code block imports.
-   *
-   * @param name name of placeholder
-   * @param owner owner type of the static member
-   * @param member simple name of the static member
-   */
-  public void addStaticMemberArgument(String name, TypeName owner, String member) {
-    codeArguments.add(new MethodCodeStaticMemberPlaceholder(name, owner, member));
-    codeBlockImports.add(new StaticImport(owner, member));
-  }
-
-  /**
-   * Adds a static member reference placeholder for an owner class, see {@link
-   * #addStaticMemberArgument(String, TypeName, String)}.
-   *
-   * @param name name of placeholder
-   * @param owner owner class of the static member
-   * @param member simple name of the static member
-   */
-  public void addStaticMemberArgument(String name, Class<?> owner, String member) {
-    addStaticMemberArgument(name, TypeName.of(owner), member);
-  }
-
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
   }

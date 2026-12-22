@@ -108,8 +108,6 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     // Build constructor code body
     MethodCodeDto codeDto = new MethodCodeDto();
     constructor.setMethodCodeDto(codeDto);
-    codeDto.addStaticMemberArgument(
-        "initialValue", MethodGeneratorUtil.TRACKED_VALUE_TYPE, "initialValue");
 
     // Initialize fields from instance
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
@@ -135,7 +133,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                 }
                 codeDto.append(
                     """
-                    this.%s = $initialValue:M(instance.%s());
+                    this.%s = initialValue(instance.%s());
                     """
                         .formatted(fieldName, getterName));
               });

@@ -35,7 +35,6 @@ import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMemberPlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -328,52 +327,23 @@ class RoasterMapperTest {
   }
 
   @Test
-  void resolveCodeTemplate_StaticMemberWithImport_RendersMemberOnly() {
-    CodeTemplateDto code = new CodeTemplateDto();
-    code.setCodeFormat("this.field = $init:M(x);");
-    code.addStaticMemberArgument(
-        "init", new TypeName("com.example.util", "Factory"), "initialValue");
+  void resolveCodeTemplate_preservesTrackedValueFactoryNames() {
+    String template =
+        """
+        TrackedValue.initialValue(x); TrackedValue.changedValue(y); TrackedValue.unsetValue();
+        """;
+    CodeTemplateDto code = CodeTemplateDtoBuilder.create().codeFormat(template).build();
 
-    assertEquals(
-        "this.field = initialValue(x);", RoasterMapper.resolveCodeTemplate(code, collisions()));
+    assertEquals(template, RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test
-  void resolveCodeTemplate_StaticMemberWithoutImport_RendersQualified() {
-    CodeTemplateDto code = new CodeTemplateDto();
-    code.setCodeFormat("this.field = $init:M(x);");
-    code.addCodeArgument(
-        new MethodCodeStaticMemberPlaceholder(
-            "init", new TypeName("com.example.util", "Factory"), "initialValue"));
+  void resolveCodeTemplate_preservesTrackedValueNamesInStringLiteral() {
+    String template =
+        "log(\"TrackedValue.initialValue TrackedValue.changedValue TrackedValue.unsetValue\");";
+    CodeTemplateDto code = CodeTemplateDtoBuilder.create().codeFormat(template).build();
 
-    assertEquals(
-        "this.field = Factory.initialValue(x);",
-        RoasterMapper.resolveCodeTemplate(code, collisions()));
-  }
-
-  @Test
-  void resolveCodeTemplate_StaticMemberOwnerCollision_RendersFullyQualified() {
-    CodeTemplateDto code = new CodeTemplateDto();
-    code.setCodeFormat("this.field = $init:M(x);");
-    code.addCodeArgument(
-        new MethodCodeStaticMemberPlaceholder(
-            "init", new TypeName("com.example.util", "Factory"), "initialValue"));
-
-    assertEquals(
-        "this.field = com.example.util.Factory.initialValue(x);",
-        RoasterMapper.resolveCodeTemplate(code, collisions("Factory")));
-  }
-
-  @Test
-  void resolveCodeTemplate_MemberNameInStringLiteral_NotTouched() {
-    CodeTemplateDto code = new CodeTemplateDto();
-    code.setCodeFormat("log(\"calls Factory.initialValue here\"); this.field = $init:M(x);");
-    code.addStaticMemberArgument(
-        "init", new TypeName("com.example.util", "Factory"), "initialValue");
-
-    assertEquals(
-        "log(\"calls Factory.initialValue here\"); this.field = initialValue(x);",
-        RoasterMapper.resolveCodeTemplate(code, collisions()));
+    assertEquals(template, RoasterMapper.resolveCodeTemplate(code, collisions()));
   }
 
   @Test

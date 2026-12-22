@@ -150,13 +150,12 @@ public class StringBuilderConsumerGenerator implements MethodGenerator {
         """
         StringBuilder builder = new StringBuilder();
         $dtoMethodParam:N.accept(builder);
-        this.$fieldName:N = $changedValue:M($transform:N);
+        this.$fieldName:N = changedValue($transform:N);
         return this;
         """);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("transform", transform);
-    methodDto.addStaticMemberArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.setReturnType(builderType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_LOW);
     methodDto.setJavadoc(

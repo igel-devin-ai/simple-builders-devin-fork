@@ -65,11 +65,6 @@ public final class MethodGeneratorUtil {
   public static final String SUFFIX_SUPPLIER = "Supplier";
   public static final String BUILDER_SUFFIX = "Builder";
 
-  public static final TypeName TRACKED_VALUE_TYPE =
-      TypeName.of(org.javahelpers.simple.builders.core.util.TrackedValue.class);
-
-  private static final String CHANGED_VALUE_MEMBER = "changedValue";
-
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation
   }
@@ -207,13 +202,11 @@ public final class MethodGeneratorUtil {
 
     methodDto.setCode(
         """
-        this.$fieldName:N = $changedValue:M($dtoMethodParams:N);
+        this.$fieldName:N = changedValue($dtoMethodParams:N);
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParams", params);
-    methodDto.addStaticMemberArgument(
-        CHANGED_VALUE_MEMBER, TRACKED_VALUE_TYPE, CHANGED_VALUE_MEMBER);
 
     methodDto.setPriority(
         transform == null ? BuilderMethodDto.PRIORITY_HIGHEST : BuilderMethodDto.PRIORITY_HIGH);
@@ -270,7 +263,7 @@ public final class MethodGeneratorUtil {
           ? %s
           : %s;
         $dtoMethodParam:N.accept(builder);
-        this.$fieldName:N = $changedValue:M($buildExpression:N);
+        this.$fieldName:N = changedValue($buildExpression:N);
         return this;
         """
             .formatted(
@@ -286,8 +279,6 @@ public final class MethodGeneratorUtil {
     methodDto.addArgument("helperType", fieldBuilderType);
     methodDto.addArgument("buildExpression", buildExpression);
     additionalTemplateArguments.forEach(methodDto::addArgument);
-    methodDto.addStaticMemberArgument(
-        CHANGED_VALUE_MEMBER, TRACKED_VALUE_TYPE, CHANGED_VALUE_MEMBER);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();
     methodDto.setJavadoc(
@@ -447,14 +438,12 @@ public final class MethodGeneratorUtil {
           ? this.$fieldName:N.value()
           : new $helperType:T();
         $dtoMethodParam:N.accept(consumer);
-        this.$fieldName:N = $changedValue:M(consumer);
+        this.$fieldName:N = changedValue(consumer);
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("helperType", fieldType);
-    methodDto.addStaticMemberArgument(
-        CHANGED_VALUE_MEMBER, TRACKED_VALUE_TYPE, CHANGED_VALUE_MEMBER);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();

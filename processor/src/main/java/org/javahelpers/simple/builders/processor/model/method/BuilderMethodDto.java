@@ -217,17 +217,6 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Adding a reference to a static member of a type, rendered short when statically imported.
-   *
-   * @param name name of placeholder
-   * @param owner owner type of the static member
-   * @param member simple name of the static member
-   */
-  public void addStaticMemberArgument(String name, TypeName owner, String member) {
-    methodCodeDto.addStaticMemberArgument(name, owner, member);
-  }
-
-  /**
    * Getter for inner implementation of method.
    *
    * @return {@code MethodCodeDto} containing definition of implementation
