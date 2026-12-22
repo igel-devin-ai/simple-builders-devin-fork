@@ -100,7 +100,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                 .fieldName("DEFAULT_NAME")
  *                 .fieldType(String.class)
  *                 .isFinal()
- *                 .literalInitializer("\"Unknown\"")
+ *                 .literalInitializer(ValueExpression.string("Unknown"))
  *                 .build())
  *         .build();
  * RecordDeclarationDto personRecordFromConsumer =
@@ -129,7 +129,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .staticField(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).isFinal().literalInitializer(ValueExpression.string("Unknown"));
  *             })
  *         .build();
  * RecordDeclarationDto personRecordByClass =
@@ -158,7 +158,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
  *                     .isFinal()
- *                     .literalInitializer("\"Unknown\"")
+ *                     .literalInitializer(ValueExpression.string("Unknown"))
  *                     .build()))
  *         .build();
  * RecordDeclarationDto personRecordByPackageAndName =
@@ -183,7 +183,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .staticFields(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).isFinal().literalInitializer(ValueExpression.string("Unknown"));
  *             })
  *         .build();
  * RecordDeclarationDto personRecordWithAnnotations =
@@ -794,7 +794,7 @@ public final class RecordDeclarationDtoBuilder
    *                 .fieldName("DEFAULT_NAME")
    *                 .fieldType(String.class)
    *                 .isFinal()
-   *                 .literalInitializer("\"Unknown\"")
+   *                 .literalInitializer(ValueExpression.string("Unknown"))
    *                 .build())
    *         .build();
    * }</pre>
@@ -834,7 +834,7 @@ public final class RecordDeclarationDtoBuilder
    *         .staticField(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).isFinal().literalInitializer(ValueExpression.string("Unknown"));
    *             })
    *         .build();
    * }</pre>
@@ -864,7 +864,7 @@ public final class RecordDeclarationDtoBuilder
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
    *                     .isFinal()
-   *                     .literalInitializer("\"Unknown\"")
+   *                     .literalInitializer(ValueExpression.string("Unknown"))
    *                     .build()))
    *         .build();
    * }</pre>
@@ -892,7 +892,7 @@ public final class RecordDeclarationDtoBuilder
    *         .staticFields(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).isFinal().literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).isFinal().literalInitializer(ValueExpression.string("Unknown"));
    *             })
    *         .build();
    * }</pre>
