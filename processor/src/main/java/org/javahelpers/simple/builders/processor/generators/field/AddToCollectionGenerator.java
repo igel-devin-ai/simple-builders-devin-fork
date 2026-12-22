@@ -180,7 +180,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
           newCollection = new $collectionImpl:T<>();
         }
         newCollection.add(element);
-        this.$fieldName:N = $trackedValueType:T.changedValue(newCollection);
+        this.$fieldName:N = $changedValue:T(newCollection);
         return this;
         """);
     TypeName collectionImplType = new TypeName("java.util", collectionImpl);
@@ -189,7 +189,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
     methodDto.addArgument("collectionImpl", collectionImplType);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("elementType", elementType);
-    methodDto.addArgument("trackedValueType", TRACKED_VALUE_TYPE);
+    methodDto.addArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.getMethodCodeDto().addCodeBlockImport(collectionImplType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 

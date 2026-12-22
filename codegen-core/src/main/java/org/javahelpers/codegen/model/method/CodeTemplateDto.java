@@ -111,6 +111,18 @@ public class CodeTemplateDto {
     addCodeBlockImport(value);
   }
 
+  /**
+   * Adds a static member reference rendered through a {@code :T} placeholder.
+   *
+   * @param name name of placeholder
+   * @param owner type declaring the static member
+   * @param memberName name of the static member
+   */
+  public void addArgument(String name, TypeName owner, String memberName) {
+    codeArguments.add(new MethodCodeStaticMemberReference(name, owner, memberName));
+    addCodeBlockImport(owner);
+  }
+
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
   }

@@ -205,12 +205,12 @@ public final class MethodGeneratorUtil {
 
     methodDto.setCode(
         """
-        this.$fieldName:N = $trackedValueType:T.changedValue($dtoMethodParams:N);
+        this.$fieldName:N = $changedValue:T($dtoMethodParams:N);
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParams", params);
-    methodDto.addArgument("trackedValueType", TRACKED_VALUE_TYPE);
+    methodDto.addArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
 
     methodDto.setPriority(
         transform == null ? BuilderMethodDto.PRIORITY_HIGHEST : BuilderMethodDto.PRIORITY_HIGH);
@@ -267,7 +267,7 @@ public final class MethodGeneratorUtil {
           ? %s
           : %s;
         $dtoMethodParam:N.accept(builder);
-        this.$fieldName:N = $trackedValueType:T.changedValue($buildExpression:N);
+        this.$fieldName:N = $changedValue:T($buildExpression:N);
         return this;
         """
             .formatted(
@@ -283,7 +283,7 @@ public final class MethodGeneratorUtil {
     methodDto.addArgument("helperType", fieldBuilderType);
     methodDto.addArgument("buildExpression", buildExpression);
     additionalTemplateArguments.forEach(methodDto::addArgument);
-    methodDto.addArgument("trackedValueType", TRACKED_VALUE_TYPE);
+    methodDto.addArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();
     methodDto.setJavadoc(
@@ -443,13 +443,13 @@ public final class MethodGeneratorUtil {
           ? this.$fieldName:N.value()
           : new $helperType:T();
         $dtoMethodParam:N.accept(consumer);
-        this.$fieldName:N = $trackedValueType:T.changedValue(consumer);
+        this.$fieldName:N = $changedValue:T(consumer);
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("helperType", fieldType);
-    methodDto.addArgument("trackedValueType", TRACKED_VALUE_TYPE);
+    methodDto.addArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();

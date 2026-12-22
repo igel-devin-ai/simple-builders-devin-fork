@@ -191,12 +191,12 @@ public class StringFormatHelperGenerator implements MethodGenerator {
     methodDto.addParameter(argsParam);
     methodDto.setCode(
         """
-        this.$fieldName:N = $trackedValueType:T.changedValue($transform:N);
+        this.$fieldName:N = $changedValue:T($transform:N);
         return this;
         """);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("transform", transform);
-    methodDto.addArgument("trackedValueType", TRACKED_VALUE_TYPE);
+    methodDto.addArgument("changedValue", TRACKED_VALUE_TYPE, "changedValue");
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
     methodDto.setJavadoc(
         JavadocDtoBuilder.create()

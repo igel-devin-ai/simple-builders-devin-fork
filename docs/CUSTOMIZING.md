@@ -88,6 +88,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMemberReference;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
@@ -121,13 +122,15 @@ public class CustomValidationGenerator implements MethodGenerator {
                         .codeFormat(
                             """
                             if ($paramName:N != null && $paramName:N.contains("@")) {
-                              this.$fieldName:N = $trackedValueType:T.changedValue($paramName:N);
+                              this.$fieldName:N = $changedValue:T($paramName:N);
                               return this; }
                             throw new IllegalArgumentException("Invalid email: " + $paramName:N);
                             """)
                         .codeArgument("paramName", parameterName)
                         .codeArgument("fieldName", fieldName)
-                        .codeArgument("trackedValueType", TRACKED_VALUE_TYPE))
+                        .codeArgument(
+                            new MethodCodeStaticMemberReference(
+                                "changedValue", TRACKED_VALUE_TYPE, "changedValue")))
                 .build();
 
         return List.of(method);
