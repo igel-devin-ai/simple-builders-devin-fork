@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.ProbeProcessor;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -59,7 +60,7 @@ class BuilderDefinitionCreatorTest {
             (roundEnv, processingEnv) -> {
               var dto = typeElement(processingEnv, "test.AccessorDto");
               return names.stream()
-                  .map(name -> BuilderDefinitionCreator.propertyNameFromAccessor(method(dto, name)))
+                  .map(name -> JavaLangAnalyser.propertyNameFromAccessor(method(dto, name)))
                   .toList();
             },
             CodegenTestUtils.forSource(

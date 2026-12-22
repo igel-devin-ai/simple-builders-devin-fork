@@ -932,9 +932,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         if (!interfaceMethod || hasBody) {
           method.setStatic(methodDto.isStatic());
         }
+        if (!interfaceMethod) {
+          method.setFinal(methodDto.isFinal());
+        }
       } else {
         applyVisibility(method, methodDto.getModifier().orElse(null));
         method.setStatic(methodDto.isStatic());
+        method.setFinal(methodDto.isFinal());
       }
 
       addGenericDeclarations(method, methodDto.getGenericParameters(), collidingSimpleNames);

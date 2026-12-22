@@ -24,12 +24,24 @@
 
 package org.javahelpers.simple.builders.processor.generators.builder;
 
+import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation;
+
+import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.lang.model.SourceVersion;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.TypeElement;
+import org.apache.commons.lang3.StringUtils;
+import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -66,6 +78,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
 
   @Override
   public void enhanceBuilder(BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
+    warnAboutUncopyableProperties(builderDto, context);
     builderDto.addConstructor(createEmptyConstructor(builderDto));
     builderDto.addConstructor(createFromInstanceConstructor(builderDto));
   }
@@ -138,5 +151,64 @@ public class ConstructorEnhancer implements BuilderEnhancer {
             .build());
 
     return constructor;
+  }
+
+  private static void addGetterOnlyUncopyableProperties(
+      TypeElement annotatedType,
+      BuilderDefinitionDto builderDto,
+      BuilderProcessingContext context,
+      Set<String> uncopyableProperties) {
+    Set<String> builderProperties =
+        builderDto.getAllFieldsForBuilder().stream()
+            .map(BuilderFieldDto::getOriginalFieldName)
+            .collect(Collectors.toSet());
+    JavaLangAnalyser.findGetterMethods(annotatedType, context).stream()
+        .filter(method -> !hasIgnoreAnnotation(method))
+        .map(ConstructorEnhancer::getterPropertyName)
+        .filter(Objects::nonNull)
+        .filter(propertyName -> !builderProperties.contains(propertyName))
+        .filter(propertyName -> !hasIgnoredSetter(annotatedType, propertyName, context))
+        .forEach(uncopyableProperties::add);
+  }
+
+  private static boolean hasIgnoreAnnotation(ExecutableElement method) {
+    return !hasNotAnnotation(IgnoreInBuilder.class, method);
+  }
+
+  private static boolean hasIgnoredSetter(
+      TypeElement annotatedType, String propertyName, BuilderProcessingContext context) {
+    return JavaLangAnalyser.findSetterForField(annotatedType, propertyName, context)
+        .filter(ConstructorEnhancer::hasIgnoreAnnotation)
+        .isPresent();
+  }
+
+  private static String getterPropertyName(ExecutableElement method) {
+    String propertyName = JavaLangAnalyser.propertyNameOf(method);
+    return propertyName.isEmpty() || !SourceVersion.isName(propertyName) ? null : propertyName;
+  }
+
+  private static void warnAboutUncopyableProperties(
+      BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
+    TypeElement annotatedType =
+        context.getTypeElement(builderDto.getBuildingTargetTypeName().getRawQualifiedName());
+    if (annotatedType == null) {
+      return;
+    }
+    Set<String> uncopyableProperties = new LinkedHashSet<>();
+    builderDto.getAllFieldsForBuilder().stream()
+        .filter(field -> field.getGetterInfo() == null)
+        .map(BuilderFieldDto::getFieldNameInBuilder)
+        .forEach(uncopyableProperties::add);
+    addGetterOnlyUncopyableProperties(annotatedType, builderDto, context, uncopyableProperties);
+    if (!uncopyableProperties.isEmpty()) {
+      int uncopyableCount = uncopyableProperties.size();
+      context.warning(
+          annotatedType,
+          "%s: with()/copy constructor cannot copy %d propert%s: %s",
+          annotatedType.getSimpleName(),
+          uncopyableCount,
+          uncopyableCount == 1 ? "y" : "ies",
+          StringUtils.join(uncopyableProperties, ", "));
+    }
   }
 }
