@@ -217,14 +217,14 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
-   * Adds a static member reference rendered through a {@code :T} placeholder.
+   * Adds a static method reference rendered through a {@code :T} placeholder.
    *
    * @param name name of placeholder
-   * @param owner type declaring the static member
-   * @param memberName name of the static member
+   * @param owner type declaring the static method
+   * @param methodName name of the static method
    */
-  public void addArgument(String name, TypeName owner, String memberName) {
-    methodCodeDto.addArgument(name, owner, memberName);
+  public void addArgument(String name, TypeName owner, String methodName) {
+    methodCodeDto.addArgument(name, owner, methodName);
   }
 
   /**

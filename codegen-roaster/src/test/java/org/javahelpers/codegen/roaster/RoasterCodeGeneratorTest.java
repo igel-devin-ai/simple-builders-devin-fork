@@ -44,6 +44,7 @@ import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
+import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -65,6 +66,32 @@ import org.junit.jupiter.params.provider.ValueSource;
  * ({@link TestingGenerationEnvironment}) and the emitted source is asserted as a whole text block.
  */
 class RoasterCodeGeneratorTest {
+
+  @Test
+  void codeArgumentRegistrationAddsStaticImportBeforeRendering() throws Exception {
+    MethodCodeDto code = new MethodCodeDto();
+    code.setCodeFormat("return $empty:T();");
+    code.addArgument("empty", new TypeName("java.util", "Collections"), "emptyList");
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("StaticMethodTarget")
+            .method(
+                method ->
+                    method
+                        .methodName("values")
+                        .returnType(TypeNameList.of(TypeName.of(String.class)))
+                        .methodCodeDto(code))
+            .buildTarget();
+
+    String source = generate(target).generatedSource();
+    assertContaining(
+        source, "import static java.util.Collections.emptyList;", "return emptyList();");
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(JavaFileObjects.forSourceString("test.StaticMethodTarget", source));
+    assertThat(compilation).succeededWithoutWarnings();
+  }
 
   @ParameterizedTest
   @ValueSource(strings = {"java.lang", "a"})

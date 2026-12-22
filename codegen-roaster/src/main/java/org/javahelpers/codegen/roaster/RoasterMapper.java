@@ -37,7 +37,7 @@ import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMemberReference;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -373,15 +373,15 @@ public final class RoasterMapper {
         code = code.replace("$" + label + ":N", stringPlaceholder.getValue());
         code = code.replace("$" + label + ":L", stringPlaceholder.getValue());
         code = code.replace("$" + label + ":S", quote(stringPlaceholder.getValue()));
-      } else if (placeHolderValue instanceof MethodCodeStaticMemberReference memberReference) {
-        TypeName owner = memberReference.getValue();
-        String member = memberReference.getMemberName();
-        Set<String> importedMembers =
+      } else if (placeHolderValue instanceof MethodCodeStaticMethodReference methodReference) {
+        TypeName owner = methodReference.getValue();
+        String methodName = methodReference.getMethodName();
+        Set<String> importedMethods =
             staticImports.getOrDefault(owner.getRawQualifiedName(), Set.of());
         String reference =
-            importedMembers.contains(member) || importedMembers.contains("*")
-                ? member
-                : mapType(owner, collidingSimpleNames) + "." + member;
+            importedMethods.contains(methodName) || importedMethods.contains("*")
+                ? methodName
+                : mapType(owner, collidingSimpleNames) + "." + methodName;
         code = code.replace("$" + label + ":T", reference);
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
         code =

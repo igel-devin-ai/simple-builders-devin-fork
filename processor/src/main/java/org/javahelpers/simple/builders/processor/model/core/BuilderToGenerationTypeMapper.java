@@ -37,7 +37,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMemberReference;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -197,13 +197,13 @@ public class BuilderToGenerationTypeMapper {
       for (MethodCodePlaceholder<?> argument : classMethod.getMethodCodeDto().getCodeArguments()) {
         if (argument instanceof MethodCodeStringPlaceholder stringPlaceholder) {
           method.addArgument(stringPlaceholder.getLabel(), stringPlaceholder.getValue());
-        } else if (argument instanceof MethodCodeStaticMemberReference memberReference) {
+        } else if (argument instanceof MethodCodeStaticMethodReference methodReference) {
           method
               .getMethodCodeDto()
               .addArgument(
-                  memberReference.getLabel(),
-                  memberReference.getValue(),
-                  memberReference.getMemberName());
+                  methodReference.getLabel(),
+                  methodReference.getValue(),
+                  methodReference.getMethodName());
         } else if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
           method.addArgument(typePlaceholder.getLabel(), typePlaceholder.getValue());
         }

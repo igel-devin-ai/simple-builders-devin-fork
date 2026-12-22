@@ -36,7 +36,7 @@ import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMemberReference;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -329,12 +329,12 @@ class RoasterMapperTest {
   }
 
   @Test
-  void resolveCodeTemplate_shortensImportedStaticMember() {
+  void resolveCodeTemplate_shortensImportedStaticMethod() {
     TypeName owner = new TypeName("example", "Factory");
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $create:T();")
-            .codeArgument(new MethodCodeStaticMemberReference("create", owner, "create"))
+            .codeArgument(new MethodCodeStaticMethodReference("create", owner, "create"))
             .build();
 
     assertEquals(
@@ -344,12 +344,12 @@ class RoasterMapperTest {
   }
 
   @Test
-  void resolveCodeTemplate_keepsNonImportedMemberQualified() {
+  void resolveCodeTemplate_keepsNonImportedMethodQualified() {
     TypeName owner = new TypeName("example", "Factory");
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $other:T();")
-            .codeArgument(new MethodCodeStaticMemberReference("other", owner, "other"))
+            .codeArgument(new MethodCodeStaticMethodReference("other", owner, "other"))
             .build();
 
     assertEquals(
@@ -364,7 +364,7 @@ class RoasterMapperTest {
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $create:T();")
             .codeArgument(
-                new MethodCodeStaticMemberReference(
+                new MethodCodeStaticMethodReference(
                     "create", new TypeName("example", "Factory"), "create"))
             .build();
 
@@ -377,19 +377,55 @@ class RoasterMapperTest {
   }
 
   @Test
-  void resolveCodeTemplate_shortensWildcardImportedMembers() {
+  void resolveCodeTemplate_shortensWildcardImportedMethods() {
     TypeName owner = new TypeName("example", "Factory");
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
-            .codeFormat("$create:T(); return $default:T;")
-            .codeArgument(new MethodCodeStaticMemberReference("create", owner, "create"))
-            .codeArgument(new MethodCodeStaticMemberReference("default", owner, "DEFAULT"))
+            .codeFormat("$create:T(); $reset:T();")
+            .codeArgument(new MethodCodeStaticMethodReference("create", owner, "create"))
+            .codeArgument(new MethodCodeStaticMethodReference("reset", owner, "reset"))
             .build();
 
     assertEquals(
-        "create(); return DEFAULT;",
+        "create(); reset();",
         RoasterMapper.resolveCodeTemplate(
             code, collisions(), List.of(new StaticImport(owner, "*"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_shortensQualifiedStaticMethodConstructorWithImport() {
+    CodeTemplateDto code = new CodeTemplateDto();
+    code.setCodeFormat("return $create:T();");
+    code.addCodeArgument(new MethodCodeStaticMethodReference("create", "example.Factory.create"));
+
+    assertEquals(
+        "return create();",
+        RoasterMapper.resolveCodeTemplate(
+            code,
+            collisions(),
+            List.of(new StaticImport(new TypeName("example", "Factory"), "create"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_qualifiesQualifiedStaticMethodConstructorWithoutImport() {
+    CodeTemplateDto code = new CodeTemplateDto();
+    code.setCodeFormat("return $create:T();");
+    code.addCodeArgument(new MethodCodeStaticMethodReference("create", "example.Factory.create"));
+
+    assertEquals("return Factory.create();", RoasterMapper.resolveCodeTemplate(code, collisions()));
+  }
+
+  @Test
+  void resolveCodeTemplate_rejectsIncompleteQualifiedStaticMethodNames() {
+    for (String qualifiedMethod :
+        List.of("", "create", ".create", "example.Factory.", "example..Factory.create")) {
+      assertThrows(
+          IllegalArgumentException.class,
+          () -> new MethodCodeStaticMethodReference("create", qualifiedMethod));
+    }
+    assertThrows(
+        NullPointerException.class,
+        () -> new MethodCodeStaticMethodReference("create", (String) null));
   }
 
   @Test
@@ -398,7 +434,7 @@ class RoasterMapperTest {
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $create:T();")
             .codeArgument(
-                new MethodCodeStaticMemberReference(
+                new MethodCodeStaticMethodReference(
                     "create", new TypeName("example", "Factory"), "create"))
             .build();
 
