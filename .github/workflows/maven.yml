@@ -140,6 +140,7 @@ jobs:
         {
           printf 'pr_number=%s\n' "$PR_NUMBER"
           printf 'pr_head_sha=%s\n' "$PR_HEAD_SHA"
+          printf 'built_sha=%s\n' "$(git rev-parse HEAD)"
           printf 'pr_head_ref=%s\n' "$PR_HEAD_REF"
           printf 'pr_base_ref=%s\n' "$PR_BASE_REF"
         } > sonar-analysis-data/pr-event.env
