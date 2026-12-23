@@ -44,7 +44,6 @@ import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
-import org.javahelpers.codegen.SourceFormatter;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
@@ -118,13 +117,17 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   /** Reporter for problems found during generation; the reporter decides the severity. */
   private final GenerationIssueReporter issueReporter;
 
+  /** Formatter applied to every generated type, configured once for the compilation. */
+  private final SourceFormatter formatter;
+
   /**
    * Creates a code generator using the given generation environment.
    *
    * @param environment the generation environment providing processing environment, logger,
    *     performance tracker and issue reporter
+   * @param formatter formatter applied before generated source is written
    */
-  public RoasterCodeGenerator(GenerationEnvironment environment) {
+  public RoasterCodeGenerator(GenerationEnvironment environment, SourceFormatter formatter) {
     this.environment = Objects.requireNonNull(environment, "environment must not be null");
     this.logger = Objects.requireNonNull(environment.getLogger(), "logger must not be null");
     this.performanceTracker =
@@ -132,18 +135,17 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             environment.getPerformanceTracker(), "performanceTracker must not be null");
     this.issueReporter =
         Objects.requireNonNull(environment.getIssueReporter(), "issueReporter must not be null");
+    this.formatter = Objects.requireNonNull(formatter, "formatter must not be null");
   }
 
   /**
    * Generates a class from the given class definition.
    *
    * @param classDef DTO containing all information to create the class
-   * @param formatter formats the generated source before it is written
    * @throws CodeGenerationException if there is an error in source code generation
    */
   @Override
-  public void generateClass(GenerationTargetDto classDef, SourceFormatter formatter)
-      throws CodeGenerationException {
+  public void generateClass(GenerationTargetDto classDef) throws CodeGenerationException {
     logger.debugStartOperation(
         "Code generation for class: %s", classDef.getTypeName().getClassName());
 
@@ -155,7 +157,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       String unformatted = source.toUnformattedString();
       performanceTracker.endPhase(PHASE_STRING_GENERATION);
       performanceTracker.startPhase();
-      sourceCode = formatSource(unformatted, formatter);
+      sourceCode = formatSource(unformatted);
       // Roaster renders some java.lang annotations (e.g. @SuppressWarnings, @Deprecated with
       // members) with their FQN (@java.lang.SuppressWarnings) even though java.lang types don't
       // need qualification. Fix this by replacing @java.lang.Xxx with @Xxx for known annotations.
@@ -198,7 +200,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   // Roaster's addParameter cannot split generics on both an owner and its member.
 
-  private String formatSource(String rawSource, SourceFormatter formatter) {
+  private String formatSource(String rawSource) {
     return formatter.format(rawSource);
   }
 

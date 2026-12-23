@@ -45,9 +45,7 @@ public interface ClassCodeGenerator {
    * Generates a type of the target's declared kind and writes the source file.
    *
    * @param classDef compilation unit containing the declaration and its imports
-   * @param formatter formats the generated source before it is written
    * @throws CodeGenerationException if there is an error in source code generation
    */
-  void generateClass(GenerationTargetDto classDef, SourceFormatter formatter)
-      throws CodeGenerationException;
+  void generateClass(GenerationTargetDto classDef) throws CodeGenerationException;
 }

@@ -27,7 +27,6 @@ package org.javahelpers.codegen.roaster;
 import static org.javahelpers.codegen.roaster.RoasterCodeGeneratorTest.assertGeneratedSource;
 
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
@@ -96,8 +95,7 @@ class ShowcaseGenerationTest {
                                         .description("Returns the display name.")
                                         .returns("the display name"))
                             .code("return name;"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -132,13 +130,6 @@ class ShowcaseGenerationTest {
     GenerationTargetDto target = new GenerationTargetDto();
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
-    return target;
-  }
-
-  private static GenerationTargetDto target(
-      String packageName, TypeDeclarationDto declaration, FormattingMode formattingMode) {
-    GenerationTargetDto target = target(packageName, declaration);
-    target.setFormattingMode(formattingMode);
     return target;
   }
 }
