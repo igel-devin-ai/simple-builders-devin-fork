@@ -32,8 +32,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import org.apache.commons.lang3.StringUtils;
-import org.javahelpers.codegen.SourceFormatter;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.jboss.forge.roaster.Roaster;
 import org.jboss.forge.roaster.model.util.FormatterProfileReader;
@@ -45,9 +43,9 @@ import org.jboss.forge.roaster.model.util.FormatterProfileReader;
  * (tab indentation, concatenated imports/javadoc, missing javadoc asterisk prefixes). It is not a
  * general-purpose source code formatter.
  *
- * <p>Supports three modes controlled by {@link FormattingMode}: full Eclipse JDT formatting,
- * lightweight cosmetic post-processing, or no formatting at all. See the {@link FormattingMode}
- * enum for details on each mode.
+ * <p>Supports three modes controlled by {@link RoasterFormattingMode}: full Eclipse JDT formatting,
+ * lightweight cosmetic post-processing, or no formatting at all. See the {@link
+ * RoasterFormattingMode} enum for details on each mode.
  *
  * <p>The Eclipse formatter profile can be overridden with a file system path or classpath resource.
  */
@@ -57,36 +55,23 @@ public final class RoasterSourceFormatter implements SourceFormatter {
   private static final int SPACES_PER_TAB = 2;
 
   private final ProcessingLogger logger;
-  private final FormattingMode formattingMode;
+  private final RoasterFormattingMode formattingMode;
   private final String formatterProfileResource;
   private Properties formatterProperties;
 
   /**
-   * Creates a formatter instance.
+   * Creates a formatter instance reading mode and profile from the given options.
    *
    * @param logger logger for warnings (e.g. formatter profile load failures)
-   * @param formattingMode the formatting mode to use for source code post-processing
-   * @throws NullPointerException if logger or formattingMode is null
+   * @param options the backend options carrying formatting mode and formatter profile
+   * @throws NullPointerException if logger or options is null
    */
-  public RoasterSourceFormatter(ProcessingLogger logger, FormattingMode formattingMode) {
-    this(logger, formattingMode, null);
-  }
-
-  /**
-   * Creates a formatter instance with an optional Eclipse formatter profile override.
-   *
-   * @param logger logger for warnings (e.g. formatter profile load failures)
-   * @param formattingMode the formatting mode to use for source code post-processing
-   * @param formatterProfile file system path or classpath resource for the Eclipse formatter
-   *     profile; blank values use the bundled default
-   * @throws NullPointerException if logger or formattingMode is null
-   */
-  public RoasterSourceFormatter(
-      ProcessingLogger logger, FormattingMode formattingMode, String formatterProfile) {
+  public RoasterSourceFormatter(ProcessingLogger logger, RoasterOptions options) {
     this.logger = Objects.requireNonNull(logger, "logger must not be null");
-    this.formattingMode = Objects.requireNonNull(formattingMode, "formattingMode must not be null");
+    this.formattingMode =
+        Objects.requireNonNull(options, "options must not be null").formattingMode();
     this.formatterProfileResource =
-        StringUtils.defaultIfBlank(formatterProfile, DEFAULT_FORMATTER_PROFILE_RESOURCE);
+        StringUtils.defaultIfBlank(options.formatterProfile(), DEFAULT_FORMATTER_PROFILE_RESOURCE);
   }
 
   private Properties formatterProperties() {
@@ -97,10 +82,10 @@ public final class RoasterSourceFormatter implements SourceFormatter {
   }
 
   /**
-   * Initializes formatter properties for the given mode. Only {@link FormattingMode#JDT} loads an
-   * Eclipse formatter profile; the other modes use lightweight or no formatting.
+   * Initializes formatter properties for the given mode. Only {@link RoasterFormattingMode#JDT}
+   * loads an Eclipse formatter profile; the other modes use lightweight or no formatting.
    */
-  private Properties initializeFormatterProperties(FormattingMode mode) {
+  private Properties initializeFormatterProperties(RoasterFormattingMode mode) {
     return switch (mode) {
       case JDT -> loadJdtFormatterProperties();
       case LIGHTWEIGHT -> {
@@ -124,11 +109,11 @@ public final class RoasterSourceFormatter implements SourceFormatter {
   }
 
   /**
-   * Formats the given raw source code according to the configured {@link FormattingMode}.
+   * Formats the given raw source code according to the configured {@link RoasterFormattingMode}.
    *
-   * <p>If {@link FormattingMode#NONE}, the raw source is returned as-is. If {@link
-   * FormattingMode#LIGHTWEIGHT} or if the Eclipse formatter profile is unavailable, the lightweight
-   * formatter is used. Otherwise the full Eclipse JDT formatter is applied.
+   * <p>If {@link RoasterFormattingMode#NONE}, the raw source is returned as-is. If {@link
+   * RoasterFormattingMode#LIGHTWEIGHT} or if the Eclipse formatter profile is unavailable, the
+   * lightweight formatter is used. Otherwise the full Eclipse JDT formatter is applied.
    *
    * @param rawSource the unformatted Java source code from Roaster's {@code toUnformattedString()}
    * @return the formatted source code
@@ -136,10 +121,10 @@ public final class RoasterSourceFormatter implements SourceFormatter {
   @Override
   public String format(String rawSource) {
     Properties properties = formatterProperties();
-    if (formattingMode == FormattingMode.NONE) {
+    if (formattingMode == RoasterFormattingMode.NONE) {
       return rawSource;
     }
-    if (formattingMode == FormattingMode.LIGHTWEIGHT) {
+    if (formattingMode == RoasterFormattingMode.LIGHTWEIGHT) {
       return lightweightFormat(rawSource);
     }
     if (properties.isEmpty()) {
@@ -458,7 +443,7 @@ public final class RoasterSourceFormatter implements SourceFormatter {
 
   /**
    * Loads the user-configured profile; warns and returns empty when it cannot be loaded. Invoked
-   * only for {@link FormattingMode#JDT} formatting.
+   * only for {@link RoasterFormattingMode#JDT} formatting.
    *
    * @param location file system path or classpath resource
    * @return the loaded formatter properties, or empty when loading fails
@@ -484,8 +469,8 @@ public final class RoasterSourceFormatter implements SourceFormatter {
 
   /**
    * Loads the bundled profile; warns and returns empty properties when it cannot be loaded. Invoked
-   * only for {@link FormattingMode#JDT} formatting, either directly or as fallback for a configured
-   * profile that could not be loaded.
+   * only for {@link RoasterFormattingMode#JDT} formatting, either directly or as fallback for a
+   * configured profile that could not be loaded.
    */
   private Properties loadBundledProfile() {
     try {

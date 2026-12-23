@@ -103,7 +103,6 @@ class BuilderJavadocExampleTest {
         *     .pages(() -> 42)
         *     .pagesUpdate(Math::abs)
         *     .tags(List.of("example tags"))
-        *     .tags(() -> List.of("example tags"))
         *     .tags(t -> t.add("example tags"))
         *     .tags("example tags", "example tags")
         *     .tagsUpdate(list -> list.stream().sorted().toList())

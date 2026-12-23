@@ -33,7 +33,6 @@ import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
@@ -139,7 +138,6 @@ public class MinimalProcessor
     }
     return builder
         .packageName(definition.builderTypeName().getPackageName())
-        .formattingMode(FormattingMode.NONE)
         .method(
             m ->
                 m.methodName("build")

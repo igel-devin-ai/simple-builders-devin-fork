@@ -111,6 +111,33 @@ public class CodeTemplateDto {
     addCodeBlockImport(value);
   }
 
+  /**
+   * Adds a static method reference rendered through a {@code :T} placeholder and its static import.
+   *
+   * @param name name of placeholder
+   * @param owner type declaring the static method
+   * @param methodName name of the static method
+   */
+  public void addArgument(String name, TypeName owner, String methodName) {
+    addStaticMethodReference(new MethodCodeStaticMethodReference(name, owner, methodName));
+  }
+
+  /**
+   * Adds a static method reference and its static import.
+   *
+   * @param name name of placeholder
+   * @param qualifiedMethod qualified owner type followed by the method name
+   * @throws IllegalArgumentException if the owner or method name is missing
+   */
+  public void addStaticMethodArgument(String name, String qualifiedMethod) {
+    addStaticMethodReference(new MethodCodeStaticMethodReference(name, qualifiedMethod));
+  }
+
+  private void addStaticMethodReference(MethodCodeStaticMethodReference reference) {
+    codeArguments.add(reference);
+    codeBlockImports.add(new StaticImport(reference.getValue(), reference.getMethodName()));
+  }
+
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
   }

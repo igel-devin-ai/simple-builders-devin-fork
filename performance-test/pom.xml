@@ -31,11 +31,30 @@
     <!-- Performance tracking disabled by default; enable with -Asimplebuilder.performanceTracking=true -->
     <simplebuilder.performanceTracking>false</simplebuilder.performanceTracking>
     <simplebuilder.performanceOutputFile></simplebuilder.performanceOutputFile>
-    <simplebuilder.formattingMode>jdt</simplebuilder.formattingMode>
+    <simplebuilder.roaster.formattingMode>jdt</simplebuilder.roaster.formattingMode>
 
-    <plugin.maven.compiler.version>3.16.0</plugin.maven.compiler.version>
-    <plugin.maven.deploy.version>3.2.0</plugin.maven.deploy.version>
+    <plugin.central.publishing.version>0.12.0</plugin.central.publishing.version>
+    <plugin.code-format.version>2.29</plugin.code-format.version>
+    <plugin.cyclonedx.version>2.9.3</plugin.cyclonedx.version>
+    <plugin.jacoco.version>0.8.16</plugin.jacoco.version>
     <plugin.license.version>5.1.2</plugin.license.version>
+    <plugin.maven.clean.version>3.5.0</plugin.maven.clean.version>
+    <plugin.maven.compiler.version>3.16.0</plugin.maven.compiler.version>
+    <plugin.maven.dependency.version>3.11.0</plugin.maven.dependency.version>
+    <plugin.maven.deploy.version>3.2.0</plugin.maven.deploy.version>
+    <plugin.maven.enforcer.version>3.7.0</plugin.maven.enforcer.version>
+    <plugin.maven.gpg.version>3.2.8</plugin.maven.gpg.version>
+    <plugin.maven.help.version>3.6.0</plugin.maven.help.version>
+    <plugin.maven.install.version>3.2.0</plugin.maven.install.version>
+    <plugin.maven.jar.version>3.5.1</plugin.maven.jar.version>
+    <plugin.maven.javadoc.version>3.12.0</plugin.maven.javadoc.version>
+    <plugin.maven.project-info-reports.version>3.9.0</plugin.maven.project-info-reports.version>
+    <plugin.maven.resources.version>3.5.0</plugin.maven.resources.version>
+    <plugin.maven.site.version>3.22.0</plugin.maven.site.version>
+    <plugin.maven.source.version>3.4.0</plugin.maven.source.version>
+    <plugin.maven.surefire.version>3.7.0</plugin.maven.surefire.version>
+    <plugin.sonar.version>5.9.0.7382</plugin.sonar.version>
+    <plugin.versions.version>2.26.0</plugin.versions.version>
   </properties>
 
   <dependencies>
@@ -52,12 +71,85 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>com.mycila</groupId>
+          <artifactId>license-maven-plugin</artifactId>
+          <version>${plugin.license.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>${plugin.maven.deploy.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>${plugin.maven.compiler.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>${plugin.maven.clean.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>${plugin.maven.resources.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>${plugin.maven.surefire.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>${plugin.maven.jar.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>${plugin.maven.install.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-site-plugin</artifactId>
+          <version>${plugin.maven.site.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>${plugin.maven.dependency.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-help-plugin</artifactId>
+          <version>${plugin.maven.help.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>${plugin.maven.enforcer.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-project-info-reports-plugin</artifactId>
+          <version>${plugin.maven.project-info-reports.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>versions-maven-plugin</artifactId>
+          <version>${plugin.versions.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <!-- License Header Check -->
       <plugin>
         <groupId>com.mycila</groupId>
         <artifactId>license-maven-plugin</artifactId>
-        <version>${plugin.license.version}</version>
         <configuration>
           <licenseSets>
             <licenseSet>
@@ -89,7 +181,6 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-deploy-plugin</artifactId>
-        <version>${plugin.maven.deploy.version}</version>
         <configuration>
           <skip>true</skip>
         </configuration>
@@ -98,7 +189,6 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>${plugin.maven.compiler.version}</version>
         <configuration>
           <source>${java.version}</source>
           <target>${java.version}</target>
@@ -136,7 +226,6 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-compiler-plugin</artifactId>
-            <version>${plugin.maven.compiler.version}</version>
             <executions>
               <execution>
                 <id>default-compile</id>
@@ -151,7 +240,7 @@
                   <compilerArgs>
                     <arg>-Asimplebuilder.performanceTracking=${simplebuilder.performanceTracking}</arg>
                     <arg>-Asimplebuilder.performanceOutputFile=${simplebuilder.performanceOutputFile}</arg>
-                    <arg>-Asimplebuilder.formattingMode=${simplebuilder.formattingMode}</arg>
+                    <arg>-Asimplebuilder.roaster.formattingMode=${simplebuilder.roaster.formattingMode}</arg>
                   </compilerArgs>
                 </configuration>
               </execution>
@@ -176,7 +265,6 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-compiler-plugin</artifactId>
-            <version>${plugin.maven.compiler.version}</version>
             <executions>
               <execution>
                 <id>default-compile</id>
@@ -191,7 +279,7 @@
                   <compilerArgs>
                     <arg>-Asimplebuilder.performanceTracking=${simplebuilder.performanceTracking}</arg>
                     <arg>-Asimplebuilder.performanceOutputFile=${simplebuilder.performanceOutputFile}</arg>
-                    <arg>-Asimplebuilder.formattingMode=${simplebuilder.formattingMode}</arg>
+                    <arg>-Asimplebuilder.roaster.formattingMode=${simplebuilder.roaster.formattingMode}</arg>
                   </compilerArgs>
                 </configuration>
               </execution>
@@ -220,7 +308,6 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-compiler-plugin</artifactId>
-            <version>${plugin.maven.compiler.version}</version>
             <executions>
               <execution>
                 <id>default-compile</id>
@@ -260,7 +347,6 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-compiler-plugin</artifactId>
-            <version>${plugin.maven.compiler.version}</version>
             <executions>
               <execution>
                 <id>default-compile</id>
@@ -280,4 +366,14 @@
       </build>
     </profile>
   </profiles>
+  <reporting>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-project-info-reports-plugin</artifactId>
+        <version>${plugin.maven.project-info-reports.version}</version>
+      </plugin>
+    </plugins>
+  </reporting>
+
 </project>

@@ -31,7 +31,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -45,22 +44,12 @@ public final class GenerationTargetDto {
 
   private TypeDeclarationDto declaration;
 
-  private FormattingMode formattingMode;
-
   public TypeDeclarationDto getDeclaration() {
     return declaration;
   }
 
   public void setDeclaration(TypeDeclarationDto declaration) {
     this.declaration = Objects.requireNonNull(declaration);
-  }
-
-  public FormattingMode getFormattingMode() {
-    return formattingMode;
-  }
-
-  public void setFormattingMode(FormattingMode formattingMode) {
-    this.formattingMode = formattingMode;
   }
 
   public TypeName getTypeName() {
@@ -104,7 +93,6 @@ public final class GenerationTargetDto {
         .append(packageName, that.packageName)
         .append(imports, that.imports)
         .append(declaration, that.declaration)
-        .append(formattingMode, that.formattingMode)
         .isEquals();
   }
 
@@ -114,7 +102,6 @@ public final class GenerationTargetDto {
         .append(packageName)
         .append(imports)
         .append(declaration)
-        .append(formattingMode)
         .toHashCode();
   }
 
@@ -124,7 +111,6 @@ public final class GenerationTargetDto {
         .append("packageName", packageName)
         .append("imports", imports)
         .append("declaration", declaration)
-        .append("formattingMode", formattingMode)
         .toString();
   }
 }

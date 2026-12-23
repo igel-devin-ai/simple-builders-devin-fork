@@ -44,7 +44,6 @@ import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
-import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -111,6 +110,9 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     // Build constructor code body
     MethodCodeDto codeDto = new MethodCodeDto();
     constructor.setMethodCodeDto(codeDto);
+    codeDto.addStaticMethodArgument(
+        MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_LABEL,
+        MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE);
 
     // Initialize fields from instance
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
@@ -121,9 +123,6 @@ public class ConstructorEnhancer implements BuilderEnhancer {
           .getGetterName()
           .ifPresent(
               getterName -> {
-                if (field.getGetterInfo().optional()) {
-                  builderDto.addStaticImport(TrackedValue.class, "initialValueOf");
-                }
                 // Field has a getter - use it
                 if (field.isNonNullable() && !(field.getFieldType() instanceof TypeNamePrimitive)) {
                   // Non-nullable non-primitive field - validate not null
@@ -137,14 +136,19 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                       getterName, fieldName, getterName);
                   codeDto.addCodeBlockImport(IllegalArgumentException.class);
                 }
+                if (field.getGetterInfo().optional()) {
+                  codeDto.addStaticMethodArgument(
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
+                }
                 codeDto.append(
                     field.getGetterInfo().optional()
                         ? """
-                          this.%s = TrackedValue.initialValueOf(instance.%s());
+                          this.%s = $TrackedValue.initialValueOf:T(instance.%s());
                           """
                             .formatted(fieldName, getterName)
                         : """
-                          this.%s = TrackedValue.initialValue(instance.%s());
+                          this.%s = $TrackedValue.initialValue:T(instance.%s());
                           """
                             .formatted(fieldName, getterName));
               });
