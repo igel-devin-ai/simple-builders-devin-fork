@@ -555,5 +555,4 @@ class ImportCollectorTest {
         .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
         .toList();
   }
-
 }
