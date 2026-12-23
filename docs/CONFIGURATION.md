@@ -601,11 +601,11 @@ wins and the update helper is omitted with a conflict warning.
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED`
 
-Generates `addToFieldName()` helper methods for List and Set fields to add single elements.
+Generates `addToFieldName()` helper methods for List and Set fields to add single elements, and for parameterized Map fields to add single entries.
 
 **When ENABLED**:
 ```java
-// Generated methods
+// Generated collection method
 public PersonDtoBuilder addToNicknames(String element) {
     List<String> newCollection;
     if (this.nicknames.isSet()) {
@@ -626,6 +626,46 @@ PersonDto person = PersonDtoBuilder.create()
     .addToTags("developer")
     .build();
 ```
+
+For `Map<K, V>` fields, the generated method copies existing entries, uses `put` semantics, and therefore replaces an existing value for the same key:
+
+```java
+// Generated map method
+public ProjectDtoBuilder addToMetadata(String key, String value) {
+    Map<String, String> newMap = new LinkedHashMap<>();
+    if (this.metadata.isSet()) {
+        newMap.putAll(this.metadata.value());
+    }
+    newMap.put(key, value);
+    this.metadata = changedValue(newMap);
+    return this;
+}
+
+// Usage
+ProjectDto project = ProjectDtoBuilder.create()
+    .addToMetadata("author", "John Doe")
+    .addToMetadata("author", "Jane Doe") // replaces the previous value
+    .build();
+```
+
+For interface-typed maps, the internal copy uses `LinkedHashMap`. For concrete map types, the declared implementation is used when it has an accessible no-argument constructor; otherwise no add helper is generated for that field. Null keys and values are passed through to that backing implementation.
+
+If the map value type has a usable builder, an additional flat overload builds one value before adding the entry:
+
+```java
+public SponsorRegistryDtoBuilder addToSponsors(String key, Consumer<SponsorDtoBuilder> valueBuilderConsumer) {
+    SponsorDtoBuilder valueBuilder = SponsorDtoBuilder.create();
+    valueBuilderConsumer.accept(valueBuilder);
+    return addToSponsors(key, valueBuilder.build());
+}
+
+// Usage
+SponsorRegistryDto registry = SponsorRegistryDtoBuilder.create()
+    .addToSponsors("main", sponsor -> sponsor.name("ACME"))
+    .build();
+```
+
+This overload is omitted when the value type has no usable builder or is itself a functional interface, where a lambda would otherwise be ambiguous with the direct `(key, value)` overload. As with other overloaded consumer helpers, passing an untyped `null` as the second argument is ambiguous and requires a cast.
 
 **When DISABLED**: No addTo helper methods are generated; must use collection setters or consumer methods.
 

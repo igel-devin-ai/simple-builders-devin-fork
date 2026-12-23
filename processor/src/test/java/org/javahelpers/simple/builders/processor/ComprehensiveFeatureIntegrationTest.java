@@ -81,6 +81,7 @@ class ComprehensiveFeatureIntegrationTest {
         import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
         import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
         import java.util.ArrayList;
+        import java.util.LinkedHashMap;
         import java.util.LinkedHashSet;
         import java.util.LinkedList;
         import java.util.List;
@@ -143,6 +144,7 @@ class ComprehensiveFeatureIntegrationTest {
          *     .metadata(Map.of("example metadata", "example metadata"))
          *     .metadata(Map.entry("key", "example metadata"))
          *     .metadataUpdate(Map::copyOf)
+         *     .addToMetadata("example metadata", "example metadata")
          *     .address(AddressDtoBuilder.create().build())
          *     .address(() -> AddressDtoBuilder.create().build())
          *     .address(addressDtoBuilder -> addressDtoBuilder)
@@ -539,6 +541,34 @@ class ComprehensiveFeatureIntegrationTest {
               throw new IllegalStateException("Cannot update 'email' before it is set");
             }
             this.email = changedValue(emailUpdater.apply(this.email.value()));
+            return this;
+          }
+
+          /**
+           * Adds a single entry to <code>metadata</code>, replacing an existing value for the same key.
+           * <p>
+           * Generated from parameter in constructor
+           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToMetadata("example metadata", "example metadata");
+           * }</pre>
+           *
+           * @param key the key with which the value is associated
+           * @param value the value to add
+           * @return current instance of builder
+           */
+          public PersonDtoBuilder addToMetadata(String key, String value) {
+            Map<String, String> newMap = new LinkedHashMap<>();
+            if (this.metadata.isSet()) {
+              newMap.putAll(this.metadata.value());
+            }
+            newMap.put(key, value);
+            this.metadata = changedValue(newMap);
             return this;
           }
 
@@ -1390,7 +1420,8 @@ class ComprehensiveFeatureIntegrationTest {
               }
             }
           }
-        }""";
+        }
+        """;
 
     ProcessorAsserts.assertNormalizedEquals(
         expectedCode,
