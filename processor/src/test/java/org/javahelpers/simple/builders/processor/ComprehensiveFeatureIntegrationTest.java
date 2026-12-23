@@ -151,7 +151,7 @@ class ComprehensiveFeatureIntegrationTest {
          *     .previousAddresses(AddressDtoBuilder.create().build(), AddressDtoBuilder.create().build())
          *     .previousAddressesUpdate(list -> list.stream().sorted().toList())
          *     .addToPreviousAddresses(AddressDtoBuilder.create().build())
-         *     .addToPreviousAddresses(element -> element.name("example"))
+         *     .addToPreviousAddresses(element -> element)
          *     .phoneNumbers(List.of("example phoneNumbers"))
          *     .phoneNumbers(t -> t.add("example phoneNumbers"))
          *     .phoneNumbers("example phoneNumbers", "example phoneNumbers")
@@ -1055,7 +1055,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.addToPreviousAddresses(element -> element.name("example"));
+           * builder.addToPreviousAddresses(element -> element);
            * }</pre>
            *
            * @param elementBuilderConsumer consumer configuring the element builder

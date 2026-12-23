@@ -39,7 +39,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sponsoren(SponsorDtoBuilder.create().build(), SponsorDtoBuilder.create().build())
  *     .sponsorenUpdate(TreeSet::new)
  *     .addToSponsoren(SponsorDtoBuilder.create().build())
- *     .addToSponsoren(element -> element.name("example"))
+ *     .addToSponsoren(element -> element)
  *     .build();
  * }</pre>
  */
@@ -227,7 +227,7 @@ public class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.addToSponsoren(element -> element.name("example"));
+   * builder.addToSponsoren(element -> element);
    * }</pre>
    *
    * @param elementBuilderConsumer consumer configuring the element builder

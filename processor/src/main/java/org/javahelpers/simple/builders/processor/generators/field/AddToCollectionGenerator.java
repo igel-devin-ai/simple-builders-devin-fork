@@ -213,8 +213,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
             .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
             .build());
 
-    addExampleChainFragmentTemplate(
-        methodDto, "#{methodName}(element -> element.name(\"example\"))");
+    addExampleChainFragmentTemplate(methodDto, "#{methodName}(element -> element)");
     return Optional.of(methodDto);
   }
 

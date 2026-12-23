@@ -203,8 +203,27 @@ class AddToCollectionTest {
 
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer)",
-        "return addToTasks(elementBuilder.build());");
+        """
+          /**
+           * Adds a single element to <code>tasks</code>, built by the provided element builder consumer.
+           * <p>
+           * Generated from parameter in constructor {@link ProjectDto#ProjectDto(Set) ProjectDto(Set<TaskDto> tasks)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToTasks(element -> element);
+           * }</pre>
+           *
+           * @param elementBuilderConsumer consumer configuring the element builder
+           * @return current instance of builder
+           */
+          public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer) {
+            TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();
+            elementBuilderConsumer.accept(elementBuilder);
+            return addToTasks(elementBuilder.build());
+          }
+        """);
   }
 
   @Test
@@ -257,8 +276,27 @@ class AddToCollectionTest {
 
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public ProjectDtoBuilder addToTasks(Consumer<TaskBuilder> elementBuilderConsumer)",
-        "return addToTasks(elementBuilder.finish());");
+        """
+          /**
+           * Adds a single element to <code>tasks</code>, built by the provided element builder consumer.
+           * <p>
+           * Generated from parameter in constructor {@link ProjectDto#ProjectDto(List) ProjectDto(List<Task> tasks)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToTasks(element -> element);
+           * }</pre>
+           *
+           * @param elementBuilderConsumer consumer configuring the element builder
+           * @return current instance of builder
+           */
+          public ProjectDtoBuilder addToTasks(Consumer<TaskBuilder> elementBuilderConsumer) {
+            TaskBuilder elementBuilder = TaskBuilder.create();
+            elementBuilderConsumer.accept(elementBuilder);
+            return addToTasks(elementBuilder.finish());
+          }
+        """);
   }
 
   @Test
