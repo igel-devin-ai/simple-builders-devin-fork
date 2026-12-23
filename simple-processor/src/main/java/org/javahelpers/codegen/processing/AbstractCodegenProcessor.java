@@ -130,8 +130,6 @@ public abstract class AbstractCodegenProcessor<
     CompilerArgumentsReader reader = new CompilerArgumentsReader(processingEnv);
     this.logger = createLogger(processingEnv, reader);
     this.context = createContext(processingEnv, reader, logger);
-    CodegenBackendResolver.reportLegacyFormattingOptions(
-        processingEnv, CodegenBackendResolver.deriveOptionPrefix(optionRegistry()), context::error);
     try {
       this.backend =
           CodegenBackendResolver.resolve(

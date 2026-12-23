@@ -100,23 +100,4 @@ final class CodegenBackendResolver {
       return Optional.ofNullable(value).map(String::trim).filter(v -> !v.isEmpty());
     };
   }
-
-  /**
-   * Reports a compile error for the pre-#514 formatting option names, which moved below the
-   * backend's scope.
-   */
-  static void reportLegacyFormattingOptions(
-      ProcessingEnvironment processingEnv, String prefix, GenerationIssueReporter reporter) {
-    if (prefix == null) {
-      return;
-    }
-    for (String legacyKey : new String[] {"formattingMode", "formatterProfile"}) {
-      String legacy = prefix + "." + legacyKey;
-      if (processingEnv.getOptions().containsKey(legacy) || System.getProperty(legacy) != null) {
-        reporter.report(
-            "Option '%s' was removed: formatting moved into the Roaster backend - use '%s.roaster.%s' instead",
-            legacy, prefix, legacyKey);
-      }
-    }
-  }
 }

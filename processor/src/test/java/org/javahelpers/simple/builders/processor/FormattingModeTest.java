@@ -767,28 +767,6 @@ class FormattingModeTest {
   }
 
   @Test
-  void legacyFormattingModeOption_isCompileErrorNamingNewOption() {
-    Compilation compilation =
-        ProcessorTestUtils.createCompiler()
-            .withOptions("-Asimplebuilder.formattingMode=none")
-            .compile(simpleDto());
-
-    assertThat(compilation).failed();
-    assertThat(compilation).hadErrorContaining("simplebuilder.roaster.formattingMode");
-  }
-
-  @Test
-  void legacyFormatterProfileOption_isCompileErrorNamingNewOption() {
-    Compilation compilation =
-        ProcessorTestUtils.createCompiler()
-            .withOptions("-Asimplebuilder.formatterProfile=some-profile.xml")
-            .compile(simpleDto());
-
-    assertThat(compilation).failed();
-    assertThat(compilation).hadErrorContaining("simplebuilder.roaster.formatterProfile");
-  }
-
-  @Test
   void invalidFormattingMode_isCompileErrorNamingAllowedValues() {
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
