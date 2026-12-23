@@ -623,6 +623,24 @@ PersonDto person = PersonDtoBuilder.create()
     .build();
 ```
 
+For collection element types with a usable builder, an additional flat consumer overload is generated:
+
+```java
+public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer) {
+    TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();
+    elementBuilderConsumer.accept(elementBuilder);
+    return addToTasks(elementBuilder.build());
+}
+
+// Usage
+ProjectDto project = ProjectDtoBuilder.create()
+    .name("Example")
+    .addToTasks(task -> task.title("Write documentation"))
+    .build();
+```
+
+The overload is omitted when the element type has no usable builder or is itself a functional interface, where a lambda would otherwise be ambiguous with `addToTasks(TaskOperation element)`.
+
 **When DISABLED**: No addTo helper methods are generated; must use collection setters or consumer methods.
 
 ---

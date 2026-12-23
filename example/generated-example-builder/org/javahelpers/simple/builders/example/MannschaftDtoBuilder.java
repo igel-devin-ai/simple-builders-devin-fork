@@ -40,6 +40,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sponsoren(SponsorDtoBuilder.create().build(), SponsorDtoBuilder.create().build())
  *     .sponsorenUpdate(TreeSet::new)
  *     .addToSponsoren(SponsorDtoBuilder.create().build())
+ *     .addToSponsoren(element -> element.name("example"))
  *     .build();
  * }</pre>
  */
@@ -217,6 +218,26 @@ public class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
     newCollection.add(element);
     this.sponsoren = changedValue(newCollection);
     return this;
+  }
+
+  /**
+   * Adds a single element to <code>sponsoren</code>, built by the provided element builder consumer.
+   * <p>
+   * Generated from setter {@link MannschaftDto#setSponsoren(Set) setSponsoren(Set<SponsorDto> sponsoren)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.addToSponsoren(element -> element.name("example"));
+   * }</pre>
+   *
+   * @param elementBuilderConsumer consumer configuring the element builder
+   * @return current instance of builder
+   */
+  public MannschaftDtoBuilder addToSponsoren(Consumer<SponsorDtoBuilder> elementBuilderConsumer) {
+    SponsorDtoBuilder elementBuilder = SponsorDtoBuilder.create();
+    elementBuilderConsumer.accept(elementBuilder);
+    return addToSponsoren(elementBuilder.build());
   }
 
   /**

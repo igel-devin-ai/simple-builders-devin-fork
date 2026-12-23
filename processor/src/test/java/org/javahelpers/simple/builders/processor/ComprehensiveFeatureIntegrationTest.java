@@ -69,7 +69,6 @@ class ComprehensiveFeatureIntegrationTest {
     assertThat(compilation).succeeded();
 
     String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
-
     // This test uses full code comparison to ensure ALL features are generated.
     // When a new feature is added, this expected code MUST be updated or the test will fail.
     // This will catch when new features like addToFieldName are added but not included here.
@@ -155,6 +154,7 @@ class ComprehensiveFeatureIntegrationTest {
          *     .previousAddresses(AddressDtoBuilder.create().build(), AddressDtoBuilder.create().build())
          *     .previousAddressesUpdate(list -> list.stream().sorted().toList())
          *     .addToPreviousAddresses(AddressDtoBuilder.create().build())
+         *     .addToPreviousAddresses(element -> element.name("example"))
          *     .phoneNumbers(List.of("example phoneNumbers"))
          *     .phoneNumbers(() -> List.of("example phoneNumbers"))
          *     .phoneNumbers(t -> t.add("example phoneNumbers"))
@@ -1112,6 +1112,29 @@ class ComprehensiveFeatureIntegrationTest {
             newCollection.add(element);
             this.previousAddresses = changedValue(newCollection);
             return this;
+          }
+
+          /**
+           * Adds a single element to <code>previousAddresses</code>, built by the provided element builder consumer.
+           * <p>
+           * Generated from parameter in constructor
+           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToPreviousAddresses(element -> element.name("example"));
+           * }</pre>
+           *
+           * @param elementBuilderConsumer consumer configuring the element builder
+           * @return current instance of builder
+           */
+          public PersonDtoBuilder addToPreviousAddresses(Consumer<AddressDtoBuilder> elementBuilderConsumer) {
+            AddressDtoBuilder elementBuilder = AddressDtoBuilder.create();
+            elementBuilderConsumer.accept(elementBuilder);
+            return addToPreviousAddresses(elementBuilder.build());
           }
 
           /**
