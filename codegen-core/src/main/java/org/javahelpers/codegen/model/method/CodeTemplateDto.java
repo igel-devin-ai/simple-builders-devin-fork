@@ -125,12 +125,12 @@ public class CodeTemplateDto {
   /**
    * Adds a static method reference and its static import.
    *
-   * @param placeholder name of placeholder
+   * @param name name of placeholder
    * @param qualifiedMethod qualified owner type followed by the method name
    * @throws IllegalArgumentException if the owner or method name is missing
    */
-  public void addStaticMethodArgument(String placeholder, String qualifiedMethod) {
-    addStaticMethodReference(new MethodCodeStaticMethodReference(placeholder, qualifiedMethod));
+  public void addStaticMethodArgument(String name, String qualifiedMethod) {
+    addStaticMethodReference(new MethodCodeStaticMethodReference(name, qualifiedMethod));
   }
 
   private void addStaticMethodReference(MethodCodeStaticMethodReference reference) {

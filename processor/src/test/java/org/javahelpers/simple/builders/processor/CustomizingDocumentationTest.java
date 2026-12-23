@@ -408,6 +408,7 @@ class CustomizingDocumentationTest {
             package com.example.test;
 
             import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
+            import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 
             import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
             import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -450,7 +451,7 @@ class CustomizingDocumentationTest {
                                     .codeArgument("paramName", parameterName)
                                     .codeArgument("fieldName", fieldName)
                                     .codeArgumentStaticMethod(
-                                        "TrackedValue.changedValue", TRACKED_VALUE_CHANGED_VALUE))
+                                        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE))
                             .build());
                 }
 

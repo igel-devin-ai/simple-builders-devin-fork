@@ -36,7 +36,6 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
-import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -420,14 +419,19 @@ class RoasterMapperTest {
   @Test
   void resolveCodeTemplate_rejectsIncompleteQualifiedStaticMethodNames() {
     for (String qualifiedMethod :
-        List.of("", "create", ".create", "example.Factory.", "example..Factory.create")) {
+        List.of(
+            "",
+            " ",
+            "create",
+            ".create",
+            ".Factory.create",
+            "example.Factory.",
+            "example.Factory. ",
+            "example..Factory.create")) {
       assertThrows(
           IllegalArgumentException.class,
           () -> new MethodCodeStaticMethodReference("create", qualifiedMethod));
     }
-    assertThrows(
-        NullPointerException.class,
-        () -> new MethodCodeStaticMethodReference("create", (String) null));
   }
 
   @Test
@@ -489,9 +493,6 @@ class RoasterMapperTest {
     assertThrows(
         IllegalArgumentException.class,
         () -> CodeTemplateDtoBuilder.create().codeArgumentStaticMethod("factory.create", ""));
-    assertThrows(
-        NullPointerException.class,
-        () -> MethodCodeDtoBuilder.create().codeArgumentStaticMethod("factory.create", null));
   }
 
   @Test

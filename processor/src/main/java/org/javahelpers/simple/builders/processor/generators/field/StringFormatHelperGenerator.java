@@ -197,7 +197,7 @@ public class StringFormatHelperGenerator implements MethodGenerator {
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("transform", transform);
     methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_PLACEHOLDER, TRACKED_VALUE_CHANGED_VALUE);
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
     methodDto.setJavadoc(
         JavadocDtoBuilder.create()

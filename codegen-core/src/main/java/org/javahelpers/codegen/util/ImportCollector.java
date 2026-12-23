@@ -51,7 +51,6 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
@@ -237,7 +236,6 @@ public class ImportCollector {
     constructor.getAnnotations().forEach(this::addAnnotationImports);
     constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
     constructor.getMethodCodeDto().getCodeArguments().stream()
-        .filter(argument -> !(argument instanceof MethodCodeStaticMethodReference))
         .filter(MethodCodeTypePlaceholder.class::isInstance)
         .map(MethodCodeTypePlaceholder.class::cast)
         .forEach(type -> addTypeImports(type.getValue()));
@@ -262,8 +260,7 @@ public class ImportCollector {
     }
 
     for (MethodCodePlaceholder<?> argument : method.getMethodCodeDto().getCodeArguments()) {
-      if (argument instanceof MethodCodeTypePlaceholder typePlaceholder
-          && !(argument instanceof MethodCodeStaticMethodReference)) {
+      if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
         addTypeImports(typePlaceholder.getValue());
       }
     }

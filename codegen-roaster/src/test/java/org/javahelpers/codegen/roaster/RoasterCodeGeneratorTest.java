@@ -69,24 +69,33 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class RoasterCodeGeneratorTest {
 
-  @ParameterizedTest
-  @ValueSource(ints = {0, 1, 2})
-  void codeArgumentRegistrationAddsStaticImportBeforeRendering(int registration) throws Exception {
+  @Test
+  void typeAndMethodArgumentRegistrationAddsStaticImportBeforeRendering() throws Exception {
     MethodCodeDto code = new MethodCodeDto();
-    if (registration == 1) {
-      code.setCodeFormat("return $Collections.emptyList:T();");
-      code.addStaticMethodArgument("Collections.emptyList", "java.util.Collections.emptyList");
-    } else if (registration == 2) {
-      code =
-          MethodCodeDtoBuilder.create()
-              .codeFormat("return $Collections.emptyList:T();")
-              .codeArgumentStaticMethod("Collections.emptyList", "java.util.Collections.emptyList")
-              .build();
-    } else {
-      code.setCodeFormat("return $empty:T();");
-      code.addArgument("empty", new TypeName("java.util", "Collections"), "emptyList");
-    }
-    MethodCodeDto methodCode = code;
+    code.setCodeFormat("return $empty:T();");
+    code.addArgument("empty", new TypeName("java.util", "Collections"), "emptyList");
+    assertStaticMethodImportAndRendering(code);
+  }
+
+  @Test
+  void qualifiedMethodArgumentRegistrationAddsStaticImportBeforeRendering() throws Exception {
+    MethodCodeDto code = new MethodCodeDto();
+    code.setCodeFormat("return $Collections.emptyList:T();");
+    code.addStaticMethodArgument("Collections.emptyList", "java.util.Collections.emptyList");
+    assertStaticMethodImportAndRendering(code);
+  }
+
+  @Test
+  void builderStaticMethodArgumentRegistrationAddsStaticImportBeforeRendering() throws Exception {
+    MethodCodeDto code =
+        MethodCodeDtoBuilder.create()
+            .codeFormat("return $Collections.emptyList:T();")
+            .codeArgumentStaticMethod("Collections.emptyList", "java.util.Collections.emptyList")
+            .build();
+    assertStaticMethodImportAndRendering(code);
+  }
+
+  private void assertStaticMethodImportAndRendering(MethodCodeDto code) throws Exception {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
             .packageName("test")
@@ -96,7 +105,7 @@ class RoasterCodeGeneratorTest {
                     method
                         .methodName("values")
                         .returnType(TypeNameList.of(TypeName.of(String.class)))
-                        .methodCodeDto(methodCode))
+                        .methodCodeDto(code))
             .buildTarget();
 
     String source = generate(target).generatedSource();

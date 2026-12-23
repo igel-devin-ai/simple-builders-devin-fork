@@ -157,7 +157,7 @@ public class StringBuilderConsumerGenerator implements MethodGenerator {
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("transform", transform);
     methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_PLACEHOLDER, TRACKED_VALUE_CHANGED_VALUE);
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
     methodDto.setReturnType(builderType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_LOW);
     methodDto.setJavadoc(

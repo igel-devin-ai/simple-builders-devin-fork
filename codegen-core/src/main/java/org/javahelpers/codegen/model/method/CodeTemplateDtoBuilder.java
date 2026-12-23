@@ -284,15 +284,14 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
    *         .build();
    * }</pre>
    *
-   * @param placeholder name in codeformat
+   * @param name name in codeformat
    * @param qualifiedMethod qualified owner type followed by the method name
    * @return current instance of builder
    * @throws IllegalArgumentException if the owner or method name is missing
    */
-  public CodeTemplateDtoBuilder codeArgumentStaticMethod(
-      String placeholder, String qualifiedMethod) {
+  public CodeTemplateDtoBuilder codeArgumentStaticMethod(String name, String qualifiedMethod) {
     MethodCodeStaticMethodReference reference =
-        new MethodCodeStaticMethodReference(placeholder, qualifiedMethod);
+        new MethodCodeStaticMethodReference(name, qualifiedMethod);
     codeBlockImport(new StaticImport(reference.getValue(), reference.getMethodName()));
     return codeArgument(reference);
   }

@@ -230,12 +230,12 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   /**
    * Adds a static method reference and its static import.
    *
-   * @param placeholder name of placeholder
+   * @param name name of placeholder
    * @param qualifiedMethod qualified owner type followed by the method name
    * @throws IllegalArgumentException if the owner or method name is missing
    */
-  public void addStaticMethodArgument(String placeholder, String qualifiedMethod) {
-    methodCodeDto.addStaticMethodArgument(placeholder, qualifiedMethod);
+  public void addStaticMethodArgument(String name, String qualifiedMethod) {
+    methodCodeDto.addStaticMethodArgument(name, qualifiedMethod);
   }
 
   /**

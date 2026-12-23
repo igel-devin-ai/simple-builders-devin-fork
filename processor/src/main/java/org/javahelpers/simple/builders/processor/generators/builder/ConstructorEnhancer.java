@@ -109,7 +109,8 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     MethodCodeDto codeDto = new MethodCodeDto();
     constructor.setMethodCodeDto(codeDto);
     codeDto.addStaticMethodArgument(
-        "TrackedValue.initialValue", MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE);
+        MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_LABEL,
+        MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE);
 
     // Initialize fields from instance
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {

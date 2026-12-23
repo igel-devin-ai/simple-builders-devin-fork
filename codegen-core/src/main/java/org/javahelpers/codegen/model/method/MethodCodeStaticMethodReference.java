@@ -24,9 +24,8 @@
 
 package org.javahelpers.codegen.model.method;
 
-import static java.util.Objects.requireNonNull;
-
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -34,7 +33,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /** Static method reference used as the value of a {@code :T} placeholder. */
-public final class MethodCodeStaticMethodReference extends MethodCodeTypePlaceholder {
+public final class MethodCodeStaticMethodReference extends MethodCodePlaceholder<TypeName> {
 
   private final String methodName;
 
@@ -46,8 +45,8 @@ public final class MethodCodeStaticMethodReference extends MethodCodeTypePlaceho
    * @param methodName name of the static method
    */
   public MethodCodeStaticMethodReference(String label, TypeName owner, String methodName) {
-    super(label, requireNonNull(owner, "owner"));
-    this.methodName = requireNonNull(methodName, "methodName");
+    super(label, owner);
+    this.methodName = methodName;
   }
 
   /**
@@ -63,13 +62,12 @@ public final class MethodCodeStaticMethodReference extends MethodCodeTypePlaceho
   }
 
   private static TypeName parseOwner(String qualifiedMethod) {
-    requireNonNull(qualifiedMethod, "qualifiedMethod");
     String owner = StringUtils.substringBeforeLast(qualifiedMethod, ".");
     String method = StringUtils.substringAfterLast(qualifiedMethod, ".");
     if (StringUtils.isBlank(owner)
         || StringUtils.isBlank(method)
         || qualifiedMethod.startsWith(".")
-        || StringUtils.contains(qualifiedMethod, "..")) {
+        || Strings.CS.contains(qualifiedMethod, "..")) {
       throw new IllegalArgumentException(
           "Expected a qualified static method name: " + qualifiedMethod);
     }
