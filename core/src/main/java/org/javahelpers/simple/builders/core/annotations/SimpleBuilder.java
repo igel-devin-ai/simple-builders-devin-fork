@@ -394,6 +394,41 @@ public @interface SimpleBuilder {
     OptionState generateAddByBuilderToCollectionHelpers() default OptionState.UNSET;
 
     /**
+     * Generate addToFieldName helper methods for Map fields. <br>
+     * Allows adding single entries in a fluent way.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * ProjectDto project = ProjectDtoBuilder.create()
+     *     .addToMetadata("author", "John Doe")
+     *     .build();
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateAddToMapHelpers
+     */
+    OptionState generateAddToMapHelpers() default OptionState.UNSET;
+
+    /**
+     * Generate addToFieldName overloads that accept a consumer of the value builder for Map fields
+     * whose value type has a usable builder. These overloads delegate to the direct addToFieldName
+     * helper and therefore also require {@link #generateAddToMapHelpers()} to be enabled.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * SponsorRegistryDto registry = SponsorRegistryDtoBuilder.create()
+     *     .addToSponsors("main", sponsor -> sponsor.name("ACME"))
+     *     .build();
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateAddByBuilderToMapHelpers
+     */
+    OptionState generateAddByBuilderToMapHelpers() default OptionState.UNSET;
+
+    /**
      * Generate unboxed optional methods that accept the inner type T directly instead of {@code
      * Optional<T>}. <br>
      * For Optional fields, this generates a setter that accepts T and wraps it with

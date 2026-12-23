@@ -328,8 +328,8 @@ class BuilderProcessorTest {
         "[DEBUG] simple-builders: Starting BuilderProcessor...",
         "[DEBUG] simple-builders: Loaded global configuration from compiler arguments: BuilderConfiguration[verbose=ENABLED]",
         "[DEBUG] simple-builders: Initializing generator registry",
-        "[DEBUG] simple-builders: ├─ Loaded 16 method generators and 10 builder enhancers total",
-        "[DEBUG] simple-builders: └─ Initialized GeneratorRegistry with 16 method generators and 10 builder",
+        "[DEBUG] simple-builders: ├─ Loaded 18 method generators and 10 builder enhancers total",
+        "[DEBUG] simple-builders: └─ Initialized GeneratorRegistry with 18 method generators and 10 builder",
         // Round 1 — start
         "[DEBUG] simple-builders: PROCESSING ROUND START",
         "[DEBUG] simple-builders: Found 1 annotated elements.",

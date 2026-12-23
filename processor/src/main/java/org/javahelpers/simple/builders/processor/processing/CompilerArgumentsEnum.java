@@ -90,6 +90,14 @@ public enum CompilerArgumentsEnum implements CompilerOption {
   GENERATE_ADD_TO_COLLECTION_HELPERS(
       "generateAddToCollectionHelpers", optionState(Builder::generateAddToCollectionHelpers)),
 
+  /** Option for add-to-map helper generation. */
+  GENERATE_ADD_TO_MAP_HELPERS(
+      "generateAddToMapHelpers", optionState(Builder::generateAddToMapHelpers)),
+
+  /** Option for add-to-map helper overloads accepting value builder consumers. */
+  GENERATE_ADD_BY_BUILDER_TO_MAP_HELPERS(
+      "generateAddByBuilderToMapHelpers", optionState(Builder::generateAddByBuilderToMapHelpers)),
+
   /** Option for add-to-collection helper overloads accepting element builder consumers. */
   GENERATE_ADD_BY_BUILDER_TO_COLLECTION_HELPERS(
       "generateAddByBuilderToCollectionHelpers",

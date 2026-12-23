@@ -295,6 +295,8 @@ compileJava {
 | [`ArrayConversionGenerator`](../processor/src/main/java/org/javahelpers/simple/builders/processor/generators/field/ArrayConversionGenerator.java) | Array-from-List conversion methods | 35 |
 | [`UpdateHelperGenerator`](../processor/src/main/java/org/javahelpers/simple/builders/processor/generators/field/UpdateHelperGenerator.java) | UnaryOperator update helpers | 31 |
 | [`AddToCollectionGenerator`](../processor/src/main/java/org/javahelpers/simple/builders/processor/generators/field/AddToCollectionGenerator.java) | addToFieldName methods for List/Set | 30 |
+| [`AddToMapGenerator`](../processor/src/main/java/org/javahelpers/simple/builders/processor/generators/field/AddToMapGenerator.java) | addToFieldName methods for Map | 30 |
+| [`AddByBuilderToMapGenerator`](../processor/src/main/java/org/javahelpers/simple/builders/processor/generators/field/AddByBuilderToMapGenerator.java) | value-builder consumer overloads for Map add helpers | 30 |
 | [`AddByBuilderToCollectionGenerator`](../processor/src/main/java/org/javahelpers/simple/builders/processor/generators/field/AddByBuilderToCollectionGenerator.java) | addToFieldName element-builder consumer overloads for List/Set | 30 |
 | [`ArrayBuilderConsumerGenerator`](../processor/src/main/java/org/javahelpers/simple/builders/processor/generators/field/ArrayBuilderConsumerGenerator.java) | ArrayListBuilder consumer methods for arrays | 25 |
 
