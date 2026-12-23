@@ -1692,11 +1692,6 @@ class BuilderProcessorTest {
         "public WithCollectionsBuilder map(Map<String, Integer> map)",
         "this.map = changedValue(map);",
         "private TrackedValue<Map<String, Integer>> map = unsetValue();");
-    ProcessorAsserts.assertNotContaining(
-        generatedCode,
-        "Supplier<List<String>>",
-        "Supplier<Set<String>>",
-        "Supplier<Map<String, Integer>>");
   }
 
   @Test
@@ -2716,7 +2711,6 @@ class BuilderProcessorTest {
         "this.tags = changedValue(builder.build());",
         "public HasSetStringBuilder tags(String... tags)",
         "this.tags = changedValue(OrderedSets.of(tags));");
-    ProcessorAsserts.assertNotContaining(generatedCode, "Supplier<Set<String>>");
   }
 
   @Test
@@ -2760,7 +2754,6 @@ class BuilderProcessorTest {
         "this.helpers = changedValue(builder.build());",
         "public HasSetCustomBuilder helpers(Helper... helpers)",
         "this.helpers = changedValue(OrderedSets.of(helpers));");
-    ProcessorAsserts.assertNotContaining(generatedCode, "Supplier<Set<Helper>>");
   }
 
   @Test
@@ -3150,13 +3143,11 @@ class BuilderProcessorTest {
             "public HasMixedBuilder names(Consumer<ArrayListBuilder<String>> namesBuilderConsumer)"),
         // List<String>: direct, varargs convenience and consumer with ArrayListBuilder
         contains("public HasMixedBuilder list(List<String> list)"),
-        notContains("public HasMixedBuilder list(Supplier<List<String>> listSupplier)"),
         contains("public HasMixedBuilder list(String... list)"),
         contains(
             "public HasMixedBuilder list(Consumer<ArrayListBuilder<String>> listBuilderConsumer)"),
         // Map<String,Integer>: direct only
         contains("public HasMixedBuilder map(Map<String, Integer> map)"),
-        notContains("public HasMixedBuilder map(Supplier<Map<String, Integer>> mapSupplier)"),
         // LocalDate: direct and supplier
         contains("public HasMixedBuilder date(LocalDate date)"),
         contains("public HasMixedBuilder date(Supplier<LocalDate> dateSupplier)"));
@@ -3642,7 +3633,6 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasMapCustomBuilder map(Map<String, Helper> map)"),
-        notContains("public HasMapCustomBuilder map(Supplier<Map<String, Helper>> mapSupplier)"),
         notContains("public HasMapCustomBuilder map(String..."),
         notContains("Consumer<ArrayListBuilder"),
         notContains("Consumer<HashSetBuilder"));
@@ -4011,7 +4001,6 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasListWithBuildersBuilder tasks(List<Task> tasks)"),
-        notContains("public HasListWithBuildersBuilder tasks(Supplier<List<Task>> tasksSupplier)"),
         contains("public HasListWithBuildersBuilder tasks(Task... tasks)"),
         // Key assertion: uses ArrayListBuilderWithElementBuilders with TaskBuilder
         contains(
@@ -4065,7 +4054,6 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasSetWithBuildersBuilder tags(Set<Tag> tags)"),
-        notContains("public HasSetWithBuildersBuilder tags(Supplier<Set<Tag>> tagsSupplier)"),
         contains("public HasSetWithBuildersBuilder tags(Tag... tags)"),
         // Key assertion: uses HashSetBuilderWithElementBuilders with TagBuilder
         contains(

@@ -327,8 +327,9 @@ All options use `OptionState` enum with values: `ENABLED`, `DISABLED`, or `UNSET
 Generates setter methods that accept `Supplier<T>` for lazy field value initialization. Primitive
 `boolean`, `int`, `long`, and `double` fields use `BooleanSupplier`, `IntSupplier`, `LongSupplier`,
 or `DoubleSupplier` instead; other primitive and wrapper types keep `Supplier<T>`. Collection and
-map fields do not get supplier setters: the supplier is invoked immediately when the setter is
-called, so it is equivalent to passing `supplier.get()` to the regular collection setter.
+map fields do not get supplier setters: they already offer richer alternatives (direct collection
+setter, varargs convenience and builder-consumer overloads), so a supplier overload adds no value
+there.
 
 **When ENABLED**:
 ```java

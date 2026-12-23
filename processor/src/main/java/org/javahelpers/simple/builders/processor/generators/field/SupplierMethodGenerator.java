@@ -67,7 +67,8 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  *
  * <p><b>Requirements:</b> Applies to all non-collection fields except functional interface types
  * (to avoid ambiguity with the field type itself being a functional interface). Collection fields
- * do not get supplier setters because the supplier is invoked immediately and adds no laziness.
+ * do not get supplier setters because they already offer richer alternatives (direct setter,
+ * varargs, builder-consumer), so a supplier overload adds no value.
  *
  * <p>This generator is enabled by default and can be deactivated by setting the configuration flag
  * {@code generateFieldSupplier} to {@code DISABLED}. See the configuration documentation for
