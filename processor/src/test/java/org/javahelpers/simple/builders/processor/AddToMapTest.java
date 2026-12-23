@@ -32,6 +32,8 @@ import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Tests for addToFieldName helper methods that add single entries to Map fields. */
 class AddToMapTest {
@@ -179,6 +181,56 @@ class AddToMapTest {
         generatedCode,
         "public ProjectDtoBuilder addToTasks(String key, Consumer<TaskBuilder> valueBuilderConsumer)",
         "return addToTasks(key, valueBuilder.finish());");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "-Asimplebuilder.generateAddByBuilderToMapHelpers=DISABLED",
+        "-Asimplebuilder.deactivateGenerationComponents=AddByBuilderToMapGenerator"
+      })
+  void addToBuilderConsumer_independentlyDeactivatable(String compilerOption) {
+    JavaFileObject taskDto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "TaskDto",
+            """
+                private final String title;
+
+                public TaskDto(String title) {
+                  this.title = title;
+                }
+
+                public String getTitle() {
+                  return title;
+                }
+            """);
+    JavaFileObject projectDto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "ProjectDto",
+            """
+                private final java.util.Map<String, TaskDto> tasks;
+
+                public ProjectDto(java.util.Map<String, TaskDto> tasks) {
+                  this.tasks = tasks;
+                }
+
+                public java.util.Map<String, TaskDto> getTasks() {
+                  return tasks;
+                }
+            """);
+
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions(compilerOption)
+            .compile(taskDto, projectDto);
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode, "public ProjectDtoBuilder addToTasks(String key, TaskDto value)");
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToTasks(String key, Consumer<");
   }
 
   @Test
@@ -363,7 +415,7 @@ class AddToMapTest {
   }
 
   @Test
-  void addToMethod_notGeneratedWhenDisabled() {
+  void addToMethod_independentOfCollectionHelpers() {
     JavaFileObject dto =
         ProcessorTestUtils.simpleBuilderClass(
             "test",
@@ -383,6 +435,35 @@ class AddToMapTest {
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
             .withOptions("-Asimplebuilder.generateAddToCollectionHelpers=DISABLED")
+            .compile(dto);
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode, "public ProjectDtoBuilder addToRatings(String key, Integer value)");
+  }
+
+  @Test
+  void addToMethod_notGeneratedWhenDisabled() {
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "ProjectDto",
+            """
+                private final java.util.Map<String, Integer> ratings;
+
+                public ProjectDto(java.util.Map<String, Integer> ratings) {
+                  this.ratings = ratings;
+                }
+
+                public java.util.Map<String, Integer> getRatings() {
+                  return ratings;
+                }
+            """);
+
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.generateAddToMapHelpers=DISABLED")
             .compile(dto);
     String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
     assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);

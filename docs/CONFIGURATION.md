@@ -144,6 +144,8 @@ Create reusable configuration presets with custom template annotations. The buil
     generateStringFormatHelpers = OptionState.DISABLED,
     generateUpdateHelpers = OptionState.DISABLED,
     generateAddToCollectionHelpers = OptionState.DISABLED,
+    generateAddToMapHelpers = OptionState.DISABLED,
+    generateAddByBuilderToMapHelpers = OptionState.DISABLED,
     generateUnboxedOptional = OptionState.DISABLED,
     copyTypeAnnotations = OptionState.DISABLED,
     usingArrayListBuilder = OptionState.DISABLED,
@@ -601,11 +603,11 @@ wins and the update helper is omitted with a conflict warning.
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED`
 
-Generates `addToFieldName()` helper methods for List and Set fields to add single elements, and for parameterized Map fields to add single entries.
+Generates `addToFieldName()` helper methods for List and Set fields to add single elements.
 
 **When ENABLED**:
 ```java
-// Generated collection method
+// Generated method
 public PersonDtoBuilder addToNicknames(String element) {
     List<String> newCollection;
     if (this.nicknames.isSet()) {
@@ -627,10 +629,19 @@ PersonDto person = PersonDtoBuilder.create()
     .build();
 ```
 
-For `Map<K, V>` fields, the generated method copies existing entries, uses `put` semantics, and therefore replaces an existing value for the same key:
+**When DISABLED**: No flat addTo helper methods are generated for List or Set fields; use the regular setters or consumer methods instead.
 
+---
+
+#### `generateAddToMapHelpers`
+
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddToMapHelpers=ENABLED|DISABLED`
+
+Generates `addToFieldName(key, value)` helper methods for parameterized Map fields to add single entries. The generated method copies existing entries, uses `put` semantics, and therefore replaces an existing value for the same key.
+
+**When ENABLED**:
 ```java
-// Generated map method
+// Generated method
 public ProjectDtoBuilder addToMetadata(String key, String value) {
     Map<String, String> newMap = new LinkedHashMap<>();
     if (this.metadata.isSet()) {
@@ -650,8 +661,17 @@ ProjectDto project = ProjectDtoBuilder.create()
 
 For interface-typed maps, the internal copy uses `LinkedHashMap`. For concrete map types, the declared implementation is used when it has an accessible no-argument constructor; otherwise no add helper is generated for that field. Null keys and values are passed through to that backing implementation.
 
-If the map value type has a usable builder, an additional flat overload builds one value before adding the entry:
+**When DISABLED**: No flat addTo helper methods are generated for Map fields; use the regular setters or consumer methods instead.
 
+---
+
+#### `generateAddByBuilderToMapHelpers`
+
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddByBuilderToMapHelpers=ENABLED|DISABLED`
+
+Generates flat `addToFieldName(key, Consumer<ValueBuilder>)` overloads for parameterized Map fields whose value type has a usable builder. These overloads delegate to the direct `addToFieldName(key, value)` helper and therefore also require `generateAddToMapHelpers` to be enabled.
+
+**When ENABLED**:
 ```java
 public SponsorRegistryDtoBuilder addToSponsors(String key, Consumer<SponsorDtoBuilder> valueBuilderConsumer) {
     SponsorDtoBuilder valueBuilder = SponsorDtoBuilder.create();
@@ -667,7 +687,7 @@ SponsorRegistryDto registry = SponsorRegistryDtoBuilder.create()
 
 This overload is omitted when the value type has no usable builder or is itself a functional interface, where a lambda would otherwise be ambiguous with the direct `(key, value)` overload. As with other overloaded consumer helpers, passing an untyped `null` as the second argument is ambiguous and requires a cast.
 
-**When DISABLED**: No addTo helper methods are generated; must use collection setters or consumer methods.
+**When DISABLED**: The direct `(key, value)` helper remains available, but no builder-consumer overload is generated for map values.
 
 ---
 
@@ -1549,6 +1569,8 @@ The built-in `@SimpleMinimalBuilder` is the simplest way to get a lightweight bu
     generateStringFormatHelpers = OptionState.DISABLED,
     generateUpdateHelpers = OptionState.DISABLED,
     generateAddToCollectionHelpers = OptionState.DISABLED,
+    generateAddToMapHelpers = OptionState.DISABLED,
+    generateAddByBuilderToMapHelpers = OptionState.DISABLED,
     generateUnboxedOptional = OptionState.DISABLED,
     copyTypeAnnotations = OptionState.DISABLED,
     usingArrayListBuilder = OptionState.DISABLED,
@@ -1813,6 +1835,8 @@ methodAccess = AccessModifier.PRIVATE
 -Asimplebuilder.generateStringFormatHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateUpdateHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED
+-Asimplebuilder.generateAddToMapHelpers=ENABLED|DISABLED
+-Asimplebuilder.generateAddByBuilderToMapHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateUnboxedOptional=ENABLED|DISABLED
 -Asimplebuilder.copyTypeAnnotations=ENABLED|DISABLED
 
@@ -1884,6 +1908,9 @@ methodAccess = AccessModifier.PRIVATE
     generateVarArgsHelpers = OptionState.ENABLED,
     generateStringFormatHelpers = OptionState.ENABLED,
     generateUpdateHelpers = OptionState.ENABLED,
+    generateAddToCollectionHelpers = OptionState.ENABLED,
+    generateAddToMapHelpers = OptionState.ENABLED,
+    generateAddByBuilderToMapHelpers = OptionState.ENABLED,
     generateUnboxedOptional = OptionState.ENABLED,
     
     // Collection Helpers

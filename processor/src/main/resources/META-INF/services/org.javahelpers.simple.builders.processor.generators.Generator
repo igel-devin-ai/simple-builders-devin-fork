@@ -17,6 +17,7 @@ org.javahelpers.simple.builders.processor.generators.field.UpdateHelperGenerator
 org.javahelpers.simple.builders.processor.generators.field.VarArgsHelperGenerator
 org.javahelpers.simple.builders.processor.generators.field.AddToCollectionGenerator
 org.javahelpers.simple.builders.processor.generators.field.AddToMapGenerator
+org.javahelpers.simple.builders.processor.generators.field.AddByBuilderToMapGenerator
 org.javahelpers.simple.builders.processor.generators.field.ArrayConversionGenerator
 org.javahelpers.simple.builders.processor.generators.field.ArrayBuilderConsumerGenerator
 

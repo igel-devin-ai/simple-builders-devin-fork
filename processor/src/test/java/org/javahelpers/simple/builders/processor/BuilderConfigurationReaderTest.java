@@ -421,6 +421,8 @@ class BuilderConfigurationReaderTest {
                 generateBuilderConsumer = OptionState.DISABLED,
                 generateVarArgsHelpers = OptionState.DISABLED,
                 generateAddToCollectionHelpers = OptionState.DISABLED,
+                generateAddToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToMapHelpers = OptionState.DISABLED,
                 generateUnboxedOptional = OptionState.DISABLED,
                 usingArrayListBuilder = OptionState.DISABLED,
                 usingHashSetBuilder = OptionState.DISABLED,

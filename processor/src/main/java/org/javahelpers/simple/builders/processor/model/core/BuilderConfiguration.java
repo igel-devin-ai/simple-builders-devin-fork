@@ -56,6 +56,9 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
  * @param generateStringFormatHelpers Generate string format helper methods
  * @param generateUpdateHelpers Generate update helper methods
  * @param generateAddToCollectionHelpers Generate addToFieldName helper methods for collections
+ * @param generateAddToMapHelpers Generate addToFieldName helper methods for maps
+ * @param generateAddByBuilderToMapHelpers Generate addToFieldName helper overloads accepting value
+ *     builder consumers for maps
  * @param generateUnboxedOptional Generate unboxed optional methods
  * @param usingArrayListBuilder Use ArrayListBuilder for lists
  * @param usingArrayListBuilderWithElementBuilders Use ArrayListBuilderWithElementBuilders
@@ -96,6 +99,8 @@ public record BuilderConfiguration(
     OptionState generateStringFormatHelpers,
     OptionState generateUpdateHelpers,
     OptionState generateAddToCollectionHelpers,
+    OptionState generateAddToMapHelpers,
+    OptionState generateAddByBuilderToMapHelpers,
     OptionState generateUnboxedOptional,
     OptionState copyTypeAnnotations,
     OptionState usingArrayListBuilder,
@@ -143,6 +148,8 @@ public record BuilderConfiguration(
           .generateStringFormatHelpers(ENABLED)
           .generateUpdateHelpers(ENABLED)
           .generateAddToCollectionHelpers(ENABLED)
+          .generateAddToMapHelpers(ENABLED)
+          .generateAddByBuilderToMapHelpers(ENABLED)
           .generateUnboxedOptional(ENABLED)
           .copyTypeAnnotations(ENABLED)
           .usingArrayListBuilder(ENABLED)
@@ -215,6 +222,14 @@ public record BuilderConfiguration(
 
   public boolean shouldGenerateAddToCollectionHelpers() {
     return generateAddToCollectionHelpers == ENABLED;
+  }
+
+  public boolean shouldGenerateAddToMapHelpers() {
+    return generateAddToMapHelpers == ENABLED;
+  }
+
+  public boolean shouldGenerateAddByBuilderToMapHelpers() {
+    return generateAddByBuilderToMapHelpers == ENABLED;
   }
 
   public boolean shouldUseArrayListBuilder() {
@@ -372,6 +387,11 @@ public record BuilderConfiguration(
         .generateAddToCollectionHelpers(
             mergeOptionState(
                 other.generateAddToCollectionHelpers, this.generateAddToCollectionHelpers))
+        .generateAddToMapHelpers(
+            mergeOptionState(other.generateAddToMapHelpers, this.generateAddToMapHelpers))
+        .generateAddByBuilderToMapHelpers(
+            mergeOptionState(
+                other.generateAddByBuilderToMapHelpers, this.generateAddByBuilderToMapHelpers))
         .generateUnboxedOptional(
             mergeOptionState(other.generateUnboxedOptional, this.generateUnboxedOptional))
         .copyTypeAnnotations(mergeOptionState(other.copyTypeAnnotations, this.copyTypeAnnotations))
@@ -567,6 +587,8 @@ public record BuilderConfiguration(
     private OptionState generateStringFormatHelpers = OptionState.UNSET;
     private OptionState generateUpdateHelpers = OptionState.UNSET;
     private OptionState generateAddToCollectionHelpers = OptionState.UNSET;
+    private OptionState generateAddToMapHelpers = OptionState.UNSET;
+    private OptionState generateAddByBuilderToMapHelpers = OptionState.UNSET;
     private OptionState generateUnboxedOptional = OptionState.UNSET;
     private OptionState copyTypeAnnotations = OptionState.UNSET;
     private OptionState usingArrayListBuilder = OptionState.UNSET;
@@ -776,6 +798,26 @@ public record BuilderConfiguration(
       return this;
     }
 
+    public Builder generateAddToMapHelpers(OptionState value) {
+      this.generateAddToMapHelpers = value;
+      return this;
+    }
+
+    public Builder generateAddToMapHelpers(boolean value) {
+      this.generateAddToMapHelpers = value ? ENABLED : DISABLED;
+      return this;
+    }
+
+    public Builder generateAddByBuilderToMapHelpers(OptionState value) {
+      this.generateAddByBuilderToMapHelpers = value;
+      return this;
+    }
+
+    public Builder generateAddByBuilderToMapHelpers(boolean value) {
+      this.generateAddByBuilderToMapHelpers = value ? ENABLED : DISABLED;
+      return this;
+    }
+
     public Builder generateUnboxedOptional(OptionState value) {
       this.generateUnboxedOptional = value;
       return this;
@@ -954,6 +996,8 @@ public record BuilderConfiguration(
           generateStringFormatHelpers,
           generateUpdateHelpers,
           generateAddToCollectionHelpers,
+          generateAddToMapHelpers,
+          generateAddByBuilderToMapHelpers,
           generateUnboxedOptional,
           copyTypeAnnotations,
           usingArrayListBuilder,

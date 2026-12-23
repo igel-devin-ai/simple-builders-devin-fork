@@ -24,23 +24,19 @@
 
 package org.javahelpers.simple.builders.processor.generators.field;
 
+import static org.javahelpers.simple.builders.processor.generators.util.MapGeneratorUtil.KEY_PARAMETER_NAME;
+import static org.javahelpers.simple.builders.processor.generators.util.MapGeneratorUtil.canInstantiateMap;
+import static org.javahelpers.simple.builders.processor.generators.util.MapGeneratorUtil.getMapKeyExample;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.builderBackedExampleResolver;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
-import javax.lang.model.element.Modifier;
-import javax.lang.model.element.NestingKind;
-import javax.lang.model.element.TypeElement;
 import org.apache.commons.lang3.StringUtils;
-import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.util.JavadocExampleValues;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
@@ -48,7 +44,6 @@ import org.javahelpers.simple.builders.processor.generators.util.BuilderJavadocC
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.ResolvedBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
@@ -63,13 +58,12 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  * no-argument constructor. Raw types, wildcard type arguments, and non-instantiable map types are
  * not supported.
  *
- * <p>If the map value type has a usable builder, an additional overload accepts a consumer for that
- * value builder. This overload is omitted for functional-interface value types because lambdas
- * would otherwise be ambiguous with the direct value overload.
+ * <p>Builder-consumer overloads for builder-backed map values are generated separately by {@link
+ * AddByBuilderToMapGenerator}.
  *
  * <p>This generator is enabled by default and can be deactivated by setting the configuration flag
- * {@code generateAddToCollectionHelpers} to {@code DISABLED}. See the configuration documentation
- * for details.
+ * {@code generateAddToMapHelpers} to {@code DISABLED}. See the configuration documentation for
+ * details.
  *
  * <h3>Example to demonstrate the generated methods</h3>
  *
@@ -88,7 +82,6 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
 public class AddToMapGenerator implements MethodGenerator {
 
   private static final int PRIORITY = 30;
-  private static final String KEY_PARAMETER_NAME = "key";
   private static final String VALUE_PARAMETER_NAME = "value";
 
   @Override
@@ -105,7 +98,7 @@ public class AddToMapGenerator implements MethodGenerator {
       return false;
     }
 
-    if (!context.getConfiguration().shouldGenerateAddToCollectionHelpers()) {
+    if (!context.getConfiguration().shouldGenerateAddToMapHelpers()) {
       return false;
     }
 
@@ -115,19 +108,6 @@ public class AddToMapGenerator implements MethodGenerator {
         && canInstantiateMap(mapType, context);
   }
 
-  private boolean canInstantiateMap(TypeNameMap mapType, BuilderProcessingContext context) {
-    if (!mapType.isConcreteImplementation()) {
-      return true;
-    }
-    TypeElement typeElement = context.getTypeElement(mapType.getRawType().getFullQualifiedName());
-    return typeElement != null
-        && typeElement.getKind().isClass()
-        && !typeElement.getModifiers().contains(Modifier.ABSTRACT)
-        && (typeElement.getNestingKind() != NestingKind.MEMBER
-            || typeElement.getModifiers().contains(Modifier.STATIC))
-        && JavaLangAnalyser.hasEmptyConstructor(typeElement, context);
-  }
-
   @Override
   public List<BuilderMethodDto> generateMethods(
       BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
@@ -135,78 +115,13 @@ public class AddToMapGenerator implements MethodGenerator {
       return List.of();
     }
 
-    List<BuilderMethodDto> methods = new ArrayList<>();
-    BuilderMethodDto addMethod =
+    return List.of(
         createAddToMapMethod(
             field.getOriginalFieldName(),
             field.getFieldNameInBuilder(),
             mapType,
             builderType,
-            context);
-    methods.add(addMethod);
-    createAddToMapBuilderConsumerMethod(
-            addMethod.getMethodName(), field.getOriginalFieldName(), mapType, builderType, context)
-        .ifPresent(methods::add);
-    return methods;
-  }
-
-  private Optional<BuilderMethodDto> createAddToMapBuilderConsumerMethod(
-      String methodName,
-      String originalFieldName,
-      TypeNameMap mapType,
-      TypeName builderType,
-      BuilderProcessingContext context) {
-    TypeName valueType = mapType.getValueType();
-    if (JavaLangAnalyser.isFunctionalInterface(context.getTypeElement(valueType))) {
-      return Optional.empty();
-    }
-
-    Optional<ResolvedBuilder> valueBuilder = context.resolveBuilderType(valueType);
-    if (valueBuilder.isEmpty()) {
-      return Optional.empty();
-    }
-
-    ResolvedBuilder resolvedBuilder = valueBuilder.get();
-    TypeName valueBuilderType = resolvedBuilder.typeName();
-    TypeName consumerType = new TypeNameGeneric(TypeName.of(Consumer.class), valueBuilderType);
-    String parameterName = "valueBuilderConsumer";
-
-    BuilderMethodDto methodDto =
-        BuilderMethodDtoBuilder.create()
-            .methodName(methodName)
-            .returnType(builderType)
-            .parameter(
-                el -> el.parameterName(KEY_PARAMETER_NAME).parameterTypeName(mapType.getKeyType()))
-            .parameter(el -> el.parameterName(parameterName).parameterTypeName(consumerType))
-            .modifier(getMethodAccessModifier(context))
-            .build();
-
-    String emptyBuilder =
-        resolvedBuilder.funcForEmptyBuilder().instantiationCode("$valueBuilderType:T", "");
-    methodDto.setCode(
-        """
-        $valueBuilderType:T valueBuilder = %s;
-        valueBuilderConsumer.accept(valueBuilder);
-        return $methodName:N(key, valueBuilder.$buildMethod:N());
-        """
-            .formatted(emptyBuilder));
-    methodDto.addArgument("valueBuilderType", valueBuilderType);
-    methodDto.addArgument("methodName", methodName);
-    methodDto.addArgument("buildMethod", resolvedBuilder.buildMethodName());
-    methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
-
-    methodDto.setJavadoc(
-        JavadocDtoBuilder.create()
-            .description(
-                "Adds a single entry to <code>%s</code>, built by the provided value builder consumer.",
-                originalFieldName)
-            .param(KEY_PARAMETER_NAME, "the key with which the built value is associated")
-            .param(parameterName, "consumer configuring the value builder")
-            .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
-            .build());
-
-    addMapConsumerExampleChainFragment(methodDto, mapType, originalFieldName, context);
-    return Optional.of(methodDto);
+            context));
   }
 
   private BuilderMethodDto createAddToMapMethod(
@@ -283,25 +198,5 @@ public class AddToMapGenerator implements MethodGenerator {
       methodDto.setExampleChainFragment(
           "%s(%s, %s)".formatted(methodDto.getMethodName(), keyExample.get(), valueExample.get()));
     }
-  }
-
-  private void addMapConsumerExampleChainFragment(
-      BuilderMethodDto methodDto,
-      TypeNameMap mapType,
-      String originalFieldName,
-      BuilderProcessingContext context) {
-    getMapKeyExample(mapType, originalFieldName, context)
-        .ifPresent(
-            keyExample ->
-                methodDto.setExampleChainFragment(
-                    "%s(%s, value -> value)".formatted(methodDto.getMethodName(), keyExample)));
-  }
-
-  private Optional<String> getMapKeyExample(
-      TypeNameMap mapType, String originalFieldName, BuilderProcessingContext context) {
-    return JavadocExampleValues.getExampleValue(
-        mapType.getKeyType(),
-        originalFieldName,
-        builderBackedExampleResolver(context::resolveBuilderType));
   }
 }
