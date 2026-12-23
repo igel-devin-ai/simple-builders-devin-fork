@@ -37,12 +37,15 @@ import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.util.JavadocExampleValues;
+import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
@@ -63,8 +66,12 @@ public final class MethodGeneratorUtil {
   public static final String SUFFIX_SUPPLIER = "Supplier";
   public static final String BUILDER_SUFFIX = "Builder";
 
-  public static final TypeName TRACKED_VALUE_TYPE =
-      TypeName.of(org.javahelpers.simple.builders.core.util.TrackedValue.class);
+  public static final String TRACKED_VALUE_CHANGED_VALUE_LABEL = "TrackedValue.changedValue";
+  public static final String TRACKED_VALUE_CHANGED_VALUE =
+      TrackedValue.class.getName() + ".changedValue";
+  public static final String TRACKED_VALUE_INITIAL_VALUE =
+      TrackedValue.class.getName() + ".initialValue";
+  public static final String TRACKED_VALUE_INITIAL_VALUE_LABEL = "TrackedValue.initialValue";
 
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation
@@ -203,12 +210,13 @@ public final class MethodGeneratorUtil {
 
     methodDto.setCode(
         """
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue($dtoMethodParams:N);
+        this.$fieldName:N = $TrackedValue.changedValue:T($dtoMethodParams:N);
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParams", params);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMethodArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
 
     methodDto.setPriority(
         transform == null ? BuilderMethodDto.PRIORITY_HIGHEST : BuilderMethodDto.PRIORITY_HIGH);
@@ -265,7 +273,7 @@ public final class MethodGeneratorUtil {
           ? %s
           : %s;
         $dtoMethodParam:N.accept(builder);
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue($buildExpression:N);
+        this.$fieldName:N = $TrackedValue.changedValue:T($buildExpression:N);
         return this;
         """
             .formatted(
@@ -281,7 +289,8 @@ public final class MethodGeneratorUtil {
     methodDto.addArgument("helperType", fieldBuilderType);
     methodDto.addArgument("buildExpression", buildExpression);
     additionalTemplateArguments.forEach(methodDto::addArgument);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMethodArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();
     methodDto.setJavadoc(
@@ -441,13 +450,14 @@ public final class MethodGeneratorUtil {
           ? this.$fieldName:N.value()
           : new $helperType:T();
         $dtoMethodParam:N.accept(consumer);
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue(consumer);
+        this.$fieldName:N = $TrackedValue.changedValue:T(consumer);
         return this;
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("helperType", fieldType);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMethodArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();
@@ -626,5 +636,43 @@ public final class MethodGeneratorUtil {
   public static void addExampleChainFragmentTemplate(BuilderMethodDto methodDto, String template) {
     String fragment = template.replace("#{methodName}", methodDto.getMethodName());
     methodDto.setExampleChainFragment(fragment);
+  }
+
+  /**
+   * Whether a varargs parameter of {@code type} is non-reifiable and therefore needs
+   * {@code @SafeVarargs} to suppress the heap-pollution warning. Recurses through array components:
+   * an array of a non-reifiable type is non-reifiable itself.
+   *
+   * @param type type to check
+   * @return true when a varargs parameter of this type requires {@code @SafeVarargs}
+   */
+  public static boolean requiresSafeVarargs(TypeName type) {
+    if (type instanceof TypeNameArray arrayType) {
+      return requiresSafeVarargs(arrayType.getTypeOfArray());
+    }
+    if (type instanceof TypeNameNested nestedType) {
+      return requiresSafeVarargs(nestedType.getEnclosingType());
+    }
+    return type instanceof TypeNameGeneric || type instanceof TypeNameVariable;
+  }
+
+  /**
+   * Applies {@code @SafeVarargs} to a builder method if its last parameter type is an array whose
+   * element type is non-reifiable. An array type in last parameter position renders as varargs (the
+   * generation convention), so a non-reifiable array element turns the method into a non-reifiable
+   * varargs method — the annotation suppresses the heap-pollution warning. {@code @SafeVarargs}
+   * requires final on non-static methods, so final is set together with the annotation.
+   *
+   * @param method the builder method to annotate
+   * @param lastParameterType the type of the method's last parameter
+   */
+  public static void applySafeVarargsIfNeeded(BuilderMethodDto method, TypeName lastParameterType) {
+    if (lastParameterType instanceof TypeNameArray arrayType
+        && requiresSafeVarargs(arrayType.getTypeOfArray())) {
+      method.addAnnotation(SafeVarargs.class);
+      if (!method.isStatic()) {
+        method.setFinal(true);
+      }
+    }
   }
 }

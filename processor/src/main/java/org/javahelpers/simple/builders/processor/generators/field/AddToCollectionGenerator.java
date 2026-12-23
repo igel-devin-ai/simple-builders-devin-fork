@@ -24,7 +24,8 @@
 
 package org.javahelpers.simple.builders.processor.generators.field;
 
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_TYPE;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragment;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
@@ -37,6 +38,7 @@ import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.BuilderJavadocConstants;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
@@ -155,6 +157,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
             .parameter(el -> el.parameterName("element").parameterTypeName(elementType))
             .modifier(getMethodAccessModifier(context))
             .build();
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(methodDto, elementType);
 
     String collectionImpl;
     TypeName collectionVarType;
@@ -178,7 +181,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
           newCollection = new $collectionImpl:T<>();
         }
         newCollection.add(element);
-        this.$fieldName:N = $builderFieldWrapper:T.changedValue(newCollection);
+        this.$fieldName:N = $TrackedValue.changedValue:T(newCollection);
         return this;
         """);
     TypeName collectionImplType = new TypeName("java.util", collectionImpl);
@@ -187,7 +190,8 @@ public class AddToCollectionGenerator implements MethodGenerator {
     methodDto.addArgument("collectionImpl", collectionImplType);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("elementType", elementType);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMethodArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
     methodDto.getMethodCodeDto().addCodeBlockImport(collectionImplType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 

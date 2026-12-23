@@ -53,6 +53,9 @@ public class MethodDto implements MethodDtoBuilder.With {
   /** Whether the method is static. */
   private boolean isStatic = false;
 
+  /** Whether the method is final. */
+  private boolean isFinal = false;
+
   /** Name of method. */
   private String methodName;
 
@@ -229,6 +232,24 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
+   * Returns whether this method is final.
+   *
+   * @return true if the method is final, false otherwise
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether this method is final.
+   *
+   * @param isFinal true if the method should be final, false otherwise
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
+  }
+
+  /**
    * Gets the return type of the method.
    *
    * @return the return type as TypeName
@@ -301,6 +322,7 @@ public class MethodDto implements MethodDtoBuilder.With {
     return new EqualsBuilder()
         .append(modifier, that.modifier)
         .append(isStatic, that.isStatic)
+        .append(isFinal, that.isFinal)
         .append(methodName, that.methodName)
         .append(returnType, that.returnType)
         .append(javadoc, that.javadoc)
@@ -316,6 +338,7 @@ public class MethodDto implements MethodDtoBuilder.With {
     return new HashCodeBuilder(17, 37)
         .append(modifier)
         .append(isStatic)
+        .append(isFinal)
         .append(methodName)
         .append(returnType)
         .append(javadoc)
@@ -349,6 +372,11 @@ public class MethodDto implements MethodDtoBuilder.With {
     // Add static if applicable
     if (isStatic) {
       sb.append("static ");
+    }
+
+    // Add final if applicable
+    if (isFinal) {
+      sb.append("final ");
     }
 
     // Add return type (void if not specified)

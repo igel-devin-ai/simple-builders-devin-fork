@@ -35,11 +35,12 @@ import org.javahelpers.codegen.model.type.TypeName;
 /**
  * A Java value expression in source syntax — used for annotation members, field initializers and
  * enum constant constructor arguments. How {@link #getValue()} has to be interpreted is defined by
- * {@link #getKind()}: for {@link Kind#STRING} the value is the already escaped and quoted Java
- * string literal; for {@link Kind#CLASS} and {@link Kind#ENUM_CONSTANT} it is the simple-name
- * source expression ({@code String.class}, {@code RetentionPolicy.RUNTIME}) that gets qualified
- * with the package of {@link #getReferencedType()} when the simple name collides in the generated
- * compilation unit; for {@link Kind#RAW} the value is passed through verbatim.
+ * {@link #getKind()}: for {@link Kind#STRING} the value is the unquoted string value that backends
+ * escape and quote as a Java string literal when rendering; for {@link Kind#CLASS} and {@link
+ * Kind#ENUM_CONSTANT} it is the simple-name source expression ({@code String.class}, {@code
+ * RetentionPolicy.RUNTIME}) that gets qualified with the package of {@link #getReferencedType()}
+ * when the simple name collides in the generated compilation unit; for {@link Kind#RAW} the value
+ * is passed through verbatim.
  *
  * <p>So the referenced type serves two purposes: import collection and collision qualification of
  * the value at render time.
@@ -50,7 +51,10 @@ public class ValueExpression {
   public enum Kind {
     /** Raw Java source expression, passed through verbatim (e.g. {@code 42}, {@code \{1, 2\}}). */
     RAW,
-    /** Java string literal, already escaped and quoted (e.g. {@code "\"abc\""}). */
+    /**
+     * String value: the value is the unquoted text; the generator escapes and quotes it as a Java
+     * string literal. Pre-quoted source literals belong in {@link Kind#RAW}.
+     */
     STRING,
     /** Class literal of the referenced type (e.g. {@code String.class}). */
     CLASS,
@@ -72,7 +76,7 @@ public class ValueExpression {
     ANNOTATION
   }
 
-  /** The member value as Java source expression (e.g. {@code "\"abc\""}, {@code String.class}). */
+  /** The member value; interpretation depends on {@link #getKind()}. */
   private final String value;
 
   /** Type referenced by this member for import handling, or {@code null} if none. */
@@ -87,7 +91,7 @@ public class ValueExpression {
   /**
    * Creates a member without a referenced type.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    */
   public ValueExpression(String value) {
     this(value, null, Kind.RAW);
@@ -96,7 +100,7 @@ public class ValueExpression {
   /**
    * Creates a member without a referenced type.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    * @param kind kind defining how the value has to be interpreted
    */
   public ValueExpression(String value, Kind kind) {
@@ -106,7 +110,7 @@ public class ValueExpression {
   /**
    * Creates a member.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    * @param referencedType type referenced by this member for import handling, or {@code null}
    */
   public ValueExpression(String value, TypeName referencedType) {
@@ -116,7 +120,7 @@ public class ValueExpression {
   /**
    * Creates a member.
    *
-   * @param value member value as Java source expression
+   * @param value member value; interpretation depends on the kind
    * @param referencedType type referenced by this member for import handling, or {@code null}
    * @param kind kind defining how the value has to be interpreted
    */
@@ -169,6 +173,17 @@ public class ValueExpression {
    */
   public AnnotationDto getAnnotation() {
     return annotation;
+  }
+
+  /**
+   * Creates a string-value expression for the unquoted text; backends escape and quote it when
+   * rendering.
+   *
+   * @param value unquoted string value
+   * @return expression of kind {@link Kind#STRING}
+   */
+  public static ValueExpression string(String value) {
+    return new ValueExpression(value, Kind.STRING);
   }
 
   @Override

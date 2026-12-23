@@ -179,7 +179,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .with()
  *         .fieldName("RECORDED_BIRTH_DATES")
  *         .fieldType(String.class)
- *         .literalInitializer("\"1815-12-10\"")
+ *         .literalInitializer(ValueExpression.string("1815-12-10"))
  *         .build();
  * }</pre>
  */
@@ -1249,7 +1249,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
    *         .fieldType(String.class)
-   *         .literalInitializer("\"Ada Lovelace\"")
+   *         .literalInitializer(ValueExpression.string("Ada Lovelace"))
    *         .build();
    * }</pre>
    *
@@ -1273,7 +1273,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    *     ClassFieldDtoBuilder.create()
    *         .fieldName("name")
    *         .fieldType(String.class)
-   *         .literalInitializer(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
+   *         .literalInitializer(ValueExpression.string("Ada Lovelace"))
    *         .build();
    * }</pre>
    *

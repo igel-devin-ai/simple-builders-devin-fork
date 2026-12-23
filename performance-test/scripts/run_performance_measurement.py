@@ -160,7 +160,7 @@ def run_one(run_index: int, profile: str, use_tracking: bool, report_dir: Path,
             f"-Dsimplebuilder.performanceOutputFile={report_file}",
         ])
     if is_simple_builders and formatting_mode:
-        cmd.append(f"-Dsimplebuilder.formattingMode={formatting_mode}")
+        cmd.append(f"-Dsimplebuilder.roaster.formattingMode={formatting_mode}")
 
     result = subprocess.run(
         cmd,
@@ -441,7 +441,7 @@ def main() -> None:
         default="",
         choices=["", "jdt", "lightweight", "none"],
         help="Override the formatting mode for simple-builders types via "
-        "-Asimplebuilder.formattingMode. Only affects simple-builder and "
+        "-Asimplebuilder.roaster.formattingMode. Only affects simple-builder and "
         "simple-minimal-builder. Default: empty (use default from profile or JDT, if not defined in profile).",
     )
     args = parser.parse_args()

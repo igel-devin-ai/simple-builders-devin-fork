@@ -326,7 +326,10 @@ All options use `OptionState` enum with values: `ENABLED`, `DISABLED`, or `UNSET
 
 Generates setter methods that accept `Supplier<T>` for lazy field value initialization. Primitive
 `boolean`, `int`, `long`, and `double` fields use `BooleanSupplier`, `IntSupplier`, `LongSupplier`,
-or `DoubleSupplier` instead; other primitive and wrapper types keep `Supplier<T>`.
+or `DoubleSupplier` instead; other primitive and wrapper types keep `Supplier<T>`. Collection and
+map fields do not get supplier setters: they already offer richer alternatives (direct collection
+setter, varargs convenience and builder-consumer overloads), so a supplier overload adds no value
+there.
 
 **When ENABLED**:
 ```java
@@ -342,7 +345,8 @@ PersonDto person = PersonDtoBuilder.create()
     .build();
 ```
 
-**When DISABLED**: No `Supplier<>` setter methods are generated.
+**When DISABLED**: No `Supplier<>` setter methods are generated. Collection and map fields are
+excluded even when this option is enabled.
 
 ---
 
@@ -512,7 +516,7 @@ PersonDtoBuilder name(String name) {  // Package-private
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateVarArgsHelpers=ENABLED|DISABLED`
 
-Generates varargs methods for List and Set fields for convenient multi-value initialization.
+Generates varargs methods for List and Set fields for convenient multi-value initialization. When the element type is parameterized or a type variable, the generated method is `final` and annotated with `@SafeVarargs` because the varargs array is only passed through to the collection factory.
 
 **When ENABLED**:
 ```java
@@ -946,6 +950,8 @@ PersonDto modified = original.with(p -> p.name("New Name").age(30));
 
 **When DISABLED**: No `With` interface is generated. DTOs cannot use the fluent modification pattern.
 
+The generated copy constructor used by `with()` can transfer a property only when a matching, non-ignored getter exists. When builder properties or getter-only state cannot be copied, annotation processing emits one compiler warning on the DTO listing the affected properties. Disabling `generateWithInterface` removes only `With`, not the copy constructor, so it does not suppress this warning.
+
 ---
 
 #### `implementsBuilderBase`
@@ -1376,10 +1382,9 @@ information on log levels, output format, and configuration examples.
 
 ### Performance Optimization
 
-#### `formattingMode`
+#### `roaster.formattingMode`
 
-**Default**: `jdt` | **Compiler Option**: `-Asimplebuilder.formattingMode=JDT|LIGHTWEIGHT|NONE`
-| **Annotation Option**: `@SimpleBuilder.Options(formattingMode = "lightweight")`
+**Default**: `JDT` | **Compiler Option**: `-Asimplebuilder.roaster.formattingMode=JDT|LIGHTWEIGHT|NONE`
 
 Controls how generated source code is post-processed before being written to disk:
 
@@ -1392,36 +1397,25 @@ Controls how generated source code is post-processed before being written to dis
 **Example**:
 ```bash
 # Maven
-mvn compile -Dsimplebuilder.formattingMode=lightweight
+mvn compile -Dsimplebuilder.roaster.formattingMode=LIGHTWEIGHT
 
 # Or via compiler arg
--Asimplebuilder.formattingMode=lightweight
+-Asimplebuilder.roaster.formattingMode=LIGHTWEIGHT
 ```
 
-Per-annotation override:
-```java
-@SimpleBuilder(options = @SimpleBuilder.Options(
-    formattingMode = "lightweight"
-))
-public class PersonDto { ... }
-```
+#### `roaster.formatterProfile`
 
-#### `formatterProfile`
+**Default**: `eclipse-java-format.xml` (bundled) | **Compiler Option**: `-Asimplebuilder.roaster.formatterProfile=path/to/profile.xml`
 
-**Default**: `eclipse-java-format.xml` (bundled) | **Compiler Option**: `-Asimplebuilder.formatterProfile=path/to/profile.xml`
-
-> **Note**: This is a **processor-level option** only. It cannot be set per-annotation via
-> `@SimpleBuilder.Options`.
-
-Specifies an external Eclipse formatter profile for JDT formatting. This option only affects [`JDT` formatting](#formattingmode); it is ignored for `LIGHTWEIGHT` and `NONE`. A file system path is tried first, then a classpath resource. If neither can be loaded, a warning is logged and the bundled `eclipse-java-format.xml` profile is used.
+Specifies an external Eclipse formatter profile for JDT formatting. This option only affects [`JDT` formatting](#roasterformattingmode); it is ignored for `LIGHTWEIGHT` and `NONE`. A file system path is tried first, then a classpath resource. If neither can be loaded, a warning is logged and the bundled `eclipse-java-format.xml` profile is used.
 
 **Example**:
 ```bash
 # Maven
-mvn compile -Dsimplebuilder.formatterProfile=config/eclipse-formatter.xml
+mvn compile -Dsimplebuilder.roaster.formatterProfile=config/eclipse-formatter.xml
 
 # Or via compiler arg
--Asimplebuilder.formatterProfile=config/eclipse-formatter.xml
+-Asimplebuilder.roaster.formatterProfile=config/eclipse-formatter.xml
 ```
 
 ## Examples
@@ -1824,8 +1818,8 @@ methodAccess = AccessModifier.PRIVATE
 -Asimplebuilder.performanceOutputFile=path/to/report.json
 
 # Performance Optimization
--Asimplebuilder.formattingMode=JDT|LIGHTWEIGHT|NONE
--Asimplebuilder.formatterProfile=path/to/profile.xml
+-Asimplebuilder.roaster.formattingMode=JDT|LIGHTWEIGHT|NONE
+-Asimplebuilder.roaster.formatterProfile=path/to/profile.xml
 ```
 
 ### Complete Options Example
