@@ -81,7 +81,8 @@ class RoasterCodeGeneratorResilienceTest {
     RoasterCodeGenerator generator =
         new RoasterCodeGenerator(
             TestingGenerationEnvironment.createUnwritable(logger),
-            new RoasterSourceFormatter(logger, RoasterFormattingMode.NONE));
+            new RoasterSourceFormatter(
+                logger, new RoasterOptions(RoasterFormattingMode.NONE, null)));
     CodeGenerationException thrown =
         assertThrows(CodeGenerationException.class, () -> generator.generateClass(classDef));
     assertInstanceOf(RoasterMapperException.class, thrown.getCause());
@@ -110,7 +111,8 @@ class RoasterCodeGeneratorResilienceTest {
     RoasterCodeGenerator generator =
         new RoasterCodeGenerator(
             TestingGenerationEnvironment.createUnwritable(capturing.logger()),
-            new RoasterSourceFormatter(capturing.logger(), RoasterFormattingMode.NONE));
+            new RoasterSourceFormatter(
+                capturing.logger(), new RoasterOptions(RoasterFormattingMode.NONE, null)));
     // generation itself succeeds; only the file-write step fails on the stub's null source file
     assertThrows(NullPointerException.class, () -> generator.generateClass(classDef));
     capturing.assertMessage(

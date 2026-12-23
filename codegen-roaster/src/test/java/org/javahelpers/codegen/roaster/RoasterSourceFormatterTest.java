@@ -58,7 +58,8 @@ class RoasterSourceFormatterTest {
   private static final String TESTDATA_CODE = "class A {}";
 
   private RoasterSourceFormatter createFormatter(RoasterFormattingMode mode) {
-    return new RoasterSourceFormatter(CapturingProcessingLogger.create().logger(), mode);
+    return new RoasterSourceFormatter(
+        CapturingProcessingLogger.create().logger(), new RoasterOptions(mode, null));
   }
 
   @Test
@@ -526,7 +527,8 @@ class RoasterSourceFormatterTest {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
         new RoasterSourceFormatter(
-            capturing.logger(), RoasterFormattingMode.NONE, "nonexistent-profile.xml");
+            capturing.logger(),
+            new RoasterOptions(RoasterFormattingMode.NONE, "nonexistent-profile.xml"));
     String input =
         """
         package test;
@@ -545,7 +547,8 @@ class RoasterSourceFormatterTest {
   void format_jdtMode_withProfile_producesFormattedOutput() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
-        new RoasterSourceFormatter(capturing.logger(), RoasterFormattingMode.JDT);
+        new RoasterSourceFormatter(
+            capturing.logger(), new RoasterOptions(RoasterFormattingMode.JDT, null));
     String input =
         """
         package test;
@@ -562,7 +565,8 @@ class RoasterSourceFormatterTest {
   void constructor_lightweightMode_missingProfile_noFallbackWarning() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     new RoasterSourceFormatter(
-            capturing.logger(), RoasterFormattingMode.LIGHTWEIGHT, "nonexistent-profile.xml")
+            capturing.logger(),
+            new RoasterOptions(RoasterFormattingMode.LIGHTWEIGHT, "nonexistent-profile.xml"))
         .format(TESTDATA_CODE);
     capturing.assertMessage("OTHER: [DEBUG] Using lightweight source formatting.");
   }
@@ -571,7 +575,8 @@ class RoasterSourceFormatterTest {
   void constructor_missingProfile_logsProfileNotFoundWarning() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     new RoasterSourceFormatter(
-            capturing.logger(), RoasterFormattingMode.JDT, "nonexistent-profile.xml")
+            capturing.logger(),
+            new RoasterOptions(RoasterFormattingMode.JDT, "nonexistent-profile.xml"))
         .format(TESTDATA_CODE);
     capturing.assertMessage(
         "WARNING: Eclipse formatter profile 'nonexistent-profile.xml' was not found as a file or classpath resource; falling back to the bundled profile.");
@@ -589,7 +594,8 @@ class RoasterSourceFormatterTest {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
         new RoasterSourceFormatter(
-            capturing.logger(), RoasterFormattingMode.JDT, profilePath.toString());
+            capturing.logger(),
+            new RoasterOptions(RoasterFormattingMode.JDT, profilePath.toString()));
     RoasterSourceFormatter defaultFormatter = createFormatter(RoasterFormattingMode.JDT);
     String input =
         """
@@ -614,8 +620,9 @@ class RoasterSourceFormatterTest {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     new RoasterSourceFormatter(
             capturing.logger(),
-            RoasterFormattingMode.JDT,
-            RoasterSourceFormatter.DEFAULT_FORMATTER_PROFILE_RESOURCE)
+            new RoasterOptions(
+                RoasterFormattingMode.JDT,
+                RoasterSourceFormatter.DEFAULT_FORMATTER_PROFILE_RESOURCE))
         .format(TESTDATA_CODE);
     capturing.assertMessage(
         "OTHER: [DEBUG] Using JDT source formatting with Eclipse formatter profile 'eclipse-java-format.xml'.");
@@ -626,7 +633,8 @@ class RoasterSourceFormatterTest {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
         new RoasterSourceFormatter(
-            capturing.logger(), RoasterFormattingMode.JDT, "does/not/exist.xml");
+            capturing.logger(),
+            new RoasterOptions(RoasterFormattingMode.JDT, "does/not/exist.xml"));
     String input =
         """
         package test;
@@ -644,7 +652,8 @@ class RoasterSourceFormatterTest {
   @Test
   void constructor_blankProfile_usesBundledDefault() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
-    new RoasterSourceFormatter(capturing.logger(), RoasterFormattingMode.JDT, "  ")
+    new RoasterSourceFormatter(
+            capturing.logger(), new RoasterOptions(RoasterFormattingMode.JDT, "  "))
         .format(TESTDATA_CODE);
     capturing.assertMessage(
         "OTHER: [DEBUG] Using JDT source formatting with Eclipse formatter profile 'eclipse-java-format.xml'.");
@@ -654,7 +663,8 @@ class RoasterSourceFormatterTest {
   void constructor_malformedProfile_logsLoadFailureWarning() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     new RoasterSourceFormatter(
-            capturing.logger(), RoasterFormattingMode.JDT, "eclipse-java-format-malformed.xml")
+            capturing.logger(),
+            new RoasterOptions(RoasterFormattingMode.JDT, "eclipse-java-format-malformed.xml"))
         .format(TESTDATA_CODE);
     capturing.assertMessageMatching(
         w ->

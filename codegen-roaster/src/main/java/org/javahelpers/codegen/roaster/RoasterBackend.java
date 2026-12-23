@@ -28,7 +28,6 @@ import org.javahelpers.codegen.BackendOptions;
 import org.javahelpers.codegen.ClassCodeGenerator;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationEnvironment;
-import org.javahelpers.codegen.logging.ProcessingLogger;
 
 /**
  * {@link CodegenBackend} backed by the Roaster engine. Bundles the {@link RoasterCodeGenerator} and
@@ -46,11 +45,9 @@ public final class RoasterBackend implements CodegenBackend {
 
   private final ClassCodeGenerator generator;
 
-  public RoasterBackend(
-      GenerationEnvironment environment, ProcessingLogger logger, BackendOptions backendOptions) {
+  public RoasterBackend(GenerationEnvironment environment, BackendOptions backendOptions) {
     RoasterOptions options = RoasterOptions.parse(backendOptions);
-    SourceFormatter formatter =
-        new RoasterSourceFormatter(logger, options.formattingMode(), options.formatterProfile());
+    SourceFormatter formatter = new RoasterSourceFormatter(environment.getLogger(), options);
     this.generator = new RoasterCodeGenerator(environment, formatter);
   }
 

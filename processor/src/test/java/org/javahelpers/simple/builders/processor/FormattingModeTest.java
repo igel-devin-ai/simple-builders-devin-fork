@@ -27,6 +27,7 @@ package org.javahelpers.simple.builders.processor;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.google.testing.compile.Compilation;
 import javax.tools.JavaFileObject;
@@ -810,6 +811,6 @@ class FormattingModeTest {
     assertThat(compilation).succeeded();
     String generatedCode = loadGeneratedSource(compilation, "OptionProbeDtoBuilder");
     // raw Roaster output differs from formatted output in whitespace/blank-line layout
-    org.junit.jupiter.api.Assertions.assertNotNull(generatedCode);
+    assertNotNull(generatedCode);
   }
 }

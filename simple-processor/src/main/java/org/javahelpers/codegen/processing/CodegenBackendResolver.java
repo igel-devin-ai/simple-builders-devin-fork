@@ -71,12 +71,12 @@ final class CodegenBackendResolver {
     // #366: classpath detection (Roaster → JavaPoet → built-in lightweight)
     try {
       return new RoasterBackend(
-          environment, logger, scopedBackendOptions(processingEnv, prefix, "roaster"));
+          environment, scopedBackendOptions(processingEnv, prefix, "roaster"));
     } catch (IllegalArgumentException ex) {
       // an invalid backend option value is a compile error naming the allowed values;
       // generation continues with the defaults - compilation fails on the error anyway
       errorReporter.report("%s", ex.getMessage());
-      return new RoasterBackend(environment, logger, BackendOptions.EMPTY);
+      return new RoasterBackend(environment, BackendOptions.EMPTY);
     }
   }
 

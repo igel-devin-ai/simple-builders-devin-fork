@@ -720,12 +720,7 @@ class BuilderConfigurationReaderTest {
     assertThat(compilation).succeededWithoutWarnings();
   }
 
-  /**
-   * Test: {@code @SimpleMinimalBuilder} generates a compilable builder.
-   *
-   * <p>Since #514 the template carries no formatting mode of its own - generated builders use the
-   * project-wide formatting mode like every other builder.
-   */
+  /** Test: {@code @SimpleMinimalBuilder} generates a compilable builder. */
   @Test
   void readFromTemplate_SimpleMinimalBuilder_GeneratesCompilableBuilder() {
     JavaFileObject source =

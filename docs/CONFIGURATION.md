@@ -1388,13 +1388,6 @@ Controls how generated source code is post-processed before being written to dis
 | `lightweight` | Minimal cosmetic fixes (tabs→spaces, blank line collapse, javadoc prefixes) | Fast; no line wrapping or import ordering |
 | `none` | Raw Roaster output, no post-processing | Fastest; no indentation, not suitable for committed code |
 
-> **Breaking change in formatting configuration**: before, the mode could be set per-annotation
-> (`@SimpleBuilder.Options(formattingMode = ...)`) or via `-Asimplebuilder.formattingMode`. Both
-> were removed — formatting is a concern of the code-generation backend, not of individual
-> builders, and is now configured once per compilation below the backend's option scope
-> `simplebuilder.roaster.*`. Using the old option names is a compile error naming the new option.
-> An invalid value is a compile error naming the allowed values.
-
 **Example**:
 ```bash
 # Maven

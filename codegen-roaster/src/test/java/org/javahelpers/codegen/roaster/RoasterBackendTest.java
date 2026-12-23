@@ -48,9 +48,7 @@ class RoasterBackendTest {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     RoasterBackend backend =
         new RoasterBackend(
-            TestingGenerationEnvironment.create(capturing.logger()),
-            capturing.logger(),
-            BackendOptions.EMPTY);
+            TestingGenerationEnvironment.create(capturing.logger()), BackendOptions.EMPTY);
 
     assertInstanceOf(RoasterCodeGenerator.class, backend.generator());
   }
@@ -59,7 +57,7 @@ class RoasterBackendTest {
   void appliesFormattingModeFromBackendOptions() throws Exception {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create(capturing.logger());
-    RoasterBackend backend = new RoasterBackend(env, capturing.logger(), NONE_MODE);
+    RoasterBackend backend = new RoasterBackend(env, NONE_MODE);
 
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()

@@ -60,31 +60,18 @@ public final class RoasterSourceFormatter implements SourceFormatter {
   private Properties formatterProperties;
 
   /**
-   * Creates a formatter instance.
+   * Creates a formatter instance reading mode and profile from the given options.
    *
    * @param logger logger for warnings (e.g. formatter profile load failures)
-   * @param formattingMode the formatting mode to use for source code post-processing
-   * @throws NullPointerException if logger or formattingMode is null
+   * @param options the backend options carrying formatting mode and formatter profile
+   * @throws NullPointerException if logger or options is null
    */
-  public RoasterSourceFormatter(ProcessingLogger logger, RoasterFormattingMode formattingMode) {
-    this(logger, formattingMode, null);
-  }
-
-  /**
-   * Creates a formatter instance with an optional Eclipse formatter profile override.
-   *
-   * @param logger logger for warnings (e.g. formatter profile load failures)
-   * @param formattingMode the formatting mode to use for source code post-processing
-   * @param formatterProfile file system path or classpath resource for the Eclipse formatter
-   *     profile; blank values use the bundled default
-   * @throws NullPointerException if logger or formattingMode is null
-   */
-  public RoasterSourceFormatter(
-      ProcessingLogger logger, RoasterFormattingMode formattingMode, String formatterProfile) {
+  public RoasterSourceFormatter(ProcessingLogger logger, RoasterOptions options) {
     this.logger = Objects.requireNonNull(logger, "logger must not be null");
-    this.formattingMode = Objects.requireNonNull(formattingMode, "formattingMode must not be null");
+    this.formattingMode =
+        Objects.requireNonNull(options, "options must not be null").formattingMode();
     this.formatterProfileResource =
-        StringUtils.defaultIfBlank(formatterProfile, DEFAULT_FORMATTER_PROFILE_RESOURCE);
+        StringUtils.defaultIfBlank(options.formatterProfile(), DEFAULT_FORMATTER_PROFILE_RESOURCE);
   }
 
   private Properties formatterProperties() {

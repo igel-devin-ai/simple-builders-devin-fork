@@ -1047,7 +1047,9 @@ class TypeDeclarationGenerationTest {
   private static String generate(GenerationTargetDto classDef) throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     new RoasterCodeGenerator(
-            env, new RoasterSourceFormatter(env.getLogger(), RoasterFormattingMode.NONE))
+            env,
+            new RoasterSourceFormatter(
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
         .generateClass(classDef);
     return env.generatedSource();
   }
