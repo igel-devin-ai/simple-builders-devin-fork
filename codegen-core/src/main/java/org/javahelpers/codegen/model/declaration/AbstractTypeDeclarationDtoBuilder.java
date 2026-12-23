@@ -41,7 +41,6 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -91,7 +90,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .nestedRecord(b -> b.name("AddressRecord"))
  *         .nestedType(ClassDeclarationDtoBuilder.create().name("ContactAddress").build())
  *         .packageName("org.example")
- *         .formattingMode(FormattingMode.NONE)
  *         .importStatement(new RegularImport(String.class))
  *         .build();
  * ClassDeclarationDto personTypeFromConsumer =
@@ -184,8 +182,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   private TrackedValue<String> unitPackageName = unsetValue();
 
   private TrackedValue<Set<ImportStatement>> unitImports = unsetValue();
-
-  private TrackedValue<FormattingMode> unitFormattingMode = unsetValue();
 
   /**
    * Creates an empty builder; configure required properties before building.
@@ -847,27 +843,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
   }
 
   /**
-   * Sets the formatting mode of the compilation unit for {@link #buildTarget()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassDeclarationDto result =
-   *     ClassDeclarationDtoBuilder.create()
-   *         .name("Person")
-   *         .formattingMode(FormattingMode.NONE)
-   *         .build();
-   * }</pre>
-   *
-   * @param value formatting mode of the generated unit
-   * @return this builder
-   */
-  public B formattingMode(FormattingMode value) {
-    unitFormattingMode = changedValue(Objects.requireNonNull(value));
-    return self();
-  }
-
-  /**
    * Appends an import statement to the compilation unit for {@link #buildTarget()}.
    *
    * <h4>Example:</h4>
@@ -1083,7 +1058,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
     GenerationTargetDto result = new GenerationTargetDto();
     unitPackageName.ifSet(result::setPackageName);
     unitImports.ifSet(values -> result.getImports().addAll(values));
-    unitFormattingMode.ifSet(result::setFormattingMode);
     result.setDeclaration(build());
     return result;
   }
@@ -1107,7 +1081,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
         .append(nestedTypes, that.nestedTypes)
         .append(unitPackageName, that.unitPackageName)
         .append(unitImports, that.unitImports)
-        .append(unitFormattingMode, that.unitFormattingMode)
         .isEquals();
   }
 
@@ -1123,7 +1096,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
         .append(nestedTypes)
         .append(unitPackageName)
         .append(unitImports)
-        .append(unitFormattingMode)
         .toHashCode();
   }
 
@@ -1153,7 +1125,6 @@ public abstract class AbstractTypeDeclarationDtoBuilder<
         .append("nestedTypes", nestedTypes)
         .append("packageName", unitPackageName)
         .append("imports", unitImports)
-        .append("formattingMode", unitFormattingMode)
         .toString();
   }
 }

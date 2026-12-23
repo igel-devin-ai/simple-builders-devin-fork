@@ -42,7 +42,6 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .mannschaft(MannschaftDto::new)
  *     .mannschaft(mannschaftDtoBuilder -> mannschaftDtoBuilder)
  *     .nickNames(List.of("example nickNames"))
- *     .nickNames(() -> List.of("example nickNames"))
  *     .nickNames(t -> t.add("example nickNames"))
  *     .nickNames("example nickNames", "example nickNames")
  *     .nickNamesUpdate(list -> list.stream().sorted().toList())
@@ -428,25 +427,6 @@ public class PersonDtoBuilder implements IBuilderBase<PersonDto> {
         : new ArrayListBuilder<String>();
     nickNamesBuilderConsumer.accept(builder);
     this.nickNames = changedValue(builder.build());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>nickNames</code> by invoking the provided supplier.
-   * <p>
-   * Generated from setter {@link PersonDto#setNickNames(List) setNickNames(List<String> nickNames)}
-   * 
-   * <h4>Example:</h4>
-   * 
-   * <pre>{@code
-   * builder.nickNames(() -> List.of("example nickNames"));
-   * }</pre>
-   * 
-   * @param nickNamesSupplier supplier for nickNames
-   * @return current instance of builder
-   */
-  public PersonDtoBuilder nickNames(Supplier<List<String>> nickNamesSupplier) {
-    this.nickNames = changedValue(nickNamesSupplier.get());
     return this;
   }
 

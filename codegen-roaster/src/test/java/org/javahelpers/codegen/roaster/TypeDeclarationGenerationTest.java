@@ -38,7 +38,6 @@ import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -1108,8 +1107,11 @@ class TypeDeclarationGenerationTest {
 
   private static String generate(GenerationTargetDto classDef) throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    new RoasterCodeGenerator(env)
-        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
+    new RoasterCodeGenerator(
+            env,
+            new RoasterSourceFormatter(
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
+        .generateClass(classDef);
     return env.generatedSource();
   }
 
@@ -1166,13 +1168,6 @@ class TypeDeclarationGenerationTest {
     GenerationTargetDto target = new GenerationTargetDto();
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
-    return target;
-  }
-
-  private static GenerationTargetDto target(
-      String packageName, TypeDeclarationDto declaration, FormattingMode formattingMode) {
-    GenerationTargetDto target = target(packageName, declaration);
-    target.setFormattingMode(formattingMode);
     return target;
   }
 }

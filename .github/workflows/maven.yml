@@ -82,7 +82,7 @@ jobs:
         restore-keys: ${{ runner.os }}-m2
 
     - name: Build with Maven
-      run: mvn -B install -Pmetrics --file pom.xml
+      run: mvn -B clean install -Pmetrics --file pom.xml
 
     - name: License header check (incl. performance-test)
       run: mvn -B license:check -Pperformance-test --file pom.xml
@@ -140,6 +140,7 @@ jobs:
         {
           printf 'pr_number=%s\n' "$PR_NUMBER"
           printf 'pr_head_sha=%s\n' "$PR_HEAD_SHA"
+          printf 'built_sha=%s\n' "$(git rev-parse HEAD)"
           printf 'pr_head_ref=%s\n' "$PR_HEAD_REF"
           printf 'pr_base_ref=%s\n' "$PR_BASE_REF"
         } > sonar-analysis-data/pr-event.env

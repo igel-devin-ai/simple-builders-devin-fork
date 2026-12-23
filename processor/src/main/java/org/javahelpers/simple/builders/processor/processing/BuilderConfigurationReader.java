@@ -134,8 +134,8 @@ public class BuilderConfigurationReader {
    *   <li>{@code CompilerArgumentsEnum} — add the enum constant with its applier (or pass {@code
    *       annotationOnly = true} if the option must not be set globally).
    *   <li>{@code BuilderConfiguration} — add the field, builder method, merge logic, and a typed
-   *       accessor (e.g. {@code formattingModeEnum}) if enum conversion is needed. Set the default
-   *       in {@code BuilderConfiguration.DEFAULT}.
+   *       accessor if enum conversion is needed. Set the default in {@code
+   *       BuilderConfiguration.DEFAULT}.
    *   <li>{@code BuilderProcessingContext} — should NOT need a dedicated field or getter. The
    *       resolved per-target config ({@code context.getConfiguration()}) and global config ({@code
    *       context.getConfigurationReader().getGlobalConfiguration()}) carry all option values.

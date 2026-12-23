@@ -24,20 +24,17 @@
 
 package org.javahelpers.codegen.roaster;
 
-import java.util.EnumMap;
+import org.javahelpers.codegen.BackendOptions;
 import org.javahelpers.codegen.ClassCodeGenerator;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationEnvironment;
-import org.javahelpers.codegen.SourceFormatter;
-import org.javahelpers.codegen.enums.FormattingMode;
-import org.javahelpers.codegen.logging.ProcessingLogger;
 
 /**
  * {@link CodegenBackend} backed by the Roaster engine. Bundles the {@link RoasterCodeGenerator} and
  * {@link RoasterSourceFormatter} so they are always used as a matched pair.
  *
  * <p>The formatter is specifically designed for the output characteristics of the Roaster code
- * generator — in particular, its {@link FormattingMode#LIGHTWEIGHT LIGHTWEIGHT} mode repairs
+ * generator — in particular, its {@link RoasterFormattingMode#LIGHTWEIGHT LIGHTWEIGHT} mode repairs
  * Roaster-specific output quirks (concatenated imports, glued braces, malformed Javadoc). Using
  * this formatter with a different generator's output may produce incorrect results.
  *
@@ -47,26 +44,15 @@ import org.javahelpers.codegen.logging.ProcessingLogger;
 public final class RoasterBackend implements CodegenBackend {
 
   private final ClassCodeGenerator generator;
-  private final ProcessingLogger logger;
-  private final String formatterProfile;
-  private final EnumMap<FormattingMode, SourceFormatter> formatters =
-      new EnumMap<>(FormattingMode.class);
 
-  public RoasterBackend(
-      GenerationEnvironment environment, ProcessingLogger logger, String formatterProfile) {
-    this.generator = new RoasterCodeGenerator(environment);
-    this.logger = logger;
-    this.formatterProfile = formatterProfile;
+  public RoasterBackend(GenerationEnvironment environment, BackendOptions backendOptions) {
+    RoasterOptions options = RoasterOptions.parse(backendOptions);
+    SourceFormatter formatter = new RoasterSourceFormatter(environment.getLogger(), options);
+    this.generator = new RoasterCodeGenerator(environment, formatter);
   }
 
   @Override
   public ClassCodeGenerator generator() {
     return generator;
-  }
-
-  @Override
-  public SourceFormatter formatterFor(FormattingMode mode) {
-    return formatters.computeIfAbsent(
-        mode, m -> new RoasterSourceFormatter(logger, m, formatterProfile));
   }
 }

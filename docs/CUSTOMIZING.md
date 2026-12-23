@@ -83,6 +83,9 @@ A single generator can implement both field-level and builder-level functionalit
 ```java
 package com.yourpackage;
 
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
+
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -95,9 +98,6 @@ import java.util.List;
 
 public class CustomValidationGenerator implements MethodGenerator {
 
-    private static final TypeName TRACKED_VALUE_TYPE =
-        new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue");
-    
     @Override
     public boolean appliesTo(BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
         // Only apply to String fields with @Email annotation
@@ -121,13 +121,14 @@ public class CustomValidationGenerator implements MethodGenerator {
                         .codeFormat(
                             """
                             if ($paramName:N != null && $paramName:N.contains("@")) {
-                              this.$fieldName:N = $builderFieldWrapper:T.changedValue($paramName:N);
+                              this.$fieldName:N = $TrackedValue.changedValue:T($paramName:N);
                               return this; }
                             throw new IllegalArgumentException("Invalid email: " + $paramName:N);
                             """)
                         .codeArgument("paramName", parameterName)
                         .codeArgument("fieldName", fieldName)
-                        .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
+                        .codeArgumentStaticMethod(
+                            TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE))
                 .build();
 
         return List.of(method);
@@ -140,6 +141,13 @@ public class CustomValidationGenerator implements MethodGenerator {
 
 }
 ```
+
+Static method references use an explicit placeholder name. For an existing `BuilderMethodDto` or
+`CodeTemplateDto`, use
+`addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE)` to register the
+reference together with its static import, without importing the owner type. The matching placeholder
+is `$TrackedValue.changedValue:T`. Both `CodeTemplateDtoBuilder` and `MethodCodeDtoBuilder` provide
+the fluent `codeArgumentStaticMethod(name, qualifiedMethod)` equivalent.
 
 ### Custom Builder-Level Generator
 
