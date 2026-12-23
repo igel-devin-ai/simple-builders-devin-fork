@@ -35,7 +35,6 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .name(sb -> sb.append("text"))
  *     .nameUpdate(String::trim)
  *     .sponsoren(Set.of(SponsorDtoBuilder.create().build()))
- *     .sponsoren(() -> Set.of(SponsorDtoBuilder.create().build()))
  *     .sponsoren(t -> t.add(sponsorDtoBuilder -> sponsorDtoBuilder))
  *     .sponsoren(SponsorDtoBuilder.create().build(), SponsorDtoBuilder.create().build())
  *     .sponsorenUpdate(TreeSet::new)
@@ -281,25 +280,6 @@ public class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
         : new HashSetBuilderWithElementBuilders<SponsorDto, SponsorDtoBuilder>(SponsorDtoBuilder::create);
     sponsorenBuilderConsumer.accept(builder);
     this.sponsoren = changedValue(builder.build());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>sponsoren</code> by invoking the provided supplier.
-   * <p>
-   * Generated from setter {@link MannschaftDto#setSponsoren(Set) setSponsoren(Set<SponsorDto> sponsoren)}
-   * 
-   * <h4>Example:</h4>
-   * 
-   * <pre>{@code
-   * builder.sponsoren(() -> Set.of(SponsorDtoBuilder.create().build()));
-   * }</pre>
-   * 
-   * @param sponsorenSupplier supplier for sponsoren
-   * @return current instance of builder
-   */
-  public MannschaftDtoBuilder sponsoren(Supplier<Set<SponsorDto>> sponsorenSupplier) {
-    this.sponsoren = changedValue(sponsorenSupplier.get());
     return this;
   }
 
