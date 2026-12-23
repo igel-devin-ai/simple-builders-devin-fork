@@ -534,6 +534,7 @@ class AnnotationCopyTest {
                 generateAddToCollectionHelpers = OptionState.DISABLED,
                 generateAddToMapHelpers = OptionState.DISABLED,
                 generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
                 generateWithInterface = OptionState.DISABLED
             ))
             public class MyDto {
@@ -707,6 +708,7 @@ class AnnotationCopyTest {
                 generateAddToCollectionHelpers = OptionState.DISABLED,
                 generateAddToMapHelpers = OptionState.DISABLED,
                 generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
                 generateWithInterface = OptionState.DISABLED
             ))
             public class MyDto {

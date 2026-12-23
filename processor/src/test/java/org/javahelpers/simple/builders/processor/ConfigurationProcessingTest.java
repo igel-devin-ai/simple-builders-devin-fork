@@ -96,6 +96,7 @@ class ConfigurationProcessingTest {
     assertEquals(OptionState.ENABLED, config.generateStringFormatHelpers());
     assertEquals(OptionState.ENABLED, config.generateUpdateHelpers());
     assertEquals(OptionState.ENABLED, config.generateAddToCollectionHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddByBuilderToCollectionHelpers());
     assertEquals(OptionState.ENABLED, config.generateAddToMapHelpers());
     assertEquals(OptionState.ENABLED, config.generateAddByBuilderToMapHelpers());
     assertEquals(OptionState.ENABLED, config.generateUnboxedOptional());
@@ -171,6 +172,7 @@ class ConfigurationProcessingTest {
         .generateStringFormatHelpers(OptionState.ENABLED)
         .generateUpdateHelpers(OptionState.ENABLED)
         .generateAddToCollectionHelpers(OptionState.ENABLED)
+        .generateAddByBuilderToCollectionHelpers(OptionState.ENABLED)
         .generateAddToMapHelpers(OptionState.ENABLED)
         .generateAddByBuilderToMapHelpers(OptionState.ENABLED)
         .generateUnboxedOptional(OptionState.ENABLED)
@@ -291,6 +293,7 @@ class ConfigurationProcessingTest {
                 "-Asimplebuilder.generateStringFormatHelpers=false",
                 "-Asimplebuilder.generateUpdateHelpers=false",
                 "-Asimplebuilder.generateAddToCollectionHelpers=false",
+                "-Asimplebuilder.generateAddByBuilderToCollectionHelpers=false",
                 "-Asimplebuilder.generateAddToMapHelpers=false",
                 "-Asimplebuilder.generateAddByBuilderToMapHelpers=false",
                 "-Asimplebuilder.generateUnboxedOptional=false",

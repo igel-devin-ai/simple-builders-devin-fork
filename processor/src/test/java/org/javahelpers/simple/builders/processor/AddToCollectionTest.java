@@ -153,9 +153,340 @@ class AddToCollectionTest {
     String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
     assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
 
-    // Verify addToTasks method is generated with correct element type
+    // Verify addToTasks methods are generated with correct element type and flat builder consumer
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "public ProjectDtoBuilder addToTasks(TaskDto element)",
+        "public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer)",
+        "TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();",
+        "elementBuilderConsumer.accept(elementBuilder);",
+        "return addToTasks(elementBuilder.build());",
+        "Adds a single element to <code>tasks</code>, built by the provided element builder consumer.");
+  }
+
+  @Test
+  void addToBuilderConsumer_generatedForSetField() {
+    JavaFileObject taskDto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "TaskDto",
+            """
+                private final String title;
+
+                public TaskDto(String title) {
+                  this.title = title;
+                }
+
+                public String getTitle() {
+                  return title;
+                }
+            """);
+    JavaFileObject projectDto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "ProjectDto",
+            """
+                private final java.util.Set<TaskDto> tasks;
+
+                public ProjectDto(java.util.Set<TaskDto> tasks) {
+                  this.tasks = tasks;
+                }
+
+                public java.util.Set<TaskDto> getTasks() {
+                  return tasks;
+                }
+            """);
+
+    Compilation compilation = compile(taskDto, projectDto);
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        """
+          /**
+           * Adds a single element to <code>tasks</code>, built by the provided element builder consumer.
+           * <p>
+           * Generated from parameter in constructor {@link ProjectDto#ProjectDto(Set) ProjectDto(Set<TaskDto> tasks)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToTasks(element -> element);
+           * }</pre>
+           *
+           * @param elementBuilderConsumer consumer configuring the element builder
+           * @return current instance of builder
+           */
+          public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer) {
+            TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();
+            elementBuilderConsumer.accept(elementBuilder);
+            return addToTasks(elementBuilder.build());
+          }
+        """);
+  }
+
+  @Test
+  void addToBuilderConsumer_usesCustomBuildMethod() {
+    JavaFileObject task =
+        ProcessorTestUtils.forSource(
+            """
+                package test;
+
+                public class Task {
+                }
+            """);
+    JavaFileObject taskBuilder =
+        ProcessorTestUtils.forSource(
+            """
+                package test;
+
+                public class TaskBuilder {
+                  public static TaskBuilder create() {
+                    return new TaskBuilder();
+                  }
+
+                  public Task finish() {
+                    return new Task();
+                  }
+                }
+            """);
+    JavaFileObject projectDto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "ProjectDto",
+            """
+                private final java.util.List<Task> tasks;
+
+                public ProjectDto(java.util.List<Task> tasks) {
+                  this.tasks = tasks;
+                }
+
+                public java.util.List<Task> getTasks() {
+                  return tasks;
+                }
+            """);
+
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.usingArrayListBuilderWithElementBuilders=false")
+            .compile(task, taskBuilder, projectDto);
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        """
+          /**
+           * Adds a single element to <code>tasks</code>, built by the provided element builder consumer.
+           * <p>
+           * Generated from parameter in constructor {@link ProjectDto#ProjectDto(List) ProjectDto(List<Task> tasks)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToTasks(element -> element);
+           * }</pre>
+           *
+           * @param elementBuilderConsumer consumer configuring the element builder
+           * @return current instance of builder
+           */
+          public ProjectDtoBuilder addToTasks(Consumer<TaskBuilder> elementBuilderConsumer) {
+            TaskBuilder elementBuilder = TaskBuilder.create();
+            elementBuilderConsumer.accept(elementBuilder);
+            return addToTasks(elementBuilder.finish());
+          }
+        """);
+  }
+
+  @Test
+  void addToBuilderConsumer_notGeneratedWithoutElementBuilder() {
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "PersonDto",
+            """
+                private final java.util.List<String> nicknames;
+
+                public PersonDto(java.util.List<String> nicknames) {
+                  this.nicknames = nicknames;
+                }
+
+                public java.util.List<String> getNicknames() {
+                  return nicknames;
+                }
+            """);
+
+    Compilation compilation = compile(dto);
+    String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
+    assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode, "public PersonDtoBuilder addToNicknames(String element)");
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToNicknames(Consumer<");
+  }
+
+  @Test
+  void addToBuilderConsumer_notGeneratedForFunctionalElementType() {
+    JavaFileObject operation =
+        ProcessorTestUtils.forSource(
+            """
+                package test;
+
+                @FunctionalInterface
+                public interface TaskOperation {
+                  void execute();
+                }
+            """);
+    JavaFileObject operationBuilder =
+        ProcessorTestUtils.forSource(
+            """
+                package test;
+
+                public class TaskOperationBuilder implements org.javahelpers.simple.builders.core.interfaces.IBuilderBase<TaskOperation> {
+                  public static TaskOperationBuilder create() {
+                    return new TaskOperationBuilder();
+                  }
+
+                  @Override
+                  public TaskOperation build() {
+                    return () -> {};
+                  }
+                }
+            """);
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "ProjectDto",
+            """
+                private final java.util.List<TaskOperation> operations;
+
+                public ProjectDto(java.util.List<TaskOperation> operations) {
+                  this.operations = operations;
+                }
+
+                public java.util.List<TaskOperation> getOperations() {
+                  return operations;
+                }
+            """);
+
+    Compilation compilation = compile(operation, operationBuilder, dto);
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode, "public ProjectDtoBuilder addToOperations(TaskOperation element)");
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToOperations(Consumer<");
+  }
+
+  @Test
+  void addToBuilderConsumer_notGeneratedWhenDisabled() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.generateAddByBuilderToCollectionHelpers=DISABLED")
+            .compile(builderBackedTaskDto(), projectDtoWithTasks());
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
     ProcessorAsserts.assertContaining(
         generatedCode, "public ProjectDtoBuilder addToTasks(TaskDto element)");
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToTasks(Consumer<");
+  }
+
+  @Test
+  void addToBuilderConsumer_annotationCanDisable() {
+    JavaFileObject projectDto =
+        ProcessorTestUtils.forSource(
+            """
+                package test;
+
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                import org.javahelpers.simple.builders.core.enums.OptionState;
+
+                @SimpleBuilder(
+                    options =
+                        @SimpleBuilder.Options(
+                            generateAddByBuilderToCollectionHelpers = OptionState.DISABLED))
+                public class ProjectDto {
+                  private final java.util.List<TaskDto> tasks;
+
+                  public ProjectDto(java.util.List<TaskDto> tasks) {
+                    this.tasks = tasks;
+                  }
+
+                  public java.util.List<TaskDto> getTasks() {
+                    return tasks;
+                  }
+                }
+            """);
+    Compilation compilation = compile(builderBackedTaskDto(), projectDto);
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode, "public ProjectDtoBuilder addToTasks(TaskDto element)");
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToTasks(Consumer<");
+  }
+
+  @Test
+  void addToBuilderConsumer_notGeneratedWithoutAddToHelpers() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.generateAddToCollectionHelpers=DISABLED")
+            .compile(builderBackedTaskDto(), projectDtoWithTasks());
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToTasks(");
+  }
+
+  @Test
+  void addToBuilderConsumer_notGeneratedWhenGeneratorDeactivated() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions(
+                "-Asimplebuilder.deactivateGenerationComponents=AddByBuilderToCollectionGenerator")
+            .compile(builderBackedTaskDto(), projectDtoWithTasks());
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertContaining(
+        generatedCode, "public ProjectDtoBuilder addToTasks(TaskDto element)");
+    ProcessorAsserts.assertNotContaining(generatedCode, "addToTasks(Consumer<");
+  }
+
+  private static JavaFileObject builderBackedTaskDto() {
+    return ProcessorTestUtils.simpleBuilderClass(
+        "test",
+        "TaskDto",
+        """
+            private final String title;
+
+            public TaskDto(String title) {
+              this.title = title;
+            }
+
+            public String getTitle() {
+              return title;
+            }
+        """);
+  }
+
+  private static JavaFileObject projectDtoWithTasks() {
+    return ProcessorTestUtils.simpleBuilderClass(
+        "test",
+        "ProjectDto",
+        """
+            private final java.util.List<TaskDto> tasks;
+
+            public ProjectDto(java.util.List<TaskDto> tasks) {
+              this.tasks = tasks;
+            }
+
+            public java.util.List<TaskDto> getTasks() {
+              return tasks;
+            }
+        """);
   }
 
   @Test
