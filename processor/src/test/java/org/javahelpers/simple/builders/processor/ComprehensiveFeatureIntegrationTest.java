@@ -131,32 +131,27 @@ class ComprehensiveFeatureIntegrationTest {
          *     .email(() -> Optional.of("example email"))
          *     .email(sb -> sb.append("text"))
          *     .nicknames(List.of("example nicknames"))
-         *     .nicknames(() -> List.of("example nicknames"))
          *     .nicknames(t -> t.add("example nicknames"))
          *     .nicknames("example nicknames", "example nicknames")
          *     .nicknamesUpdate(list -> list.stream().sorted().toList())
          *     .addToNicknames("example nicknames")
          *     .tags(Set.of("example tags"))
-         *     .tags(() -> Set.of("example tags"))
          *     .tags(t -> t.add("example tags"))
          *     .tags("example tags", "example tags")
          *     .tagsUpdate(TreeSet::new)
          *     .addToTags("example tags")
          *     .metadata(Map.of("example metadata", "example metadata"))
-         *     .metadata(() -> Map.of("example metadata", "example metadata"))
          *     .metadata(Map.entry("key", "example metadata"))
          *     .metadataUpdate(Map::copyOf)
          *     .address(AddressDtoBuilder.create().build())
          *     .address(() -> AddressDtoBuilder.create().build())
          *     .address(addressDtoBuilder -> addressDtoBuilder)
          *     .previousAddresses(List.of(AddressDtoBuilder.create().build()))
-         *     .previousAddresses(() -> List.of(AddressDtoBuilder.create().build()))
          *     .previousAddresses(t -> t.add(addressDtoBuilder -> addressDtoBuilder))
          *     .previousAddresses(AddressDtoBuilder.create().build(), AddressDtoBuilder.create().build())
          *     .previousAddressesUpdate(list -> list.stream().sorted().toList())
          *     .addToPreviousAddresses(AddressDtoBuilder.create().build())
          *     .phoneNumbers(List.of("example phoneNumbers"))
-         *     .phoneNumbers(() -> List.of("example phoneNumbers"))
          *     .phoneNumbers(t -> t.add("example phoneNumbers"))
          *     .phoneNumbers("example phoneNumbers", "example phoneNumbers")
          *     .phoneNumbersUpdate(list -> new LinkedList<>(list.stream().sorted().toList()))
@@ -591,28 +586,6 @@ class ComprehensiveFeatureIntegrationTest {
           }
 
           /**
-           * Sets the value for <code>metadata</code> by invoking the provided supplier.
-           * <p>
-           * Generated from parameter in constructor
-           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
-           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
-           *
-           * <h4>Example:</h4>
-           *
-           * <pre>{@code
-           * builder.metadata(() -> Map.of("example metadata", "example metadata"));
-           * }</pre>
-           *
-           * @param metadataSupplier supplier for metadata
-           * @return current instance of builder
-           */
-          public PersonDtoBuilder metadata(Supplier<Map<String, String>> metadataSupplier) {
-            this.metadata = changedValue(metadataSupplier.get());
-            return this;
-          }
-
-          /**
            * Sets the value for <code>metadata</code>.
            * <p>
            * Generated from parameter in constructor
@@ -862,28 +835,6 @@ class ComprehensiveFeatureIntegrationTest {
           }
 
           /**
-           * Sets the value for <code>nicknames</code> by invoking the provided supplier.
-           * <p>
-           * Generated from parameter in constructor
-           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
-           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
-           *
-           * <h4>Example:</h4>
-           *
-           * <pre>{@code
-           * builder.nicknames(() -> List.of("example nicknames"));
-           * }</pre>
-           *
-           * @param nicknamesSupplier supplier for nicknames
-           * @return current instance of builder
-           */
-          public PersonDtoBuilder nicknames(Supplier<List<String>> nicknamesSupplier) {
-            this.nicknames = changedValue(nicknamesSupplier.get());
-            return this;
-          }
-
-          /**
            * Sets the value for <code>nicknames</code>.
            * <p>
            * Generated from parameter in constructor
@@ -1008,28 +959,6 @@ class ComprehensiveFeatureIntegrationTest {
                 : new ArrayListBuilder<String>();
             phoneNumbersBuilderConsumer.accept(builder);
             this.phoneNumbers = changedValue(new LinkedList<>(builder.build()));
-            return this;
-          }
-
-          /**
-           * Sets the value for <code>phoneNumbers</code> by invoking the provided supplier.
-           * <p>
-           * Generated from parameter in constructor
-           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
-           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
-           *
-           * <h4>Example:</h4>
-           *
-           * <pre>{@code
-           * builder.phoneNumbers(() -> List.of("example phoneNumbers"));
-           * }</pre>
-           *
-           * @param phoneNumbersSupplier supplier for phoneNumbers
-           * @return current instance of builder
-           */
-          public PersonDtoBuilder phoneNumbers(Supplier<LinkedList<String>> phoneNumbersSupplier) {
-            this.phoneNumbers = changedValue(phoneNumbersSupplier.get());
             return this;
           }
 
@@ -1165,28 +1094,6 @@ class ComprehensiveFeatureIntegrationTest {
           }
 
           /**
-           * Sets the value for <code>previousAddresses</code> by invoking the provided supplier.
-           * <p>
-           * Generated from parameter in constructor
-           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
-           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
-           *
-           * <h4>Example:</h4>
-           *
-           * <pre>{@code
-           * builder.previousAddresses(() -> List.of(AddressDtoBuilder.create().build()));
-           * }</pre>
-           *
-           * @param previousAddressesSupplier supplier for previousAddresses
-           * @return current instance of builder
-           */
-          public PersonDtoBuilder previousAddresses(Supplier<List<AddressDto>> previousAddressesSupplier) {
-            this.previousAddresses = changedValue(previousAddressesSupplier.get());
-            return this;
-          }
-
-          /**
            * Sets the value for <code>previousAddresses</code>.
            * <p>
            * Generated from parameter in constructor
@@ -1313,28 +1220,6 @@ class ComprehensiveFeatureIntegrationTest {
                 : new HashSetBuilder<String>();
             tagsBuilderConsumer.accept(builder);
             this.tags = changedValue(builder.build());
-            return this;
-          }
-
-          /**
-           * Sets the value for <code>tags</code> by invoking the provided supplier.
-           * <p>
-           * Generated from parameter in constructor
-           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
-           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
-           *
-           * <h4>Example:</h4>
-           *
-           * <pre>{@code
-           * builder.tags(() -> Set.of("example tags"));
-           * }</pre>
-           *
-           * @param tagsSupplier supplier for tags
-           * @return current instance of builder
-           */
-          public PersonDtoBuilder tags(Supplier<Set<String>> tagsSupplier) {
-            this.tags = changedValue(tagsSupplier.get());
             return this;
           }
 
