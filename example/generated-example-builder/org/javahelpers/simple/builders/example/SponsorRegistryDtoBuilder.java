@@ -32,8 +32,8 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sponsors(Map.of("example sponsors", SponsorDtoBuilder.create().build()))
  *     .sponsors(Map.entry("key", SponsorDtoBuilder.create().build()))
  *     .sponsorsUpdate(Map::copyOf)
- *     .addToSponsors("example sponsors", SponsorDtoBuilder.create().build())
- *     .addToSponsors("example sponsors", value -> value)
+ *     .addToSponsors("key", SponsorDtoBuilder.create().build())
+ *     .addToSponsors("key", value -> value)
  *     .build();
  * }</pre>
  */
@@ -84,7 +84,7 @@ public class SponsorRegistryDtoBuilder implements IBuilderBase<SponsorRegistryDt
    * <h4>Example:</h4>
    * 
    * <pre>{@code
-   * builder.addToSponsors("example sponsors", SponsorDtoBuilder.create().build());
+   * builder.addToSponsors("key", SponsorDtoBuilder.create().build());
    * }</pre>
    * 
    * @param key the key with which the value is associated
@@ -109,7 +109,7 @@ public class SponsorRegistryDtoBuilder implements IBuilderBase<SponsorRegistryDt
    * <h4>Example:</h4>
    * 
    * <pre>{@code
-   * builder.addToSponsors("example sponsors", value -> value);
+   * builder.addToSponsors("key", value -> value);
    * }</pre>
    * 
    * @param key the key with which the built value is associated

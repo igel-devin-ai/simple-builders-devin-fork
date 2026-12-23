@@ -92,14 +92,6 @@ class ConfigurationProcessingTest {
     assertEquals(OptionState.ENABLED, config.generateFieldConsumer());
     assertEquals(OptionState.ENABLED, config.generateBuilderConsumer());
     assertEquals(OptionState.ENABLED, config.generateConditionalHelper());
-    assertEquals(OptionState.ENABLED, config.generateVarArgsHelpers());
-    assertEquals(OptionState.ENABLED, config.generateStringFormatHelpers());
-    assertEquals(OptionState.ENABLED, config.generateUpdateHelpers());
-    assertEquals(OptionState.ENABLED, config.generateAddToCollectionHelpers());
-    assertEquals(OptionState.ENABLED, config.generateAddByBuilderToCollectionHelpers());
-    assertEquals(OptionState.ENABLED, config.generateAddToMapHelpers());
-    assertEquals(OptionState.ENABLED, config.generateAddByBuilderToMapHelpers());
-    assertEquals(OptionState.ENABLED, config.generateUnboxedOptional());
     assertEquals(OptionState.ENABLED, config.copyTypeAnnotations());
     assertEquals(OptionState.ENABLED, config.usingArrayListBuilder());
     assertEquals(OptionState.ENABLED, config.usingArrayListBuilderWithElementBuilders());
@@ -113,6 +105,20 @@ class ConfigurationProcessingTest {
     assertEquals(OptionState.ENABLED, config.usingJacksonDeserializerAnnotation());
     assertEquals(OptionState.ENABLED, config.generateJacksonModule());
     assertEquals(OptionState.ENABLED, config.generateJavaDoc());
+  }
+
+  @Test
+  void helperConfigurationOptions_MustBeSettableViaBuilder() {
+    BuilderConfiguration config = buildFullyConfigured();
+
+    assertEquals(OptionState.ENABLED, config.generateVarArgsHelpers());
+    assertEquals(OptionState.ENABLED, config.generateStringFormatHelpers());
+    assertEquals(OptionState.ENABLED, config.generateUpdateHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddToCollectionHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddByBuilderToCollectionHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddToMapHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddByBuilderToMapHelpers());
+    assertEquals(OptionState.ENABLED, config.generateUnboxedOptional());
   }
 
   @Test

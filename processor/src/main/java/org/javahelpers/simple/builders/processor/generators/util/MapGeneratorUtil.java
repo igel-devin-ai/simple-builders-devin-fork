@@ -63,7 +63,8 @@ public final class MapGeneratorUtil {
   }
 
   /**
-   * Resolves a Javadoc example value for a map key.
+   * Resolves a Javadoc example value for a map key. String keys use the role-based {@code "key"}
+   * example instead of repeating the field name.
    *
    * @param mapType parameterized map type
    * @param originalFieldName original field name in the DTO
@@ -72,6 +73,9 @@ public final class MapGeneratorUtil {
    */
   public static Optional<String> getMapKeyExample(
       TypeNameMap mapType, String originalFieldName, BuilderProcessingContext context) {
+    if (mapType.getKeyType().is(String.class)) {
+      return Optional.of("\"key\"");
+    }
     return JavadocExampleValues.getExampleValue(
         mapType.getKeyType(),
         originalFieldName,

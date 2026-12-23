@@ -117,7 +117,7 @@ class AddToMapTest {
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.addToTasks("example tasks", value -> value);
+           * builder.addToTasks("key", value -> value);
            * }</pre>
            *
            * @param key the key with which the built value is associated
@@ -179,8 +179,13 @@ class AddToMapTest {
 
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public ProjectDtoBuilder addToTasks(String key, Consumer<TaskBuilder> valueBuilderConsumer)",
-        "return addToTasks(key, valueBuilder.finish());");
+        """
+        public ProjectDtoBuilder addToTasks(String key, Consumer<TaskBuilder> valueBuilderConsumer) {
+          TaskBuilder valueBuilder = TaskBuilder.create();
+          valueBuilderConsumer.accept(valueBuilder);
+          return addToTasks(key, valueBuilder.finish());
+        }
+        """);
   }
 
   @ParameterizedTest
@@ -409,9 +414,17 @@ class AddToMapTest {
 
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public ProjectDtoBuilder addToRatings(String key, Integer value)",
-        "newMap = new HashMap<>();",
-        "newMap.putAll(this.ratings.value());");
+        """
+        public ProjectDtoBuilder addToRatings(String key, Integer value) {
+          HashMap<String, Integer> newMap = new HashMap<>();
+          if (this.ratings.isSet()) {
+            newMap.putAll(this.ratings.value());
+          }
+          newMap.put(key, value);
+          this.ratings = changedValue(newMap);
+          return this;
+        }
+        """);
   }
 
   @Test

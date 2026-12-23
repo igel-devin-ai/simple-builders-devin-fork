@@ -141,10 +141,11 @@ class ComprehensiveFeatureIntegrationTest {
          *     .tags("example tags", "example tags")
          *     .tagsUpdate(TreeSet::new)
          *     .addToTags("example tags")
-         *     .metadata(Map.of("example metadata", "example metadata"))
-         *     .metadata(Map.entry("key", "example metadata"))
+         *     .metadata(Map.of("example metadata", AddressDtoBuilder.create().build()))
+         *     .metadata(Map.entry("key", AddressDtoBuilder.create().build()))
          *     .metadataUpdate(Map::copyOf)
-         *     .addToMetadata("example metadata", "example metadata")
+         *     .addToMetadata("key", AddressDtoBuilder.create().build())
+         *     .addToMetadata("key", value -> value)
          *     .address(AddressDtoBuilder.create().build())
          *     .address(() -> AddressDtoBuilder.create().build())
          *     .address(addressDtoBuilder -> addressDtoBuilder)
@@ -189,7 +190,7 @@ class ComprehensiveFeatureIntegrationTest {
           /**
            * Tracked value for <code>metadata</code>: metadata.
            */
-          private TrackedValue<Map<String, String>> metadata = unsetValue();
+          private TrackedValue<Map<String, AddressDto>> metadata = unsetValue();
           /**
            * Tracked value for <code>address</code>: address.
            */
@@ -246,7 +247,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -272,7 +273,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -294,7 +295,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -320,7 +321,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * @param addressUpdater operator applied to the current value; its result becomes the new value
@@ -340,7 +341,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -362,7 +363,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -387,7 +388,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -413,7 +414,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -435,7 +436,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -459,7 +460,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -482,7 +483,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -505,7 +506,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -530,7 +531,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * @param emailUpdater operator applied to the current value; its result becomes the new value
@@ -550,21 +551,21 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.addToMetadata("example metadata", "example metadata");
+           * builder.addToMetadata("key", AddressDtoBuilder.create().build());
            * }</pre>
            *
            * @param key the key with which the value is associated
            * @param value the value to add
            * @return current instance of builder
            */
-          public PersonDtoBuilder addToMetadata(String key, String value) {
-            Map<String, String> newMap = new LinkedHashMap<>();
+          public PersonDtoBuilder addToMetadata(String key, AddressDto value) {
+            Map<String, AddressDto> newMap = new LinkedHashMap<>();
             if (this.metadata.isSet()) {
               newMap.putAll(this.metadata.value());
             }
@@ -574,24 +575,48 @@ class ComprehensiveFeatureIntegrationTest {
           }
 
           /**
-           * Sets the value for <code>metadata</code>.
+           * Adds a single entry to <code>metadata</code>, built by the provided value builder consumer.
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.metadata(Map.entry("key", "example metadata"));
+           * builder.addToMetadata("key", value -> value);
+           * }</pre>
+           *
+           * @param key the key with which the built value is associated
+           * @param valueBuilderConsumer consumer configuring the value builder
+           * @return current instance of builder
+           */
+          public PersonDtoBuilder addToMetadata(String key, Consumer<AddressDtoBuilder> valueBuilderConsumer) {
+            AddressDtoBuilder valueBuilder = AddressDtoBuilder.create();
+            valueBuilderConsumer.accept(valueBuilder);
+            return addToMetadata(key, valueBuilder.build());
+          }
+
+          /**
+           * Sets the value for <code>metadata</code>.
+           * <p>
+           * Generated from parameter in constructor
+           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
+           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.metadata(Map.entry("key", AddressDtoBuilder.create().build()));
            * }</pre>
            *
            * @param metadata metadata
            * @return current instance of builder
            */
           @SafeVarargs
-          public final PersonDtoBuilder metadata(Entry<String, String>... metadata) {
+          public final PersonDtoBuilder metadata(Entry<String, AddressDto>... metadata) {
             this.metadata = changedValue(Map.ofEntries(metadata));
             return this;
           }
@@ -601,16 +626,16 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * @param metadataBuilderConsumer consumer providing an instance of a builder for metadata
            * @return current instance of builder
            */
-          public PersonDtoBuilder metadata(Consumer<HashMapBuilder<String, String>> metadataBuilderConsumer) {
-            HashMapBuilder<String, String> builder = this.metadata.isSet()
-                ? new HashMapBuilder<String, String>(this.metadata.value())
-                : new HashMapBuilder<String, String>();
+          public PersonDtoBuilder metadata(Consumer<HashMapBuilder<String, AddressDto>> metadataBuilderConsumer) {
+            HashMapBuilder<String, AddressDto> builder = this.metadata.isSet()
+                ? new HashMapBuilder<String, AddressDto>(this.metadata.value())
+                : new HashMapBuilder<String, AddressDto>();
             metadataBuilderConsumer.accept(builder);
             this.metadata = changedValue(builder.build());
             return this;
@@ -621,19 +646,19 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.metadata(Map.of("example metadata", "example metadata"));
+           * builder.metadata(Map.of("example metadata", AddressDtoBuilder.create().build()));
            * }</pre>
            *
            * @param metadata metadata
            * @return current instance of builder
            */
-          public PersonDtoBuilder metadata(Map<String, String> metadata) {
+          public PersonDtoBuilder metadata(Map<String, AddressDto> metadata) {
             this.metadata = changedValue(metadata);
             return this;
           }
@@ -646,20 +671,20 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
            *
            * <pre>{@code
-           * builder.metadata(Map.of("example metadata", "example metadata")).metadataUpdate(Map::copyOf);
+           * builder.metadata(Map.of("example metadata", AddressDtoBuilder.create().build())).metadataUpdate(Map::copyOf);
            * }</pre>
            *
            * @param metadataUpdater operator applied to the current value; its result becomes the new value
            * @return current instance of builder
            * @throws IllegalStateException if <code>metadata</code> has not been set yet
            */
-          public PersonDtoBuilder metadataUpdate(UnaryOperator<Map<String, String>> metadataUpdater) {
+          public PersonDtoBuilder metadataUpdate(UnaryOperator<Map<String, AddressDto>> metadataUpdater) {
             if (!this.metadata.isSet()) {
               throw new IllegalStateException("Cannot update 'metadata' before it is set");
             }
@@ -672,7 +697,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -696,7 +721,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -719,7 +744,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -742,7 +767,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -767,7 +792,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -793,7 +818,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -822,7 +847,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -844,7 +869,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -870,7 +895,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -895,7 +920,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -921,7 +946,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -950,7 +975,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -972,7 +997,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -998,7 +1023,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1023,7 +1048,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1050,7 +1075,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1079,7 +1104,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1102,7 +1127,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1124,7 +1149,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1152,7 +1177,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1178,7 +1203,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1205,7 +1230,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1234,7 +1259,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1256,7 +1281,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1282,7 +1307,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1307,7 +1332,7 @@ class ComprehensiveFeatureIntegrationTest {
            * <p>
            * Generated from parameter in constructor
            * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
-           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, String> metadata,
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
            * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
            *
            * <h4>Example:</h4>
@@ -1444,8 +1469,7 @@ class ComprehensiveFeatureIntegrationTest {
               }
             }
           }
-        }
-        """;
+        }""";
 
     ProcessorAsserts.assertNormalizedEquals(
         expectedCode,
@@ -1472,7 +1496,7 @@ class ComprehensiveFeatureIntegrationTest {
     assertDirectSetterEmittedLast(generatedCode, "email", "Optional<String> ");
     assertDirectSetterEmittedLast(generatedCode, "nicknames", "List<String> ");
     assertDirectSetterEmittedLast(generatedCode, "tags", "Set<String> ");
-    assertDirectSetterEmittedLast(generatedCode, "metadata", "Map<String, String> ");
+    assertDirectSetterEmittedLast(generatedCode, "metadata", "Map<String, AddressDto> ");
     assertDirectSetterEmittedLast(generatedCode, "address", "AddressDto ");
     assertDirectSetterEmittedLast(generatedCode, "previousAddresses", "List<AddressDto> ");
     assertDirectSetterEmittedLast(generatedCode, "phoneNumbers", "LinkedList<String> ");
@@ -1540,7 +1564,7 @@ class ComprehensiveFeatureIntegrationTest {
           private final Optional<String> email;
           private final List<String> nicknames;
           private final Set<String> tags;
-          private final Map<String, String> metadata;
+          private final Map<String, AddressDto> metadata;
           private final AddressDto address;
           private final List<AddressDto> previousAddresses;
           private final LinkedList<String> phoneNumbers;
@@ -1548,7 +1572,7 @@ class ComprehensiveFeatureIntegrationTest {
           public PersonDto(String name, int age,
                            @Default("Optional.empty()") Optional<String> email,
                            List<String> nicknames, Set<String> tags,
-                           Map<String, String> metadata, AddressDto address,
+                           Map<String, AddressDto> metadata, AddressDto address,
                            List<AddressDto> previousAddresses,
                            LinkedList<String> phoneNumbers) {
             this.name = name;
@@ -1567,7 +1591,7 @@ class ComprehensiveFeatureIntegrationTest {
           public Optional<String> getEmail() { return email; }
           public List<String> getNicknames() { return nicknames; }
           public Set<String> getTags() { return tags; }
-          public Map<String, String> getMetadata() { return metadata; }
+          public Map<String, AddressDto> getMetadata() { return metadata; }
           public AddressDto getAddress() { return address; }
           public List<AddressDto> getPreviousAddresses() { return previousAddresses; }
           public LinkedList<String> getPhoneNumbers() { return phoneNumbers; }
