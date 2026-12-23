@@ -25,13 +25,16 @@
 package org.javahelpers.codegen.roaster;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.javahelpers.codegen.testing.ProcessorAsserts.assertContaining;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.function.Consumer;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -51,6 +54,7 @@ import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
+import org.javahelpers.codegen.validation.GenerationTargetValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -61,6 +65,67 @@ import org.junit.jupiter.params.provider.ValueSource;
  * ({@link TestingGenerationEnvironment}) and the emitted source is asserted as a whole text block.
  */
 class RoasterCodeGeneratorTest {
+
+  @ParameterizedTest
+  @ValueSource(strings = {"java.lang", "a"})
+  void skippedImportCannotWinClassLiteralCollision(String packageName) throws Exception {
+    TypeName skipped = new TypeName(packageName, "String");
+    TypeName imported = new TypeName("z", "String");
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("a")
+            .name("Target")
+            .annotation(a -> a.annotationType("meta", "Marker").addMemberClass("value", skipped))
+            .field(f -> f.fieldName("local").fieldType(skipped))
+            .field(f -> f.fieldName("external").fieldType(imported))
+            .field(f -> f.fieldName("items").fieldType(TypeNameList.of(skipped)))
+            .field(f -> f.fieldName("array").fieldType(new TypeNameArray(skipped)))
+            .method(
+                m ->
+                    m.methodName("echo")
+                        .returnType(skipped)
+                        .parameter(skipped, "value")
+                        .code("return value;"))
+            .method(
+                m ->
+                    m.methodName("externalEcho")
+                        .returnType(imported)
+                        .parameter(imported, "value")
+                        .code("return value;"))
+            .method(
+                m ->
+                    m.methodName("echoList")
+                        .returnType(TypeNameList.of(skipped))
+                        .parameter(TypeNameList.of(skipped), "values")
+                        .code("return values;"))
+            .buildTarget();
+
+    String source = generate(target).generatedSource();
+    assertContaining(
+        source,
+        "import z.String;",
+        "@Marker(" + packageName + ".String.class)",
+        "private " + packageName + ".String local;",
+        "private String external;",
+        "private List<" + packageName + ".String> items;",
+        "private " + packageName + ".String[] array;",
+        packageName + ".String echo(" + packageName + ".String value)",
+        "String externalEcho(z.String value)",
+        "List<" + packageName + ".String> echoList(List<" + packageName + ".String> values)");
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("a.Target", source),
+                JavaFileObjects.forSourceString(
+                    "meta.Marker",
+                    """
+                    package meta;
+                    public @interface Marker { Class<?> value(); }
+                    """),
+                JavaFileObjects.forSourceString("a.String", "package a; public class String {}"),
+                JavaFileObjects.forSourceString("z.String", "package z; public class String {}"));
+    assertThat(compilation).succeededWithoutWarnings();
+  }
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
@@ -109,6 +174,51 @@ class RoasterCodeGeneratorTest {
             """));
     assertEquals(
         Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+  }
+
+  @Test
+  void safeVarargsFinalStaticAndPrivateMethodsCompile() throws Exception {
+    record SafeVarargsCase(String modifiers, Consumer<MethodDtoBuilder> customizer) {}
+    for (SafeVarargsCase testCase :
+        List.of(
+            new SafeVarargsCase("public final", m -> m.isFinal(true)),
+            new SafeVarargsCase("public static", m -> m.isStatic(true)),
+            new SafeVarargsCase("private", m -> m.modifier(AccessModifier.PRIVATE)))) {
+      Consumer<MethodDtoBuilder> customizer = testCase.customizer();
+      var method =
+          MethodDtoBuilder.create()
+              .methodName("safe")
+              .returnType(TypeNamePrimitive.VOID)
+              .modifier(AccessModifier.PUBLIC)
+              .annotation(SafeVarargs.class)
+              .parameter(
+                  p ->
+                      p.parameterName("values")
+                          .parameterTypeNameArray(new TypeNameGeneric(List.class, String.class)));
+      customizer.accept(method);
+      GenerationTargetDto target =
+          ClassDeclarationDtoBuilder.create()
+              .packageName("test")
+              .name("Host")
+              .visibility(AccessModifier.PUBLIC)
+              .method(method.build())
+              .buildTarget();
+      GenerationTargetValidator.validate(target);
+      String source = generate(target).generatedSource();
+      assertTrue(
+          source.contains(
+              """
+              @SafeVarargs
+              \t%s void safe(List<String>... values) {
+              """
+                  .formatted(testCase.modifiers())),
+          source);
+      assertThat(
+              CodegenTestUtils.createCompiler()
+                  .withOptions("-proc:none", "-Xlint:unchecked", "-Werror")
+                  .compile(JavaFileObjects.forSourceString("test.Host", source)))
+          .succeededWithoutWarnings();
+    }
   }
 
   @Test

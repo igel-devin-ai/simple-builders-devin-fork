@@ -520,7 +520,7 @@ PersonDtoBuilder name(String name) {  // Package-private
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateVarArgsHelpers=ENABLED|DISABLED`
 
-Generates varargs methods for List and Set fields for convenient multi-value initialization.
+Generates varargs methods for List and Set fields for convenient multi-value initialization. When the element type is parameterized or a type variable, the generated method is `final` and annotated with `@SafeVarargs` because the varargs array is only passed through to the collection factory.
 
 **When ENABLED**:
 ```java
@@ -953,6 +953,8 @@ PersonDto modified = original.with(p -> p.name("New Name").age(30));
 ```
 
 **When DISABLED**: No `With` interface is generated. DTOs cannot use the fluent modification pattern.
+
+The generated copy constructor used by `with()` can transfer a property only when a matching, non-ignored getter exists. When builder properties or getter-only state cannot be copied, annotation processing emits one compiler warning on the DTO listing the affected properties. Disabling `generateWithInterface` removes only `With`, not the copy constructor, so it does not suppress this warning.
 
 ---
 
