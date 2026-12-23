@@ -269,6 +269,31 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   }
 
   /**
+   * Adds a static method placeholder argument and its static import.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * MethodCodeDto result =
+   *     MethodCodeDtoBuilder.create()
+   *         .codeFormat("return $Collections.emptyList:T();")
+   *         .codeArgumentStaticMethod("Collections.emptyList", "java.util.Collections.emptyList")
+   *         .build();
+   * }</pre>
+   *
+   * @param name name in codeformat
+   * @param qualifiedMethod qualified owner type followed by the method name
+   * @return current instance of builder
+   * @throws IllegalArgumentException if the owner or method name is missing
+   */
+  public MethodCodeDtoBuilder codeArgumentStaticMethod(String name, String qualifiedMethod) {
+    MethodCodeStaticMethodReference reference =
+        new MethodCodeStaticMethodReference(name, qualifiedMethod);
+    codeBlockImport(new StaticImport(reference.getValue(), reference.getMethodName()));
+    return codeArgument(reference);
+  }
+
+  /**
    * Sets the value for <code>codeArguments</code> using a builder consumer that produces the value.
    *
    * <p>Configures {@link MethodCodeDto#getCodeArguments()}.

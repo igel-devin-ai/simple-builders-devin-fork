@@ -698,7 +698,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       } else if (methodDto.getMethodCodeDto() != null
           && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
         method.setBody(
-            RoasterMapper.resolveCodeTemplate(methodDto.getMethodCodeDto(), collidingSimpleNames));
+            RoasterMapper.resolveCodeTemplate(
+                methodDto.getMethodCodeDto(), collidingSimpleNames, imports));
       } else {
         method.setAbstract(true);
       }
@@ -886,7 +887,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         method.setBody("");
         return;
       }
-      method.setBody(RoasterMapper.resolveCodeTemplate(codeDto, collidingSimpleNames));
+      method.setBody(RoasterMapper.resolveCodeTemplate(codeDto, collidingSimpleNames, imports));
     }
 
     private MethodSource<?> createMethod(
@@ -1007,7 +1008,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       JavadocCodeBlockDto codeBlock = javadoc.getExampleUsageCodeBlock();
       if (codeBlock != null && codeBlock.hasCode()) {
         // Resolve placeholders in the code block
-        String resolvedCode = RoasterMapper.resolveCodeTemplate(codeBlock, collidingSimpleNames);
+        String resolvedCode =
+            RoasterMapper.resolveCodeTemplate(codeBlock, collidingSimpleNames, imports);
         // Pre-prefix every line of the code body with " * " so it survives Roaster's
         // preformatted-block handling (Roaster does not auto-add asterisk prefix inside <pre>).
         String prefixedCode =
