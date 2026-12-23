@@ -223,13 +223,13 @@ public class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    * Adds a single element to <code>sponsoren</code>, built by the provided element builder consumer.
    * <p>
    * Generated from setter {@link MannschaftDto#setSponsoren(Set) setSponsoren(Set<SponsorDto> sponsoren)}
-   *
+   * 
    * <h4>Example:</h4>
-   *
+   * 
    * <pre>{@code
    * builder.addToSponsoren(element -> element);
    * }</pre>
-   *
+   * 
    * @param elementBuilderConsumer consumer configuring the element builder
    * @return current instance of builder
    */
