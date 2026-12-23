@@ -42,6 +42,7 @@ import org.javahelpers.simple.builders.core.enums.OptionState;
             generateStringFormatHelpers = OptionState.DISABLED,
             generateUpdateHelpers = OptionState.DISABLED,
             generateAddToCollectionHelpers = OptionState.DISABLED,
+            generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
             generateUnboxedOptional = OptionState.DISABLED,
             copyTypeAnnotations = OptionState.DISABLED,
             usingArrayListBuilder = OptionState.DISABLED,
