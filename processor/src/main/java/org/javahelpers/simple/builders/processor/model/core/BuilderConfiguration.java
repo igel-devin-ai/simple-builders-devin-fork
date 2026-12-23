@@ -57,6 +57,8 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
  * @param generateStringFormatHelpers Generate string format helper methods
  * @param generateUpdateHelpers Generate update helper methods
  * @param generateAddToCollectionHelpers Generate addToFieldName helper methods for collections
+ * @param generateAddByBuilderToCollectionHelpers Generate addToFieldName helper overloads accepting
+ *     element builder consumers
  * @param generateUnboxedOptional Generate unboxed optional methods
  * @param usingArrayListBuilder Use ArrayListBuilder for lists
  * @param usingArrayListBuilderWithElementBuilders Use ArrayListBuilderWithElementBuilders
@@ -99,6 +101,7 @@ public record BuilderConfiguration(
     OptionState generateStringFormatHelpers,
     OptionState generateUpdateHelpers,
     OptionState generateAddToCollectionHelpers,
+    OptionState generateAddByBuilderToCollectionHelpers,
     OptionState generateUnboxedOptional,
     OptionState copyTypeAnnotations,
     OptionState usingArrayListBuilder,
@@ -147,6 +150,7 @@ public record BuilderConfiguration(
           .generateStringFormatHelpers(ENABLED)
           .generateUpdateHelpers(ENABLED)
           .generateAddToCollectionHelpers(ENABLED)
+          .generateAddByBuilderToCollectionHelpers(ENABLED)
           .generateUnboxedOptional(ENABLED)
           .copyTypeAnnotations(ENABLED)
           .usingArrayListBuilder(ENABLED)
@@ -220,6 +224,10 @@ public record BuilderConfiguration(
 
   public boolean shouldGenerateAddToCollectionHelpers() {
     return generateAddToCollectionHelpers == ENABLED;
+  }
+
+  public boolean shouldGenerateAddByBuilderToCollectionHelpers() {
+    return generateAddByBuilderToCollectionHelpers == ENABLED;
   }
 
   public boolean shouldUseArrayListBuilder() {
@@ -381,6 +389,10 @@ public record BuilderConfiguration(
         .generateAddToCollectionHelpers(
             mergeOptionState(
                 other.generateAddToCollectionHelpers, this.generateAddToCollectionHelpers))
+        .generateAddByBuilderToCollectionHelpers(
+            mergeOptionState(
+                other.generateAddByBuilderToCollectionHelpers,
+                this.generateAddByBuilderToCollectionHelpers))
         .generateUnboxedOptional(
             mergeOptionState(other.generateUnboxedOptional, this.generateUnboxedOptional))
         .copyTypeAnnotations(mergeOptionState(other.copyTypeAnnotations, this.copyTypeAnnotations))
@@ -578,6 +590,7 @@ public record BuilderConfiguration(
     private OptionState generateStringFormatHelpers = OptionState.UNSET;
     private OptionState generateUpdateHelpers = OptionState.UNSET;
     private OptionState generateAddToCollectionHelpers = OptionState.UNSET;
+    private OptionState generateAddByBuilderToCollectionHelpers = OptionState.UNSET;
     private OptionState generateUnboxedOptional = OptionState.UNSET;
     private OptionState copyTypeAnnotations = OptionState.UNSET;
     private OptionState usingArrayListBuilder = OptionState.UNSET;
@@ -790,6 +803,16 @@ public record BuilderConfiguration(
       return this;
     }
 
+    public Builder generateAddByBuilderToCollectionHelpers(OptionState value) {
+      this.generateAddByBuilderToCollectionHelpers = value;
+      return this;
+    }
+
+    public Builder generateAddByBuilderToCollectionHelpers(boolean value) {
+      this.generateAddByBuilderToCollectionHelpers = value ? ENABLED : DISABLED;
+      return this;
+    }
+
     public Builder generateUnboxedOptional(OptionState value) {
       this.generateUnboxedOptional = value;
       return this;
@@ -973,6 +996,7 @@ public record BuilderConfiguration(
           generateStringFormatHelpers,
           generateUpdateHelpers,
           generateAddToCollectionHelpers,
+          generateAddByBuilderToCollectionHelpers,
           generateUnboxedOptional,
           copyTypeAnnotations,
           usingArrayListBuilder,

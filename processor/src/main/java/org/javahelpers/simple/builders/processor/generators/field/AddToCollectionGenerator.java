@@ -27,18 +27,13 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragment;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentTemplate;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
-import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
@@ -47,7 +42,6 @@ import org.javahelpers.simple.builders.processor.generators.util.MethodGenerator
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.type.ResolvedBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
@@ -133,13 +127,6 @@ public class AddToCollectionGenerator implements MethodGenerator {
               builderType,
               context);
       methods.add(addMethod);
-      createAddToCollectionBuilderConsumerMethod(
-              addMethod.getMethodName(),
-              field.getOriginalFieldName(),
-              listType.getElementType(),
-              builderType,
-              context)
-          .ifPresent(methods::add);
     } else if (fieldType instanceof TypeNameSet setType && setType.isParameterized()) {
       BuilderMethodDto addMethod =
           createAddToCollectionMethod(
@@ -150,71 +137,9 @@ public class AddToCollectionGenerator implements MethodGenerator {
               builderType,
               context);
       methods.add(addMethod);
-      createAddToCollectionBuilderConsumerMethod(
-              addMethod.getMethodName(),
-              field.getOriginalFieldName(),
-              setType.getElementType(),
-              builderType,
-              context)
-          .ifPresent(methods::add);
     }
 
     return methods;
-  }
-
-  private Optional<BuilderMethodDto> createAddToCollectionBuilderConsumerMethod(
-      String methodName,
-      String originalFieldName,
-      TypeName elementType,
-      TypeName builderType,
-      BuilderProcessingContext context) {
-    if (JavaLangAnalyser.isFunctionalInterface(context.getTypeElement(elementType))) {
-      return Optional.empty();
-    }
-
-    Optional<ResolvedBuilder> elementBuilder = context.resolveBuilderType(elementType);
-    if (elementBuilder.isEmpty()) {
-      return Optional.empty();
-    }
-
-    ResolvedBuilder resolvedBuilder = elementBuilder.get();
-    TypeName elementBuilderType = resolvedBuilder.typeName();
-    TypeName consumerType = new TypeNameGeneric(TypeName.of(Consumer.class), elementBuilderType);
-    String parameterName = "elementBuilderConsumer";
-
-    BuilderMethodDto methodDto =
-        BuilderMethodDtoBuilder.create()
-            .methodName(methodName)
-            .returnType(builderType)
-            .parameter(el -> el.parameterName(parameterName).parameterTypeName(consumerType))
-            .modifier(getMethodAccessModifier(context))
-            .build();
-
-    String emptyBuilder =
-        resolvedBuilder.funcForEmptyBuilder().instantiationCode("$elementBuilderType:T", "");
-    methodDto.setCode(
-        """
-        $elementBuilderType:T elementBuilder = %s;
-        elementBuilderConsumer.accept(elementBuilder);
-        return $methodName:N(elementBuilder.$buildMethod:N());
-        """
-            .formatted(emptyBuilder));
-    methodDto.addArgument("elementBuilderType", elementBuilderType);
-    methodDto.addArgument("methodName", methodName);
-    methodDto.addArgument("buildMethod", resolvedBuilder.buildMethodName());
-    methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
-
-    methodDto.setJavadoc(
-        JavadocDtoBuilder.create()
-            .description(
-                "Adds a single element to <code>%s</code>, built by the provided element builder consumer.",
-                originalFieldName)
-            .param(parameterName, "consumer configuring the element builder")
-            .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
-            .build());
-
-    addExampleChainFragmentTemplate(methodDto, "#{methodName}(element -> element)");
-    return Optional.of(methodDto);
   }
 
   private BuilderMethodDto createAddToCollectionMethod(

@@ -90,6 +90,11 @@ public enum CompilerArgumentsEnum implements CompilerOption {
   GENERATE_ADD_TO_COLLECTION_HELPERS(
       "generateAddToCollectionHelpers", optionState(Builder::generateAddToCollectionHelpers)),
 
+  /** Option for add-to-collection helper overloads accepting element builder consumers. */
+  GENERATE_ADD_BY_BUILDER_TO_COLLECTION_HELPERS(
+      "generateAddByBuilderToCollectionHelpers",
+      optionState(Builder::generateAddByBuilderToCollectionHelpers)),
+
   /** Option for unboxed optional generation. */
   GENERATE_UNBOXED_OPTIONAL(
       "generateUnboxedOptional", optionState(Builder::generateUnboxedOptional)),

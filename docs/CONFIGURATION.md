@@ -144,6 +144,7 @@ Create reusable configuration presets with custom template annotations. The buil
     generateStringFormatHelpers = OptionState.DISABLED,
     generateUpdateHelpers = OptionState.DISABLED,
     generateAddToCollectionHelpers = OptionState.DISABLED,
+    generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
     generateUnboxedOptional = OptionState.DISABLED,
     copyTypeAnnotations = OptionState.DISABLED,
     usingArrayListBuilder = OptionState.DISABLED,
@@ -627,8 +628,17 @@ PersonDto person = PersonDtoBuilder.create()
     .build();
 ```
 
-For collection element types with a usable builder, an additional flat consumer overload is generated:
+**When DISABLED**: No direct `addTo` helper methods are generated; must use collection setters or consumer methods. The builder-consumer overloads described below are also omitted because they delegate to these direct helpers.
 
+---
+
+#### `generateAddByBuilderToCollectionHelpers`
+
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddByBuilderToCollectionHelpers=ENABLED|DISABLED`
+
+Generates flat `addToFieldName(Consumer<ElementBuilder>)` overloads for List and Set fields whose element type has a usable builder.
+
+**When ENABLED**:
 ```java
 public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer) {
     TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();
@@ -643,9 +653,9 @@ ProjectDto project = ProjectDtoBuilder.create()
     .build();
 ```
 
-The overload is omitted when the element type has no usable builder or is itself a functional interface, where a lambda would otherwise be ambiguous with `addToTasks(TaskOperation element)`.
+The overload delegates to the direct `addToFieldName(element)` helper, so it is generated only when `generateAddToCollectionHelpers` is also enabled. It is omitted when the element type has no usable builder or is itself a functional interface, where a lambda would otherwise be ambiguous with `addToTasks(TaskOperation element)`.
 
-**When DISABLED**: No addTo helper methods are generated; must use collection setters or consumer methods.
+**When DISABLED**: Only the direct `addToFieldName(element)` helpers are generated; the flat builder-consumer overloads are omitted.
 
 ---
 
@@ -742,7 +752,7 @@ public TeamDtoBuilder members(Consumer<ArrayListBuilderWithElementBuilders<Perso
     .add(person -> person.name("Bob").age(25)))
 ```
 
-**When DISABLED**: No builder consumer methods for complex list elements; must construct objects separately.
+**When DISABLED**: No builder consumer methods for complex list elements; must construct objects separately. This setting does not control flat `addToFieldName(Consumer<ElementBuilder>)` overloads; use `generateAddByBuilderToCollectionHelpers` for those.
 
 ---
 
@@ -792,7 +802,7 @@ public TeamDtoBuilder uniqueMembers(Consumer<HashSetBuilderWithElementBuilders<P
     .add(person -> person.name("Bob").email("bob@example.com")))
 ```
 
-**When DISABLED**: No builder consumer methods for complex set elements; must construct objects separately.
+**When DISABLED**: No builder consumer methods for complex set elements; must construct objects separately. This setting does not control flat `addToFieldName(Consumer<ElementBuilder>)` overloads; use `generateAddByBuilderToCollectionHelpers` for those.
 
 ---
 
@@ -1539,6 +1549,7 @@ The built-in `@SimpleMinimalBuilder` is the simplest way to get a lightweight bu
     generateStringFormatHelpers = OptionState.DISABLED,
     generateUpdateHelpers = OptionState.DISABLED,
     generateAddToCollectionHelpers = OptionState.DISABLED,
+    generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
     generateUnboxedOptional = OptionState.DISABLED,
     copyTypeAnnotations = OptionState.DISABLED,
     usingArrayListBuilder = OptionState.DISABLED,
@@ -1803,6 +1814,7 @@ methodAccess = AccessModifier.PRIVATE
 -Asimplebuilder.generateStringFormatHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateUpdateHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED
+-Asimplebuilder.generateAddByBuilderToCollectionHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateUnboxedOptional=ENABLED|DISABLED
 -Asimplebuilder.copyTypeAnnotations=ENABLED|DISABLED
 
@@ -1874,6 +1886,8 @@ methodAccess = AccessModifier.PRIVATE
     generateVarArgsHelpers = OptionState.ENABLED,
     generateStringFormatHelpers = OptionState.ENABLED,
     generateUpdateHelpers = OptionState.ENABLED,
+    generateAddToCollectionHelpers = OptionState.ENABLED,
+    generateAddByBuilderToCollectionHelpers = OptionState.ENABLED,
     generateUnboxedOptional = OptionState.ENABLED,
     
     // Collection Helpers

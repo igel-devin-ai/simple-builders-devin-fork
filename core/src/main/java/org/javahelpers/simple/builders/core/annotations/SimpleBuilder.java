@@ -375,6 +375,25 @@ public @interface SimpleBuilder {
     OptionState generateAddToCollectionHelpers() default OptionState.UNSET;
 
     /**
+     * Generate addToFieldName overloads that accept a consumer of the element builder for List and
+     * Set fields whose element type has a usable builder. These overloads delegate to the direct
+     * addToFieldName helper and therefore also require {@link #generateAddToCollectionHelpers()} to
+     * be enabled.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * ProjectDto project = ProjectDtoBuilder.create()
+     *     .addToTasks(task -> task.title("Write documentation"))
+     *     .build();
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateAddByBuilderToCollectionHelpers
+     */
+    OptionState generateAddByBuilderToCollectionHelpers() default OptionState.UNSET;
+
+    /**
      * Generate unboxed optional methods that accept the inner type T directly instead of {@code
      * Optional<T>}. <br>
      * For Optional fields, this generates a setter that accepts T and wraps it with
