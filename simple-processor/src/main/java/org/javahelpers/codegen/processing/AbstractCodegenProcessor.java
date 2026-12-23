@@ -77,7 +77,7 @@ import org.javahelpers.codegen.validation.GenerationTargetValidator;
  *     target  = mapToTargetSpecification(def, cfg, ctx)  (per def)      [implement]
  *   loop 2 — generation:                                                [framework]
  *     for each target:
- *       existsGuard → engine.generate(target, formatterFor(target.mode))            [framework]
+ *       existsGuard → engine.generate(target)                                      [framework]
  *     onTaskGenerated(generation, ctx)                              [default: no-op]
  *   endRound(ctx)                                                       [default: no-op]
  *   last round: onProcessingOver(ctx)                                   [default: no-op]
@@ -109,6 +109,7 @@ public abstract class AbstractCodegenProcessor<
 
   private boolean supportedJdk = true;
   private boolean skipped;
+  private boolean backendInvalid;
   private boolean processedOnce;
 
   private URI generatedOutputDir;
@@ -129,14 +130,19 @@ public abstract class AbstractCodegenProcessor<
     CompilerArgumentsReader reader = new CompilerArgumentsReader(processingEnv);
     this.logger = createLogger(processingEnv, reader);
     this.context = createContext(processingEnv, reader, logger);
-    String formatterProfile = optionRegistry().formatterProfile(reader);
-    this.backend =
-        CodegenBackendResolver.resolve(
-            processingEnv,
-            logger,
-            context.getPerformanceTracker(),
-            context::reportBasedOnStrictMode,
-            formatterProfile);
+    try {
+      this.backend =
+          CodegenBackendResolver.resolve(
+              processingEnv,
+              logger,
+              context.getPerformanceTracker(),
+              context::reportBasedOnStrictMode,
+              optionRegistry());
+    } catch (IllegalArgumentException ex) {
+      // invalid backend option: fail fast - the compile error is reported and no generation runs
+      context.error("%s", ex.getMessage());
+      this.backendInvalid = true;
+    }
 
     this.skipped = evaluateSkip(reader);
     this.supportedJdk = verifySupportedJdk();
@@ -197,7 +203,7 @@ public abstract class AbstractCodegenProcessor<
       // claim no annotations so other processors keep working on them (issue #512)
       return false;
     }
-    if (!supportedJdk) {
+    if (!supportedJdk || backendInvalid) {
       // Fail fast: init() already emitted the error; do not attempt any processing.
       return false;
     }
@@ -366,7 +372,7 @@ public abstract class AbstractCodegenProcessor<
   protected final void generateTarget(GenerationTargetDto target) throws CodeGenerationException {
     assertTargetDoesNotExist(target);
     GenerationTargetValidator.validate(target, this::isRepeatableAnnotation);
-    backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
+    backend.generator().generateClass(target);
   }
 
   private Optional<Boolean> isRepeatableAnnotation(String qualifiedName) {

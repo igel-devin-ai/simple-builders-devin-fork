@@ -101,8 +101,6 @@ public class BuilderToGenerationTypeMapper {
     renderingDto.setSuperType(builderDto.getSuperType());
     renderingDto.setJavadoc(
         configuration.shouldGenerateJavaDoc() ? builderDto.getClassJavadoc() : null);
-    target.setFormattingMode(configuration.formattingModeEnum());
-
     builderDto.getClassFields().stream()
         .map(this::toRenderingClassField)
         .forEach(renderingDto::addField);

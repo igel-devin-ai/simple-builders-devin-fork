@@ -37,7 +37,6 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.function.Consumer;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -441,8 +440,7 @@ class RoasterCodeGeneratorTest {
             ClassDeclarationDtoBuilder.create()
                 .name("EmptyBuilder")
                 .visibility(AccessModifier.PUBLIC)
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertEquals("mem:///com/example/EmptyBuilder.java", generate(empty).writtenUri().toString());
   }
@@ -458,8 +456,7 @@ class RoasterCodeGeneratorTest {
                 .fields(
                     f -> f.fieldName("utilDate").fieldType("java.util", "Date"),
                     f -> f.fieldName("sqlDate").fieldType("java.sql", "Date"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -485,8 +482,7 @@ class RoasterCodeGeneratorTest {
                         f.fieldName("utilList")
                             .fieldTypeGeneric(java.util.List.class, String.class),
                     f -> f.fieldName("awtList").fieldType("java.awt", "List"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -564,8 +560,7 @@ class RoasterCodeGeneratorTest {
                             .code("return null;")
                             .annotation("org.a", "Nullable"))
                 .field(f -> f.fieldName("value").fieldType(fieldType))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -597,8 +592,7 @@ class RoasterCodeGeneratorTest {
                         a.annotationType("javax.annotation", "Generated")
                             .member("value", "\"simple-builders\""))
                 .interfaceType(new InterfaceName("java.io", "Serializable"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -627,8 +621,7 @@ class RoasterCodeGeneratorTest {
                         a.annotationType("test", "Anno")
                             .addMemberClass("type", java.io.Serializable.class)
                             .addMemberString("text", "a\"b"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -659,8 +652,7 @@ class RoasterCodeGeneratorTest {
                             .code("return null;")
                             .genericParameterWithUpperBound("R", Number.class)
                             .parameter(new TypeNameVariable("R"), "input"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -691,8 +683,7 @@ class RoasterCodeGeneratorTest {
                                 a ->
                                     a.annotationType(SuppressWarnings.class)
                                         .member("value", "\"unchecked\"")))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -725,8 +716,7 @@ class RoasterCodeGeneratorTest {
                                         .tag(JavadocTagDto.withoutValue("since"))
                                         .exampleUsageCodeBlock(
                                             b -> b.codeFormat("builder.apply();"))))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -763,8 +753,7 @@ class RoasterCodeGeneratorTest {
                                 javadoc ->
                                     javadoc.exampleUsageCodeBlock(
                                         b -> b.codeFormat("builder.apply();"))))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -794,8 +783,7 @@ class RoasterCodeGeneratorTest {
                         n.name("Callback")
                             .visibility(AccessModifier.PUBLIC)
                             .method(m -> m.methodName("onDone").returnType(TypeNamePrimitive.VOID)))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -836,8 +824,7 @@ class RoasterCodeGeneratorTest {
                                     p.parameterName("capacity")
                                         .parameterTypeName(TypeNamePrimitive.INT)
                                         .annotation("test.anno", "NonNull")))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -870,8 +857,7 @@ class RoasterCodeGeneratorTest {
                                         .returnType(TypeNamePrimitive.VOID)
                                         .modifier(AccessModifier.PRIVATE)
                                         .code("// nothing")))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -910,8 +896,7 @@ class RoasterCodeGeneratorTest {
                             .code("return null;")
                             .annotation(Override.class)
                             .parameter(TypeNameList.of(String.class), "values"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -937,8 +922,11 @@ class RoasterCodeGeneratorTest {
   private static TestingGenerationEnvironment generate(GenerationTargetDto classDef)
       throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    new RoasterCodeGenerator(env)
-        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
+    new RoasterCodeGenerator(
+            env,
+            new RoasterSourceFormatter(
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
+        .generateClass(classDef);
     return env;
   }
 
@@ -982,8 +970,7 @@ class RoasterCodeGeneratorTest {
                         .returnType(personType)
                         .modifier(AccessModifier.PUBLIC)
                         .code("return target;"))
-            .build(),
-        FormattingMode.NONE);
+            .build());
   }
 
   private static ClassDeclarationDtoBuilder annotatedClassDefinition() {
@@ -1045,8 +1032,7 @@ class RoasterCodeGeneratorTest {
                                 TypeNameList.of(
                                     TypeNameWildcard.superBound(TypeName.of(Number.class))))
                             .visibility(AccessModifier.PRIVATE))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1079,8 +1065,7 @@ class RoasterCodeGeneratorTest {
                         n.name("Holder")
                             .visibility(AccessModifier.PUBLIC)
                             .genericParameterWithUpperBounds("U"))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1119,8 +1104,7 @@ class RoasterCodeGeneratorTest {
                                             p ->
                                                 p.parameterName("value")
                                                     .parameterTypeName(String.class))))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1159,8 +1143,7 @@ class RoasterCodeGeneratorTest {
                                         "hello"
                                         """
                                                 .strip())))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1194,8 +1177,7 @@ class RoasterCodeGeneratorTest {
                                 "example"
                                 """
                                     .strip()))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1216,8 +1198,7 @@ class RoasterCodeGeneratorTest {
                 .name("Target")
                 .visibility(AccessModifier.PUBLIC)
                 .nestedClass(n -> n.name("Holder").visibility(AccessModifier.PUBLIC).isStatic(true))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1239,8 +1220,7 @@ class RoasterCodeGeneratorTest {
                 .name("Target")
                 .visibility(AccessModifier.PUBLIC)
                 .nestedClass(n -> n.name("Holder").visibility(AccessModifier.PUBLIC).isFinal(true))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1262,8 +1242,7 @@ class RoasterCodeGeneratorTest {
                 .name("Target")
                 .visibility(AccessModifier.PUBLIC)
                 .nestedClass(n -> n.name("Holder").visibility(AccessModifier.PUBLIC))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1302,8 +1281,7 @@ class RoasterCodeGeneratorTest {
                                             deep ->
                                                 deep.annotationType("test.anno", "DeepMeta")
                                                     .addMemberClass("type", String.class))))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     assertGeneratedSource(
         """
@@ -1377,8 +1355,7 @@ class RoasterCodeGeneratorTest {
                                             deep ->
                                                 deep.annotationType("test.anno", "DeepMeta")
                                                     .addMemberClass("type", String.class))))
-                .build(),
-            FormattingMode.NONE);
+                .build());
 
     String source = generate(classDef).generatedSource();
     Compilation compilation =
@@ -1421,13 +1398,6 @@ class RoasterCodeGeneratorTest {
     GenerationTargetDto target = new GenerationTargetDto();
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
-    return target;
-  }
-
-  private static GenerationTargetDto target(
-      String packageName, TypeDeclarationDto declaration, FormattingMode formattingMode) {
-    GenerationTargetDto target = target(packageName, declaration);
-    target.setFormattingMode(formattingMode);
     return target;
   }
 }
