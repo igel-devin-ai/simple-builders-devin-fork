@@ -42,8 +42,13 @@ public class RoasterTestBackendProvider implements TestBackendProvider {
 
   @Override
   public CodegenBackend create(GenerationEnvironment environment, ProcessingLogger logger) {
+    // raw output: the conformance suite normalizes formatting differences itself
     return new RoasterBackend(
-        environment, logger, RoasterSourceFormatter.DEFAULT_FORMATTER_PROFILE_RESOURCE);
+        environment,
+        key ->
+            "formattingMode".equals(key)
+                ? java.util.Optional.of("none")
+                : java.util.Optional.empty());
   }
 
   @Override

@@ -47,7 +47,6 @@ import org.javahelpers.codegen.ClassCodeGenerator;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -440,13 +439,7 @@ public class GeneratorConformanceTest {
                     .fieldName("text")
                     .fieldType(TypeName.of(String.class))
                     .visibility(AccessModifier.PRIVATE)
-                    .literalInitializer(
-                        new ValueExpression(
-                            """
-                            "ready"
-                            """
-                                .strip(),
-                            ValueExpression.Kind.STRING))
+                    .literalInitializer(ValueExpression.string("ready"))
                     .build())
             .field(
                 ClassFieldDtoBuilder.create()
@@ -1172,7 +1165,7 @@ public class GeneratorConformanceTest {
       throws CodeGenerationException {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     CodegenBackend backend = provider.create(env, env.getLogger());
-    backend.generator().generateClass(classDef, backend.formatterFor(FormattingMode.NONE));
+    backend.generator().generateClass(classDef);
     return env.generatedSource();
   }
 
@@ -1291,8 +1284,7 @@ public class GeneratorConformanceTest {
     return ClassDeclarationDtoBuilder.create()
         .name(simpleName)
         .packageName(PACKAGE)
-        .visibility(AccessModifier.PUBLIC)
-        .formattingMode(FormattingMode.NONE);
+        .visibility(AccessModifier.PUBLIC);
   }
 
   private static ClassFieldDto field(String name, TypeName type) {
