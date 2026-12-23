@@ -170,7 +170,8 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("helperType", builderTypeGeneric);
-    methodDto.addStaticMethodArgument("TrackedValue.changedValue", TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addStaticMethodArgument(
+        TRACKED_VALUE_CHANGED_VALUE_PLACEHOLDER, TRACKED_VALUE_CHANGED_VALUE);
     methodDto.addArgument("elementType", elementType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
     methodDto.setJavadoc(
