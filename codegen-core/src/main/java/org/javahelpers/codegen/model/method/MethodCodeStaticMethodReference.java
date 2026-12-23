@@ -38,6 +38,22 @@ public final class MethodCodeStaticMethodReference extends MethodCodeTypePlaceho
   private final String methodName;
 
   /**
+   * Creates a reference with a label derived from the owner simple name and method name.
+   *
+   * @param qualifiedMethod qualified owner type followed by the method name
+   * @throws IllegalArgumentException if the owner or method name is missing
+   */
+  public MethodCodeStaticMethodReference(String qualifiedMethod) {
+    this(
+        parseOwner(qualifiedMethod),
+        qualifiedMethod.substring(qualifiedMethod.lastIndexOf('.') + 1));
+  }
+
+  private MethodCodeStaticMethodReference(TypeName owner, String methodName) {
+    this(owner.getSimpleName() + "." + methodName, owner, methodName);
+  }
+
+  /**
    * Creates a reference to a static method.
    *
    * @param label name of placeholder

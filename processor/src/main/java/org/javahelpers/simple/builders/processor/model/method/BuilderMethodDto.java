@@ -228,6 +228,16 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   }
 
   /**
+   * Adds a static method reference and its imports using an owner-simple-name/method-name label.
+   *
+   * @param qualifiedMethod qualified owner type followed by the method name
+   * @throws IllegalArgumentException if the owner or method name is missing
+   */
+  public void addStaticMethodArgument(String qualifiedMethod) {
+    methodCodeDto.addStaticMethodArgument(qualifiedMethod);
+  }
+
+  /**
    * Getter for inner implementation of method.
    *
    * @return {@code MethodCodeDto} containing definition of implementation

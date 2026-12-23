@@ -422,10 +422,32 @@ class RoasterMapperTest {
       assertThrows(
           IllegalArgumentException.class,
           () -> new MethodCodeStaticMethodReference("create", qualifiedMethod));
+      assertThrows(
+          IllegalArgumentException.class,
+          () -> new MethodCodeStaticMethodReference(qualifiedMethod));
     }
     assertThrows(
         NullPointerException.class,
         () -> new MethodCodeStaticMethodReference("create", (String) null));
+    assertThrows(NullPointerException.class, () -> new MethodCodeStaticMethodReference(null));
+  }
+
+  @Test
+  void resolveCodeTemplate_resolvesDerivedDottedStaticMethodLabel() {
+    MethodCodeStaticMethodReference reference =
+        new MethodCodeStaticMethodReference("example.Factory.create");
+    assertEquals("Factory.create", reference.getLabel());
+    assertEquals(new TypeName("example", "Factory"), reference.getValue());
+    assertEquals("create", reference.getMethodName());
+    CodeTemplateDto code = new CodeTemplateDto();
+    code.setCodeFormat("return $Factory.create:T();");
+    code.addCodeArgument(reference);
+
+    assertEquals("return Factory.create();", RoasterMapper.resolveCodeTemplate(code, collisions()));
+    assertEquals(
+        "return create();",
+        RoasterMapper.resolveCodeTemplate(
+            code, collisions(), List.of(new StaticImport(reference.getValue(), "create"))));
   }
 
   @Test

@@ -67,11 +67,18 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class RoasterCodeGeneratorTest {
 
-  @Test
-  void codeArgumentRegistrationAddsStaticImportBeforeRendering() throws Exception {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void codeArgumentRegistrationAddsStaticImportBeforeRendering(boolean derivedLabel)
+      throws Exception {
     MethodCodeDto code = new MethodCodeDto();
-    code.setCodeFormat("return $empty:T();");
-    code.addArgument("empty", new TypeName("java.util", "Collections"), "emptyList");
+    if (derivedLabel) {
+      code.setCodeFormat("return $Collections.emptyList:T();");
+      code.addStaticMethodArgument("java.util.Collections.emptyList");
+    } else {
+      code.setCodeFormat("return $empty:T();");
+      code.addArgument("empty", new TypeName("java.util", "Collections"), "emptyList");
+    }
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
             .packageName("test")
