@@ -326,7 +326,9 @@ All options use `OptionState` enum with values: `ENABLED`, `DISABLED`, or `UNSET
 
 Generates setter methods that accept `Supplier<T>` for lazy field value initialization. Primitive
 `boolean`, `int`, `long`, and `double` fields use `BooleanSupplier`, `IntSupplier`, `LongSupplier`,
-or `DoubleSupplier` instead; other primitive and wrapper types keep `Supplier<T>`.
+or `DoubleSupplier` instead; other primitive and wrapper types keep `Supplier<T>`. Collection and
+map fields do not get supplier setters: the supplier is invoked immediately when the setter is
+called, so it is equivalent to passing `supplier.get()` to the regular collection setter.
 
 **When ENABLED**:
 ```java
@@ -342,7 +344,8 @@ PersonDto person = PersonDtoBuilder.create()
     .build();
 ```
 
-**When DISABLED**: No `Supplier<>` setter methods are generated.
+**When DISABLED**: No `Supplier<>` setter methods are generated. Collection and map fields are
+excluded even when this option is enabled.
 
 ---
 

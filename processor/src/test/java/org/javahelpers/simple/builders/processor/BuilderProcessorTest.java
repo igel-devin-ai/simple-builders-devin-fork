@@ -1682,19 +1682,21 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public WithCollectionsBuilder names(List<String> names)",
-        "public WithCollectionsBuilder names(Supplier<List<String>> namesSupplier)",
         "public WithCollectionsBuilder names(String... names)",
         "this.names = changedValue(List.of(names));",
         "private TrackedValue<List<String>> names = unsetValue();",
         "public WithCollectionsBuilder tags(Set<String> tags)",
-        "public WithCollectionsBuilder tags(Supplier<Set<String>> tagsSupplier)",
         "public WithCollectionsBuilder tags(String... tags)",
         "this.tags = changedValue(OrderedSets.of(tags));",
         "private TrackedValue<Set<String>> tags = unsetValue();",
         "public WithCollectionsBuilder map(Map<String, Integer> map)",
-        "public WithCollectionsBuilder map(Supplier<Map<String, Integer>> mapSupplier)",
         "this.map = changedValue(map);",
         "private TrackedValue<Map<String, Integer>> map = unsetValue();");
+    ProcessorAsserts.assertNotContaining(
+        generatedCode,
+        "Supplier<List<String>>",
+        "Supplier<Set<String>>",
+        "Supplier<Map<String, Integer>>");
   }
 
   @Test
@@ -2713,9 +2715,8 @@ class BuilderProcessorTest {
         "public HasSetStringBuilder tags(Consumer<HashSetBuilder<String>> tagsBuilderConsumer)",
         "this.tags = changedValue(builder.build());",
         "public HasSetStringBuilder tags(String... tags)",
-        "this.tags = changedValue(OrderedSets.of(tags));",
-        "public HasSetStringBuilder tags(Supplier<Set<String>> tagsSupplier)",
-        "this.tags = changedValue(tagsSupplier.get());");
+        "this.tags = changedValue(OrderedSets.of(tags));");
+    ProcessorAsserts.assertNotContaining(generatedCode, "Supplier<Set<String>>");
   }
 
   @Test
@@ -2758,9 +2759,8 @@ class BuilderProcessorTest {
         "public HasSetCustomBuilder helpers(Consumer<HashSetBuilder<Helper>> helpersBuilderConsumer)",
         "this.helpers = changedValue(builder.build());",
         "public HasSetCustomBuilder helpers(Helper... helpers)",
-        "this.helpers = changedValue(OrderedSets.of(helpers));",
-        "public HasSetCustomBuilder helpers(Supplier<Set<Helper>> helpersSupplier)",
-        "this.helpers = changedValue(helpersSupplier.get());");
+        "this.helpers = changedValue(OrderedSets.of(helpers));");
+    ProcessorAsserts.assertNotContaining(generatedCode, "Supplier<Set<Helper>>");
   }
 
   @Test
@@ -3148,15 +3148,15 @@ class BuilderProcessorTest {
         contains("public HasMixedBuilder names(List<String> names)"),
         contains(
             "public HasMixedBuilder names(Consumer<ArrayListBuilder<String>> namesBuilderConsumer)"),
-        // List<String>: direct, supplier, varargs convenience and consumer with ArrayListBuilder
+        // List<String>: direct, varargs convenience and consumer with ArrayListBuilder
         contains("public HasMixedBuilder list(List<String> list)"),
-        contains("public HasMixedBuilder list(Supplier<List<String>> listSupplier)"),
+        notContains("public HasMixedBuilder list(Supplier<List<String>> listSupplier)"),
         contains("public HasMixedBuilder list(String... list)"),
         contains(
             "public HasMixedBuilder list(Consumer<ArrayListBuilder<String>> listBuilderConsumer)"),
-        // Map<String,Integer>: direct and supplier only
+        // Map<String,Integer>: direct only
         contains("public HasMixedBuilder map(Map<String, Integer> map)"),
-        contains("public HasMixedBuilder map(Supplier<Map<String, Integer>> mapSupplier)"),
+        notContains("public HasMixedBuilder map(Supplier<Map<String, Integer>> mapSupplier)"),
         // LocalDate: direct and supplier
         contains("public HasMixedBuilder date(LocalDate date)"),
         contains("public HasMixedBuilder date(Supplier<LocalDate> dateSupplier)"));
@@ -3306,11 +3306,10 @@ class BuilderProcessorTest {
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Expect direct setter, supplier, varargs convenience, and consumer with ArrayListBuilder
+    // Expect direct setter, varargs convenience, and consumer with ArrayListBuilder
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public HasListBuilder names(List<String> names)",
-        "public HasListBuilder names(Supplier<List<String>> namesSupplier)",
         "public HasListBuilder names(String... names)",
         "public HasListBuilder names(Consumer<ArrayListBuilder<String>> namesBuilderConsumer)");
   }
@@ -3559,8 +3558,6 @@ class BuilderProcessorTest {
         contains("public HasListNoEmptyBuilder helpers(List<HelperNoEmpty> helpers)"),
         contains("public HasListNoEmptyBuilder helpers(HelperNoEmpty... helpers)"),
         contains(
-            "public HasListNoEmptyBuilder helpers(Supplier<List<HelperNoEmpty>> helpersSupplier)"),
-        contains(
             "public HasListNoEmptyBuilder helpers( Consumer<ArrayListBuilder<HelperNoEmpty>> helpersBuilderConsumer)"));
   }
 
@@ -3598,11 +3595,10 @@ class BuilderProcessorTest {
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Expect direct setter, supplier, varargs convenience, and consumer with ArrayListBuilder
+    // Expect direct setter, varargs convenience, and consumer with ArrayListBuilder
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public HasListCustomBuilder helpers(List<Helper> helpers)",
-        "public HasListCustomBuilder helpers(Supplier<List<Helper>> helpersSupplier)",
         "public HasListCustomBuilder helpers(Helper... helpers)",
         "public HasListCustomBuilder helpers(Consumer<ArrayListBuilder<Helper>> helpersBuilderConsumer)");
   }
@@ -3642,11 +3638,11 @@ class BuilderProcessorTest {
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Expect only direct setter and supplier for Map; no varargs or collection-builder consumer
+    // Expect only the direct setter for Map; no supplier, varargs or collection-builder consumer
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasMapCustomBuilder map(Map<String, Helper> map)"),
-        contains("public HasMapCustomBuilder map(Supplier<Map<String, Helper>> mapSupplier)"),
+        notContains("public HasMapCustomBuilder map(Supplier<Map<String, Helper>> mapSupplier)"),
         notContains("public HasMapCustomBuilder map(String..."),
         notContains("Consumer<ArrayListBuilder"),
         notContains("Consumer<HashSetBuilder"));
@@ -4015,7 +4011,7 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasListWithBuildersBuilder tasks(List<Task> tasks)"),
-        contains("public HasListWithBuildersBuilder tasks(Supplier<List<Task>> tasksSupplier)"),
+        notContains("public HasListWithBuildersBuilder tasks(Supplier<List<Task>> tasksSupplier)"),
         contains("public HasListWithBuildersBuilder tasks(Task... tasks)"),
         // Key assertion: uses ArrayListBuilderWithElementBuilders with TaskBuilder
         contains(
@@ -4069,7 +4065,7 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasSetWithBuildersBuilder tags(Set<Tag> tags)"),
-        contains("public HasSetWithBuildersBuilder tags(Supplier<Set<Tag>> tagsSupplier)"),
+        notContains("public HasSetWithBuildersBuilder tags(Supplier<Set<Tag>> tagsSupplier)"),
         contains("public HasSetWithBuildersBuilder tags(Tag... tags)"),
         // Key assertion: uses HashSetBuilderWithElementBuilders with TagBuilder
         contains(
@@ -4169,14 +4165,11 @@ class BuilderProcessorTest {
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
 
-    // Verify LinkedList methods: setter, supplier, varargs with LinkedList constructor
+    // Verify LinkedList methods: setter and varargs with LinkedList constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         // Direct setter
         contains("public SpecificCollectionsDtoBuilder linkedList(LinkedList<String> linkedList)"),
-        // Supplier
-        contains(
-            "public SpecificCollectionsDtoBuilder linkedList(Supplier<LinkedList<String>> linkedListSupplier)"),
         // Varargs with LinkedList wrapper
         contains("public SpecificCollectionsDtoBuilder linkedList(String... linkedList)"),
         contains("new LinkedList<>(java.util.List.of(linkedList))"),
@@ -4185,48 +4178,40 @@ class BuilderProcessorTest {
             "public SpecificCollectionsDtoBuilder linkedList(Consumer<ArrayListBuilder<String>> linkedListBuilderConsumer)"),
         contains("new LinkedList<>(builder.build())"));
 
-    // Verify ArrayList methods: setter, supplier, varargs with ArrayList constructor
+    // Verify ArrayList methods: setter and varargs with ArrayList constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder arrayList(ArrayList<Integer> arrayList)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder arrayList(Supplier<ArrayList<Integer>> arrayListSupplier)"),
         contains("public SpecificCollectionsDtoBuilder arrayList(Integer... arrayList)"),
         contains("new ArrayList<>(java.util.List.of(arrayList))"),
         contains(
             "public SpecificCollectionsDtoBuilder arrayList(Consumer<ArrayListBuilder<Integer>> arrayListBuilderConsumer)"),
         contains("new ArrayList<>(builder.build())"));
 
-    // Verify HashSet methods: setter, supplier, varargs with HashSet constructor
+    // Verify HashSet methods: setter and varargs with HashSet constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder hashSet(HashSet<Double> hashSet)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder hashSet(Supplier<HashSet<Double>> hashSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder hashSet(Double... hashSet)"),
         contains("new HashSet<>(OrderedSets.of(hashSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder hashSet(Consumer<HashSetBuilder<Double>> hashSetBuilderConsumer)"),
         contains("new HashSet<>(builder.build())"));
 
-    // Verify TreeSet methods: setter, supplier, varargs with TreeSet constructor
+    // Verify TreeSet methods: setter and varargs with TreeSet constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder treeSet(TreeSet<Long> treeSet)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder treeSet(Supplier<TreeSet<Long>> treeSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder treeSet(Long... treeSet)"),
         contains("new TreeSet<>(OrderedSets.of(treeSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder treeSet(Consumer<HashSetBuilder<Long>> treeSetBuilderConsumer)"),
         contains("new TreeSet<>(builder.build())"));
 
-    // Verify HashMap methods: setter, supplier, varargs with HashMap constructor
+    // Verify HashMap methods: setter and varargs with HashMap constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder hashMap(HashMap<String, String> hashMap)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder hashMap(Supplier<HashMap<String, String>> hashMapSupplier)"),
         contains(
             "public final SpecificCollectionsDtoBuilder hashMap(Entry<String, String>... hashMap)"),
         contains("new HashMap<>(java.util.Map.ofEntries(hashMap))"),
@@ -4234,12 +4219,10 @@ class BuilderProcessorTest {
             "public SpecificCollectionsDtoBuilder hashMap(Consumer<HashMapBuilder<String, String>> hashMapBuilderConsumer)"),
         contains("new HashMap<>(builder.build())"));
 
-    // Verify TreeMap methods: setter, supplier, varargs with TreeMap constructor
+    // Verify TreeMap methods: setter and varargs with TreeMap constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder treeMap(TreeMap<String, Integer> treeMap)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder treeMap(Supplier<TreeMap<String, Integer>> treeMapSupplier)"),
         contains(
             "public final SpecificCollectionsDtoBuilder treeMap(Entry<String, Integer>... treeMap)"),
         contains("new TreeMap<>(java.util.Map.ofEntries(treeMap))"),

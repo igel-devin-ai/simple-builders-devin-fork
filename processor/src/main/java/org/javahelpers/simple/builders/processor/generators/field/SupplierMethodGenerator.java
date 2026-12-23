@@ -43,7 +43,10 @@ import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameList;
+import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.BuilderJavadocConstants;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -62,8 +65,9 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  * lazily when {@code build()} is invoked. This is useful for deferred initialization, dynamic value
  * generation, or passing method references.
  *
- * <p><b>Requirements:</b> Applies to all fields except functional interface types (to avoid
- * ambiguity with the field type itself being a functional interface).
+ * <p><b>Requirements:</b> Applies to all non-collection fields except functional interface types
+ * (to avoid ambiguity with the field type itself being a functional interface). Collection fields
+ * do not get supplier setters because the supplier is invoked immediately and adds no laziness.
  *
  * <p>This generator is enabled by default and can be deactivated by setting the configuration flag
  * {@code generateFieldSupplier} to {@code DISABLED}. See the configuration documentation for
@@ -98,6 +102,12 @@ public class SupplierMethodGenerator implements MethodGenerator {
   @Override
   public boolean appliesTo(
       BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
+    TypeName fieldType = field.getFieldType();
+    if (fieldType instanceof TypeNameList
+        || fieldType instanceof TypeNameSet
+        || fieldType instanceof TypeNameMap) {
+      return false;
+    }
     return context.getConfiguration().shouldGenerateFieldSupplier();
   }
 
