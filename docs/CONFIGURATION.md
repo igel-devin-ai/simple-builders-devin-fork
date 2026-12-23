@@ -1378,30 +1378,30 @@ information on log levels, output format, and configuration examples.
 
 #### `roaster.formattingMode`
 
-**Default**: `jdt` | **Compiler Option**: `-Asimplebuilder.roaster.formattingMode=jdt|lightweight|none`
+**Default**: `JDT` | **Compiler Option**: `-Asimplebuilder.roaster.formattingMode=JDT|LIGHTWEIGHT|NONE`
 
 Controls how generated source code is post-processed before being written to disk:
 
 | Mode | Description | Trade-offs |
 |------|-------------|------------|
-| `jdt` (default) | Full Eclipse JDT formatter | Highest quality; slowest (~40% of generation time) |
-| `lightweight` | Minimal cosmetic fixes (tabs→spaces, blank line collapse, javadoc prefixes) | Fast; no line wrapping or import ordering |
-| `none` | Raw Roaster output, no post-processing | Fastest; no indentation, not suitable for committed code |
+| `JDT` (default) | Full Eclipse JDT formatter | Highest quality; slowest (~40% of generation time) |
+| `LIGHTWEIGHT` | Minimal cosmetic fixes (tabs→spaces, blank line collapse, javadoc prefixes) | Fast; no line wrapping or import ordering |
+| `NONE` | Raw Roaster output, no post-processing | Fastest; no indentation, not suitable for committed code |
 
 **Example**:
 ```bash
 # Maven
-mvn compile -Dsimplebuilder.roaster.formattingMode=lightweight
+mvn compile -Dsimplebuilder.roaster.formattingMode=LIGHTWEIGHT
 
 # Or via compiler arg
--Asimplebuilder.roaster.formattingMode=lightweight
+-Asimplebuilder.roaster.formattingMode=LIGHTWEIGHT
 ```
 
 #### `roaster.formatterProfile`
 
 **Default**: `eclipse-java-format.xml` (bundled) | **Compiler Option**: `-Asimplebuilder.roaster.formatterProfile=path/to/profile.xml`
 
-Specifies an external Eclipse formatter profile for JDT formatting. This option only affects [`jdt` formatting](#roasterformattingmode); it is ignored for `lightweight` and `none`. A file system path is tried first, then a classpath resource. If neither can be loaded, a warning is logged and the bundled `eclipse-java-format.xml` profile is used.
+Specifies an external Eclipse formatter profile for JDT formatting. This option only affects [`JDT` formatting](#roasterformattingmode); it is ignored for `LIGHTWEIGHT` and `NONE`. A file system path is tried first, then a classpath resource. If neither can be loaded, a warning is logged and the bundled `eclipse-java-format.xml` profile is used.
 
 **Example**:
 ```bash
@@ -1812,7 +1812,7 @@ methodAccess = AccessModifier.PRIVATE
 -Asimplebuilder.performanceOutputFile=path/to/report.json
 
 # Performance Optimization
--Asimplebuilder.roaster.formattingMode=jdt|lightweight|none
+-Asimplebuilder.roaster.formattingMode=JDT|LIGHTWEIGHT|NONE
 -Asimplebuilder.roaster.formatterProfile=path/to/profile.xml
 ```
 
