@@ -507,4 +507,53 @@ class ImportCollectorTest {
     target.setDeclaration(declaration);
     return target;
   }
+
+  @Test
+  void keepsStaticImportWithoutMemberCollision() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+
+    // the member is statically imported and the owner type has no import of its own
+    assertEquals(
+        List.of("static alpha.Factory.of"),
+        importDescriptions(classDef),
+        "only the static member import, no owner type import");
+  }
+
+  @Test
+  void keepsStaticMethodExpressionImportWithoutOwnerImport() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(
+                f ->
+                    f.fieldName("value")
+                        .fieldType(String.class)
+                        .literalInitializer(
+                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
+            .buildTarget();
+
+    assertEquals(
+        List.of("static alpha.Factory.of"),
+        importDescriptions(classDef),
+        "a static method expression imports only its member while that import is effective");
+  }
+
+  private static List<String> importDescriptions(GenerationTargetDto classDef) {
+    return ImportCollector.collectAndSortImports(classDef).stream()
+        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
+        .toList();
+  }
+
 }

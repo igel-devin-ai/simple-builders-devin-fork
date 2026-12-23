@@ -274,6 +274,25 @@ public final class RoasterMapper {
    */
   public static String mapValueExpression(
       ValueExpression expression, CollidingSimpleNames collidingSimpleNames) {
+    return mapValueExpression(expression, collidingSimpleNames, List.of());
+  }
+
+  /**
+   * Maps a value expression to its Java source representation, qualifying colliding type names and
+   * resolving static method invocations against the effective imports of the compilation unit.
+   *
+   * @param expression value expression
+   * @param collidingSimpleNames colliding simple type names
+   * @param unitImports effective imports of the compilation unit
+   * @return Java source representation of the value
+   */
+  public static String mapValueExpression(
+      ValueExpression expression,
+      CollidingSimpleNames collidingSimpleNames,
+      Collection<? extends ImportStatement> unitImports) {
+    if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD) {
+      return mapStaticMethodInvocation(expression, collidingSimpleNames, unitImports);
+    }
     if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
@@ -290,6 +309,31 @@ public final class RoasterMapper {
       }
     }
     return value;
+  }
+
+  /**
+   * Renders a static method invocation: bare method name when the owner's static import is
+   * effective in the compilation unit, collision-aware {@code Owner.method()} otherwise.
+   */
+  private static String mapStaticMethodInvocation(
+      ValueExpression expression,
+      CollidingSimpleNames collidingSimpleNames,
+      Collection<? extends ImportStatement> unitImports) {
+    TypeName owner = expression.getReferencedType();
+    String methodName = expression.getValue();
+    boolean imported =
+        unitImports.stream()
+            .filter(StaticImport.class::isInstance)
+            .map(StaticImport.class::cast)
+            .anyMatch(
+                value ->
+                    value.getType().getRawQualifiedName().equals(owner.getRawQualifiedName())
+                        && (methodName.equals(value.getMemberName())
+                            || "*".equals(value.getMemberName())));
+    if (imported) {
+      return methodName + "()";
+    }
+    return mapType(owner, collidingSimpleNames) + "." + methodName + "()";
   }
 
   /**

@@ -48,6 +48,7 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
@@ -270,7 +271,12 @@ public class ImportCollector {
     if (expression == null) {
       return;
     }
-    addTypeImports(expression.getReferencedType());
+    if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD
+        && expression.getReferencedType() != null) {
+      addImport(new StaticImport(expression.getReferencedType(), expression.getValue()));
+    } else {
+      addTypeImports(expression.getReferencedType());
+    }
     if (expression.getAnnotation() != null) {
       addAnnotationImports(expression.getAnnotation());
     }
