@@ -26,6 +26,7 @@ package org.javahelpers.codegen.model.method;
 
 import static java.util.Objects.requireNonNull;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -36,22 +37,6 @@ import org.javahelpers.codegen.model.type.TypeName;
 public final class MethodCodeStaticMethodReference extends MethodCodeTypePlaceholder {
 
   private final String methodName;
-
-  /**
-   * Creates a reference with a label derived from the owner simple name and method name.
-   *
-   * @param qualifiedMethod qualified owner type followed by the method name
-   * @throws IllegalArgumentException if the owner or method name is missing
-   */
-  public MethodCodeStaticMethodReference(String qualifiedMethod) {
-    this(
-        parseOwner(qualifiedMethod),
-        qualifiedMethod.substring(qualifiedMethod.lastIndexOf('.') + 1));
-  }
-
-  private MethodCodeStaticMethodReference(TypeName owner, String methodName) {
-    this(owner.getSimpleName() + "." + methodName, owner, methodName);
-  }
 
   /**
    * Creates a reference to a static method.
@@ -74,23 +59,21 @@ public final class MethodCodeStaticMethodReference extends MethodCodeTypePlaceho
    * @throws IllegalArgumentException if the owner or method name is missing
    */
   public MethodCodeStaticMethodReference(String label, String qualifiedMethod) {
-    this(
-        label,
-        parseOwner(qualifiedMethod),
-        qualifiedMethod.substring(qualifiedMethod.lastIndexOf('.') + 1));
+    this(label, parseOwner(qualifiedMethod), StringUtils.substringAfterLast(qualifiedMethod, "."));
   }
 
   private static TypeName parseOwner(String qualifiedMethod) {
     requireNonNull(qualifiedMethod, "qualifiedMethod");
-    int separator = qualifiedMethod.lastIndexOf('.');
-    if (separator <= 0
-        || separator == qualifiedMethod.length() - 1
+    String owner = StringUtils.substringBeforeLast(qualifiedMethod, ".");
+    String method = StringUtils.substringAfterLast(qualifiedMethod, ".");
+    if (StringUtils.isBlank(owner)
+        || StringUtils.isBlank(method)
         || qualifiedMethod.startsWith(".")
-        || qualifiedMethod.contains("..")) {
+        || StringUtils.contains(qualifiedMethod, "..")) {
       throw new IllegalArgumentException(
           "Expected a qualified static method name: " + qualifiedMethod);
     }
-    return TypeName.parse(qualifiedMethod.substring(0, separator));
+    return TypeName.parse(owner);
   }
 
   /**

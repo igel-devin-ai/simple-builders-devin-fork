@@ -32,9 +32,11 @@ import java.util.List;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -334,7 +336,7 @@ class RoasterMapperTest {
     CodeTemplateDto code =
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $create:T();")
-            .codeArgument(new MethodCodeStaticMethodReference("create", owner, "create"))
+            .codeArgument(new MethodCodeStaticMethodReference("create", "example.Factory.create"))
             .build();
 
     assertEquals(
@@ -422,20 +424,16 @@ class RoasterMapperTest {
       assertThrows(
           IllegalArgumentException.class,
           () -> new MethodCodeStaticMethodReference("create", qualifiedMethod));
-      assertThrows(
-          IllegalArgumentException.class,
-          () -> new MethodCodeStaticMethodReference(qualifiedMethod));
     }
     assertThrows(
         NullPointerException.class,
         () -> new MethodCodeStaticMethodReference("create", (String) null));
-    assertThrows(NullPointerException.class, () -> new MethodCodeStaticMethodReference(null));
   }
 
   @Test
-  void resolveCodeTemplate_resolvesDerivedDottedStaticMethodLabel() {
+  void resolveCodeTemplate_resolvesExplicitDottedStaticMethodLabel() {
     MethodCodeStaticMethodReference reference =
-        new MethodCodeStaticMethodReference("example.Factory.create");
+        new MethodCodeStaticMethodReference("Factory.create", "example.Factory.create");
     assertEquals("Factory.create", reference.getLabel());
     assertEquals(new TypeName("example", "Factory"), reference.getValue());
     assertEquals("create", reference.getMethodName());
@@ -448,6 +446,52 @@ class RoasterMapperTest {
         "return create();",
         RoasterMapper.resolveCodeTemplate(
             code, collisions(), List.of(new StaticImport(reference.getValue(), "create"))));
+  }
+
+  @Test
+  void resolveCodeTemplate_combinesExplicitStaticReferencesAndOrdinaryArguments() {
+    CodeTemplateDto code =
+        CodeTemplateDtoBuilder.create()
+            .codeFormat(
+                "$List:T values = $factory.empty:T(); return $factory.copy:T(values, $name:S);")
+            .codeArgument("List", TypeName.of(List.class))
+            .codeArgumentStaticMethod("factory.empty", "java.util.Collections.emptyList")
+            .codeArgumentStaticMethod("factory.copy", "example.Factory.copy")
+            .codeArgument("name", "result")
+            .build();
+    assertEquals(
+        List.of(
+            new RegularImport(TypeName.of(List.class)),
+            new StaticImport(new TypeName("java.util", "Collections"), "emptyList"),
+            new StaticImport(new TypeName("example", "Factory"), "copy")),
+        List.copyOf(code.getCodeBlockImports()));
+    assertEquals(
+        "List values = emptyList(); return Factory.copy(values, \"result\");",
+        RoasterMapper.resolveCodeTemplate(
+            code,
+            collisions(),
+            List.of(
+                new RegularImport(TypeName.of(List.class)),
+                new StaticImport(new TypeName("java.util", "Collections"), "*"))));
+    assertEquals(
+        "List values = Collections.emptyList(); return example.Factory.copy(values, \"result\");",
+        RoasterMapper.resolveCodeTemplate(code, collisions("Factory")));
+  }
+
+  @Test
+  void staticMethodRegistrationRejectsInvalidReferencesWithoutMutatingTemplate() {
+    CodeTemplateDto code = new CodeTemplateDto();
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> code.addStaticMethodArgument("factory.create", "create"));
+    assertEquals(List.of(), code.getCodeArguments());
+    assertEquals(0, code.getCodeBlockImports().size());
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> CodeTemplateDtoBuilder.create().codeArgumentStaticMethod("factory.create", ""));
+    assertThrows(
+        NullPointerException.class,
+        () -> MethodCodeDtoBuilder.create().codeArgumentStaticMethod("factory.create", null));
   }
 
   @Test

@@ -414,7 +414,6 @@ class CustomizingDocumentationTest {
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
             import org.javahelpers.codegen.model.type.TypeName;
-            import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
             import org.apache.commons.lang3.StringUtils;
             import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
             import java.util.List;
@@ -450,8 +449,8 @@ class CustomizingDocumentationTest {
                                         \""")
                                     .codeArgument("paramName", parameterName)
                                     .codeArgument("fieldName", fieldName)
-                                    .codeArgument(
-                                        new MethodCodeStaticMethodReference(TRACKED_VALUE_CHANGED_VALUE)))
+                                    .codeArgumentStaticMethod(
+                                        "TrackedValue.changedValue", TRACKED_VALUE_CHANGED_VALUE))
                             .build());
                 }
 

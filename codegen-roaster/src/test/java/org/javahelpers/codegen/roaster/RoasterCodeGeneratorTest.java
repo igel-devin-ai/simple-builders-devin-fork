@@ -28,6 +28,7 @@ import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertContaining;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
@@ -45,6 +46,7 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
+import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -68,17 +70,23 @@ import org.junit.jupiter.params.provider.ValueSource;
 class RoasterCodeGeneratorTest {
 
   @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void codeArgumentRegistrationAddsStaticImportBeforeRendering(boolean derivedLabel)
-      throws Exception {
+  @ValueSource(ints = {0, 1, 2})
+  void codeArgumentRegistrationAddsStaticImportBeforeRendering(int registration) throws Exception {
     MethodCodeDto code = new MethodCodeDto();
-    if (derivedLabel) {
+    if (registration == 1) {
       code.setCodeFormat("return $Collections.emptyList:T();");
-      code.addStaticMethodArgument("java.util.Collections.emptyList");
+      code.addStaticMethodArgument("Collections.emptyList", "java.util.Collections.emptyList");
+    } else if (registration == 2) {
+      code =
+          MethodCodeDtoBuilder.create()
+              .codeFormat("return $Collections.emptyList:T();")
+              .codeArgumentStaticMethod("Collections.emptyList", "java.util.Collections.emptyList")
+              .build();
     } else {
       code.setCodeFormat("return $empty:T();");
       code.addArgument("empty", new TypeName("java.util", "Collections"), "emptyList");
     }
+    MethodCodeDto methodCode = code;
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
             .packageName("test")
@@ -88,12 +96,13 @@ class RoasterCodeGeneratorTest {
                     method
                         .methodName("values")
                         .returnType(TypeNameList.of(TypeName.of(String.class)))
-                        .methodCodeDto(code))
+                        .methodCodeDto(methodCode))
             .buildTarget();
 
     String source = generate(target).generatedSource();
     assertContaining(
         source, "import static java.util.Collections.emptyList;", "return emptyList();");
+    assertFalse(source.contains("import java.util.Collections;"), source);
     Compilation compilation =
         CodegenTestUtils.createCompiler()
             .compile(JavaFileObjects.forSourceString("test.StaticMethodTarget", source));

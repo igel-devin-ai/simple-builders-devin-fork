@@ -141,7 +141,7 @@ public class ArrayConversionGenerator implements MethodGenerator {
     }
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParams", fieldName);
-    methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addStaticMethodArgument("TrackedValue.changedValue", TRACKED_VALUE_CHANGED_VALUE);
     methodDto.addArgument("elementType", elementType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();

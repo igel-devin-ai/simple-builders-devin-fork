@@ -185,7 +185,7 @@ public class SupplierMethodGenerator implements MethodGenerator {
         """);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParam", parameterName);
-    methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addStaticMethodArgument("TrackedValue.changedValue", TRACKED_VALUE_CHANGED_VALUE);
     methodDto.addArgument("supplierAccessor", supplierAccessor);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
 
