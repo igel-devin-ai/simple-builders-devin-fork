@@ -53,7 +53,6 @@ final class CodegenBackendResolver {
    * @param logger the logger
    * @param tracker the performance tracker
    * @param reporter the reporter for problems found during generation
-   * @param errorReporter the reporter for invalid backend options (always a compile error)
    * @param optionRegistry the processor's declared options, used to derive the option prefix
    * @return the backend to use
    */
@@ -62,22 +61,13 @@ final class CodegenBackendResolver {
       ProcessingLogger logger,
       PerformanceTracker tracker,
       GenerationIssueReporter reporter,
-      GenerationIssueReporter errorReporter,
       ProcessorOptionRegistry optionRegistry) {
     String prefix = deriveOptionPrefix(optionRegistry);
     AnnotationProcessingEnvironment environment =
         new AnnotationProcessingEnvironment(processingEnv, logger, tracker, reporter);
     // For now: direct Roaster dependency.
     // #366: classpath detection (Roaster → JavaPoet → built-in lightweight)
-    try {
-      return new RoasterBackend(
-          environment, scopedBackendOptions(processingEnv, prefix, "roaster"));
-    } catch (IllegalArgumentException ex) {
-      // an invalid backend option value is a compile error naming the allowed values;
-      // generation continues with the defaults - compilation fails on the error anyway
-      errorReporter.report("%s", ex.getMessage());
-      return new RoasterBackend(environment, BackendOptions.EMPTY);
-    }
+    return new RoasterBackend(environment, scopedBackendOptions(processingEnv, prefix, "roaster"));
   }
 
   /**

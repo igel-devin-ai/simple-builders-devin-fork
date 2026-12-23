@@ -109,6 +109,7 @@ public abstract class AbstractCodegenProcessor<
 
   private boolean supportedJdk = true;
   private boolean skipped;
+  private boolean backendInvalid;
   private boolean processedOnce;
 
   private URI generatedOutputDir;
@@ -131,14 +132,19 @@ public abstract class AbstractCodegenProcessor<
     this.context = createContext(processingEnv, reader, logger);
     CodegenBackendResolver.reportLegacyFormattingOptions(
         processingEnv, CodegenBackendResolver.deriveOptionPrefix(optionRegistry()), context::error);
-    this.backend =
-        CodegenBackendResolver.resolve(
-            processingEnv,
-            logger,
-            context.getPerformanceTracker(),
-            context::reportBasedOnStrictMode,
-            context::error,
-            optionRegistry());
+    try {
+      this.backend =
+          CodegenBackendResolver.resolve(
+              processingEnv,
+              logger,
+              context.getPerformanceTracker(),
+              context::reportBasedOnStrictMode,
+              optionRegistry());
+    } catch (IllegalArgumentException ex) {
+      // invalid backend option: fail fast - the compile error is reported and no generation runs
+      context.error("%s", ex.getMessage());
+      this.backendInvalid = true;
+    }
 
     this.skipped = evaluateSkip(reader);
     this.supportedJdk = verifySupportedJdk();
@@ -199,7 +205,7 @@ public abstract class AbstractCodegenProcessor<
       // claim no annotations so other processors keep working on them (issue #512)
       return false;
     }
-    if (!supportedJdk) {
+    if (!supportedJdk || backendInvalid) {
       // Fail fast: init() already emitted the error; do not attempt any processing.
       return false;
     }
