@@ -55,6 +55,7 @@ import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -79,6 +80,12 @@ public class ImportCollector {
   private final Map<String, Set<String>> typeUsageBySimpleName = new LinkedHashMap<>();
 
   private final TypeName currentType;
+
+  /**
+   * Member names declared anywhere in the compilation unit, tracked conservatively because static
+   * imports are unit-scoped.
+   */
+  private final Set<String> declaredMemberNames = new LinkedHashSet<>();
 
   /**
    * Creates a new ImportCollector for the specified type.
@@ -161,6 +168,7 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
+    declaredMemberNames.add(method.getMethodName());
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
     }
@@ -205,6 +213,9 @@ public class ImportCollector {
       enumeration.getConstants().stream()
           .flatMap(constant -> constant.getArguments().stream())
           .forEach(this::addExpressionImports);
+      enumeration.getConstants().stream()
+          .map(EnumConstantDto::getName)
+          .forEach(declaredMemberNames::add);
     }
 
     // Add field and constructor imports
@@ -221,6 +232,7 @@ public class ImportCollector {
    * @param field the field to analyze
    */
   private void addFieldImports(ClassFieldDto field) {
+    declaredMemberNames.add(field.getFieldName());
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
     addExpressionImports(field.getLiteralInitializer());
@@ -417,8 +429,91 @@ public class ImportCollector {
    * @return set of colliding simple names, empty if every simple name is unambiguous
    */
   public CollidingSimpleNames getCollidingSimpleNames() {
+    return resolveImports().collisions();
+  }
+
+  private ImportResolution resolveImports() {
+    Map<String, Set<String>> ownersByMember = new LinkedHashMap<>();
+    imports.stream()
+        .filter(StaticImport.class::isInstance)
+        .map(StaticImport.class::cast)
+        .forEach(
+            value ->
+                ownersByMember
+                    .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
+                    .add(value.getType().getRawQualifiedName()));
+
+    Set<StaticImport> directlyDroppedStaticImports =
+        imports.stream()
+            .filter(StaticImport.class::isInstance)
+            .map(StaticImport.class::cast)
+            .filter(
+                value ->
+                    declaredMemberNames.contains(value.getMemberName())
+                        || ownersByMember.getOrDefault(value.getMemberName(), Set.of()).size() > 1)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+
+    // A wildcard import of the same owner can still supply a dropped member. Drop it as well so
+    // the backend cannot render the colliding member unqualified through the wildcard fallback.
+    Set<String> ownersWithDroppedMembers =
+        directlyDroppedStaticImports.stream()
+            .filter(value -> !"*".equals(value.getMemberName()))
+            .map(value -> value.getType().getRawQualifiedName())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    Set<StaticImport> droppedStaticImports = new LinkedHashSet<>(directlyDroppedStaticImports);
+    imports.stream()
+        .filter(StaticImport.class::isInstance)
+        .map(StaticImport.class::cast)
+        .filter(value -> "*".equals(value.getMemberName()))
+        .filter(value -> ownersWithDroppedMembers.contains(value.getType().getRawQualifiedName()))
+        .forEach(droppedStaticImports::add);
+
+    Set<ImportStatement> effectiveImports = new LinkedHashSet<>(imports);
+    if (droppedStaticImports.isEmpty()) {
+      return new ImportResolution(
+          effectiveImports, computeCollidingSimpleNames(effectiveImports, typeUsageBySimpleName));
+    }
+
+    effectiveImports.removeAll(droppedStaticImports);
+    Set<TypeName> fallbackOwners =
+        droppedStaticImports.stream()
+            .map(StaticImport::getType)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+
+    Map<String, Set<String>> effectiveTypeUsage = copyTypeUsage(typeUsageBySimpleName);
+    fallbackOwners.forEach(owner -> trackTypeUsage(effectiveTypeUsage, owner));
+    CollidingSimpleNames collisions =
+        computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage);
+
+    // Owners without a type collision are imported for the Owner.method fallback. Colliding
+    // owners render fully qualified, so adding an import would be unused and cannot make the
+    // simple name unambiguous.
+    fallbackOwners.stream()
+        .filter(owner -> !collisions.contains(innermostSimpleName(owner)))
+        .forEach(owner -> addFallbackOwnerImport(effectiveImports, owner));
+
+    return new ImportResolution(
+        effectiveImports, computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage));
+  }
+
+  private void addFallbackOwnerImport(Set<ImportStatement> effectiveImports, TypeName owner) {
+    ImportCollector ownerImports = new ImportCollector(currentType);
+    ownerImports.addTypeImports(owner);
+    effectiveImports.addAll(ownerImports.imports);
+  }
+
+  private static Map<String, Set<String>> copyTypeUsage(
+      Map<String, Set<String>> typeUsageBySimpleName) {
+    Map<String, Set<String>> copy = new LinkedHashMap<>();
+    typeUsageBySimpleName.forEach(
+        (simpleName, qualifiedNames) -> copy.put(simpleName, new LinkedHashSet<>(qualifiedNames)));
+    return copy;
+  }
+
+  private CollidingSimpleNames computeCollidingSimpleNames(
+      Set<ImportStatement> importCandidates, Map<String, Set<String>> typeUsageBySimpleName) {
     CollidingSimpleNames result = new CollidingSimpleNames();
-    Set<ImportStatement> sortedImports = getSortedImports();
+    Set<ImportStatement> sortedImports = sortImports(importCandidates);
     typeUsageBySimpleName.forEach(
         (simpleName, qualifiedNames) -> {
           if (qualifiedNames.size() > 1) {
@@ -434,6 +529,33 @@ public class ImportCollector {
         });
     return result;
   }
+
+  private static void trackTypeUsage(
+      Map<String, Set<String>> typeUsageBySimpleName, TypeName type) {
+    if (type == null || type instanceof TypeNamePrimitive || type instanceof TypeNameVariable) {
+      return;
+    }
+    if (type instanceof TypeNameWildcard wildcard) {
+      wildcard.getBound().ifPresent(bound -> trackTypeUsage(typeUsageBySimpleName, bound));
+      return;
+    }
+    if (type instanceof TypeNameArray arrayType) {
+      trackTypeUsage(typeUsageBySimpleName, arrayType.getTypeOfArray());
+      return;
+    }
+    if (type instanceof TypeNameGeneric genericType) {
+      trackTypeUsage(typeUsageBySimpleName, genericType.getRawType());
+      genericType
+          .getInnerTypeArguments()
+          .forEach(argument -> trackTypeUsage(typeUsageBySimpleName, argument));
+      return;
+    }
+    typeUsageBySimpleName
+        .computeIfAbsent(innermostSimpleName(type), key -> new LinkedHashSet<>())
+        .add(type.getRawQualifiedName());
+  }
+
+  private record ImportResolution(Set<ImportStatement> imports, CollidingSimpleNames collisions) {}
 
   /**
    * Simple-name collisions with metadata about the one type that may keep using the simple name. At
@@ -515,12 +637,16 @@ public class ImportCollector {
    * @return sorted set of import statements
    */
   public Set<ImportStatement> getSortedImports() {
+    return sortImports(resolveImports().imports());
+  }
+
+  private static Set<ImportStatement> sortImports(Set<ImportStatement> values) {
     Comparator<ImportStatement> staticFirstComparator =
         Comparator.comparing(ImportStatement::isStatic).reversed();
     Comparator<ImportStatement> alphabeticalComparator =
         Comparator.comparing(ImportStatement::getFullyQualifiedName);
 
-    return getImports().stream()
+    return values.stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
   }
@@ -533,13 +659,13 @@ public class ImportCollector {
   /**
    * Returns the collected import statements in insertion order.
    *
-   * <p>This preserves the order in which imports were added, which can be useful for maintaining a
-   * specific import ordering strategy.
+   * <p>This preserves the order in which imports were added, except that dropped colliding static
+   * imports are absent and replacement owner imports are appended.
    *
    * @return set of import statements in insertion order
    */
   public Set<ImportStatement> getImports() {
-    return new LinkedHashSet<>(imports);
+    return new LinkedHashSet<>(resolveImports().imports());
   }
 
   /**

@@ -42,6 +42,7 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
@@ -272,6 +273,13 @@ class ImportCollectorTest {
         .toList();
   }
 
+  /** Import descriptions prefixed with {@code "static "} for static imports. */
+  private static List<String> importDescriptions(GenerationTargetDto classDef) {
+    return ImportCollector.collectAndSortImports(classDef).stream()
+        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
+        .toList();
+  }
+
   @Test
   void skipsJavaLangAndSamePackageTypes() {
     GenerationTargetDto classDef =
@@ -382,6 +390,144 @@ class ImportCollectorTest {
     collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
     assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
+  }
+
+  @Test
+  void dropsStaticImportCollidingWithDeclaredMethodAndImportsOwner() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(m -> m.methodName("changedValue"))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.changedValue:T(null);")
+                                    .codeArgumentStaticMethod(
+                                        "factory.changedValue", "example.Factory.changedValue")))
+            .buildTarget();
+
+    // the colliding static import is dropped, the owner type is imported for the qualified fallback
+    assertEquals(
+        List.of("example.Factory"),
+        importDescriptions(classDef),
+        "static import must be dropped, owner type must be imported");
+  }
+
+  @Test
+  void dropsStaticImportsWithSameMemberFromDifferentOwners() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod(
+                                        "second.of", "beta.SecondFactory.of")))
+            .buildTarget();
+
+    // neither member is statically imported because both owners declare the same member name;
+    // instead both owner types are imported for the qualified fallback
+    assertEquals(
+        List.of("alpha.FirstFactory", "beta.SecondFactory"),
+        importDescriptions(classDef),
+        "no static import for either colliding member, both owner types imported");
+  }
+
+  @Test
+  void dropsWildcardImportSupplyingCollidingMemberFromSameOwner() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
+                                    .codeBlockImport(
+                                        new StaticImport(
+                                            TypeName.parse("alpha.FirstFactory"), "*"))))
+            .buildTarget();
+
+    // the wildcard import cannot supply the colliding member either and is dropped with it
+    assertEquals(
+        List.of("alpha.FirstFactory", "beta.SecondFactory"),
+        importDescriptions(classDef),
+        "wildcard import of the same owner must be dropped as well");
+  }
+
+  @Test
+  void keepsStaticImportWithoutMemberCollision() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+
+    // the member is statically imported and the owner type has no import of its own
+    assertEquals(
+        List.of("static alpha.Factory.of"),
+        importDescriptions(classDef),
+        "only the static member import, no owner type import");
+  }
+
+  @Test
+  void keepsStaticMethodExpressionImportWithoutOwnerImport() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(
+                f ->
+                    f.fieldName("value")
+                        .fieldType(String.class)
+                        .literalInitializer(
+                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
+            .buildTarget();
+
+    assertEquals(
+        List.of("static alpha.Factory.of"),
+        importDescriptions(classDef),
+        "a static method expression imports only its member while that import is effective");
+  }
+
+  @Test
+  void staticMethodExpressionImportsOwnerWhenMemberCollides() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(m -> m.methodName("of"))
+            .field(
+                f ->
+                    f.fieldName("value")
+                        .fieldType(String.class)
+                        .literalInitializer(
+                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
+            .buildTarget();
+
+    assertEquals(
+        List.of("alpha.Factory"),
+        importDescriptions(classDef),
+        "a colliding static method expression falls back to its imported owner type");
   }
 
   @Test
@@ -507,53 +653,4 @@ class ImportCollectorTest {
     target.setDeclaration(declaration);
     return target;
   }
-
-  @Test
-  void keepsStaticImportWithoutMemberCollision() {
-    GenerationTargetDto classDef =
-        ClassDeclarationDtoBuilder.create()
-            .packageName("com.example")
-            .name("Dto")
-            .method(
-                m ->
-                    m.methodName("use")
-                        .methodCodeDto(
-                            c ->
-                                c.codeFormat("$factory.of:T();")
-                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
-            .buildTarget();
-
-    // the member is statically imported and the owner type has no import of its own
-    assertEquals(
-        List.of("static alpha.Factory.of"),
-        importDescriptions(classDef),
-        "only the static member import, no owner type import");
-  }
-
-  @Test
-  void keepsStaticMethodExpressionImportWithoutOwnerImport() {
-    GenerationTargetDto classDef =
-        ClassDeclarationDtoBuilder.create()
-            .packageName("com.example")
-            .name("Dto")
-            .field(
-                f ->
-                    f.fieldName("value")
-                        .fieldType(String.class)
-                        .literalInitializer(
-                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
-            .buildTarget();
-
-    assertEquals(
-        List.of("static alpha.Factory.of"),
-        importDescriptions(classDef),
-        "a static method expression imports only its member while that import is effective");
-  }
-
-  private static List<String> importDescriptions(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef).stream()
-        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
-        .toList();
-  }
-
 }

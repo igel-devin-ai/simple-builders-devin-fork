@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -93,6 +94,142 @@ class TypeDeclarationGenerationTest {
                     JavaFileObjects.forSourceString(
                         target.getTypeName().getFullQualifiedName(), source)))
         .succeeded();
+  }
+
+  @Test
+  void qualifiesStaticMethodsWhenMemberNamesCollideAcrossOwners() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")))
+                .build());
+
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import static alpha.FirstFactory.of;"), generated);
+    assertFalse(generated.contains("import static beta.SecondFactory.of;"), generated);
+    assertTrue(generated.contains("import alpha.FirstFactory;"), generated);
+    assertTrue(generated.contains("import beta.SecondFactory;"), generated);
+    assertTrue(generated.contains("Object first = FirstFactory.of();"), generated);
+    assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  @Test
+  void qualifiesStaticFallbackTypesWhenOwnerTypesCollide() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod("first.of", "alpha.Text.of")
+                                        .codeArgumentStaticMethod("second.of", "beta.Text.of")))
+                .build());
+
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import alpha.Text;"), generated);
+    assertFalse(generated.contains("import beta.Text;"), generated);
+    assertTrue(generated.contains("Object first = alpha.Text.of();"), generated);
+    assertTrue(generated.contains("Object second = beta.Text.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  @Test
+  void qualifiesStaticMethodCollidingWithDeclaredMethod() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(m -> m.methodName("of"))
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat("Object value = $factory.of:T();")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import static alpha.Factory.of;"), generated);
+    assertTrue(generated.contains("import alpha.Factory;"), generated);
+    assertTrue(generated.contains("Object value = Factory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Factory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
   }
 
   @ParameterizedTest
