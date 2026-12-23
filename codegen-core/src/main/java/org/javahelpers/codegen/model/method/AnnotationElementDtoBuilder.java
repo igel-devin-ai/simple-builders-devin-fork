@@ -45,7 +45,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     AnnotationElementDtoBuilder.create()
  *         .methodName("value")
  *         .returnType(TypeName.of(String.class))
- *         .defaultValue(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
+ *         .defaultValue(ValueExpression.string("Ada Lovelace"))
  *         .javadoc(JavadocDtoBuilder.create().description("The person's display name.").build())
  *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *         .build();
@@ -53,7 +53,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     new AnnotationElementDtoBuilder()
  *         .methodName("value")
  *         .returnType(String.class)
- *         .defaultValue("\"Ada Lovelace\"")
+ *         .defaultValue(ValueExpression.string("Ada Lovelace"))
  *         .build();
  * AnnotationElementDto copiedAnnotationElement =
  *     new AnnotationElementDtoBuilder(annotationElement)
@@ -196,7 +196,7 @@ public class AnnotationElementDtoBuilder {
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
    *         .returnType(String.class)
-   *         .defaultValue(new ValueExpression("\"Ada Lovelace\"", ValueExpression.Kind.RAW))
+   *         .defaultValue(ValueExpression.string("Ada Lovelace"))
    *         .build();
    * }</pre>
    *
@@ -218,7 +218,7 @@ public class AnnotationElementDtoBuilder {
    *     AnnotationElementDtoBuilder.create()
    *         .methodName("value")
    *         .returnType(String.class)
-   *         .defaultValue("\"Ada Lovelace\"")
+   *         .defaultValue(ValueExpression.string("Ada Lovelace"))
    *         .build();
    * }</pre>
    *

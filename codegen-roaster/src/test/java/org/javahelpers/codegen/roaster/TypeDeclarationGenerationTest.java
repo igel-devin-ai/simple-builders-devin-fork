@@ -763,6 +763,47 @@ class TypeDeclarationGenerationTest {
     assertCompiles(generate(classDef));
   }
 
+  @Test
+  void rendersFinalMethodInNestedClass() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Host")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedClass(
+                    n ->
+                        n.name("Holder")
+                            .visibility(AccessModifier.PUBLIC)
+                            .method(
+                                m ->
+                                    m.methodName("run")
+                                        .modifier(AccessModifier.PUBLIC)
+                                        .returnType(TypeNamePrimitive.VOID)
+                                        .isFinal()
+                                        .code("return;")))
+                .build());
+
+    String generated = generate(classDef);
+    assertNormalizedEquals(
+        """
+        package com.example;
+        public class Host {
+          public class Holder {
+            public final void run() {
+              return;
+            }
+          }
+        }
+        """,
+        generated,
+        "generated nested class must retain the final method modifier");
+    assertThat(
+            CodegenTestUtils.createCompiler()
+                .compile(JavaFileObjects.forSourceString("com.example.Host", generated)))
+        .succeeded();
+  }
+
   private static GenerationTargetDto target(TypeDeclarationDto declaration, boolean nested) {
     return target(
         "com.example",
@@ -944,6 +985,26 @@ class TypeDeclarationGenerationTest {
               nested));
     }
     return cases.stream();
+  }
+
+  @Test
+  void rendersStringKindInitializerQuotedAndEscaped() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("label")
+                            .fieldType(String.class)
+                            .literalInitializer(ValueExpression.string("hello world")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("= \"hello world\""), generated);
+    assertCompiles(generated);
   }
 
   @Test
