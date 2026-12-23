@@ -42,9 +42,11 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -56,6 +58,28 @@ import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link ImportCollector}: skip rules, generic args and sort order. */
 class ImportCollectorTest {
+  @Test
+  void staticMethodArgumentsDoNotImportTheirOwnerInMethodsOrConstructors() {
+    MethodCodeDto code =
+        MethodCodeDtoBuilder.create()
+            .codeFormat("$factory.create:T();")
+            .codeArgumentStaticMethod("factory.create", "example.Factory.create")
+            .build();
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .method(m -> m.methodName("run").methodCodeDto(code))
+            .constructor(c -> c.methodCodeDto(code))
+            .buildTarget();
+
+    assertEquals(
+        Set.of(new StaticImport(new TypeName("example", "Factory"), "create")),
+        new ImportCollector(new TypeName("test", "Target"))
+            .collectImports(target)
+            .getSortedImports());
+  }
+
   /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
   private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
       TypeNameWildcard.extendsBound(Instant.class);

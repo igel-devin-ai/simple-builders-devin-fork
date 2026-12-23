@@ -24,8 +24,10 @@
 
 package org.javahelpers.codegen.roaster;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -35,7 +37,7 @@ import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMemberPlaceholder;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -335,16 +337,39 @@ public final class RoasterMapper {
   }
 
   /**
+   * Resolves a code template without compilation-unit imports.
+   *
+   * @param codeDto code template DTO
+   * @param collidingSimpleNames simple names used by more than one distinct type
+   * @return resolved Java source code
+   */
+  public static String resolveCodeTemplate(
+      CodeTemplateDto codeDto, CollidingSimpleNames collidingSimpleNames) {
+    return resolveCodeTemplate(codeDto, collidingSimpleNames, List.of());
+  }
+
+  /**
    * Resolves the JavaPoet-style named template used in CodeTemplateDto to plain Java source code,
    * qualifying ambiguous simple names.
    *
    * @param codeDto code template DTO
    * @param collidingSimpleNames simple names used by more than one distinct type in the generated
    *     class
+   * @param unitImports imports of the compilation unit
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(
-      CodeTemplateDto codeDto, CollidingSimpleNames collidingSimpleNames) {
+      CodeTemplateDto codeDto,
+      CollidingSimpleNames collidingSimpleNames,
+      Collection<? extends ImportStatement> unitImports) {
+    Map<String, Set<String>> staticImports =
+        unitImports.stream()
+            .filter(StaticImport.class::isInstance)
+            .map(StaticImport.class::cast)
+            .collect(
+                Collectors.groupingBy(
+                    value -> value.getType().getRawQualifiedName(),
+                    Collectors.mapping(StaticImport::getMemberName, Collectors.toSet())));
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
       String label = placeHolderValue.getLabel();
@@ -352,6 +377,16 @@ public final class RoasterMapper {
         code = code.replace("$" + label + ":N", stringPlaceholder.getValue());
         code = code.replace("$" + label + ":L", stringPlaceholder.getValue());
         code = code.replace("$" + label + ":S", quote(stringPlaceholder.getValue()));
+      } else if (placeHolderValue instanceof MethodCodeStaticMethodReference methodReference) {
+        TypeName owner = methodReference.getValue();
+        String methodName = methodReference.getMethodName();
+        Set<String> importedMethods =
+            staticImports.getOrDefault(owner.getRawQualifiedName(), Set.of());
+        String reference =
+            importedMethods.contains(methodName) || importedMethods.contains("*")
+                ? methodName
+                : mapType(owner, collidingSimpleNames) + "." + methodName;
+        code = code.replace("$" + label + ":T", reference);
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
         code =
             code.replace(
@@ -359,43 +394,12 @@ public final class RoasterMapper {
         code =
             code.replace(
                 "$" + label + ":B", mapBoxedType(typePlaceholder.getValue(), collidingSimpleNames));
-      } else if (placeHolderValue instanceof MethodCodeStaticMemberPlaceholder staticMember) {
-        code =
-            code.replace(
-                "$" + label + ":M",
-                mapStaticMemberReference(staticMember, codeDto, collidingSimpleNames));
       } else {
         throw new RoasterMapperException(
             "Unsupported placeholder type: %s", placeHolderValue.getClass().getName());
       }
     }
     return code;
-  }
-
-  /**
-   * Renders a static member reference: the plain member name when the unit statically imports it
-   * (exact member or wildcard import of the owner), otherwise the qualified {@code Owner.member}
-   * reference with collision qualification of the owner type.
-   */
-  private static String mapStaticMemberReference(
-      MethodCodeStaticMemberPlaceholder placeholder,
-      CodeTemplateDto codeDto,
-      CollidingSimpleNames collidingSimpleNames) {
-    TypeName owner = placeholder.getValue();
-    String member = placeholder.getMember();
-    for (ImportStatement importStatement : codeDto.getCodeBlockImports()) {
-      if (importStatement instanceof StaticImport staticImport
-          && staticImport.getType().getRawQualifiedName().equals(owner.getRawQualifiedName())
-          && (staticImport.getMemberName().equals(member)
-              || "*".equals(staticImport.getMemberName()))) {
-        return member;
-      }
-    }
-    String ownerSource =
-        collidingSimpleNames.contains(owner.getClassName())
-            ? owner.getRawQualifiedName()
-            : owner.getClassName();
-    return ownerSource + "." + member;
   }
 
   /**

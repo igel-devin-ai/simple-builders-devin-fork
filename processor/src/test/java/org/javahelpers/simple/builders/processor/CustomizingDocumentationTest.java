@@ -407,6 +407,8 @@ class CustomizingDocumentationTest {
         """
             package com.example.test;
 
+            import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
+
             import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
             import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
             import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -417,9 +419,6 @@ class CustomizingDocumentationTest {
             import java.util.List;
 
             public class CustomValidationGenerator implements MethodGenerator {
-
-                private static final TypeName TRACKED_VALUE_TYPE =
-                    new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue");
 
                 @Override
                 public boolean appliesTo(BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
@@ -444,13 +443,14 @@ class CustomizingDocumentationTest {
                                     .codeFormat(
                                         \"""
                                         if ($paramName:N != null && $paramName:N.contains("@")) {
-                                          this.$fieldName:N = $builderFieldWrapper:T.changedValue($paramName:N);
+                                          this.$fieldName:N = $TrackedValue.changedValue:T($paramName:N);
                                           return this; }
                                         throw new IllegalArgumentException("Invalid email: " + $paramName:N);
                                         \""")
                                     .codeArgument("paramName", parameterName)
                                     .codeArgument("fieldName", fieldName)
-                                    .codeArgument("builderFieldWrapper", TRACKED_VALUE_TYPE))
+                                    .codeArgumentStaticMethod(
+                                        "TrackedValue.changedValue", TRACKED_VALUE_CHANGED_VALUE))
                             .build());
                 }
 

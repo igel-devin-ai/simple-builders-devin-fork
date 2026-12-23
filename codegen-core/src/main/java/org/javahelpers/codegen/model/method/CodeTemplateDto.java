@@ -112,29 +112,30 @@ public class CodeTemplateDto {
   }
 
   /**
-   * Adds a static member reference placeholder, rendered as {@code $name:M}: the plain member name
-   * when statically imported, otherwise the qualified {@code Owner.member} reference. Registers the
-   * static import of the member in the code block imports.
+   * Adds a static method reference rendered through a {@code :T} placeholder and its static import.
    *
    * @param name name of placeholder
-   * @param owner owner type of the static member
-   * @param member simple name of the static member
+   * @param owner type declaring the static method
+   * @param methodName name of the static method
    */
-  public void addStaticMemberArgument(String name, TypeName owner, String member) {
-    codeArguments.add(new MethodCodeStaticMemberPlaceholder(name, owner, member));
-    codeBlockImports.add(new StaticImport(owner, member));
+  public void addArgument(String name, TypeName owner, String methodName) {
+    addStaticMethodReference(new MethodCodeStaticMethodReference(name, owner, methodName));
   }
 
   /**
-   * Adds a static member reference placeholder for an owner class, see {@link
-   * #addStaticMemberArgument(String, TypeName, String)}.
+   * Adds a static method reference and its static import.
    *
-   * @param name name of placeholder
-   * @param owner owner class of the static member
-   * @param member simple name of the static member
+   * @param placeholder name of placeholder
+   * @param qualifiedMethod qualified owner type followed by the method name
+   * @throws IllegalArgumentException if the owner or method name is missing
    */
-  public void addStaticMemberArgument(String name, Class<?> owner, String member) {
-    addStaticMemberArgument(name, TypeName.of(owner), member);
+  public void addStaticMethodArgument(String placeholder, String qualifiedMethod) {
+    addStaticMethodReference(new MethodCodeStaticMethodReference(placeholder, qualifiedMethod));
+  }
+
+  private void addStaticMethodReference(MethodCodeStaticMethodReference reference) {
+    codeArguments.add(reference);
+    codeBlockImports.add(new StaticImport(reference.getValue(), reference.getMethodName()));
   }
 
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
