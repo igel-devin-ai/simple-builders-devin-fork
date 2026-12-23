@@ -69,6 +69,7 @@ class ComprehensiveFeatureIntegrationTest {
     assertThat(compilation).succeeded();
 
     String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
+
     // This test uses full code comparison to ensure ALL features are generated.
     // When a new feature is added, this expected code MUST be updated or the test will fail.
     // This will catch when new features like addToFieldName are added but not included here.
