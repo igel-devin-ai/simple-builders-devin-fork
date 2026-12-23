@@ -69,8 +69,9 @@ jobs:
           #   - lombok (performance-test 'lombok' profile, provided scope):
           #     MIT-licensed, but GitHub's licensee reports its LICENSE as
           #     LicenseRef-bad-non-standard (NOASSERTION) — a misdetection.
-          #   - maven-javadoc-plugin, maven-site-plugin (build plugins used to
-          #     publish javadoc/site jars): multi-licensed including
+          #   - maven-javadoc-plugin, maven-site-plugin, maven-source-plugin
+          #     (build plugins used to publish javadoc/site/source jars):
+          #     Apache-2.0, but GitHub reports them multi-licensed including
           #     LicenseRef-scancode-public-domain, which is not on the allowlist.
           #   - junit-jupiter-api/engine/params (codegen-testing, compile
           #     scope): EPL-2.0 licensed, but GitHub reports LicenseRef-
@@ -84,6 +85,7 @@ jobs:
             pkg:maven/org.projectlombok/lombok,
             pkg:maven/org.apache.maven.plugins/maven-javadoc-plugin,
             pkg:maven/org.apache.maven.plugins/maven-site-plugin,
+            pkg:maven/org.apache.maven.plugins/maven-source-plugin,
             pkg:maven/org.junit.jupiter/junit-jupiter-api,
             pkg:maven/org.junit.jupiter/junit-jupiter-engine,
             pkg:maven/org.junit.jupiter/junit-jupiter-params
