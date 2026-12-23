@@ -36,10 +36,12 @@ import com.google.testing.compile.JavaFileObjects;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
+import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -121,18 +123,86 @@ class BuilderProcessorTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "java.util.List<other.Outer<String>.Inner>",
-        "java.util.List<java.util.Set<String>>",
-        "java.util.List<java.util.List<String>>"
+  @CsvSource(
+      delimiterString = " -> ",
+      value = {
+        "List<other.Outer<String>.Inner> -> other.Outer<java.lang.String>.Inner",
+        "List<Set<String>> -> Set<String>",
+        "List<List<String>> -> List<String>"
       })
-  void shouldReportExistingParameterizedCollectionWarnings(String property) {
+  void shouldSuppressParameterizedCollectionWarnings(String property, String expectedVarargType) {
     Compilation compilation = compileOwnerProperty(property);
     assertThat(compilation).succeeded();
-    assertThat(compilation).hadWarningCount(1);
-    assertThat(compilation)
-        .hadWarningContaining("Possible heap pollution from parameterized vararg type");
+    ProcessorAsserts.assertNoDiagnosticsContaining(
+        compilation, "Possible heap pollution from parameterized");
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        @SafeVarargs
+        public final InnerDtoBuilder value(%s... value) {
+          this.value = changedValue(List.of(value));
+          return this;
+        }
+        """
+            .formatted(expectedVarargType));
+  }
+
+  /** Type-variable varargs elements are also safe and do not cause unchecked warnings. */
+  @Test
+  void shouldSuppressTypeVariableVarargsWarning() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Xlint:unchecked", "-Asimplebuilder.strict=true")
+            .compile(
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    import java.util.List;
+                    import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                    @SimpleBuilder
+                    public class GenericVarargsDto<T> {
+                      private List<T> value;
+                      public List<T> getValue() { return value; }
+                      public void setValue(List<T> value) { this.value = value; }
+                    }
+                    """));
+
+    assertThat(compilation).succeeded();
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "GenericVarargsDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        @SafeVarargs
+        public final GenericVarargsDtoBuilder<T> value(T... value) {
+          this.value = changedValue(List.of(value));
+          return this;
+        }
+        """);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "List<String[]>",
+        "List<int[]>",
+        "String[]",
+        "List<List<String>[]>",
+        "List<java.util.Map<String, Integer>[]>",
+      })
+  void arrayElementProbesEmitNoWarnings(String property) {
+    Compilation compilation = compileOwnerProperty(property);
+    assertThat(compilation).succeeded();
+    // strict-review probe: array-element adders must not retain lint warnings
+    assertThat(compilation).hadWarningCount(0);
+    if (property.contains("List<String>[]") || property.contains("Map<String, Integer>[]")) {
+      // non-reifiable array elements turn the adder into a non-reifiable varargs method — the
+      // safety annotation and finality must be rendered
+      String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+      ProcessorAsserts.assertContaining(generated, "@SafeVarargs");
+    }
   }
 
   private Compilation compileOwnerProperty(String property) {
@@ -145,13 +215,18 @@ class BuilderProcessorTest {
             package other;
             public class Outer<T> { public class Inner {} }
             """),
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "InnerDto",
+            ProcessorTestUtils.forSource(
                 """
-                private %1$s value;
-                public %1$s getValue() { return value; }
-                public void setValue(%1$s value) { this.value = value; }
+                package test;
+                import java.util.List;
+                import java.util.Set;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class InnerDto {
+                  private %1$s value;
+                  public %1$s getValue() { return value; }
+                  public void setValue(%1$s value) { this.value = value; }
+                }
                 """
                     .formatted(property)));
   }
@@ -713,6 +788,123 @@ class BuilderProcessorTest {
     assertThat(compilation).hadWarningContaining("Using 'TieDto(java.lang.String,int)'");
   }
 
+  /** Nested and top-level types with the same simple name must not produce colliding imports. */
+  @Test
+  void nestedTopLevelSimpleNameCollisionCompiles() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                    package other;
+                    public class Outer { public static class Inner {} }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "other2.Inner",
+                    """
+                    package other2;
+                    public class Inner {}
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "CollisionDto",
+                    """
+                        private other.Outer.Inner nested;
+                        private other2.Inner topLevel;
+                        public other.Outer.Inner getNested() { return nested; }
+                        public void setNested(other.Outer.Inner nested) { this.nested = nested; }
+                        public other2.Inner getTopLevel() { return topLevel; }
+                        public void setTopLevel(other2.Inner topLevel) { this.topLevel = topLevel; }
+                    """));
+
+    assertThat(compilation).succeeded();
+    String generated = loadGeneratedSource(compilation, "CollisionDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        "import other.Outer.Inner;",
+        "private TrackedValue<Inner> nested = unsetValue();",
+        "private TrackedValue<other2.Inner> topLevel = unsetValue();");
+    ProcessorAsserts.assertNotContaining(generated, "import other2.Inner;");
+  }
+
+  /** Collision-winning nested types keep generic owner arguments: no rawtype/unchecked warnings. */
+  @Test
+  void collisionWinnerWithGenericOwnerCompilesWithoutLintWarnings() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Xlint:rawtypes", "-Xlint:unchecked")
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                    package other;
+                    public class Outer<T> { public class Inner {} }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "other2.Inner",
+                    """
+                    package other2;
+                    public class Inner {}
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "GenericCollisionDto",
+                    """
+                        private other.Outer<String>.Inner nested;
+                        private other2.Inner topLevel;
+                        public other.Outer<String>.Inner getNested() { return nested; }
+                        public void setNested(other.Outer<String>.Inner nested) { this.nested = nested; }
+                        public other2.Inner getTopLevel() { return topLevel; }
+                        public void setTopLevel(other2.Inner topLevel) { this.topLevel = topLevel; }
+                    """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "GenericCollisionDtoBuilder");
+    // the collision winner must keep its generic owner qualification — a raw `Inner` here would
+    // mean the owner arguments were dropped, producing the rawtype warnings this test forbids
+    ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner");
+  }
+
+  /** Generic member of a generic owner keeps both argument lists when winning the collision. */
+  @Test
+  void collisionWinnerWithGenericMemberCompilesWithoutLintWarnings() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Xlint:rawtypes", "-Xlint:unchecked")
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                    package other;
+                    public class Outer<T> { public class Inner<E> {} }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "other2.Inner",
+                    """
+                    package other2;
+                    public class Inner {}
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "GenericMemberCollisionDto",
+                    """
+                        private other.Outer<String>.Inner<Integer> nested;
+                        public other.Outer<String>.Inner<Integer> getNested() { return nested; }
+                        public void setNested(other.Outer<String>.Inner<Integer> nested) { this.nested = nested; }
+                        private other2.Inner plain;
+                        public other2.Inner getPlain() { return plain; }
+                        public void setPlain(other2.Inner plain) { this.plain = plain; }
+                    """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "GenericMemberCollisionDtoBuilder");
+    // both argument lists must survive: owner <String> and member <Integer> — checking only
+    // this one type usage proves the full nested qualification chain renders intact, because
+    // every other usage of the type derives from the same mapping path
+    ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner<Integer>");
+  }
+
   /** An explicitly selected constructor does not cause a tie warning. */
   @Test
   void explicitConstructorNoTieWarning() {
@@ -725,6 +917,8 @@ class BuilderProcessorTest {
             @SimpleBuilder
             public class ExplicitTieDto {
               public ExplicitTieDto(String value, int number) {}
+              public String getValue() { return null; }
+              public int getNumber() { return 0; }
               @SimpleBuilderConstructor
               public ExplicitTieDto(int number, String value) {}
             }
@@ -784,6 +978,7 @@ class BuilderProcessorTest {
             @SimpleBuilder
             public class IgnoredCtorDto {
               public IgnoredCtorDto(String name) {}
+              public String getName() { return null; }
               @IgnoreInBuilder
               public IgnoredCtorDto(String name, int age) {}
             }
@@ -1096,6 +1291,7 @@ class BuilderProcessorTest {
 
                 public CtorAndSetter(int a) { this.a = a; }
 
+                public int getA() { return a; }
                 public String getName() { return name; }
                 public void setName(String name) { this.name = name; }
                 // a has no setter intentionally
@@ -1177,6 +1373,7 @@ class BuilderProcessorTest {
             """
                 package test;
 
+                import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilderConstructor;
 
@@ -1201,6 +1398,7 @@ class BuilderProcessorTest {
 
                   public int getA() { return a; }
                   public String getName() { return name; }
+                  @IgnoreInBuilder
                   public boolean isFlag() { return flag; }
 
                   public void setName(String name) { this.name = name; }
@@ -1484,17 +1682,14 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public WithCollectionsBuilder names(List<String> names)",
-        "public WithCollectionsBuilder names(Supplier<List<String>> namesSupplier)",
         "public WithCollectionsBuilder names(String... names)",
         "this.names = changedValue(List.of(names));",
         "private TrackedValue<List<String>> names = unsetValue();",
         "public WithCollectionsBuilder tags(Set<String> tags)",
-        "public WithCollectionsBuilder tags(Supplier<Set<String>> tagsSupplier)",
         "public WithCollectionsBuilder tags(String... tags)",
         "this.tags = changedValue(OrderedSets.of(tags));",
         "private TrackedValue<Set<String>> tags = unsetValue();",
         "public WithCollectionsBuilder map(Map<String, Integer> map)",
-        "public WithCollectionsBuilder map(Supplier<Map<String, Integer>> mapSupplier)",
         "this.map = changedValue(map);",
         "private TrackedValue<Map<String, Integer>> map = unsetValue();");
   }
@@ -2515,9 +2710,7 @@ class BuilderProcessorTest {
         "public HasSetStringBuilder tags(Consumer<HashSetBuilder<String>> tagsBuilderConsumer)",
         "this.tags = changedValue(builder.build());",
         "public HasSetStringBuilder tags(String... tags)",
-        "this.tags = changedValue(OrderedSets.of(tags));",
-        "public HasSetStringBuilder tags(Supplier<Set<String>> tagsSupplier)",
-        "this.tags = changedValue(tagsSupplier.get());");
+        "this.tags = changedValue(OrderedSets.of(tags));");
   }
 
   @Test
@@ -2560,9 +2753,7 @@ class BuilderProcessorTest {
         "public HasSetCustomBuilder helpers(Consumer<HashSetBuilder<Helper>> helpersBuilderConsumer)",
         "this.helpers = changedValue(builder.build());",
         "public HasSetCustomBuilder helpers(Helper... helpers)",
-        "this.helpers = changedValue(OrderedSets.of(helpers));",
-        "public HasSetCustomBuilder helpers(Supplier<Set<Helper>> helpersSupplier)",
-        "this.helpers = changedValue(helpersSupplier.get());");
+        "this.helpers = changedValue(OrderedSets.of(helpers));");
   }
 
   @Test
@@ -2609,9 +2800,10 @@ class BuilderProcessorTest {
     String builderClassName = className + "Builder";
 
     JavaFileObject sourceFile =
-        ProcessorTestUtils.simpleBuilderClass(
+        ProcessorTestUtils.simpleBuilderClassWithImport(
             packageName,
             className,
+            IgnoreInBuilder.class,
             """
                 // valid setter (having a getter)
                 public void setOk(int ok) {}
@@ -2625,6 +2817,7 @@ class BuilderProcessorTest {
                 public static void setUtil(int util) {}
                 public void setRisky(int risk) throws Exception {}
                 public int returnsInt() { return 42; }
+                @IgnoreInBuilder
                 public int getJustGetter() { return 25; }
             """);
 
@@ -2709,7 +2902,13 @@ class BuilderProcessorTest {
     Compilation compilation = compile(sourceFile);
 
     String generatedCode = loadGeneratedSource(compilation, "IgnoredGetterDtoBuilder");
-    assertGenerationSucceeded(compilation, "IgnoredGetterDtoBuilder", generatedCode);
+    assertThat(compilation).succeeded();
+    assertThat(compilation)
+        .hadWarningContaining("with()/copy constructor cannot copy 1 property: name");
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "public IgnoredGetterDto build()",
+        "public static IgnoredGetterDtoBuilder create()");
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains(
@@ -2942,15 +3141,13 @@ class BuilderProcessorTest {
         contains("public HasMixedBuilder names(List<String> names)"),
         contains(
             "public HasMixedBuilder names(Consumer<ArrayListBuilder<String>> namesBuilderConsumer)"),
-        // List<String>: direct, supplier, varargs convenience and consumer with ArrayListBuilder
+        // List<String>: direct, varargs convenience and consumer with ArrayListBuilder
         contains("public HasMixedBuilder list(List<String> list)"),
-        contains("public HasMixedBuilder list(Supplier<List<String>> listSupplier)"),
         contains("public HasMixedBuilder list(String... list)"),
         contains(
             "public HasMixedBuilder list(Consumer<ArrayListBuilder<String>> listBuilderConsumer)"),
-        // Map<String,Integer>: direct and supplier only
+        // Map<String,Integer>: direct only
         contains("public HasMixedBuilder map(Map<String, Integer> map)"),
-        contains("public HasMixedBuilder map(Supplier<Map<String, Integer>> mapSupplier)"),
         // LocalDate: direct and supplier
         contains("public HasMixedBuilder date(LocalDate date)"),
         contains("public HasMixedBuilder date(Supplier<LocalDate> dateSupplier)"));
@@ -3014,8 +3211,12 @@ class BuilderProcessorTest {
 
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
-    assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Even without setters, builder should exist (build/create checked centrally).
+    assertThat(compilation).succeeded();
+    assertThat(compilation)
+        .hadWarningContaining("with()/copy constructor cannot copy 1 property: name");
+    ProcessorAsserts.assertContaining(
+        generatedCode, "public OnlyGetters build()", "public static OnlyGettersBuilder create()");
+    // Even without setters, builder should exist.
     ProcessorAsserts.assertNotContaining(
         generatedCode, "public OnlyGettersBuilder name(String name)");
   }
@@ -3096,11 +3297,10 @@ class BuilderProcessorTest {
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Expect direct setter, supplier, varargs convenience, and consumer with ArrayListBuilder
+    // Expect direct setter, varargs convenience, and consumer with ArrayListBuilder
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public HasListBuilder names(List<String> names)",
-        "public HasListBuilder names(Supplier<List<String>> namesSupplier)",
         "public HasListBuilder names(String... names)",
         "public HasListBuilder names(Consumer<ArrayListBuilder<String>> namesBuilderConsumer)");
   }
@@ -3349,8 +3549,6 @@ class BuilderProcessorTest {
         contains("public HasListNoEmptyBuilder helpers(List<HelperNoEmpty> helpers)"),
         contains("public HasListNoEmptyBuilder helpers(HelperNoEmpty... helpers)"),
         contains(
-            "public HasListNoEmptyBuilder helpers(Supplier<List<HelperNoEmpty>> helpersSupplier)"),
-        contains(
             "public HasListNoEmptyBuilder helpers( Consumer<ArrayListBuilder<HelperNoEmpty>> helpersBuilderConsumer)"));
   }
 
@@ -3388,11 +3586,10 @@ class BuilderProcessorTest {
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Expect direct setter, supplier, varargs convenience, and consumer with ArrayListBuilder
+    // Expect direct setter, varargs convenience, and consumer with ArrayListBuilder
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public HasListCustomBuilder helpers(List<Helper> helpers)",
-        "public HasListCustomBuilder helpers(Supplier<List<Helper>> helpersSupplier)",
         "public HasListCustomBuilder helpers(Helper... helpers)",
         "public HasListCustomBuilder helpers(Consumer<ArrayListBuilder<Helper>> helpersBuilderConsumer)");
   }
@@ -3432,11 +3629,10 @@ class BuilderProcessorTest {
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Expect only direct setter and supplier for Map; no varargs or collection-builder consumer
+    // Expect only the direct setter for Map; no supplier, varargs or collection-builder consumer
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasMapCustomBuilder map(Map<String, Helper> map)"),
-        contains("public HasMapCustomBuilder map(Supplier<Map<String, Helper>> mapSupplier)"),
         notContains("public HasMapCustomBuilder map(String..."),
         notContains("Consumer<ArrayListBuilder"),
         notContains("Consumer<HashSetBuilder"));
@@ -3528,6 +3724,7 @@ class BuilderProcessorTest {
             @SimpleBuilder
             public class GenericCtorDto<T> {
               public GenericCtorDto(T value) {}
+              public T getValue() { return null; }
             }
             """);
     Compilation compilation = compile(source);
@@ -3804,7 +4001,6 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasListWithBuildersBuilder tasks(List<Task> tasks)"),
-        contains("public HasListWithBuildersBuilder tasks(Supplier<List<Task>> tasksSupplier)"),
         contains("public HasListWithBuildersBuilder tasks(Task... tasks)"),
         // Key assertion: uses ArrayListBuilderWithElementBuilders with TaskBuilder
         contains(
@@ -3858,7 +4054,6 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public HasSetWithBuildersBuilder tags(Set<Tag> tags)"),
-        contains("public HasSetWithBuildersBuilder tags(Supplier<Set<Tag>> tagsSupplier)"),
         contains("public HasSetWithBuildersBuilder tags(Tag... tags)"),
         // Key assertion: uses HashSetBuilderWithElementBuilders with TagBuilder
         contains(
@@ -3958,14 +4153,11 @@ class BuilderProcessorTest {
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
 
-    // Verify LinkedList methods: setter, supplier, varargs with LinkedList constructor
+    // Verify LinkedList methods: setter and varargs with LinkedList constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         // Direct setter
         contains("public SpecificCollectionsDtoBuilder linkedList(LinkedList<String> linkedList)"),
-        // Supplier
-        contains(
-            "public SpecificCollectionsDtoBuilder linkedList(Supplier<LinkedList<String>> linkedListSupplier)"),
         // Varargs with LinkedList wrapper
         contains("public SpecificCollectionsDtoBuilder linkedList(String... linkedList)"),
         contains("new LinkedList<>(java.util.List.of(linkedList))"),
@@ -3974,61 +4166,53 @@ class BuilderProcessorTest {
             "public SpecificCollectionsDtoBuilder linkedList(Consumer<ArrayListBuilder<String>> linkedListBuilderConsumer)"),
         contains("new LinkedList<>(builder.build())"));
 
-    // Verify ArrayList methods: setter, supplier, varargs with ArrayList constructor
+    // Verify ArrayList methods: setter and varargs with ArrayList constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder arrayList(ArrayList<Integer> arrayList)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder arrayList(Supplier<ArrayList<Integer>> arrayListSupplier)"),
         contains("public SpecificCollectionsDtoBuilder arrayList(Integer... arrayList)"),
         contains("new ArrayList<>(java.util.List.of(arrayList))"),
         contains(
             "public SpecificCollectionsDtoBuilder arrayList(Consumer<ArrayListBuilder<Integer>> arrayListBuilderConsumer)"),
         contains("new ArrayList<>(builder.build())"));
 
-    // Verify HashSet methods: setter, supplier, varargs with HashSet constructor
+    // Verify HashSet methods: setter and varargs with HashSet constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder hashSet(HashSet<Double> hashSet)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder hashSet(Supplier<HashSet<Double>> hashSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder hashSet(Double... hashSet)"),
         contains("new HashSet<>(OrderedSets.of(hashSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder hashSet(Consumer<HashSetBuilder<Double>> hashSetBuilderConsumer)"),
         contains("new HashSet<>(builder.build())"));
 
-    // Verify TreeSet methods: setter, supplier, varargs with TreeSet constructor
+    // Verify TreeSet methods: setter and varargs with TreeSet constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder treeSet(TreeSet<Long> treeSet)"),
-        contains(
-            "public SpecificCollectionsDtoBuilder treeSet(Supplier<TreeSet<Long>> treeSetSupplier)"),
         contains("public SpecificCollectionsDtoBuilder treeSet(Long... treeSet)"),
         contains("new TreeSet<>(OrderedSets.of(treeSet))"),
         contains(
             "public SpecificCollectionsDtoBuilder treeSet(Consumer<HashSetBuilder<Long>> treeSetBuilderConsumer)"),
         contains("new TreeSet<>(builder.build())"));
 
-    // Verify HashMap methods: setter, supplier, varargs with HashMap constructor
+    // Verify HashMap methods: setter and varargs with HashMap constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder hashMap(HashMap<String, String> hashMap)"),
         contains(
-            "public SpecificCollectionsDtoBuilder hashMap(Supplier<HashMap<String, String>> hashMapSupplier)"),
-        contains("public SpecificCollectionsDtoBuilder hashMap(Entry<String, String>... hashMap)"),
+            "public final SpecificCollectionsDtoBuilder hashMap(Entry<String, String>... hashMap)"),
         contains("new HashMap<>(java.util.Map.ofEntries(hashMap))"),
         contains(
             "public SpecificCollectionsDtoBuilder hashMap(Consumer<HashMapBuilder<String, String>> hashMapBuilderConsumer)"),
         contains("new HashMap<>(builder.build())"));
 
-    // Verify TreeMap methods: setter, supplier, varargs with TreeMap constructor
+    // Verify TreeMap methods: setter and varargs with TreeMap constructor
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public SpecificCollectionsDtoBuilder treeMap(TreeMap<String, Integer> treeMap)"),
         contains(
-            "public SpecificCollectionsDtoBuilder treeMap(Supplier<TreeMap<String, Integer>> treeMapSupplier)"),
-        contains("public SpecificCollectionsDtoBuilder treeMap(Entry<String, Integer>... treeMap)"),
+            "public final SpecificCollectionsDtoBuilder treeMap(Entry<String, Integer>... treeMap)"),
         contains("new TreeMap<>(java.util.Map.ofEntries(treeMap))"),
         // TreeMap consumer method may not be generated - checking what's available
         contains("new HashMap<>(builder.build())"));

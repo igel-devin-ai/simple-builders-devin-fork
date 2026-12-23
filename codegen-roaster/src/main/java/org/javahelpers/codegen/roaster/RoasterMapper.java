@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.roaster;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,8 +33,11 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -43,6 +47,8 @@ import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
+import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
+import org.javahelpers.codegen.util.JavaLiterals;
 
 /** Helper functions to create Roaster-compatible source code strings from DTOs. */
 public final class RoasterMapper {
@@ -59,7 +65,7 @@ public final class RoasterMapper {
    *     {@code java.util.Date})
    * @return Java source representation of the type
    */
-  public static String mapType(TypeName typeName, Set<String> collidingSimpleNames) {
+  public static String mapType(TypeName typeName, CollidingSimpleNames collidingSimpleNames) {
     String mappedType;
     if (typeName instanceof TypeNameWildcard wildcard) {
       mappedType =
@@ -79,9 +85,11 @@ public final class RoasterMapper {
     } else if (typeName instanceof TypeNameNested nested) {
       // Keep owner qualification without the package name so owner generics remain intact;
       // only a collision of the innermost simple name requires the full qualified name.
-      if (collidingSimpleNames.contains(nested.getSimpleName())) {
+      if (collidingSimpleNames.useFullQualifiedName(nested)) {
         mappedType = nested.getFullQualifiedName();
       } else if (hasGenericOwner(nested.getEnclosingType())) {
+        // generic owner arguments cannot come from imports, so owner qualification is kept
+        // even when the nested declaration wins its simple-name collision
         mappedType =
             qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
                 + "."
@@ -107,7 +115,7 @@ public final class RoasterMapper {
    *     class
    * @return boxed Java source representation of the type
    */
-  public static String mapBoxedType(TypeName typeName, Set<String> collidingSimpleNames) {
+  public static String mapBoxedType(TypeName typeName, CollidingSimpleNames collidingSimpleNames) {
     if (typeName instanceof TypeNamePrimitive primitive) {
       String boxedType =
           switch (primitive.getType()) {
@@ -127,7 +135,7 @@ public final class RoasterMapper {
   }
 
   private static String mapGenericType(
-      TypeNameGeneric genericType, Set<String> collidingSimpleNames) {
+      TypeNameGeneric genericType, CollidingSimpleNames collidingSimpleNames) {
     // Nested generic types keep owner qualification so generic owner arguments remain visible;
     // only a collision of the innermost simple name requires the full qualified name.
     String baseName;
@@ -150,13 +158,15 @@ public final class RoasterMapper {
   }
 
   private static boolean hasGenericOwner(TypeName type) {
-    if (type instanceof TypeNameGeneric) {
+    // only a parameterized owner forces owner qualification; raw or non-generic owners
+    // carry no arguments that imports could not express
+    if (type instanceof TypeNameGeneric generic && !generic.getInnerTypeArguments().isEmpty()) {
       return true;
     }
     return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
   }
 
-  private static String qualifiedOwner(TypeName type, Set<String> collidingSimpleNames) {
+  private static String qualifiedOwner(TypeName type, CollidingSimpleNames collidingSimpleNames) {
     if (type instanceof TypeNameNested) {
       return mapType(type, collidingSimpleNames);
     }
@@ -178,7 +188,8 @@ public final class RoasterMapper {
             type.getClassName(), type.getAnnotations(), collidingSimpleNames);
   }
 
-  private static String qualifiedArgument(TypeName type, Set<String> collidingSimpleNames) {
+  private static String qualifiedArgument(
+      TypeName type, CollidingSimpleNames collidingSimpleNames) {
     if (type instanceof TypeNameWildcard wildcard) {
       return switch (wildcard.getBoundKind()) {
         case UNBOUNDED -> "?";
@@ -201,7 +212,7 @@ public final class RoasterMapper {
    * @return Java source representation of the annotation
    */
   public static String mapAnnotation(
-      AnnotationDto annotationDto, Set<String> collidingSimpleNames) {
+      AnnotationDto annotationDto, CollidingSimpleNames collidingSimpleNames) {
     try {
       String annotationType = mapType(annotationDto.getAnnotationType(), collidingSimpleNames);
       int memberCount = annotationDto.getMembers().size();
@@ -248,7 +259,7 @@ public final class RoasterMapper {
    * @return Java source representation of the member value
    */
   public static String mapAnnotationMemberValue(
-      Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
+      Map.Entry<String, ValueExpression> member, CollidingSimpleNames collidingSimpleNames) {
     return mapValueExpression(member.getValue(), collidingSimpleNames);
   }
 
@@ -262,14 +273,17 @@ public final class RoasterMapper {
    * @return Java source representation of the value
    */
   public static String mapValueExpression(
-      ValueExpression expression, Set<String> collidingSimpleNames) {
+      ValueExpression expression, CollidingSimpleNames collidingSimpleNames) {
     if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
     }
-    String value = expression.getValue();
+    String value =
+        expression.getKind() == ValueExpression.Kind.STRING
+            ? JavaLiterals.quote(expression.getValue())
+            : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
+    if (memberType != null && collidingSimpleNames.useFullQualifiedName(memberType)) {
       String simplePrefix = memberType.getClassName() + ".";
       if (value.startsWith(simplePrefix)) {
         value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
@@ -286,7 +300,7 @@ public final class RoasterMapper {
    * @return Java source representation of the member assignment
    */
   public static String mapAnnotationMember(
-      Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
+      Map.Entry<String, ValueExpression> member, CollidingSimpleNames collidingSimpleNames) {
     String value = mapAnnotationMemberValue(member, collidingSimpleNames);
     return member.getKey() + " = " + value;
   }
@@ -300,7 +314,7 @@ public final class RoasterMapper {
    * @return source representation of the interface type
    */
   public static String mapInterfaceToTypeName(
-      InterfaceName interfaceName, Set<String> collidingSimpleNames) {
+      InterfaceName interfaceName, CollidingSimpleNames collidingSimpleNames) {
     try {
       String qualifiedName =
           collidingSimpleNames.contains(interfaceName.getSimpleName())
@@ -323,16 +337,39 @@ public final class RoasterMapper {
   }
 
   /**
+   * Resolves a code template without compilation-unit imports.
+   *
+   * @param codeDto code template DTO
+   * @param collidingSimpleNames simple names used by more than one distinct type
+   * @return resolved Java source code
+   */
+  public static String resolveCodeTemplate(
+      CodeTemplateDto codeDto, CollidingSimpleNames collidingSimpleNames) {
+    return resolveCodeTemplate(codeDto, collidingSimpleNames, List.of());
+  }
+
+  /**
    * Resolves the JavaPoet-style named template used in CodeTemplateDto to plain Java source code,
    * qualifying ambiguous simple names.
    *
    * @param codeDto code template DTO
    * @param collidingSimpleNames simple names used by more than one distinct type in the generated
    *     class
+   * @param unitImports imports of the compilation unit
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(
-      CodeTemplateDto codeDto, Set<String> collidingSimpleNames) {
+      CodeTemplateDto codeDto,
+      CollidingSimpleNames collidingSimpleNames,
+      Collection<? extends ImportStatement> unitImports) {
+    Map<String, Set<String>> staticImports =
+        unitImports.stream()
+            .filter(StaticImport.class::isInstance)
+            .map(StaticImport.class::cast)
+            .collect(
+                Collectors.groupingBy(
+                    value -> value.getType().getRawQualifiedName(),
+                    Collectors.mapping(StaticImport::getMemberName, Collectors.toSet())));
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
       String label = placeHolderValue.getLabel();
@@ -340,6 +377,16 @@ public final class RoasterMapper {
         code = code.replace("$" + label + ":N", stringPlaceholder.getValue());
         code = code.replace("$" + label + ":L", stringPlaceholder.getValue());
         code = code.replace("$" + label + ":S", quote(stringPlaceholder.getValue()));
+      } else if (placeHolderValue instanceof MethodCodeStaticMethodReference methodReference) {
+        TypeName owner = methodReference.getValue();
+        String methodName = methodReference.getMethodName();
+        Set<String> importedMethods =
+            staticImports.getOrDefault(owner.getRawQualifiedName(), Set.of());
+        String reference =
+            importedMethods.contains(methodName) || importedMethods.contains("*")
+                ? methodName
+                : mapType(owner, collidingSimpleNames) + "." + methodName;
+        code = code.replace("$" + label + ":T", reference);
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
         code =
             code.replace(
@@ -352,9 +399,6 @@ public final class RoasterMapper {
             "Unsupported placeholder type: %s", placeHolderValue.getClass().getName());
       }
     }
-    code = code.replace("TrackedValue.initialValue", "initialValue");
-    code = code.replace("TrackedValue.changedValue", "changedValue");
-    code = code.replace("TrackedValue.unsetValue", "unsetValue");
     return code;
   }
 
@@ -387,7 +431,7 @@ public final class RoasterMapper {
   }
 
   private static String prependTypeUseAnnotations(
-      String baseType, List<AnnotationDto> annotations, Set<String> collidingSimpleNames) {
+      String baseType, List<AnnotationDto> annotations, CollidingSimpleNames collidingSimpleNames) {
     if (CollectionUtils.isEmpty(annotations)) {
       return baseType;
     }

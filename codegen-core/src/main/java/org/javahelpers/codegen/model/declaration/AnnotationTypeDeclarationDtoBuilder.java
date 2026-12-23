@@ -89,7 +89,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *             ClassFieldDtoBuilder.create()
  *                 .fieldName("DEFAULT_NAME")
  *                 .fieldType(String.class)
- *                 .literalInitializer("\"Unknown\"")
+ *                 .literalInitializer(ValueExpression.string("Unknown"))
  *                 .build())
  *         .element(
  *             AnnotationElementDtoBuilder.create().methodName("value").returnType(String.class).build())
@@ -112,7 +112,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .constantField(
  *             String.class,
  *             "DEFAULT_NAME",
- *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
+ *             ValueExpression.string("Unknown"))
  *         .element(
  *             b -> {
  *               b.methodName("value");
@@ -136,7 +136,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .constantField(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
  *             })
  *         .elements(
  *             List.of(
@@ -161,7 +161,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *                 ClassFieldDtoBuilder.create()
  *                     .fieldName("DEFAULT_NAME")
  *                     .fieldType(String.class)
- *                     .literalInitializer("\"Unknown\"")
+ *                     .literalInitializer(ValueExpression.string("Unknown"))
  *                     .build()))
  *         .build();
  * AnnotationTypeDeclarationDto personAnnotationWithAnnotations =
@@ -173,7 +173,7 @@ import org.javahelpers.codegen.model.method.MethodDto;
  *         .constantFields(
  *             b -> {
  *               b.fieldName("DEFAULT_NAME");
- *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+ *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
  *             })
  *         .build();
  * AnnotationTypeDeclarationDto personAnnotationWithImports =
@@ -284,7 +284,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *             ClassFieldDtoBuilder.create()
    *                 .fieldName("DEFAULT_NAME")
    *                 .fieldType(String.class)
-   *                 .literalInitializer("\"Unknown\"")
+   *                 .literalInitializer(ValueExpression.string("Unknown"))
    *                 .build())
    *         .build();
    * }</pre>
@@ -326,7 +326,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .constantField(
    *             String.class,
    *             "DEFAULT_NAME",
-   *             new ValueExpression("\"Unknown\"", ValueExpression.Kind.STRING))
+   *             ValueExpression.string("Unknown"))
    *         .build();
    * }</pre>
    *
@@ -353,7 +353,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .constantField(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
    *             })
    *         .build();
    * }</pre>
@@ -383,7 +383,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *                 ClassFieldDtoBuilder.create()
    *                     .fieldName("DEFAULT_NAME")
    *                     .fieldType(String.class)
-   *                     .literalInitializer("\"Unknown\"")
+   *                     .literalInitializer(ValueExpression.string("Unknown"))
    *                     .build()))
    *         .build();
    * }</pre>
@@ -411,7 +411,7 @@ public final class AnnotationTypeDeclarationDtoBuilder
    *         .constantFields(
    *             b -> {
    *               b.fieldName("DEFAULT_NAME");
-   *               b.fieldType(String.class).literalInitializer("\"Unknown\"");
+   *               b.fieldType(String.class).literalInitializer(ValueExpression.string("Unknown"));
    *             })
    *         .build();
    * }</pre>

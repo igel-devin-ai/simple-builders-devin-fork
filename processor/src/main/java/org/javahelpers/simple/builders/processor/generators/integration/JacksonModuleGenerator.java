@@ -32,7 +32,6 @@ import javax.lang.model.element.Element;
 import org.apache.commons.collections4.SetValuedMap;
 import org.apache.commons.collections4.multimap.HashSetValuedHashMap;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
@@ -65,18 +64,13 @@ public class JacksonModuleGenerator {
 
   private final ProcessingEnvironment processingEnv;
   private final ProcessingLogger logger;
-  private final BuilderConfiguration globalConfiguration;
   private final SetValuedMap<String, JacksonModuleEntryDto> entriesByPackage =
       new HashSetValuedHashMap<>();
   private final boolean jacksonAvailable;
 
-  public JacksonModuleGenerator(
-      ProcessingEnvironment processingEnv,
-      ProcessingLogger logger,
-      BuilderConfiguration globalConfiguration) {
+  public JacksonModuleGenerator(ProcessingEnvironment processingEnv, ProcessingLogger logger) {
     this.processingEnv = processingEnv;
     this.logger = logger;
-    this.globalConfiguration = globalConfiguration;
     this.jacksonAvailable =
         this.processingEnv
                 .getElementUtils()
@@ -145,7 +139,6 @@ public class JacksonModuleGenerator {
    * @return list of target class definitions, one per package
    */
   public List<GenerationTargetDto> getModuleDefinitions() {
-    FormattingMode formattingMode = globalConfiguration.formattingModeEnum();
     List<GenerationTargetDto> definitions = new ArrayList<>();
     if (!entriesByPackage.isEmpty()) {
       logger.info(
@@ -154,7 +147,7 @@ public class JacksonModuleGenerator {
 
       for (String packageName : entriesByPackage.keySet()) {
         Set<JacksonModuleEntryDto> moduleEntries = entriesByPackage.get(packageName);
-        definitions.add(buildTargetClass(packageName, moduleEntries, formattingMode));
+        definitions.add(buildTargetClass(packageName, moduleEntries));
       }
     }
     clear();
@@ -166,11 +159,10 @@ public class JacksonModuleGenerator {
    *
    * @param packageName target package of the generated module class
    * @param entries DTO/builder type pairs to register as mixins
-   * @param formattingMode the formatting mode to use for the generated module class
    * @return a fully populated class definition ready for code generation
    */
   private GenerationTargetDto buildTargetClass(
-      String packageName, Set<JacksonModuleEntryDto> entries, FormattingMode formattingMode) {
+      String packageName, Set<JacksonModuleEntryDto> entries) {
     ClassDeclarationDto declaration =
         ClassDeclarationDtoBuilder.create()
             .name(MODULE_CLASS_NAME)
@@ -180,7 +172,6 @@ public class JacksonModuleGenerator {
     GenerationTargetDto classDef = new GenerationTargetDto();
     classDef.setPackageName(packageName);
     classDef.setDeclaration(declaration);
-    classDef.setFormattingMode(formattingMode);
 
     // Each entry becomes a private nested mixin interface annotated with @JsonDeserialize.
     for (JacksonModuleEntryDto entry : entries) {

@@ -45,7 +45,6 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
@@ -470,7 +469,6 @@ public class MinimalCodegenProcessorTest {
     processor.generateTarget(
         ClassDeclarationDtoBuilder.create()
             .packageName("test")
-            .formattingMode(FormattingMode.NONE)
             .name("Generated")
             .visibility(AccessModifier.PUBLIC)
             .annotation(annotation)

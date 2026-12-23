@@ -127,7 +127,7 @@ public class ArrayConversionGenerator implements MethodGenerator {
     if (elementType instanceof TypeNamePrimitive) {
       methodDto.setCode(
           """
-          this.$fieldName:N = $builderFieldWrapper:T.changedValue(
+          this.$fieldName:N = $TrackedValue.changedValue:T(
               ArrayUtils.toPrimitive($dtoMethodParams:N.toArray(new $elementType:B[0])));
           return this;
           """);
@@ -135,13 +135,14 @@ public class ArrayConversionGenerator implements MethodGenerator {
     } else {
       methodDto.setCode(
           """
-          this.$fieldName:N = $builderFieldWrapper:T.changedValue($dtoMethodParams:N.toArray(new $elementType:T[0]));
+          this.$fieldName:N = $TrackedValue.changedValue:T($dtoMethodParams:N.toArray(new $elementType:T[0]));
           return this;
           """);
     }
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParams", fieldName);
-    methodDto.addArgument("builderFieldWrapper", TRACKED_VALUE_TYPE);
+    methodDto.addStaticMethodArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
     methodDto.addArgument("elementType", elementType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();

@@ -62,7 +62,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     AnnotationDtoBuilder.create()
  *         .annotationType(Deprecated.class)
  *         .members(
- *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+ *             Map.entry("since", ValueExpression.string("1.2")))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.removeLegacyApi"),
  *             b -> b.addMemberBoolean("forRemoval", true),
@@ -72,7 +72,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     new AnnotationDtoBuilder()
  *         .annotationType(() -> TypeName.of(Deprecated.class))
  *         .members(
- *             b -> b.put("since", new ValueExpression("\"1.0\"", ValueExpression.Kind.STRING)))
+ *             b -> b.put("since", ValueExpression.string("1.0")))
  *         .addMemberBoolean("forRemoval", true)
  *         .build();
  * AnnotationDto scheduledRemoval =
@@ -80,12 +80,12 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .annotationType(TypeName.of(Deprecated.class))
  *         .members(
  *             () -> Map.of("forRemoval", new ValueExpression("true", ValueExpression.Kind.RAW)))
- *         .member("since", new ValueExpression("\"2.0\"", ValueExpression.Kind.STRING))
+ *         .member("since", ValueExpression.string("2.0"))
  *         .build();
  * AnnotationDto byPackageAndName =
  *     AnnotationDtoBuilder.create()
  *         .annotationType("java.lang", "Deprecated")
- *         .members(Map.of("since", new ValueExpression("\"1.5\"", ValueExpression.Kind.STRING)))
+ *         .members(Map.of("since", ValueExpression.string("1.5")))
  *         .member("forRemoval", "true")
  *         .build();
  * AnnotationDto displayNameProperty =
@@ -300,7 +300,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
    *         .members(
-   *             Map.entry("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *             Map.entry("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *
@@ -321,7 +321,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .member("since", "\"1.2\"")
+   *         .member("since", ValueExpression.string("1.2"))
    *         .build();
    * }</pre>
    *
@@ -346,7 +346,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .member("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING))
+   *         .member("since", ValueExpression.string("1.2"))
    *         .build();
    * }</pre>
    *
@@ -422,7 +422,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberString(String key, String value) {
-    return typedMember(key, quote(value), null, ValueExpression.Kind.STRING);
+    return typedMember(key, value, null, ValueExpression.Kind.STRING);
   }
 
   /**
@@ -534,38 +534,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
         key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
   }
 
-  private static String quote(String value) {
-    StringBuilder result = new StringBuilder("\"");
-    for (int i = 0; i < value.length(); i++) {
-      char c = value.charAt(i);
-      switch (c) {
-        // backslash itself must be escaped, otherwise it would start a new escape sequence
-        case '\\' -> result.append("\\\\");
-        // double quote would terminate the string literal
-        case '\"' -> result.append("\\\"");
-        // backspace
-        case '\b' -> result.append("\\b");
-        // form feed
-        case '\f' -> result.append("\\f");
-        // newline would terminate the string literal in a single-line source
-        case '\n' -> result.append("\\n");
-        // carriage return
-        case '\r' -> result.append("\\r");
-        // tab is escaped for predictable formatting of the generated source
-        case '\t' -> result.append("\\t");
-        default -> {
-          if (c < 0x20) {
-            // remaining control characters have no shorthand escape: use unicode escape
-            result.append("\\u%04x".formatted((int) c));
-          } else {
-            result.append(c);
-          }
-        }
-      }
-    }
-    return result.append('\"').toString();
-  }
-
   /**
    * Sets the value for <code>members</code> using a builder consumer that produces the value.
    *
@@ -578,7 +546,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
    *         .members(
-   *             b -> b.put("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *             b -> b.put("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *
@@ -609,7 +577,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
    *         .members(
-   *             () -> Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *             () -> Map.of("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *
@@ -632,7 +600,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * AnnotationDto result =
    *     AnnotationDtoBuilder.create()
    *         .annotationType(Deprecated.class)
-   *         .members(Map.of("since", new ValueExpression("\"1.2\"", ValueExpression.Kind.STRING)))
+   *         .members(Map.of("since", ValueExpression.string("1.2")))
    *         .build();
    * }</pre>
    *

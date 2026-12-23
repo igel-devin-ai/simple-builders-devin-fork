@@ -38,7 +38,6 @@ import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -763,6 +762,47 @@ class TypeDeclarationGenerationTest {
     assertCompiles(generate(classDef));
   }
 
+  @Test
+  void rendersFinalMethodInNestedClass() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Host")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedClass(
+                    n ->
+                        n.name("Holder")
+                            .visibility(AccessModifier.PUBLIC)
+                            .method(
+                                m ->
+                                    m.methodName("run")
+                                        .modifier(AccessModifier.PUBLIC)
+                                        .returnType(TypeNamePrimitive.VOID)
+                                        .isFinal()
+                                        .code("return;")))
+                .build());
+
+    String generated = generate(classDef);
+    assertNormalizedEquals(
+        """
+        package com.example;
+        public class Host {
+          public class Holder {
+            public final void run() {
+              return;
+            }
+          }
+        }
+        """,
+        generated,
+        "generated nested class must retain the final method modifier");
+    assertThat(
+            CodegenTestUtils.createCompiler()
+                .compile(JavaFileObjects.forSourceString("com.example.Host", generated)))
+        .succeeded();
+  }
+
   private static GenerationTargetDto target(TypeDeclarationDto declaration, boolean nested) {
     return target(
         "com.example",
@@ -947,6 +987,26 @@ class TypeDeclarationGenerationTest {
   }
 
   @Test
+  void rendersStringKindInitializerQuotedAndEscaped() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("label")
+                            .fieldType(String.class)
+                            .literalInitializer(ValueExpression.string("hello world")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("= \"hello world\""), generated);
+    assertCompiles(generated);
+  }
+
+  @Test
   void rendersTopLevelEnumConstantBodyAsTextBlock() throws Exception {
     GenerationTargetDto classDef =
         target(
@@ -1047,8 +1107,11 @@ class TypeDeclarationGenerationTest {
 
   private static String generate(GenerationTargetDto classDef) throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    new RoasterCodeGenerator(env)
-        .generateClass(classDef, new RoasterSourceFormatter(env.getLogger(), FormattingMode.NONE));
+    new RoasterCodeGenerator(
+            env,
+            new RoasterSourceFormatter(
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
+        .generateClass(classDef);
     return env.generatedSource();
   }
 
@@ -1105,13 +1168,6 @@ class TypeDeclarationGenerationTest {
     GenerationTargetDto target = new GenerationTargetDto();
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
-    return target;
-  }
-
-  private static GenerationTargetDto target(
-      String packageName, TypeDeclarationDto declaration, FormattingMode formattingMode) {
-    GenerationTargetDto target = target(packageName, declaration);
-    target.setFormattingMode(formattingMode);
     return target;
   }
 }

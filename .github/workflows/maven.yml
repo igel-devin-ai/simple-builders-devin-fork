@@ -81,23 +81,8 @@ jobs:
         key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
         restore-keys: ${{ runner.os }}-m2
 
-    # Caches written before this protection existed may already contain failed
-    # transfer markers; remove them before Maven evaluates the local repository.
-    - name: Remove restored Maven transfer failures
-      run: .github/scripts/clean-maven-transfer-failures.sh
-
-    # Prime plugins used outside the main install lifecycle, so the cached
-    # repository contains the complete CI plugin set rather than only library
-    # dependencies.
-    - name: Prime Maven plugin cache
-      run: |
-        mvn -B -q --file pom.xml \
-          org.sonarsource.scanner.maven:sonar-maven-plugin:help \
-          com.mycila:license-maven-plugin:help \
-          com.spotify.fmt:fmt-maven-plugin:help
-
     - name: Build with Maven
-      run: mvn -B clean install -Pmetrics --file pom.xml
+      run: mvn -B install -Pmetrics --file pom.xml
 
     - name: License header check (incl. performance-test)
       run: mvn -B license:check -Pperformance-test --file pom.xml
@@ -155,6 +140,7 @@ jobs:
         {
           printf 'pr_number=%s\n' "$PR_NUMBER"
           printf 'pr_head_sha=%s\n' "$PR_HEAD_SHA"
+          printf 'built_sha=%s\n' "$(git rev-parse HEAD)"
           printf 'pr_head_ref=%s\n' "$PR_HEAD_REF"
           printf 'pr_base_ref=%s\n' "$PR_BASE_REF"
         } > sonar-analysis-data/pr-event.env
@@ -257,10 +243,3 @@ jobs:
         name: codecov-upload
         verbose: false
         token: ${{ secrets.CODECOV_TOKEN }}
-
-    # Do not persist negative resolution results in the Maven cache. Otherwise a
-    # transient 429 can be restored by later jobs and fail them without a new
-    # remote attempt.
-    - name: Remove new Maven transfer failures before cache save
-      if: always()
-      run: .github/scripts/clean-maven-transfer-failures.sh
