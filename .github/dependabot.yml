@@ -19,9 +19,6 @@ updates:
     directories:
       - "/"
       - "/core"
-      - "/codegen-core"
-      - "/codegen-roaster"
-      - "/simple-processor"
       - "/codegen-testing"
       - "/processor"
       - "/example-custom-generator"
