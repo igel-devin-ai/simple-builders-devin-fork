@@ -1314,12 +1314,8 @@ class ComprehensiveFeatureIntegrationTest {
            */
           @Override
           public PersonDto build() {
-            if (!this.age.isSet()) {
-              throw new IllegalStateException("Required field 'age' must be set before calling build()");
-            }
-            if (this.age.value() == null) {
-              throw new IllegalStateException("Field 'age' is marked as non-null but null value was provided");
-            }
+            assertRequiredFieldIsSet("age", this.age);
+            assertNonNullIfSet("age", this.age);
             PersonDto result = new PersonDto(this.name.value(),
                 this.age.value(),
                 this.email.valueOr(Optional.empty()),
@@ -1330,6 +1326,32 @@ class ComprehensiveFeatureIntegrationTest {
                 this.previousAddresses.value(),
                 this.phoneNumbers.value());
             return result;
+          }
+
+          /**
+           * Ensures that the required field has been set on this builder.
+           *
+           * @param fieldName name of the field, used in the exception message
+           * @param field the tracked value of the field
+           * @throws IllegalStateException if the field has not been set
+           */
+          private static void assertRequiredFieldIsSet(String fieldName, TrackedValue<?> field) {
+            if (!field.isSet()) {
+              throw new IllegalStateException("Required field '" + fieldName + "' must be set before calling build()");
+            }
+          }
+
+          /**
+           * Ensures that a non-null field, if set, does not hold a {@code null} value.
+           *
+           * @param fieldName name of the field, used in the exception message
+           * @param field the tracked value of the field
+           * @throws IllegalStateException if the field is set to {@code null}
+           */
+          private static void assertNonNullIfSet(String fieldName, TrackedValue<?> field) {
+            if (field.isSet() && field.value() == null) {
+              throw new IllegalStateException("Field '" + fieldName + "' is marked as non-null but null value was provided");
+            }
           }
 
           /**

@@ -68,12 +68,8 @@ class DefaultValueTest {
             """,
             """
         public ProductRecord build() {
-          if (!this.price.isSet()) {
-            throw new IllegalStateException("Required field 'price' must be set before calling build()");
-          }
-          if (this.price.value() == null) {
-            throw new IllegalStateException("Field 'price' is marked as non-null but null value was provided");
-          }
+          assertRequiredFieldIsSet("price", this.price);
+          assertNonNullIfSet("price", this.price);
           ProductRecord result = new ProductRecord(this.name.value(), this.price.value(), this.category.valueOr("GENERAL"));
           return result;
         }
@@ -456,12 +452,8 @@ class DefaultValueTest {
         generatedCode,
         """
         public RequiredRecord build() {
-          if (!this.required.isSet()) {
-            throw new IllegalStateException("Required field 'required' must be set before calling build()");
-          }
-          if (this.required.value() == null) {
-            throw new IllegalStateException("Field 'required' is marked as non-null but null value was provided");
-          }
+          assertRequiredFieldIsSet("required", this.required);
+          assertNonNullIfSet("required", this.required);
           RequiredRecord result = new RequiredRecord(this.name.valueOr("UNKNOWN"), this.required.value());
           return result;
         }

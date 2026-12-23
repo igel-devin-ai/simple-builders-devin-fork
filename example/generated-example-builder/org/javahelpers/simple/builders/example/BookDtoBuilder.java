@@ -576,30 +576,14 @@ public class BookDtoBuilder {
    * }</pre>
    */
   public BookDto build() {
-    if (this.available.isSet() && this.available.value() == null) {
-      throw new IllegalStateException("Field 'available' is marked as non-null but null value was provided");
-    }
-    if (this.category.isSet() && this.category.value() == null) {
-      throw new IllegalStateException("Field 'category' is marked as non-null but null value was provided");
-    }
-    if (this.discount.isSet() && this.discount.value() == null) {
-      throw new IllegalStateException("Field 'discount' is marked as non-null but null value was provided");
-    }
-    if (this.edition.isSet() && this.edition.value() == null) {
-      throw new IllegalStateException("Field 'edition' is marked as non-null but null value was provided");
-    }
-    if (this.pages.isSet() && this.pages.value() == null) {
-      throw new IllegalStateException("Field 'pages' is marked as non-null but null value was provided");
-    }
-    if (this.price.isSet() && this.price.value() == null) {
-      throw new IllegalStateException("Field 'price' is marked as non-null but null value was provided");
-    }
-    if (this.rating.isSet() && this.rating.value() == null) {
-      throw new IllegalStateException("Field 'rating' is marked as non-null but null value was provided");
-    }
-    if (this.salesCount.isSet() && this.salesCount.value() == null) {
-      throw new IllegalStateException("Field 'salesCount' is marked as non-null but null value was provided");
-    }
+    assertNonNullIfSet("available", this.available);
+    assertNonNullIfSet("category", this.category);
+    assertNonNullIfSet("discount", this.discount);
+    assertNonNullIfSet("edition", this.edition);
+    assertNonNullIfSet("pages", this.pages);
+    assertNonNullIfSet("price", this.price);
+    assertNonNullIfSet("rating", this.rating);
+    assertNonNullIfSet("salesCount", this.salesCount);
     BookDto result = new BookDto();
     this.author.ifSet(result::setAuthor);
     this.available.ifSet(result::setAvailable);
@@ -621,6 +605,19 @@ public class BookDtoBuilder {
     this.tags.ifSet(result::setTags);
     this.title.ifSet(result::setTitle);
     return result;
+  }
+
+  /**
+   * Ensures that a non-null field, if set, does not hold a {@code null} value.
+   * 
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field is set to {@code null}
+   */
+  private static void assertNonNullIfSet(String fieldName, TrackedValue<?> field) {
+    if (field.isSet() && field.value() == null) {
+      throw new IllegalStateException("Field '" + fieldName + "' is marked as non-null but null value was provided");
+    }
   }
 
   /**
