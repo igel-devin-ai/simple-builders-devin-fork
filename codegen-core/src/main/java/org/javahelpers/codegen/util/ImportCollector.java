@@ -55,7 +55,6 @@ import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
-import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -81,11 +80,7 @@ public class ImportCollector {
 
   private final TypeName currentType;
 
-  /**
-   * Member names declared anywhere in the compilation unit, tracked conservatively because static
-   * imports are unit-scoped.
-   */
-  private final Set<String> declaredMemberNames = new LinkedHashSet<>();
+  private Set<StaticImport> staticImportsHiddenByDeclaredMethods = Set.of();
 
   /**
    * Creates a new ImportCollector for the specified type.
@@ -168,7 +163,6 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
-    declaredMemberNames.add(method.getMethodName());
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
     }
@@ -214,8 +208,11 @@ public class ImportCollector {
           .flatMap(constant -> constant.getArguments().stream())
           .forEach(this::addExpressionImports);
       enumeration.getConstants().stream()
-          .map(EnumConstantDto::getName)
-          .forEach(declaredMemberNames::add);
+          .flatMap(constant -> constant.getFields().stream())
+          .forEach(this::addFieldImports);
+      enumeration.getConstants().stream()
+          .flatMap(constant -> constant.getMethods().stream())
+          .forEach(this::addMethodImports);
     }
 
     // Add field and constructor imports
@@ -232,7 +229,6 @@ public class ImportCollector {
    * @param field the field to analyze
    */
   private void addFieldImports(ClassFieldDto field) {
-    declaredMemberNames.add(field.getFieldName());
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
     addExpressionImports(field.getLiteralInitializer());
@@ -256,6 +252,8 @@ public class ImportCollector {
 
   /** Collects imports recursively from the compilation unit and its declarations. */
   public ImportCollector collectImports(GenerationTargetDto target) {
+    staticImportsHiddenByDeclaredMethods =
+        DeclaredMemberCollisionAnalyzer.findHiddenStaticImports(target);
     target.getImports().forEach(this::addImport);
     collectDeclarationImports(
         target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()));
@@ -449,7 +447,7 @@ public class ImportCollector {
             .map(StaticImport.class::cast)
             .filter(
                 value ->
-                    declaredMemberNames.contains(value.getMemberName())
+                    staticImportsHiddenByDeclaredMethods.contains(value)
                         || ownersByMember.getOrDefault(value.getMemberName(), Set.of()).size() > 1)
             .collect(Collectors.toCollection(LinkedHashSet::new));
 

@@ -47,6 +47,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -528,6 +529,139 @@ class ImportCollectorTest {
         List.of("alpha.Factory"),
         importDescriptions(classDef),
         "a colliding static method expression falls back to its imported owner type");
+  }
+
+  /** A method declared in an unrelated nested type is outside the usage scope. */
+  @Test
+  void keepsStaticImportWhenNestedMethodIsOutsideUsageScope() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .nestedClass(n -> n.name("Nested").method(m -> m.methodName("of")))
+            .field(
+                f ->
+                    f.fieldName("value")
+                        .fieldType(String.class)
+                        .literalInitializer(
+                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
+            .buildTarget();
+
+    assertEquals(List.of("static alpha.Factory.of"), importDescriptions(classDef));
+  }
+
+  /** A method declared in the same nested type hides the static method import there. */
+  @Test
+  void dropsStaticImportHiddenInSameNestedType() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .nestedClass(
+                n ->
+                    n.name("Nested")
+                        .method(m -> m.methodName("of"))
+                        .field(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .literalInitializer(
+                                        ValueExpression.staticMethod(
+                                            TypeName.parse("alpha.Factory"), "of"))))
+            .buildTarget();
+
+    assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
+  }
+
+  /** A method declared by an enclosing type hides the static import in nested types. */
+  @Test
+  void dropsStaticImportHiddenByEnclosingTypeMethod() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(m -> m.methodName("of"))
+            .nestedClass(
+                n ->
+                    n.name("Nested")
+                        .field(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .literalInitializer(
+                                        ValueExpression.staticMethod(
+                                            TypeName.parse("alpha.Factory"), "of"))))
+            .buildTarget();
+
+    assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
+  }
+
+  /** Record components hide same-named static method usages inside the record through accessors. */
+  @Test
+  void dropsStaticImportHiddenByRecordComponentAccessor() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .nestedRecord(
+                r ->
+                    r.name("Nested")
+                        .component(c -> c.fieldName("of").fieldType(String.class))
+                        .staticField(
+                            f ->
+                                f.fieldName("value")
+                                    .fieldType(String.class)
+                                    .isStatic()
+                                    .literalInitializer(
+                                        ValueExpression.staticMethod(
+                                            TypeName.parse("alpha.Factory"), "of"))))
+            .buildTarget();
+
+    assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
+  }
+
+  /** Enum constant class-body methods hide same-named static usages inside that body. */
+  @Test
+  void dropsStaticImportHiddenInEnumConstantBody() {
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName("VALUE");
+    MethodDto method = new MethodDto();
+    method.setMethodName("of");
+    constant.addMethod(method);
+    constant.addField(
+        ClassFieldDtoBuilder.create()
+            .fieldName("value")
+            .fieldType(String.class)
+            .literalInitializer(ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of"))
+            .build());
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .nestedEnum(e -> e.name("Mode").constant(constant))
+            .buildTarget();
+
+    assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
+  }
+
+  /** A record component accessor does not hide usages outside the record declaration. */
+  @Test
+  void keepsStaticImportWhenRecordAccessorIsOutsideUsageScope() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .nestedRecord(
+                r -> r.name("Nested").component(c -> c.fieldName("of").fieldType(String.class)))
+            .field(
+                f ->
+                    f.fieldName("value")
+                        .fieldType(String.class)
+                        .literalInitializer(
+                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
+            .buildTarget();
+
+    assertEquals(List.of("static alpha.Factory.of"), importDescriptions(classDef));
   }
 
   @Test
