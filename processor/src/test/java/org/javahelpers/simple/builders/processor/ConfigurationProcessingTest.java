@@ -92,10 +92,6 @@ class ConfigurationProcessingTest {
     assertEquals(OptionState.ENABLED, config.generateFieldConsumer());
     assertEquals(OptionState.ENABLED, config.generateBuilderConsumer());
     assertEquals(OptionState.ENABLED, config.generateConditionalHelper());
-    assertEquals(OptionState.ENABLED, config.generateVarArgsHelpers());
-    assertEquals(OptionState.ENABLED, config.generateStringFormatHelpers());
-    assertEquals(OptionState.ENABLED, config.generateUpdateHelpers());
-    assertEquals(OptionState.ENABLED, config.generateUnboxedOptional());
     assertEquals(OptionState.ENABLED, config.copyTypeAnnotations());
     assertEquals(OptionState.ENABLED, config.usingArrayListBuilder());
     assertEquals(OptionState.ENABLED, config.usingArrayListBuilderWithElementBuilders());
@@ -109,6 +105,20 @@ class ConfigurationProcessingTest {
     assertEquals(OptionState.ENABLED, config.usingJacksonDeserializerAnnotation());
     assertEquals(OptionState.ENABLED, config.generateJacksonModule());
     assertEquals(OptionState.ENABLED, config.generateJavaDoc());
+  }
+
+  @Test
+  void helperConfigurationOptions_MustBeSettableViaBuilder() {
+    BuilderConfiguration config = buildFullyConfigured();
+
+    assertEquals(OptionState.ENABLED, config.generateVarArgsHelpers());
+    assertEquals(OptionState.ENABLED, config.generateStringFormatHelpers());
+    assertEquals(OptionState.ENABLED, config.generateUpdateHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddToCollectionHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddByBuilderToCollectionHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddToMapHelpers());
+    assertEquals(OptionState.ENABLED, config.generateAddByBuilderToMapHelpers());
+    assertEquals(OptionState.ENABLED, config.generateUnboxedOptional());
   }
 
   @Test
@@ -167,6 +177,10 @@ class ConfigurationProcessingTest {
         .generateVarArgsHelpers(OptionState.ENABLED)
         .generateStringFormatHelpers(OptionState.ENABLED)
         .generateUpdateHelpers(OptionState.ENABLED)
+        .generateAddToCollectionHelpers(OptionState.ENABLED)
+        .generateAddByBuilderToCollectionHelpers(OptionState.ENABLED)
+        .generateAddToMapHelpers(OptionState.ENABLED)
+        .generateAddByBuilderToMapHelpers(OptionState.ENABLED)
         .generateUnboxedOptional(OptionState.ENABLED)
         .copyTypeAnnotations(OptionState.ENABLED)
         // Collection builder options
@@ -284,6 +298,10 @@ class ConfigurationProcessingTest {
                 "-Asimplebuilder.generateVarArgsHelpers=false",
                 "-Asimplebuilder.generateStringFormatHelpers=false",
                 "-Asimplebuilder.generateUpdateHelpers=false",
+                "-Asimplebuilder.generateAddToCollectionHelpers=false",
+                "-Asimplebuilder.generateAddByBuilderToCollectionHelpers=false",
+                "-Asimplebuilder.generateAddToMapHelpers=false",
+                "-Asimplebuilder.generateAddByBuilderToMapHelpers=false",
                 "-Asimplebuilder.generateUnboxedOptional=false",
                 "-Asimplebuilder.copyTypeAnnotations=false",
                 "-Asimplebuilder.usingArrayListBuilder=false",

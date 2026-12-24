@@ -292,8 +292,7 @@ public final class RoasterMapper {
       Collection<? extends ImportStatement> unitImports) {
     if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD) {
       return mapStaticMethodInvocation(expression, collidingSimpleNames, unitImports);
-    }
-    if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
+    } else if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
     }
@@ -321,19 +320,23 @@ public final class RoasterMapper {
       Collection<? extends ImportStatement> unitImports) {
     TypeName owner = expression.getReferencedType();
     String methodName = expression.getValue();
-    boolean imported =
-        unitImports.stream()
-            .filter(StaticImport.class::isInstance)
-            .map(StaticImport.class::cast)
-            .anyMatch(
-                value ->
-                    value.getType().getRawQualifiedName().equals(owner.getRawQualifiedName())
-                        && (methodName.equals(value.getMemberName())
-                            || "*".equals(value.getMemberName())));
-    if (imported) {
+    if (hasStaticImport(owner, methodName, unitImports)) {
       return methodName + "()";
     }
     return mapType(owner, collidingSimpleNames) + "." + methodName + "()";
+  }
+
+  /** Returns whether {@code methodName} is statically importable from {@code owner}. */
+  private static boolean hasStaticImport(
+      TypeName owner, String methodName, Collection<? extends ImportStatement> unitImports) {
+    return unitImports.stream()
+        .filter(StaticImport.class::isInstance)
+        .map(StaticImport.class::cast)
+        .anyMatch(
+            value ->
+                value.getType().getRawQualifiedName().equals(owner.getRawQualifiedName())
+                    && (methodName.equals(value.getMemberName())
+                        || "*".equals(value.getMemberName())));
   }
 
   /**
