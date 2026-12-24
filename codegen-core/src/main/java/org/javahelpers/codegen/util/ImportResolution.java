@@ -27,7 +27,10 @@ package org.javahelpers.codegen.util;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import org.javahelpers.codegen.ImportMemberLookup;
+import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -58,6 +61,10 @@ public final class ImportResolution {
   private final CollidingSimpleNames collisions;
   private final Map<String, Set<String>> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
+  private final ImportMemberLookup memberLookup;
+  private final String usagePackageName;
+  private final ProcessingLogger logger;
+  private final Set<String> loggedDecisions = new LinkedHashSet<>();
 
   /**
    * Creates a resolution from effective imports and type collisions.
@@ -66,10 +73,47 @@ public final class ImportResolution {
    * @param collisions colliding simple type names with winner metadata
    */
   public ImportResolution(Set<ImportStatement> imports, CollidingSimpleNames collisions) {
+    this(imports, collisions, ImportMemberLookup.unavailable(), "");
+  }
+
+  /**
+   * Creates a resolution with host-backed member lookup for wildcard binding decisions.
+   *
+   * @param imports effective imports of the compilation unit after collision filtering
+   * @param collisions colliding simple type names with winner metadata
+   * @param memberLookup host lookup for static members exposed through wildcard imports
+   * @param usagePackageName package of the generated type using the imports
+   */
+  public ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      ImportMemberLookup memberLookup,
+      String usagePackageName) {
+    this(imports, collisions, memberLookup, usagePackageName, null);
+  }
+
+  /**
+   * Creates a resolution with host-backed member lookup and debug diagnostics.
+   *
+   * @param imports effective imports of the compilation unit after collision filtering
+   * @param collisions colliding simple type names with winner metadata
+   * @param memberLookup host lookup for static members exposed through wildcard imports
+   * @param usagePackageName package of the generated type using the imports
+   * @param logger logger receiving debug output for fallback rendering decisions, may be null
+   */
+  public ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      ImportMemberLookup memberLookup,
+      String usagePackageName,
+      ProcessingLogger logger) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = collisions;
     this.exactStaticOwnersByMember = indexExactStaticImports(imports);
     this.wildcardStaticOwners = indexWildcardStaticOwners(imports);
+    this.memberLookup = memberLookup;
+    this.usagePackageName = usagePackageName;
+    this.logger = logger;
   }
 
   private static Set<String> indexWildcardStaticOwners(Set<ImportStatement> imports) {
@@ -136,18 +180,45 @@ public final class ImportResolution {
       if (exactOwners.contains(ownerName)) {
         return StaticMethodRendering.UNQUALIFIED;
       }
-    } else if (exactOwners.isEmpty()
-        && wildcardStaticOwners.size() == 1
-        && wildcardStaticOwners.contains(ownerName)) {
-      // Without any exact import, a single wildcard owner is the only possible provider of the
-      // simple name, so unqualified usage cannot become ambiguous through imports. Whether the
-      // member exists and is accessible is verified by host member lookup in later stages; an
-      // absent member fails compilation in qualified rendering just as it would unqualified.
-      return StaticMethodRendering.UNQUALIFIED;
+    } else if (exactOwners.isEmpty()) {
+      Set<String> providers = wildcardProviders(memberName);
+      if (providers.size() == 1 && providers.contains(ownerName)) {
+        // Exactly one wildcard owner can provide the member, so unqualified usage cannot become
+        // ambiguous through imports. Host lookup filters members that are inaccessible or absent;
+        // unresolvable owners stay potential providers, matching the conservative behavior
+        // without host information.
+        return StaticMethodRendering.UNQUALIFIED;
+      }
     }
-    if (!collisions.useFullQualifiedName(owner)) {
-      return StaticMethodRendering.OWNER_QUALIFIED;
+    StaticMethodRendering fallback =
+        collisions.useFullQualifiedName(owner)
+            ? StaticMethodRendering.FULLY_QUALIFIED
+            : StaticMethodRendering.OWNER_QUALIFIED;
+    debugFallback(owner, memberName, fallback);
+    return fallback;
+  }
+
+  private void debugFallback(TypeName owner, String memberName, StaticMethodRendering rendering) {
+    if (logger == null) {
+      return;
     }
-    return StaticMethodRendering.FULLY_QUALIFIED;
+    String key = owner.getRawQualifiedName() + "." + memberName;
+    if (loggedDecisions.add(key)) {
+      logger.debug(
+          "Static method reference %s renders %s: no unambiguous simple-name binding exists",
+          key, rendering);
+    }
+  }
+
+  private Set<String> wildcardProviders(String memberName) {
+    Set<String> providers = new LinkedHashSet<>();
+    for (String wildcardOwner : wildcardStaticOwners) {
+      Optional<Set<String>> methods =
+          memberLookup.findImportableStaticMethods(wildcardOwner, usagePackageName);
+      if (methods.isEmpty() || methods.get().contains(memberName)) {
+        providers.add(wildcardOwner);
+      }
+    }
+    return providers;
   }
 }

@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.javahelpers.codegen.ImportMemberLookup;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -83,6 +84,8 @@ public class ImportCollector {
 
   private final ProcessingLogger logger;
 
+  private final ImportMemberLookup memberLookup;
+
   /**
    * Creates a new ImportCollector for the specified type.
    *
@@ -99,8 +102,21 @@ public class ImportCollector {
    * @param logger logger receiving debug output for dropped or ineffective imports, may be null
    */
   public ImportCollector(TypeName currentType, ProcessingLogger logger) {
+    this(currentType, logger, ImportMemberLookup.unavailable());
+  }
+
+  /**
+   * Creates a new ImportCollector with debug diagnostics and host-backed member lookup.
+   *
+   * @param currentType the type of the class being generated
+   * @param logger logger receiving debug output for dropped or ineffective imports, may be null
+   * @param memberLookup host lookup for static members exposed through wildcard imports
+   */
+  public ImportCollector(
+      TypeName currentType, ProcessingLogger logger, ImportMemberLookup memberLookup) {
     this.currentType = currentType;
     this.logger = logger;
+    this.memberLookup = memberLookup;
   }
 
   /**
@@ -484,7 +500,11 @@ public class ImportCollector {
     Set<ImportStatement> effectiveImports = new LinkedHashSet<>(imports);
     if (droppedStaticImports.isEmpty()) {
       return new ImportResolution(
-          effectiveImports, computeCollidingSimpleNames(effectiveImports, typeUsageBySimpleName));
+          effectiveImports,
+          computeCollidingSimpleNames(effectiveImports, typeUsageBySimpleName),
+          memberLookup,
+          currentType.getPackageName(),
+          logger);
     }
 
     effectiveImports.removeAll(droppedStaticImports);
@@ -506,7 +526,11 @@ public class ImportCollector {
         .forEach(owner -> addFallbackOwnerImport(effectiveImports, owner));
 
     return new ImportResolution(
-        effectiveImports, computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage));
+        effectiveImports,
+        computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage),
+        memberLookup,
+        currentType.getPackageName(),
+        logger);
   }
 
   private void debugDroppedImport(StaticImport droppedImport, String reason) {

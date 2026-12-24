@@ -185,7 +185,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       throws CodeGenerationException {
     performanceTracker.startPhase();
     ImportCollector collector =
-        new ImportCollector(target.getTypeName(), logger).collectImports(target);
+        new ImportCollector(target.getTypeName(), logger, environment.getImportMemberLookup())
+            .collectImports(target);
     ImportResolution resolution = collector.getImportResolution();
     JavaSource<?> source =
         target.getDeclaration().accept(new DeclarationRenderer(target, null, resolution)).render();
@@ -250,6 +251,30 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       return parent == null;
     }
 
+    private void emitImports(JavaSource<?> source) {
+      // Roaster drops a regular type import when a static-import-on-demand of the same owner
+      // already exists, but accepts both when the regular import is added first. Emit regular
+      // imports before static ones only when a wildcard static import is present, keeping the
+      // conventional static-first order otherwise.
+      boolean hasStaticWildcard =
+          imports.stream()
+              .filter(ImportStatement::isStatic)
+              .anyMatch(value -> value.getFullyQualifiedName().endsWith(".*"));
+      java.util.stream.Stream<ImportStatement> emissionOrder =
+          hasStaticWildcard
+              ? java.util.stream.Stream.concat(
+                  imports.stream().filter(value -> !value.isStatic()),
+                  imports.stream().filter(ImportStatement::isStatic))
+              : imports.stream();
+      emissionOrder.forEach(
+          value -> {
+            var imported = source.addImport(value.getFullyQualifiedName());
+            if (value.isStatic()) {
+              imported.setStatic(true);
+            }
+          });
+    }
+
     private String qualifiedName(TypeDeclarationDto declaration) {
       return parent == null
           ? target.getTypeName().getFullQualifiedName()
@@ -267,12 +292,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         } else {
           source.setPackage(target.getPackageName());
         }
-        for (ImportStatement value : imports) {
-          var imported = source.addImport(value.getFullyQualifiedName());
-          if (value.isStatic()) {
-            imported.setStatic(true);
-          }
-        }
+        emitImports(source);
       }
       return source;
     }
@@ -517,12 +537,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           } else {
             source.setPackage(target.getPackageName());
           }
-          for (ImportStatement value : imports) {
-            var imported = source.addImport(value.getFullyQualifiedName());
-            if (value.isStatic()) {
-              imported.setStatic(true);
-            }
-          }
+          emitImports(source);
         } else {
           source = parent.addNestedType(parsed);
         }

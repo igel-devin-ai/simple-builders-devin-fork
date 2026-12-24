@@ -458,6 +458,66 @@ class ImportCollectorTest {
         "colliding member renders owner-qualified for the second owner as well");
   }
 
+  /** Host member lookup decides which wildcard owner can provide the member. */
+  @Test
+  void resolvesWildcardBindingThroughHostMemberLookup() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
+                                    .codeBlockImport(
+                                        new StaticImport(TypeName.parse("alpha.FirstFactory"), "*"))
+                                    .codeBlockImport(
+                                        new StaticImport(
+                                            TypeName.parse("beta.SecondFactory"), "*"))))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(
+                new TypeName("com.example", "Dto"),
+                null,
+                (owner, usagePackage) ->
+                    java.util.Optional.of(
+                        "alpha.FirstFactory".equals(owner) ? Set.of("of") : Set.of()))
+            .collectImports(classDef)
+            .getImportResolution();
+
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "only alpha exposes the member accessibly, so its reference binds unqualified");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "beta does not expose the member and must render owner-qualified");
+  }
+
+  /** Two wildcard owners exposing the same member make the simple name ambiguous. */
+  @Test
+  void resolvesAmbiguousWildcardProvidersQualified() {
+    ImportResolution resolution =
+        new ImportResolution(
+            Set.of(
+                new StaticImport(TypeName.parse("alpha.FirstFactory"), "*"),
+                new StaticImport(TypeName.parse("beta.SecondFactory"), "*")),
+            new ImportCollector(new TypeName("com.example", "Dto")).getCollidingSimpleNames(),
+            (owner, usagePackage) -> java.util.Optional.of(Set.of("of")),
+            "com.example");
+
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "both wildcard owners expose the member, so unqualified usage would be ambiguous");
+  }
+
   /** A unique exact static import binds the simple name and renders the member unqualified. */
   @Test
   void resolvesUniqueExactStaticImportUnqualified() {
