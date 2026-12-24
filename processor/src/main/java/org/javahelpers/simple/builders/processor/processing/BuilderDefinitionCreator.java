@@ -1049,8 +1049,7 @@ public class BuilderDefinitionCreator {
       return Optional.empty();
     }
     if (matches.size() == 1
-        && !isCompatibleGetterType(
-            matches.get(0).getReturnType(), fieldType, context)) {
+        && !isCompatibleGetterType(matches.get(0).getReturnType(), fieldType, context)) {
       context.error(
           matches.get(0),
           "Getter mapped to builder property '%s' returns %s, expected %s or Optional<%s>",
@@ -1088,8 +1087,7 @@ public class BuilderDefinitionCreator {
               return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
                   && explicitPropertyName(candidate).isEmpty()
                   && candidate.getParameters().isEmpty()
-                  && isOptionalOf(
-                      candidate.getReturnType(), fieldType, context)
+                  && isOptionalOf(candidate.getReturnType(), fieldType, context)
                   && context.isAccessibleFromGeneratedPackage(candidate);
             })
         .sorted(
