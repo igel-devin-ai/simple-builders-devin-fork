@@ -92,9 +92,12 @@ class TypeDeclarationGenerationTest {
 
     String generated = generate(target);
 
-    assertFalse(generated.contains("import static alpha.Factory.of;"), generated);
+    // the exact import stays effective for outer scopes, but the initializer inside the nested
+    // type renders owner-qualified because the declared method hides the unqualified member there
+    assertTrue(generated.contains("import static alpha.Factory.of;"), generated);
     assertTrue(generated.contains("import alpha.Factory;"), generated);
     assertTrue(generated.contains("private String value = Factory.of();"), generated);
+    assertFalse(generated.contains("private String value = of();"), generated);
     assertCompilesAs(
         "com.example.Dto",
         generated,
