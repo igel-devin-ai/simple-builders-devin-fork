@@ -64,6 +64,91 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class TypeDeclarationGenerationTest {
+  /** A nested method in scope hides the static import and the nested usage compiles qualified. */
+  @Test
+  void qualifiesStaticMethodHiddenInNestedType() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedClass(
+                    n ->
+                        n.name("Nested")
+                            .method(
+                                m ->
+                                    m.methodName("of")
+                                        .returnType(TypeNamePrimitive.VOID)
+                                        .code("return;"))
+                            .field(
+                                f ->
+                                    f.fieldName("value")
+                                        .fieldType(String.class)
+                                        .literalInitializer(
+                                            ValueExpression.staticMethod(
+                                                TypeName.parse("alpha.Factory"), "of"))))
+                .build());
+
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import static alpha.Factory.of;"), generated);
+    assertTrue(generated.contains("import alpha.Factory;"), generated);
+    assertTrue(generated.contains("private String value = Factory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Factory {
+          public static String of() {
+            return "x";
+          }
+        }
+        """);
+  }
+
+  /** A method in an unrelated nested type does not suppress the top-level static import. */
+  @Test
+  void keepsStaticMethodOutsideNestedMethodScope() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .nestedClass(
+                    n ->
+                        n.name("Nested")
+                            .method(
+                                m ->
+                                    m.methodName("of")
+                                        .returnType(TypeNamePrimitive.VOID)
+                                        .code("return;")))
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .literalInitializer(
+                                ValueExpression.staticMethod(
+                                    TypeName.parse("alpha.Factory"), "of")))
+                .build());
+
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import static alpha.Factory.of;"), generated);
+    assertTrue(generated.contains("private String value = of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Factory {
+          public static String of() {
+            return "x";
+          }
+        }
+        """);
+  }
+
   @ParameterizedTest
   @MethodSource("declarationCases")
   void rendersEachKindAtBothLevels(TypeDeclarationDto declaration, String expected, boolean nested)
