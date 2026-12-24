@@ -987,10 +987,7 @@ public class BuilderDefinitionCreator {
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
                     .optional(
-                        JavaLangAnalyser.isOptionalOf(
-                            JavaLangAnalyser.resolvedReturnType(dtoTypeElement, g, context),
-                            fieldTypeMirror,
-                            context))
+                        JavaLangAnalyser.isOptionalOf(g.getReturnType(), fieldTypeMirror, context))
                     .build()));
     // Check if field has non-null constraint (annotation or primitive type)
     if (FieldAnnotationExtractor.hasNonNullConstraint(param)
