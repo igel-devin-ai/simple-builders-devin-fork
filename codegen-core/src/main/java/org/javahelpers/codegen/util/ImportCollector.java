@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
@@ -80,13 +81,26 @@ public class ImportCollector {
 
   private final TypeName currentType;
 
+  private final ProcessingLogger logger;
+
   /**
    * Creates a new ImportCollector for the specified type.
    *
    * @param currentType the type of the class being generated
    */
   public ImportCollector(TypeName currentType) {
+    this(currentType, null);
+  }
+
+  /**
+   * Creates a new ImportCollector for the specified type with debug diagnostics.
+   *
+   * @param currentType the type of the class being generated
+   * @param logger logger receiving debug output for dropped or ineffective imports, may be null
+   */
+  public ImportCollector(TypeName currentType, ProcessingLogger logger) {
     this.currentType = currentType;
+    this.logger = logger;
   }
 
   /**
@@ -416,6 +430,19 @@ public class ImportCollector {
    *
    * @return set of colliding simple names, empty if every simple name is unambiguous
    */
+  /**
+   * Returns the explicit rendering resolution for the collected compilation unit.
+   *
+   * <p>Backends consume this resolution to decide whether static-method references render
+   * unqualified, owner-qualified or fully qualified instead of inferring correctness from the
+   * physical import list.
+   *
+   * @return import binding and rendering resolution
+   */
+  public ImportResolution getImportResolution() {
+    return resolveImports();
+  }
+
   public CollidingSimpleNames getCollidingSimpleNames() {
     return resolveImports().collisions();
   }
@@ -425,34 +452,34 @@ public class ImportCollector {
     imports.stream()
         .filter(StaticImport.class::isInstance)
         .map(StaticImport.class::cast)
+        .filter(value -> !"*".equals(value.getMemberName()))
         .forEach(
             value ->
                 ownersByMember
                     .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
                     .add(value.getType().getRawQualifiedName()));
 
-    Set<StaticImport> directlyDroppedStaticImports =
+    // Only exact static imports participate in exact/exact ambiguity. Static-import-on-demand
+    // never makes a unique exact import ambiguous because exact imports win in Java precedence;
+    // wildcard members are resolved by the explicit rendering resolution, not by dropping imports.
+    Set<StaticImport> droppedStaticImports =
         imports.stream()
             .filter(StaticImport.class::isInstance)
             .map(StaticImport.class::cast)
+            .filter(value -> !"*".equals(value.getMemberName()))
             .filter(
                 value -> ownersByMember.getOrDefault(value.getMemberName(), Set.of()).size() > 1)
             .collect(Collectors.toCollection(LinkedHashSet::new));
 
-    // A wildcard import of the same owner can still supply a dropped member. Drop it as well so
-    // the backend cannot render the colliding member unqualified through the wildcard fallback.
-    Set<String> ownersWithDroppedMembers =
-        directlyDroppedStaticImports.stream()
-            .filter(value -> !"*".equals(value.getMemberName()))
-            .map(value -> value.getType().getRawQualifiedName())
-            .collect(Collectors.toCollection(LinkedHashSet::new));
-    Set<StaticImport> droppedStaticImports = new LinkedHashSet<>(directlyDroppedStaticImports);
-    imports.stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .filter(value -> "*".equals(value.getMemberName()))
-        .filter(value -> ownersWithDroppedMembers.contains(value.getType().getRawQualifiedName()))
-        .forEach(droppedStaticImports::add);
+    droppedStaticImports.forEach(
+        value ->
+            debugDroppedImport(
+                value,
+                String.format(
+                    "exact static imports of member '%s' from multiple owners make the"
+                        + " unqualified member unusable; references render owner-qualified or"
+                        + " fully qualified",
+                    value.getMemberName())));
 
     Set<ImportStatement> effectiveImports = new LinkedHashSet<>(imports);
     if (droppedStaticImports.isEmpty()) {
@@ -480,6 +507,12 @@ public class ImportCollector {
 
     return new ImportResolution(
         effectiveImports, computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage));
+  }
+
+  private void debugDroppedImport(StaticImport droppedImport, String reason) {
+    if (logger != null) {
+      logger.debug("Dropping import static %s: %s", droppedImport.getFullyQualifiedName(), reason);
+    }
   }
 
   private void addFallbackOwnerImport(Set<ImportStatement> effectiveImports, TypeName owner) {
@@ -540,8 +573,6 @@ public class ImportCollector {
         .computeIfAbsent(innermostSimpleName(type), key -> new LinkedHashSet<>())
         .add(type.getRawQualifiedName());
   }
-
-  private record ImportResolution(Set<ImportStatement> imports, CollidingSimpleNames collisions) {}
 
   /**
    * Simple-name collisions with metadata about the one type that may keep using the simple name. At
@@ -626,7 +657,7 @@ public class ImportCollector {
     return sortImports(resolveImports().imports());
   }
 
-  private static Set<ImportStatement> sortImports(Set<ImportStatement> values) {
+  static Set<ImportStatement> sortImports(Set<ImportStatement> values) {
     Comparator<ImportStatement> staticFirstComparator =
         Comparator.comparing(ImportStatement::isStatic).reversed();
     Comparator<ImportStatement> alphabeticalComparator =

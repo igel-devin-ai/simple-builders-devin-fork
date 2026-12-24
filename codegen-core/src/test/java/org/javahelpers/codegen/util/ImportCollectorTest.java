@@ -417,8 +417,9 @@ class ImportCollectorTest {
         "no static import for either colliding member, both owner types imported");
   }
 
+  /** Wildcard imports stay effective; the explicit resolution never binds colliding members. */
   @Test
-  void dropsWildcardImportSupplyingCollidingMemberFromSameOwner() {
+  void keepsWildcardImportButResolvesCollidingMembersQualified() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -436,11 +437,51 @@ class ImportCollectorTest {
                                             TypeName.parse("alpha.FirstFactory"), "*"))))
             .buildTarget();
 
-    // the wildcard import cannot supply the colliding member either and is dropped with it
+    // the wildcard import remains effective for raw code blocks; rendering no longer infers
+    // unqualified usage from it because the explicit resolution decides per reference
     assertEquals(
-        List.of("alpha.FirstFactory", "beta.SecondFactory"),
+        List.of("static alpha.FirstFactory.*", "alpha.FirstFactory", "beta.SecondFactory"),
         importDescriptions(classDef),
-        "wildcard import of the same owner must be dropped as well");
+        "wildcard import stays effective once rendering resolves references explicitly");
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "single wildcard owner is the only possible provider once ambiguous exacts are dropped");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "colliding member renders owner-qualified for the second owner as well");
+  }
+
+  /** A unique exact static import binds the simple name and renders the member unqualified. */
+  @Test
+  void resolvesUniqueExactStaticImportUnqualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "unique exact static import binds the simple member name");
   }
 
   @Test
