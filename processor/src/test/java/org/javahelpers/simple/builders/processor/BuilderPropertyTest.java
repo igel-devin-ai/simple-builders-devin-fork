@@ -29,16 +29,13 @@ import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUti
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
-import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /** Explicit property mapping and Optional getters in copy construction. */
@@ -562,5 +559,17 @@ class BuilderPropertyTest {
     Object dto = builderType.getMethod("build").invoke(builder);
     assertEquals("kept", dto.getClass().getMethod("read").invoke(dto));
     assertWithCopies(dto, "read", "kept");
+  }
+
+  private static void assertWithCopies(Object original, String getter, Object expected)
+      throws Exception {
+    Class<?> type = original.getClass();
+    Object copy =
+        type.getMethod("with", Consumer.class).invoke(original, (Consumer<Object>) ignored -> {});
+    Object builder = type.getMethod("with").invoke(original);
+    Object built = builder.getClass().getMethod("build").invoke(builder);
+    for (Object result : List.of(copy, built)) {
+      assertEquals(expected, type.getMethod(getter).invoke(result));
+    }
   }
 }
