@@ -186,6 +186,10 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
 public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
 
   /** Tracked value for <code>fieldName</code>: fieldName. */
+  private static final String FIELD_NAME = "fieldName";
+
+  private static final String FIELD_TYPE = "fieldType";
+
   private TrackedValue<String> fieldName = unsetValue();
 
   /** Tracked value for <code>isFinal</code>: true if the field should be final, false otherwise. */
@@ -1350,10 +1354,10 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   @Override
   public ClassFieldDto build() {
-    assertRequiredFieldIsSet("fieldName", this.fieldName);
-    assertNonNullIfSet("fieldName", this.fieldName);
-    assertRequiredFieldIsSet("fieldType", this.fieldType);
-    assertNonNullIfSet("fieldType", this.fieldType);
+    assertRequiredFieldIsSet(FIELD_NAME, this.fieldName);
+    assertNonNullIfSet(FIELD_NAME, this.fieldName);
+    assertRequiredFieldIsSet(FIELD_TYPE, this.fieldType);
+    assertNonNullIfSet(FIELD_TYPE, this.fieldType);
     ClassFieldDto result = new ClassFieldDto();
     this.fieldName.ifSet(result::setFieldName);
     this.isFinal.ifSet(result::setFinal);
@@ -1440,8 +1444,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   @Override
   public String toString() {
     return new ToStringBuilder(this)
-        .append("fieldName", this.fieldName)
-        .append("fieldType", this.fieldType)
+        .append(FIELD_NAME, this.fieldName)
+        .append(FIELD_TYPE, this.fieldType)
         .append("fieldTypeImports", this.fieldTypeImports)
         .append("javadoc", this.javadoc)
         .append("literalInitializer", this.literalInitializer)

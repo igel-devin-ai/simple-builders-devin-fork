@@ -142,6 +142,8 @@ import org.javahelpers.codegen.model.type.TypeName;
 public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /** Tracked value for <code>annotationType</code>: the type of the annotation. */
+  private static final String ANNOTATION_TYPE = "annotationType";
+
   private TrackedValue<TypeName> annotationType = unsetValue();
 
   /** Tracked value for <code>members</code>: the replacement collection (not null). */
@@ -683,8 +685,8 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    */
   @Override
   public AnnotationDto build() {
-    assertRequiredFieldIsSet("annotationType", this.annotationType);
-    assertNonNullIfSet("annotationType", this.annotationType);
+    assertRequiredFieldIsSet(ANNOTATION_TYPE, this.annotationType);
+    assertNonNullIfSet(ANNOTATION_TYPE, this.annotationType);
     AnnotationDto result = new AnnotationDto();
     this.annotationType.ifSet(result::setAnnotationType);
     this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
@@ -749,7 +751,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   @Override
   public String toString() {
     return new ToStringBuilder(this)
-        .append("annotationType", this.annotationType)
+        .append(ANNOTATION_TYPE, this.annotationType)
         .append("members", this.members)
         .toString();
   }

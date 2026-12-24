@@ -88,6 +88,9 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
       1200; // After builder methods and conditional, before toString
   private static final int ORDERING_TO_STRING = 2000; // Last, after conditional methods
 
+  private static final String ASSERT_HELPER_FIELD_PARAM = "field";
+  private static final String ASSERT_HELPER_NAME_PARAM = "fieldName";
+
   @Override
   public int getPriority() {
     return PRIORITY;
@@ -136,8 +139,11 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
         .isStatic()
         .ordering(ORDERING_BUILD + 1)
         .priority(BuilderMethodDto.PRIORITY_HIGHEST)
-        .parameter(el -> el.parameterName("fieldName").parameterTypeName(String.class))
-        .parameter(el -> el.parameterName("field").parameterTypeName(createTrackedValueWildcard()))
+        .parameter(el -> el.parameterName(ASSERT_HELPER_NAME_PARAM).parameterTypeName(String.class))
+        .parameter(
+            el ->
+                el.parameterName(ASSERT_HELPER_FIELD_PARAM)
+                    .parameterTypeName(createTrackedValueWildcard()))
         .methodCodeDto(
             mc ->
                 mc.codeFormat(
@@ -148,8 +154,10 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
         .javadoc(
             j ->
                 j.description("Ensures that the required field has been set on this builder.")
-                    .param("fieldName", "name of the field, used in the exception message")
-                    .param("field", "the tracked value of the field")
+                    .param(
+                        ASSERT_HELPER_NAME_PARAM,
+                        "name of the field, used in the exception message")
+                    .param(ASSERT_HELPER_FIELD_PARAM, "the tracked value of the field")
                     .throwsTag("IllegalStateException", "if the field has not been set"))
         .build();
   }
@@ -162,8 +170,11 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
         .isStatic()
         .ordering(ORDERING_BUILD + 2)
         .priority(BuilderMethodDto.PRIORITY_HIGHEST)
-        .parameter(el -> el.parameterName("fieldName").parameterTypeName(String.class))
-        .parameter(el -> el.parameterName("field").parameterTypeName(createTrackedValueWildcard()))
+        .parameter(el -> el.parameterName(ASSERT_HELPER_NAME_PARAM).parameterTypeName(String.class))
+        .parameter(
+            el ->
+                el.parameterName(ASSERT_HELPER_FIELD_PARAM)
+                    .parameterTypeName(createTrackedValueWildcard()))
         .methodCodeDto(
             mc ->
                 mc.codeFormat(
@@ -175,8 +186,10 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
             j ->
                 j.description(
                         "Ensures that a non-null field, if set, does not hold a {@code null} value.")
-                    .param("fieldName", "name of the field, used in the exception message")
-                    .param("field", "the tracked value of the field")
+                    .param(
+                        ASSERT_HELPER_NAME_PARAM,
+                        "name of the field, used in the exception message")
+                    .param(ASSERT_HELPER_FIELD_PARAM, "the tracked value of the field")
                     .throwsTag("IllegalStateException", "if the field is set to {@code null}"))
         .build();
   }
@@ -210,9 +223,17 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     // Add validation for required constructor fields (non-nullable AND no default)
     for (var field : builderDto.getConstructorFieldsForBuilder()) {
       if (field.isRequired()) {
+        String fieldName = field.getFieldNameInBuilder();
         code.append(
-            "assertRequiredFieldIsSet(\"%1$s\", this.%1$s);\nassertNonNullIfSet(\"%1$s\", this.%1$s);\n"
-                .formatted(field.getFieldNameInBuilder()));
+            "assertRequiredFieldIsSet(\""
+                + fieldName
+                + "\", this."
+                + fieldName
+                + ");\nassertNonNullIfSet(\""
+                + fieldName
+                + "\", this."
+                + fieldName
+                + ");\n");
       }
     }
 
@@ -222,8 +243,8 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     // So we need null checks for ALL required fields, including primitives
     for (var field : builderDto.getSetterFieldsForBuilder()) {
       if (field.isRequired()) {
-        code.append(
-            "assertNonNullIfSet(\"%1$s\", this.%1$s);\n".formatted(field.getFieldNameInBuilder()));
+        String fieldName = field.getFieldNameInBuilder();
+        code.append("assertNonNullIfSet(\"" + fieldName + "\", this." + fieldName + ");\n");
       }
     }
 

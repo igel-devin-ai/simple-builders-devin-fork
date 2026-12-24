@@ -224,6 +224,8 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
 public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /** Tracked value for <code>methodName</code>: methodName. */
+  private static final String METHOD_NAME = "methodName";
+
   private TrackedValue<String> methodName = unsetValue();
 
   /** Tracked value for <code>returnType</code>: returnType. */
@@ -1774,8 +1776,8 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   @Override
   public MethodDto build() {
-    assertRequiredFieldIsSet("methodName", this.methodName);
-    assertNonNullIfSet("methodName", this.methodName);
+    assertRequiredFieldIsSet(METHOD_NAME, this.methodName);
+    assertNonNullIfSet(METHOD_NAME, this.methodName);
     assertNonNullIfSet("isStatic", this.isStatic);
     MethodDto result = createResult(this.methodName.value(), this.returnType.value());
     this.annotations.ifSet(
@@ -1877,7 +1879,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   @Override
   public String toString() {
     return new ToStringBuilder(this)
-        .append("methodName", this.methodName)
+        .append(METHOD_NAME, this.methodName)
         .append("returnType", this.returnType)
         .append("annotations", this.annotations)
         .append("code", this.code)
