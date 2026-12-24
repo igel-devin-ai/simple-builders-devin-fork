@@ -223,17 +223,9 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     // Add validation for required constructor fields (non-nullable AND no default)
     for (var field : builderDto.getConstructorFieldsForBuilder()) {
       if (field.isRequired()) {
-        String fieldName = field.getFieldNameInBuilder();
         code.append(
-            "assertRequiredFieldIsSet(\""
-                + fieldName
-                + "\", this."
-                + fieldName
-                + ");\nassertNonNullIfSet(\""
-                + fieldName
-                + "\", this."
-                + fieldName
-                + ");\n");
+            "assertRequiredFieldIsSet(\"%1$s\", this.%1$s);%nassertNonNullIfSet(\"%1$s\", this.%1$s);%n"
+                .formatted(field.getFieldNameInBuilder()));
       }
     }
 
@@ -243,8 +235,8 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     // So we need null checks for ALL required fields, including primitives
     for (var field : builderDto.getSetterFieldsForBuilder()) {
       if (field.isRequired()) {
-        String fieldName = field.getFieldNameInBuilder();
-        code.append("assertNonNullIfSet(\"" + fieldName + "\", this." + fieldName + ");\n");
+        code.append(
+            "assertNonNullIfSet(\"%1$s\", this.%1$s);%n".formatted(field.getFieldNameInBuilder()));
       }
     }
 
