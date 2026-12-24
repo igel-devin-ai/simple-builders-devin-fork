@@ -171,8 +171,6 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
 public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDto> {
 
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
-  private static final String PARAMETER_NAME = "parameterName";
-
   private static final String TYPE_PARAMETER_NAME = "parameterTypeName";
 
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
@@ -891,8 +889,8 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
    */
   @Override
   public MethodParameterDto build() {
-    assertRequiredFieldIsSet(PARAMETER_NAME, this.parameterName);
-    assertNonNullIfSet(PARAMETER_NAME, this.parameterName);
+    assertRequiredFieldIsSet("parameterName", this.parameterName);
+    assertNonNullIfSet("parameterName", this.parameterName);
     assertRequiredFieldIsSet(TYPE_PARAMETER_NAME, this.parameterTypeName);
     assertNonNullIfSet(TYPE_PARAMETER_NAME, this.parameterTypeName);
     MethodParameterDto result = new MethodParameterDto();
@@ -967,7 +965,7 @@ public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDt
   public String toString() {
     return new ToStringBuilder(this)
         .append("annotations", this.annotations)
-        .append(PARAMETER_NAME, this.parameterName)
+        .append("parameterName", this.parameterName)
         .append(TYPE_PARAMETER_NAME, this.parameterTypeName)
         .toString();
   }
