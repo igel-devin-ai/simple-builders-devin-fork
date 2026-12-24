@@ -34,12 +34,14 @@ import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
 import org.javahelpers.codegen.ImportMemberLookup;
+import org.javahelpers.codegen.ImportTypeLookup;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 
@@ -117,6 +119,27 @@ public class AnnotationProcessingEnvironment implements GenerationEnvironment {
   @Override
   public ImportMemberLookup getImportMemberLookup() {
     return this::findImportableStaticMethods;
+  }
+
+  @Override
+  public ImportTypeLookup getImportTypeLookup() {
+    return this::findImportablePackageTypes;
+  }
+
+  private Optional<Set<String>> findImportablePackageTypes(
+      String packageName, String usagePackageName) {
+    PackageElement packageElement =
+        processingEnvironment.getElementUtils().getPackageElement(packageName);
+    if (packageElement == null) {
+      return Optional.empty();
+    }
+    Set<String> importable = new LinkedHashSet<>();
+    for (Element type : packageElement.getEnclosedElements()) {
+      if (type instanceof TypeElement && isAccessibleFrom(type, usagePackageName)) {
+        importable.add(type.getSimpleName().toString());
+      }
+    }
+    return Optional.of(importable);
   }
 
   private Optional<Set<String>> findImportableStaticMethods(

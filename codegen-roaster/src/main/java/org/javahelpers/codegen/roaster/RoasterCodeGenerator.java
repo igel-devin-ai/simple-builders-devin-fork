@@ -185,7 +185,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       throws CodeGenerationException {
     performanceTracker.startPhase();
     ImportCollector collector =
-        new ImportCollector(target.getTypeName(), logger, environment.getImportMemberLookup())
+        new ImportCollector(
+                target.getTypeName(),
+                logger,
+                environment.getImportMemberLookup(),
+                environment.getImportTypeLookup())
             .collectImports(target);
     ImportResolution resolution = collector.getImportResolution();
     JavaSource<?> source =

@@ -1163,6 +1163,41 @@ class TypeDeclarationGenerationTest {
         """);
   }
 
+  /** A type covered by type-import-on-demand renders simple without its exact import. */
+  @Test
+  void elidesExactTypeImportCoveredByTypeImportOnDemand() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat("Object type = $type:T.class;")
+                                        .codeArgument("type", TypeName.parse("alpha.Foo"))
+                                        .codeBlockImport(
+                                            new org.javahelpers.codegen.model.imports
+                                                .TypeImportOnDemand("alpha"))))
+                .build());
+
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import alpha.*;"), generated);
+    assertFalse(generated.contains("import alpha.Foo;"), generated);
+    assertTrue(generated.contains("Object type = Foo.class;"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Foo {
+        }
+        """);
+  }
+
   /** Host lookup exposes the member on both wildcard owners: both render owner-qualified. */
   @Test
   void qualifiesAmbiguousWildcardProviders() throws Exception {

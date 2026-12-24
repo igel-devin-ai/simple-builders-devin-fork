@@ -31,6 +31,7 @@ import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
 import org.javahelpers.codegen.ImportMemberLookup;
+import org.javahelpers.codegen.ImportTypeLookup;
 import org.javahelpers.codegen.logging.NoOpPerformanceTracker;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
@@ -52,6 +53,7 @@ public final class TestingGenerationEnvironment implements GenerationEnvironment
   private final boolean writable;
   private InMemorySourceFile writtenFile;
   private ImportMemberLookup importMemberLookup = ImportMemberLookup.unavailable();
+  private ImportTypeLookup importTypeLookup = ImportTypeLookup.unavailable();
 
   private TestingGenerationEnvironment(ProcessingLogger logger, boolean writable) {
     this.logger = logger;
@@ -93,6 +95,22 @@ public final class TestingGenerationEnvironment implements GenerationEnvironment
   @Override
   public ImportMemberLookup getImportMemberLookup() {
     return importMemberLookup;
+  }
+
+  /**
+   * Configures the host-backed import type lookup fixture.
+   *
+   * @param lookup lookup fixture returning importable types per package
+   * @return this environment
+   */
+  public TestingGenerationEnvironment withImportTypeLookup(ImportTypeLookup lookup) {
+    this.importTypeLookup = lookup;
+    return this;
+  }
+
+  @Override
+  public ImportTypeLookup getImportTypeLookup() {
+    return importTypeLookup;
   }
 
   @Override

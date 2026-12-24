@@ -139,4 +139,52 @@ class AnnotationProcessingEnvironmentLookupTest {
             """);
     assertThat(compilation).succeededWithoutWarnings();
   }
+
+  /**
+   * Package type lookup exposes public types and filters package-private types by usage package.
+   */
+  @Test
+  void exposesPackageTypesByUsagePackage() {
+    Compilation compilation =
+        CodegenTestUtils.probe(
+            (round, processingEnv) -> {
+              CapturingProcessingLogger logger = CapturingProcessingLogger.create();
+              AnnotationProcessingEnvironment environment =
+                  new AnnotationProcessingEnvironment(
+                      processingEnv,
+                      logger.logger(),
+                      new NoOpPerformanceTracker(),
+                      logger.logger()::warning);
+
+              Optional<Set<String>> types =
+                  environment
+                      .getImportTypeLookup()
+                      .findImportablePackageTypes("alpha", "com.example");
+              assertTrue(types.isPresent(), "package must resolve");
+              assertTrue(types.get().contains("Factory"), "public type is importable");
+              assertFalse(
+                  types.get().contains("PackagePrivateType"),
+                  "package-private type of another package is not importable");
+
+              Optional<Set<String>> samePackage =
+                  environment.getImportTypeLookup().findImportablePackageTypes("alpha", "alpha");
+              assertTrue(
+                  samePackage.get().contains("PackagePrivateType"),
+                  "package-private type is importable within the same package");
+
+              assertTrue(
+                  environment
+                      .getImportTypeLookup()
+                      .findImportablePackageTypes("unknown.package", "com.example")
+                      .isEmpty(),
+                  "unresolvable packages report empty lookup");
+            },
+            FIXTURE,
+            """
+            package alpha;
+            class PackagePrivateType {
+            }
+            """);
+    assertThat(compilation).succeededWithoutWarnings();
+  }
 }

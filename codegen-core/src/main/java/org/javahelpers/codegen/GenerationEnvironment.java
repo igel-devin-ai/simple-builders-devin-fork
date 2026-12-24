@@ -68,6 +68,17 @@ public interface GenerationEnvironment {
   }
 
   /**
+   * Returns the host-backed lookup for types exposed through type-import-on-demand. Implementations
+   * without host type information return {@link ImportTypeLookup#unavailable()}, which keeps
+   * wildcard resolution conservative.
+   *
+   * @return the import type lookup
+   */
+  default ImportTypeLookup getImportTypeLookup() {
+    return ImportTypeLookup.unavailable();
+  }
+
+  /**
    * Creates the target file for a generated type.
    *
    * @param qualifiedName the qualified name of the type being generated

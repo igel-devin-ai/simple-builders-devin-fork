@@ -34,11 +34,13 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.ImportMemberLookup;
+import org.javahelpers.codegen.ImportTypeLookup;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -51,6 +53,7 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.imports.TypeImportOnDemand;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
@@ -86,6 +89,8 @@ public class ImportCollector {
 
   private final ImportMemberLookup memberLookup;
 
+  private final ImportTypeLookup typeLookup;
+
   /**
    * Creates a new ImportCollector for the specified type.
    *
@@ -102,7 +107,7 @@ public class ImportCollector {
    * @param logger logger receiving debug output for dropped or ineffective imports, may be null
    */
   public ImportCollector(TypeName currentType, ProcessingLogger logger) {
-    this(currentType, logger, ImportMemberLookup.unavailable());
+    this(currentType, logger, ImportMemberLookup.unavailable(), ImportTypeLookup.unavailable());
   }
 
   /**
@@ -114,9 +119,26 @@ public class ImportCollector {
    */
   public ImportCollector(
       TypeName currentType, ProcessingLogger logger, ImportMemberLookup memberLookup) {
+    this(currentType, logger, memberLookup, ImportTypeLookup.unavailable());
+  }
+
+  /**
+   * Creates a new ImportCollector with debug diagnostics and host-backed member and type lookup.
+   *
+   * @param currentType the type of the class being generated
+   * @param logger logger receiving debug output for dropped or ineffective imports, may be null
+   * @param memberLookup host lookup for static members exposed through wildcard imports
+   * @param typeLookup host lookup for types exposed through type-import-on-demand
+   */
+  public ImportCollector(
+      TypeName currentType,
+      ProcessingLogger logger,
+      ImportMemberLookup memberLookup,
+      ImportTypeLookup typeLookup) {
     this.currentType = currentType;
     this.logger = logger;
     this.memberLookup = memberLookup;
+    this.typeLookup = typeLookup;
   }
 
   /**
@@ -498,15 +520,6 @@ public class ImportCollector {
                     value.getMemberName())));
 
     Set<ImportStatement> effectiveImports = new LinkedHashSet<>(imports);
-    if (droppedStaticImports.isEmpty()) {
-      return new ImportResolution(
-          effectiveImports,
-          computeCollidingSimpleNames(effectiveImports, typeUsageBySimpleName),
-          memberLookup,
-          currentType.getPackageName(),
-          logger);
-    }
-
     effectiveImports.removeAll(droppedStaticImports);
     Set<TypeName> fallbackOwners =
         droppedStaticImports.stream()
@@ -525,12 +538,85 @@ public class ImportCollector {
         .filter(owner -> !collisions.contains(innermostSimpleName(owner)))
         .forEach(owner -> addFallbackOwnerImport(effectiveImports, owner));
 
+    elideOnDemandCoveredTypeImports(effectiveImports);
+
     return new ImportResolution(
         effectiveImports,
         computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage),
         memberLookup,
         currentType.getPackageName(),
         logger);
+  }
+
+  /**
+   * Drops exact type imports that are redundant because the type's package is already imported
+   * through type-import-on-demand. Elision is conservative: the simple name must not collide with
+   * other type usages, the host lookup must not rule out that the package exposes the type, and no
+   * other on-demand package may provide the same simple name — otherwise the exact import keeps its
+   * precedence and stays.
+   */
+  private void elideOnDemandCoveredTypeImports(Set<ImportStatement> effectiveImports) {
+    Set<String> onDemandPackages =
+        effectiveImports.stream()
+            .filter(TypeImportOnDemand.class::isInstance)
+            .map(ImportStatement::getPackageName)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    if (onDemandPackages.isEmpty()) {
+      return;
+    }
+    CollidingSimpleNames collisions =
+        computeCollidingSimpleNames(effectiveImports, copyTypeUsage(typeUsageBySimpleName));
+    Set<ImportStatement> redundant = new LinkedHashSet<>();
+    effectiveImports.stream()
+        .filter(RegularImport.class::isInstance)
+        .map(RegularImport.class::cast)
+        .forEach(
+            value -> {
+              TypeName type = value.getType();
+              if (type instanceof TypeNameNested) {
+                // Type-import-on-demand exposes top-level package members only, never nested
+                // types, so a nested type import is never redundant through it.
+                return;
+              }
+              String simpleName = innermostSimpleName(type);
+              if (collisions.contains(simpleName)
+                  || !onDemandPackages.contains(type.getPackageName())) {
+                return;
+              }
+              if (isCoveredUniquelyByOnDemand(
+                  simpleName, type.getPackageName(), onDemandPackages)) {
+                redundant.add(value);
+              }
+            });
+    redundant.forEach(
+        value -> {
+          effectiveImports.remove(value);
+          if (logger != null) {
+            logger.debug(
+                "Dropping import %s: covered by type-import-on-demand of package %s",
+                value.getFullyQualifiedName(), value.getPackageName());
+          }
+        });
+  }
+
+  private boolean isCoveredUniquelyByOnDemand(
+      String simpleName, String typePackage, Set<String> onDemandPackages) {
+    Optional<Set<String>> ownPackageTypes =
+        typeLookup.findImportablePackageTypes(typePackage, currentType.getPackageName());
+    if (ownPackageTypes.isPresent() && !ownPackageTypes.get().contains(simpleName)) {
+      // The host proves the package does not expose the type accessibly; the exact import is
+      // required and never redundant.
+      return false;
+    }
+    int providers = 0;
+    for (String packageName : onDemandPackages) {
+      Optional<Set<String>> packageTypes =
+          typeLookup.findImportablePackageTypes(packageName, currentType.getPackageName());
+      if (packageTypes.isEmpty() || packageTypes.get().contains(simpleName)) {
+        providers++;
+      }
+    }
+    return providers == 1;
   }
 
   private void debugDroppedImport(StaticImport droppedImport, String reason) {
@@ -557,20 +643,63 @@ public class ImportCollector {
       Set<ImportStatement> importCandidates, Map<String, Set<String>> typeUsageBySimpleName) {
     CollidingSimpleNames result = new CollidingSimpleNames();
     Set<ImportStatement> sortedImports = sortImports(importCandidates);
+    Set<String> onDemandPackages =
+        importCandidates.stream()
+            .filter(TypeImportOnDemand.class::isInstance)
+            .map(ImportStatement::getPackageName)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
     typeUsageBySimpleName.forEach(
         (simpleName, qualifiedNames) -> {
           if (qualifiedNames.size() > 1) {
             result.add(simpleName);
-            sortedImports.stream()
-                .filter(RegularImport.class::isInstance)
-                .map(RegularImport.class::cast)
-                .filter(value -> innermostSimpleName(value.getType()).equals(simpleName))
-                .map(ImportStatement::getFullyQualifiedName)
-                .findFirst()
-                .ifPresent(winner -> result.addWinner(simpleName, winner));
+            Optional<String> exactWinner =
+                sortedImports.stream()
+                    .filter(RegularImport.class::isInstance)
+                    .map(RegularImport.class::cast)
+                    .filter(value -> innermostSimpleName(value.getType()).equals(simpleName))
+                    .map(ImportStatement::getFullyQualifiedName)
+                    .findFirst();
+            exactWinner.ifPresentOrElse(
+                winner -> result.addWinner(simpleName, winner),
+                () ->
+                    findOnDemandWinner(simpleName, qualifiedNames, onDemandPackages)
+                        .ifPresent(winner -> result.addWinner(simpleName, winner)));
           }
         });
     return result;
+  }
+
+  /**
+   * Finds the single type that may bind a colliding simple name through type-import-on-demand when
+   * no exact type import exists. A type wins only when its own package is on-demand imported, the
+   * host lookup cannot rule out that the package exposes the type, and no other used type qualifies
+   * as a provider — exact imports always win over on-demand imports and never reach this fallback.
+   */
+  private Optional<String> findOnDemandWinner(
+      String simpleName, Set<String> qualifiedNames, Set<String> onDemandPackages) {
+    Set<String> providers = new LinkedHashSet<>();
+    for (String qualifiedName : qualifiedNames) {
+      String packageName = StringUtils.substringBeforeLast(qualifiedName, ".");
+      if (!onDemandPackages.contains(packageName)) {
+        continue;
+      }
+      Optional<Set<String>> packageTypes =
+          typeLookup.findImportablePackageTypes(packageName, currentType.getPackageName());
+      if (packageTypes.isEmpty() || packageTypes.get().contains(simpleName)) {
+        providers.add(qualifiedName);
+      }
+    }
+    if (providers.size() == 1) {
+      String winner = providers.iterator().next();
+      if (logger != null) {
+        logger.debug(
+            "Type '%s' binds simple name through type-import-on-demand; colliding types render"
+                + " fully qualified",
+            winner);
+      }
+      return Optional.of(winner);
+    }
+    return Optional.empty();
   }
 
   private static void trackTypeUsage(

@@ -43,6 +43,7 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.imports.TypeImportOnDemand;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
@@ -516,6 +517,80 @@ class ImportCollectorTest {
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
         "both wildcard owners expose the member, so unqualified usage would be ambiguous");
+  }
+
+  /** An exact type import covered by a unique type-import-on-demand package is redundant. */
+  @Test
+  void elidesExactTypeImportCoveredByTypeImportOnDemand() {
+    GenerationTargetDto classDef = targetWithTypeImportOnDemand(new TypeImportOnDemand("alpha"));
+
+    ImportCollector collector = new ImportCollector(new TypeName("com.example", "Dto"));
+    List<String> descriptions = describeImports(collector.collectImports(classDef));
+
+    assertEquals(
+        List.of("alpha.*"),
+        descriptions,
+        "exact import is redundant when the unique on-demand package covers the type");
+  }
+
+  /** The exact import stays when several on-demand packages may provide the same simple name. */
+  @Test
+  void keepsExactTypeImportWithAmbiguousOnDemandProviders() {
+    GenerationTargetDto classDef =
+        targetWithTypeImportOnDemand(
+            new TypeImportOnDemand("alpha"), new TypeImportOnDemand("beta"));
+
+    ImportCollector collector = new ImportCollector(new TypeName("com.example", "Dto"));
+    List<String> descriptions = describeImports(collector.collectImports(classDef));
+
+    assertEquals(
+        List.of("alpha.*", "alpha.Foo", "beta.*"),
+        descriptions,
+        "exact import keeps precedence when another on-demand package may expose the simple name");
+  }
+
+  /** The exact import stays when the host proves the package does not expose the type. */
+  @Test
+  void keepsExactTypeImportNotExposedByPackage() {
+    GenerationTargetDto classDef = targetWithTypeImportOnDemand(new TypeImportOnDemand("alpha"));
+
+    ImportCollector collector =
+        new ImportCollector(
+            new TypeName("com.example", "Dto"),
+            null,
+            org.javahelpers.codegen.ImportMemberLookup.unavailable(),
+            (packageName, usagePackage) -> java.util.Optional.of(Set.of("Other")));
+    List<String> descriptions = describeImports(collector.collectImports(classDef));
+
+    assertEquals(
+        List.of("alpha.*", "alpha.Foo"),
+        descriptions,
+        "host lookup proving absence keeps the exact import effective");
+  }
+
+  private static GenerationTargetDto targetWithTypeImportOnDemand(
+      TypeImportOnDemand... onDemandImports) {
+    return ClassDeclarationDtoBuilder.create()
+        .packageName("com.example")
+        .name("Dto")
+        .method(
+            m ->
+                m.methodName("use")
+                    .methodCodeDto(
+                        c -> {
+                          c.codeFormat("Object v = $type:T.class;")
+                              .codeArgument("type", TypeName.parse("alpha.Foo"));
+                          for (TypeImportOnDemand onDemand : onDemandImports) {
+                            c.codeBlockImport(onDemand);
+                          }
+                        }))
+        .buildTarget();
+  }
+
+  private static List<String> describeImports(ImportCollector collector) {
+    return collector.getSortedImports().stream()
+        .map(value -> (value.isStatic() ? "static " : "") + value.getFullyQualifiedName())
+        .toList();
   }
 
   /** A unique exact static import binds the simple name and renders the member unqualified. */
