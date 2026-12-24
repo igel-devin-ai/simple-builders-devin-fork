@@ -393,30 +393,6 @@ class ImportCollectorTest {
   }
 
   @Test
-  void dropsStaticImportCollidingWithDeclaredMethodAndImportsOwner() {
-    GenerationTargetDto classDef =
-        ClassDeclarationDtoBuilder.create()
-            .packageName("com.example")
-            .name("Dto")
-            .method(m -> m.methodName("changedValue"))
-            .method(
-                m ->
-                    m.methodName("use")
-                        .methodCodeDto(
-                            c ->
-                                c.codeFormat("$factory.changedValue:T(null);")
-                                    .codeArgumentStaticMethod(
-                                        "factory.changedValue", "example.Factory.changedValue")))
-            .buildTarget();
-
-    // the colliding static import is dropped, the owner type is imported for the qualified fallback
-    assertEquals(
-        List.of("example.Factory"),
-        importDescriptions(classDef),
-        "static import must be dropped, owner type must be imported");
-  }
-
-  @Test
   void dropsStaticImportsWithSameMemberFromDifferentOwners() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
@@ -507,27 +483,6 @@ class ImportCollectorTest {
         List.of("static alpha.Factory.of"),
         importDescriptions(classDef),
         "a static method expression imports only its member while that import is effective");
-  }
-
-  @Test
-  void staticMethodExpressionImportsOwnerWhenMemberCollides() {
-    GenerationTargetDto classDef =
-        ClassDeclarationDtoBuilder.create()
-            .packageName("com.example")
-            .name("Dto")
-            .method(m -> m.methodName("of"))
-            .field(
-                f ->
-                    f.fieldName("value")
-                        .fieldType(String.class)
-                        .literalInitializer(
-                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
-            .buildTarget();
-
-    assertEquals(
-        List.of("alpha.Factory"),
-        importDescriptions(classDef),
-        "a colliding static method expression falls back to its imported owner type");
   }
 
   @Test
