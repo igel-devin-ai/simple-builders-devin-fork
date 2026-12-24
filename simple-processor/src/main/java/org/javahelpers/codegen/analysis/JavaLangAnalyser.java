@@ -870,9 +870,11 @@ public final class JavaLangAnalyser {
    */
   public static boolean isOptionalOf(
       TypeMirror type, TypeMirror contentType, AnnotationProcessingContext context) {
+    TypeElement optionalElement = context.getTypeElement(Optional.class.getName());
     if (!(type instanceof DeclaredType declaredType)
         || declaredType.getTypeArguments().size() != 1
-        || !"java.util.Optional".equals(context.erasure(type).toString())) {
+        || optionalElement == null
+        || !declaredType.asElement().equals(optionalElement)) {
       return false;
     }
     return context.isSameType(declaredType.getTypeArguments().get(0), contentType);

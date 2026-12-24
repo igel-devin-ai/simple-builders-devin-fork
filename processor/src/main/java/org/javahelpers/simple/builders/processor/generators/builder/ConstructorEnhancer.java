@@ -138,8 +138,6 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                   codeDto.addStaticMethodArgument(
                       MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
                       MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
-                }
-                if (field.getGetterInfo().optional()) {
                   codeDto.append(
                       """
                       this.%s = $TrackedValue.initialValueOf:T(instance.%s());
