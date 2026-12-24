@@ -59,7 +59,7 @@ class TypeNameWildcardTest {
     assertNotEquals(upper, TypeNameWildcard.superBound(TypeName.of(Number.class)));
     assertNotEquals(upper, TypeNameWildcard.extendsBound(TypeName.of(Integer.class)));
     assertNotEquals(upper, TypeName.of(Number.class));
-    assertNotEquals(upper, null);
+    assertNotEquals(null, upper);
   }
 
   @Test
