@@ -1098,32 +1098,6 @@ public class BuilderDefinitionCreator {
         .findFirst();
   }
 
-  private static TypeMirror resolvedReturnType(
-      TypeElement dtoType, ExecutableElement method, BuilderProcessingContext context) {
-    // inherited generic methods must be resolved in the receiver's declared-type context,
-    // otherwise Optional<T> is compared instead of the substituted Optional<String>
-    if (dtoType != null && dtoType.asType() instanceof DeclaredType declared) {
-      return context.memberReturnType(declared, method);
-    }
-    return method.getReturnType();
-  }
-
-  private static boolean isCompatibleGetterType(
-      TypeMirror getterType, TypeMirror fieldType, BuilderProcessingContext context) {
-    return context.isSameType(getterType, fieldType)
-        || isOptionalOf(getterType, fieldType, context);
-  }
-
-  private static boolean isOptionalOf(
-      TypeMirror getterType, TypeMirror fieldType, BuilderProcessingContext context) {
-    if (!(getterType instanceof DeclaredType declaredType)
-        || declaredType.getTypeArguments().size() != 1
-        || !"java.util.Optional".equals(context.erasure(getterType).toString())) {
-      return false;
-    }
-    return context.isSameType(declaredType.getTypeArguments().get(0), fieldType);
-  }
-
   /**
    * Common method to create a BuilderFieldDto with all builder methods (setter, supplier, consumer,
    * helpers).
