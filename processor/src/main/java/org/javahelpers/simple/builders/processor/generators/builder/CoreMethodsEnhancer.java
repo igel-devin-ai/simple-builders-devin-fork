@@ -133,17 +133,18 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     return BuilderMethodDtoBuilder.create()
         .methodName("assertRequiredFieldIsSet")
         .modifier(AccessModifier.PRIVATE)
-        .isStatic(true)
+        .isStatic()
         .ordering(ORDERING_BUILD + 1)
         .priority(BuilderMethodDto.PRIORITY_HIGHEST)
-        .parameter(el -> el.parameterName("fieldName").parameterTypeName(TypeName.of(String.class)))
+        .parameter(el -> el.parameterName("fieldName").parameterTypeName(String.class))
         .parameter(el -> el.parameterName("field").parameterTypeName(createTrackedValueWildcard()))
         .methodCodeDto(
             mc ->
                 mc.codeFormat(
-                    "if (!field.isSet()) {\n"
-                        + "  throw new IllegalStateException(\"Required field '\" + fieldName + \"' must be set before calling build()\");\n"
-                        + "}"))
+                    """
+                    if (!field.isSet()) {
+                      throw new IllegalStateException("Required field '" + fieldName + "' must be set before calling build()");
+                    }"""))
         .javadoc(
             j ->
                 j.description("Ensures that the required field has been set on this builder.")
@@ -158,17 +159,18 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     return BuilderMethodDtoBuilder.create()
         .methodName("assertNonNullIfSet")
         .modifier(AccessModifier.PRIVATE)
-        .isStatic(true)
+        .isStatic()
         .ordering(ORDERING_BUILD + 2)
         .priority(BuilderMethodDto.PRIORITY_HIGHEST)
-        .parameter(el -> el.parameterName("fieldName").parameterTypeName(TypeName.of(String.class)))
+        .parameter(el -> el.parameterName("fieldName").parameterTypeName(String.class))
         .parameter(el -> el.parameterName("field").parameterTypeName(createTrackedValueWildcard()))
         .methodCodeDto(
             mc ->
                 mc.codeFormat(
-                    "if (field.isSet() && field.value() == null) {\n"
-                        + "  throw new IllegalStateException(\"Field '\" + fieldName + \"' is marked as non-null but null value was provided\");\n"
-                        + "}"))
+                    """
+                    if (field.isSet() && field.value() == null) {
+                      throw new IllegalStateException("Field '" + fieldName + "' is marked as non-null but null value was provided");
+                    }"""))
         .javadoc(
             j ->
                 j.description(
@@ -208,16 +210,9 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     // Add validation for required constructor fields (non-nullable AND no default)
     for (var field : builderDto.getConstructorFieldsForBuilder()) {
       if (field.isRequired()) {
-        code.append("assertRequiredFieldIsSet(\"")
-            .append(field.getFieldNameInBuilder())
-            .append("\", this.")
-            .append(field.getFieldNameInBuilder())
-            .append(");\n");
-        code.append("assertNonNullIfSet(\"")
-            .append(field.getFieldNameInBuilder())
-            .append("\", this.")
-            .append(field.getFieldNameInBuilder())
-            .append(");\n");
+        code.append(
+            "assertRequiredFieldIsSet(\"%1$s\", this.%1$s);\nassertNonNullIfSet(\"%1$s\", this.%1$s);\n"
+                .formatted(field.getFieldNameInBuilder()));
       }
     }
 
@@ -227,11 +222,8 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     // So we need null checks for ALL required fields, including primitives
     for (var field : builderDto.getSetterFieldsForBuilder()) {
       if (field.isRequired()) {
-        code.append("assertNonNullIfSet(\"")
-            .append(field.getFieldNameInBuilder())
-            .append("\", this.")
-            .append(field.getFieldNameInBuilder())
-            .append(");\n");
+        code.append(
+            "assertNonNullIfSet(\"%1$s\", this.%1$s);\n".formatted(field.getFieldNameInBuilder()));
       }
     }
 
