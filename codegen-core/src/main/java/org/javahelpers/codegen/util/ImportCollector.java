@@ -55,6 +55,7 @@ import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -79,6 +80,12 @@ public class ImportCollector {
   private final Map<String, Set<String>> typeUsageBySimpleName = new LinkedHashMap<>();
 
   private final TypeName currentType;
+
+  /**
+   * Member names declared anywhere in the compilation unit, tracked conservatively because static
+   * imports are unit-scoped.
+   */
+  private final Set<String> declaredMemberNames = new LinkedHashSet<>();
 
   /**
    * Creates a new ImportCollector for the specified type.
@@ -161,6 +168,7 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
+    declaredMemberNames.add(method.getMethodName());
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
     }
@@ -205,6 +213,9 @@ public class ImportCollector {
       enumeration.getConstants().stream()
           .flatMap(constant -> constant.getArguments().stream())
           .forEach(this::addExpressionImports);
+      enumeration.getConstants().stream()
+          .map(EnumConstantDto::getName)
+          .forEach(declaredMemberNames::add);
     }
 
     // Add field and constructor imports
@@ -221,6 +232,7 @@ public class ImportCollector {
    * @param field the field to analyze
    */
   private void addFieldImports(ClassFieldDto field) {
+    declaredMemberNames.add(field.getFieldName());
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
     addExpressionImports(field.getLiteralInitializer());
@@ -436,7 +448,9 @@ public class ImportCollector {
             .filter(StaticImport.class::isInstance)
             .map(StaticImport.class::cast)
             .filter(
-                value -> ownersByMember.getOrDefault(value.getMemberName(), Set.of()).size() > 1)
+                value ->
+                    declaredMemberNames.contains(value.getMemberName())
+                        || ownersByMember.getOrDefault(value.getMemberName(), Set.of()).size() > 1)
             .collect(Collectors.toCollection(LinkedHashSet::new));
 
     // A wildcard import of the same owner can still supply a dropped member. Drop it as well so

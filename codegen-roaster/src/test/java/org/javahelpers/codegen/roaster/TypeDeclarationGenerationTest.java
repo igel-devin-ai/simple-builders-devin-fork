@@ -196,6 +196,42 @@ class TypeDeclarationGenerationTest {
         """);
   }
 
+  @Test
+  void qualifiesStaticMethodCollidingWithDeclaredMethod() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(m -> m.methodName("of"))
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat("Object value = $factory.of:T();")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import static alpha.Factory.of;"), generated);
+    assertTrue(generated.contains("import alpha.Factory;"), generated);
+    assertTrue(generated.contains("Object value = Factory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Factory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   void rejectsCompactRecordConstructorsExplicitly(boolean nested) throws Exception {
