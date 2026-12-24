@@ -1050,12 +1050,12 @@ public class BuilderDefinitionCreator {
     }
     if (matches.size() == 1
         && !isCompatibleGetterType(
-            resolvedReturnType(dtoType, matches.get(0), context), fieldType, context)) {
+            matches.get(0).getReturnType(), fieldType, context)) {
       context.error(
           matches.get(0),
           "Getter mapped to builder property '%s' returns %s, expected %s or Optional<%s>",
           fieldName,
-          resolvedReturnType(dtoType, matches.get(0), context),
+          matches.get(0).getReturnType(),
           fieldType,
           fieldType);
       return Optional.empty();
@@ -1089,7 +1089,7 @@ public class BuilderDefinitionCreator {
                   && explicitPropertyName(candidate).isEmpty()
                   && candidate.getParameters().isEmpty()
                   && isOptionalOf(
-                      resolvedReturnType(dtoType, candidate, context), fieldType, context)
+                      candidate.getReturnType(), fieldType, context)
                   && context.isAccessibleFromGeneratedPackage(candidate);
             })
         .sorted(
@@ -1183,10 +1183,7 @@ public class BuilderDefinitionCreator {
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
                     .optional(
-                        isOptionalOf(
-                            resolvedReturnType(dtoTypeElement, g, context),
-                            fieldTypeMirror,
-                            context))
+                        JavaLangAnalyser.isOptionalOf(g.getReturnType(), fieldTypeMirror, context))
                     .build()));
     // Check if field has non-null constraint (annotation or primitive type)
     if (FieldAnnotationExtractor.hasNonNullConstraint(param)
