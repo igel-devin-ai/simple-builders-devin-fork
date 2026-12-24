@@ -460,7 +460,7 @@ public record BuilderConfiguration(
    * @return the merged value
    */
   private static OptionState mergeOptionState(OptionState other, OptionState thisValue) {
-    return other != UNSET ? other : thisValue;
+    return other == UNSET ? thisValue : other;
   }
 
   /**
@@ -472,7 +472,7 @@ public record BuilderConfiguration(
    */
   private static AccessModifier mergeAccessModifier(
       AccessModifier other, AccessModifier thisValue) {
-    return other != AccessModifier.DEFAULT ? other : thisValue;
+    return other == AccessModifier.DEFAULT ? thisValue : other;
   }
 
   /**
