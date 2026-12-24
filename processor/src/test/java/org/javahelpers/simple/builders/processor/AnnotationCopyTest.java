@@ -83,12 +83,8 @@ class AnnotationCopyTest {
         generated,
         """
         public IgnoredSetterDto build() {
-          if (!this.isStatic.isSet()) {
-            throw new IllegalStateException("Required field 'isStatic' must be set before calling build()");
-          }
-          if (this.isStatic.value() == null) {
-            throw new IllegalStateException("Field 'isStatic' is marked as non-null but null value was provided");
-          }
+          assertRequiredFieldIsSet("isStatic", this.isStatic);
+          assertNonNullIfSet("isStatic", this.isStatic);
           IgnoredSetterDto result = new IgnoredSetterDto(this.isStatic.value());
           return result;
         }
@@ -532,6 +528,9 @@ class AnnotationCopyTest {
                 generateVarArgsHelpers = OptionState.DISABLED,
                 generateStringFormatHelpers = OptionState.DISABLED,
                 generateAddToCollectionHelpers = OptionState.DISABLED,
+                generateAddToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
                 generateWithInterface = OptionState.DISABLED
             ))
             public class MyDto {
@@ -703,6 +702,9 @@ class AnnotationCopyTest {
                 generateVarArgsHelpers = OptionState.DISABLED,
                 generateStringFormatHelpers = OptionState.DISABLED,
                 generateAddToCollectionHelpers = OptionState.DISABLED,
+                generateAddToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
                 generateWithInterface = OptionState.DISABLED
             ))
             public class MyDto {

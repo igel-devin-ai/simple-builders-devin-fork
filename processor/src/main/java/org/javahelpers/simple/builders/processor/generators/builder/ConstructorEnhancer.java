@@ -141,6 +141,11 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                       getterName, fieldName, getterName);
                   codeDto.addCodeBlockImport(IllegalArgumentException.class);
                 }
+                if (field.getGetterInfo().optional()) {
+                  codeDto.addStaticMethodArgument(
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
+                }
                 codeDto.append(
                     field.getGetterInfo().optional()
                         ? """

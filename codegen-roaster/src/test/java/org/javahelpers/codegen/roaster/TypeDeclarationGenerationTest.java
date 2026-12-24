@@ -365,7 +365,7 @@ class TypeDeclarationGenerationTest {
 
   /** A constructor declared without parameters is not silently rewritten to the canonical form. */
   @Test
-  void rejectsParameterlessRecordConstructorAsCompactForm() throws Exception {
+  void rejectsParameterlessRecordConstructorAsCompactForm() {
     GenerationTargetDto classDef =
         target(
             "com.example",

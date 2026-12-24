@@ -46,6 +46,7 @@ import javax.lang.model.element.Modifier;
 import javax.lang.model.element.RecordComponentElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import org.apache.commons.collections4.CollectionUtils;
@@ -835,13 +836,64 @@ public final class JavaLangAnalyser {
               String name = candidate.getSimpleName().toString();
               return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
                   && candidate.getParameters().isEmpty()
-                  && context.isSameType(candidate.getReturnType(), fieldTypeMirror)
+                  && isCompatibleGetterType(
+                      resolvedReturnType(dtoType, candidate, context), fieldTypeMirror, context)
                   && context.isAccessibleFromGeneratedPackage(candidate);
             })
         .sorted(
             Comparator.comparingInt((ExecutableElement m) -> getterPreference(m, fieldName))
                 .thenComparing(m -> m.getSimpleName().toString()))
         .toList();
+  }
+
+  /**
+   * Resolves the return type of a method in the receiver's declared-type context, substituting
+   * actual type arguments for inherited generic methods.
+   *
+   * @param receiverType the type the method is used on
+   * @param method the method element, possibly inherited
+   * @param context processing context
+   * @return return type with receiver type arguments substituted where possible
+   */
+  public static TypeMirror resolvedReturnType(
+      TypeElement receiverType, ExecutableElement method, AnnotationProcessingContext context) {
+    if (receiverType != null && receiverType.asType() instanceof DeclaredType declared) {
+      return context.memberReturnType(declared, method);
+    }
+    return method.getReturnType();
+  }
+
+  /**
+   * Checks whether a getter type is compatible with a property type: either the same type or {@code
+   * Optional} of the property type.
+   *
+   * @param getterType the getter return type
+   * @param propertyType the property type
+   * @param context processing context
+   * @return true when the getter type is the property type or an {@code Optional} of it
+   */
+  public static boolean isCompatibleGetterType(
+      TypeMirror getterType, TypeMirror propertyType, AnnotationProcessingContext context) {
+    return context.isSameType(getterType, propertyType)
+        || isOptionalOf(getterType, propertyType, context);
+  }
+
+  /**
+   * Checks whether a type is {@code java.util.Optional} of a given content type.
+   *
+   * @param type the type to check
+   * @param contentType the expected content type
+   * @param context processing context
+   * @return true when {@code type} is {@code Optional<contentType>}
+   */
+  public static boolean isOptionalOf(
+      TypeMirror type, TypeMirror contentType, AnnotationProcessingContext context) {
+    if (!(type instanceof DeclaredType declaredType)
+        || declaredType.getTypeArguments().size() != 1
+        || !"java.util.Optional".equals(context.erasure(type).toString())) {
+      return false;
+    }
+    return context.isSameType(declaredType.getTypeArguments().get(0), contentType);
   }
 
   /**

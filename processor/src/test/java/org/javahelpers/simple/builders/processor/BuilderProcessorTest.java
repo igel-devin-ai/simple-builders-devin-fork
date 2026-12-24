@@ -328,8 +328,8 @@ class BuilderProcessorTest {
         "[DEBUG] simple-builders: Starting BuilderProcessor...",
         "[DEBUG] simple-builders: Loaded global configuration from compiler arguments: BuilderConfiguration[verbose=ENABLED]",
         "[DEBUG] simple-builders: Initializing generator registry",
-        "[DEBUG] simple-builders: ├─ Loaded 15 method generators and 10 builder enhancers total",
-        "[DEBUG] simple-builders: └─ Initialized GeneratorRegistry with 15 method generators and 10 builder",
+        "[DEBUG] simple-builders: ├─ Loaded 18 method generators and 10 builder enhancers total",
+        "[DEBUG] simple-builders: └─ Initialized GeneratorRegistry with 18 method generators and 10 builder",
         // Round 1 — start
         "[DEBUG] simple-builders: PROCESSING ROUND START",
         "[DEBUG] simple-builders: Found 1 annotated elements.",
@@ -1992,9 +1992,7 @@ class BuilderProcessorTest {
         """
         @Override
         public BuildDoc build() {
-            if (this.x.isSet() && this.x.value() == null) {
-                throw new IllegalStateException("Field 'x' is marked as non-null but null value was provided");
-            }
+            assertNonNullIfSet("x", this.x);
             BuildDoc result = new BuildDoc();
             this.x.ifSet(result::setX);
             return result;
@@ -2253,12 +2251,8 @@ class BuilderProcessorTest {
         generatedCode,
         """
         public NonNullValidation build() {
-            if (this.primitiveField.isSet() && this.primitiveField.value() == null) {
-                throw new IllegalStateException("Field 'primitiveField' is marked as non-null but null value was provided");
-            }
-            if (this.requiredField.isSet() && this.requiredField.value() == null) {
-                throw new IllegalStateException("Field 'requiredField' is marked as non-null but null value was provided");
-            }
+            assertNonNullIfSet("primitiveField", this.primitiveField);
+            assertNonNullIfSet("requiredField", this.requiredField);
             NonNullValidation result = new NonNullValidation();
             this.optionalField.ifSet(result::setOptionalField);
             this.primitiveField.ifSet(result::setPrimitiveField);

@@ -24,10 +24,6 @@ on:
     workflows: ["Java CI with Maven"]
     types: [completed]
 
-permissions:
-  contents: read
-  actions: read
-
 concurrency:
   group: fork-sonar-${{ github.event.workflow_run.id }}
   cancel-in-progress: true
@@ -43,6 +39,8 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name != github.event.workflow_run.repository.full_name
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     outputs:
       present: ${{ steps.check.outputs.present }}
     steps:
@@ -64,6 +62,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: fork-ci
+    permissions:
+      actions: read
+      contents: read
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:

@@ -152,6 +152,9 @@ Create reusable configuration presets with custom template annotations. The buil
     generateStringFormatHelpers = OptionState.DISABLED,
     generateUpdateHelpers = OptionState.DISABLED,
     generateAddToCollectionHelpers = OptionState.DISABLED,
+    generateAddToMapHelpers = OptionState.DISABLED,
+    generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+    generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
     generateUnboxedOptional = OptionState.DISABLED,
     copyTypeAnnotations = OptionState.DISABLED,
     usingArrayListBuilder = OptionState.DISABLED,
@@ -635,7 +638,92 @@ PersonDto person = PersonDtoBuilder.create()
     .build();
 ```
 
-**When DISABLED**: No addTo helper methods are generated; must use collection setters or consumer methods.
+**When DISABLED**: No direct `addTo` helper methods are generated; must use collection setters or consumer methods. The builder-consumer overloads described below are also omitted because they delegate to these direct helpers.
+
+---
+
+#### `generateAddByBuilderToCollectionHelpers`
+
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddByBuilderToCollectionHelpers=ENABLED|DISABLED`
+
+Generates flat `addToFieldName(Consumer<ElementBuilder>)` overloads for List and Set fields whose element type has a usable builder.
+
+**When ENABLED**:
+```java
+public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer) {
+    TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();
+    elementBuilderConsumer.accept(elementBuilder);
+    return addToTasks(elementBuilder.build());
+}
+
+// Usage
+ProjectDto project = ProjectDtoBuilder.create()
+    .name("Example")
+    .addToTasks(task -> task.title("Write documentation"))
+    .build();
+```
+
+The overload delegates to the direct `addToFieldName(element)` helper, so it is generated only when `generateAddToCollectionHelpers` is also enabled. It is omitted when the element type has no usable builder or is itself a functional interface, where a lambda would otherwise be ambiguous with `addToTasks(TaskOperation element)`.
+
+**When DISABLED**: Only the direct `addToFieldName(element)` helpers are generated; the flat builder-consumer overloads are omitted.
+
+---
+
+#### `generateAddToMapHelpers`
+
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddToMapHelpers=ENABLED|DISABLED`
+
+Generates `addToFieldName(key, value)` helper methods for parameterized Map fields to add single entries. The generated method copies existing entries, uses `put` semantics, and therefore replaces an existing value for the same key.
+
+**When ENABLED**:
+```java
+// Generated method
+public ProjectDtoBuilder addToMetadata(String key, String value) {
+    Map<String, String> newMap = new LinkedHashMap<>();
+    if (this.metadata.isSet()) {
+        newMap.putAll(this.metadata.value());
+    }
+    newMap.put(key, value);
+    this.metadata = changedValue(newMap);
+    return this;
+}
+
+// Usage
+ProjectDto project = ProjectDtoBuilder.create()
+    .addToMetadata("author", "John Doe")
+    .addToMetadata("author", "Jane Doe") // replaces the previous value
+    .build();
+```
+
+For interface-typed maps, the internal copy uses `LinkedHashMap`. For concrete map types, the declared implementation is used when it has an accessible no-argument constructor; otherwise no add helper is generated for that field. Null keys and values are passed through to that backing implementation.
+
+**When DISABLED**: No flat addTo helper methods are generated for Map fields; use the regular setters or consumer methods instead.
+
+---
+
+#### `generateAddByBuilderToMapHelpers`
+
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddByBuilderToMapHelpers=ENABLED|DISABLED`
+
+Generates flat `addToFieldName(key, Consumer<ValueBuilder>)` overloads for parameterized Map fields whose value type has a usable builder. These overloads delegate to the direct `addToFieldName(key, value)` helper and therefore also require `generateAddToMapHelpers` to be enabled.
+
+**When ENABLED**:
+```java
+public SponsorRegistryDtoBuilder addToSponsors(String key, Consumer<SponsorDtoBuilder> valueBuilderConsumer) {
+    SponsorDtoBuilder valueBuilder = SponsorDtoBuilder.create();
+    valueBuilderConsumer.accept(valueBuilder);
+    return addToSponsors(key, valueBuilder.build());
+}
+
+// Usage
+SponsorRegistryDto registry = SponsorRegistryDtoBuilder.create()
+    .addToSponsors("main", sponsor -> sponsor.name("ACME"))
+    .build();
+```
+
+This overload is omitted when the value type has no usable builder or is itself a functional interface, where a lambda would otherwise be ambiguous with the direct `(key, value)` overload. As with other overloaded consumer helpers, passing an untyped `null` as the second argument is ambiguous and requires a cast.
+
+**When DISABLED**: The direct `(key, value)` helper remains available, but no builder-consumer overload is generated for map values.
 
 ---
 
@@ -732,7 +820,7 @@ public TeamDtoBuilder members(Consumer<ArrayListBuilderWithElementBuilders<Perso
     .add(person -> person.name("Bob").age(25)))
 ```
 
-**When DISABLED**: No builder consumer methods for complex list elements; must construct objects separately.
+**When DISABLED**: No builder consumer methods for complex list elements; must construct objects separately. This setting does not control flat `addToFieldName(Consumer<ElementBuilder>)` overloads; use `generateAddByBuilderToCollectionHelpers` for those.
 
 ---
 
@@ -782,7 +870,7 @@ public TeamDtoBuilder uniqueMembers(Consumer<HashSetBuilderWithElementBuilders<P
     .add(person -> person.name("Bob").email("bob@example.com")))
 ```
 
-**When DISABLED**: No builder consumer methods for complex set elements; must construct objects separately.
+**When DISABLED**: No builder consumer methods for complex set elements; must construct objects separately. This setting does not control flat `addToFieldName(Consumer<ElementBuilder>)` overloads; use `generateAddByBuilderToCollectionHelpers` for those.
 
 ---
 
@@ -1517,6 +1605,9 @@ The built-in `@SimpleMinimalBuilder` is the simplest way to get a lightweight bu
     generateStringFormatHelpers = OptionState.DISABLED,
     generateUpdateHelpers = OptionState.DISABLED,
     generateAddToCollectionHelpers = OptionState.DISABLED,
+    generateAddToMapHelpers = OptionState.DISABLED,
+    generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+    generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
     generateUnboxedOptional = OptionState.DISABLED,
     copyTypeAnnotations = OptionState.DISABLED,
     usingArrayListBuilder = OptionState.DISABLED,
@@ -1781,6 +1872,9 @@ methodAccess = AccessModifier.PRIVATE
 -Asimplebuilder.generateStringFormatHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateUpdateHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED
+-Asimplebuilder.generateAddToMapHelpers=ENABLED|DISABLED
+-Asimplebuilder.generateAddByBuilderToMapHelpers=ENABLED|DISABLED
+-Asimplebuilder.generateAddByBuilderToCollectionHelpers=ENABLED|DISABLED
 -Asimplebuilder.generateUnboxedOptional=ENABLED|DISABLED
 -Asimplebuilder.copyTypeAnnotations=ENABLED|DISABLED
 
@@ -1852,6 +1946,10 @@ methodAccess = AccessModifier.PRIVATE
     generateVarArgsHelpers = OptionState.ENABLED,
     generateStringFormatHelpers = OptionState.ENABLED,
     generateUpdateHelpers = OptionState.ENABLED,
+    generateAddToCollectionHelpers = OptionState.ENABLED,
+    generateAddByBuilderToCollectionHelpers = OptionState.ENABLED,
+    generateAddToMapHelpers = OptionState.ENABLED,
+    generateAddByBuilderToMapHelpers = OptionState.ENABLED,
     generateUnboxedOptional = OptionState.ENABLED,
     
     // Collection Helpers
