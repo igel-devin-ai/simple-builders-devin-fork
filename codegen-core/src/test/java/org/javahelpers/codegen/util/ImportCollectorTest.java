@@ -43,6 +43,7 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.imports.TypeImportOnDemand;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
@@ -442,8 +443,9 @@ class ImportCollectorTest {
         "no static import for either colliding member, both owner types imported");
   }
 
+  /** Wildcard imports stay effective; the explicit resolution never binds colliding members. */
   @Test
-  void dropsWildcardImportSupplyingCollidingMemberFromSameOwner() {
+  void keepsWildcardImportButResolvesCollidingMembersQualified() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -461,11 +463,185 @@ class ImportCollectorTest {
                                             TypeName.parse("alpha.FirstFactory"), "*"))))
             .buildTarget();
 
-    // the wildcard import cannot supply the colliding member either and is dropped with it
+    // the wildcard import remains effective for raw code blocks; rendering no longer infers
+    // unqualified usage from it because the explicit resolution decides per reference
     assertEquals(
-        List.of("alpha.FirstFactory", "beta.SecondFactory"),
+        List.of("static alpha.FirstFactory.*", "alpha.FirstFactory", "beta.SecondFactory"),
         importDescriptions(classDef),
-        "wildcard import of the same owner must be dropped as well");
+        "wildcard import stays effective once rendering resolves references explicitly");
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "single wildcard owner is the only possible provider once ambiguous exacts are dropped");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "colliding member renders owner-qualified for the second owner as well");
+  }
+
+  /** Host member lookup decides which wildcard owner can provide the member. */
+  @Test
+  void resolvesWildcardBindingThroughHostMemberLookup() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
+                                    .codeBlockImport(
+                                        new StaticImport(TypeName.parse("alpha.FirstFactory"), "*"))
+                                    .codeBlockImport(
+                                        new StaticImport(
+                                            TypeName.parse("beta.SecondFactory"), "*"))))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(
+                new TypeName("com.example", "Dto"),
+                null,
+                (owner, usagePackage) ->
+                    java.util.Optional.of(
+                        "alpha.FirstFactory".equals(owner) ? Set.of("of") : Set.of()))
+            .collectImports(classDef)
+            .getImportResolution();
+
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "only alpha exposes the member accessibly, so its reference binds unqualified");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "beta does not expose the member and must render owner-qualified");
+  }
+
+  /** Two wildcard owners exposing the same member make the simple name ambiguous. */
+  @Test
+  void resolvesAmbiguousWildcardProvidersQualified() {
+    ImportResolution resolution =
+        new ImportResolution(
+            Set.of(
+                new StaticImport(TypeName.parse("alpha.FirstFactory"), "*"),
+                new StaticImport(TypeName.parse("beta.SecondFactory"), "*")),
+            new ImportCollector(new TypeName("com.example", "Dto")).getCollidingSimpleNames(),
+            (owner, usagePackage) -> java.util.Optional.of(Set.of("of")),
+            "com.example");
+
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "both wildcard owners expose the member, so unqualified usage would be ambiguous");
+  }
+
+  /** An exact type import covered by a unique type-import-on-demand package is redundant. */
+  @Test
+  void elidesExactTypeImportCoveredByTypeImportOnDemand() {
+    GenerationTargetDto classDef = targetWithTypeImportOnDemand(new TypeImportOnDemand("alpha"));
+
+    ImportCollector collector = new ImportCollector(new TypeName("com.example", "Dto"));
+    List<String> descriptions = describeImports(collector.collectImports(classDef));
+
+    assertEquals(
+        List.of("alpha.*"),
+        descriptions,
+        "exact import is redundant when the unique on-demand package covers the type");
+  }
+
+  /** The exact import stays when several on-demand packages may provide the same simple name. */
+  @Test
+  void keepsExactTypeImportWithAmbiguousOnDemandProviders() {
+    GenerationTargetDto classDef =
+        targetWithTypeImportOnDemand(
+            new TypeImportOnDemand("alpha"), new TypeImportOnDemand("beta"));
+
+    ImportCollector collector = new ImportCollector(new TypeName("com.example", "Dto"));
+    List<String> descriptions = describeImports(collector.collectImports(classDef));
+
+    assertEquals(
+        List.of("alpha.*", "alpha.Foo", "beta.*"),
+        descriptions,
+        "exact import keeps precedence when another on-demand package may expose the simple name");
+  }
+
+  /** The exact import stays when the host proves the package does not expose the type. */
+  @Test
+  void keepsExactTypeImportNotExposedByPackage() {
+    GenerationTargetDto classDef = targetWithTypeImportOnDemand(new TypeImportOnDemand("alpha"));
+
+    ImportCollector collector =
+        new ImportCollector(
+            new TypeName("com.example", "Dto"),
+            null,
+            org.javahelpers.codegen.ImportMemberLookup.unavailable(),
+            (packageName, usagePackage) -> java.util.Optional.of(Set.of("Other")));
+    List<String> descriptions = describeImports(collector.collectImports(classDef));
+
+    assertEquals(
+        List.of("alpha.*", "alpha.Foo"),
+        descriptions,
+        "host lookup proving absence keeps the exact import effective");
+  }
+
+  private static GenerationTargetDto targetWithTypeImportOnDemand(
+      TypeImportOnDemand... onDemandImports) {
+    return ClassDeclarationDtoBuilder.create()
+        .packageName("com.example")
+        .name("Dto")
+        .method(
+            m ->
+                m.methodName("use")
+                    .methodCodeDto(
+                        c -> {
+                          c.codeFormat("Object v = $type:T.class;")
+                              .codeArgument("type", TypeName.parse("alpha.Foo"));
+                          for (TypeImportOnDemand onDemand : onDemandImports) {
+                            c.codeBlockImport(onDemand);
+                          }
+                        }))
+        .buildTarget();
+  }
+
+  private static List<String> describeImports(ImportCollector collector) {
+    return collector.getSortedImports().stream()
+        .map(value -> (value.isStatic() ? "static " : "") + value.getFullyQualifiedName())
+        .toList();
+  }
+
+  /** A unique exact static import binds the simple name and renders the member unqualified. */
+  @Test
+  void resolvesUniqueExactStaticImportUnqualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "unique exact static import binds the simple member name");
   }
 
   @Test
@@ -552,7 +728,7 @@ class ImportCollectorTest {
 
   /** A method declared in the same nested type hides the static method import there. */
   @Test
-  void dropsStaticImportHiddenInSameNestedType() {
+  void keepsStaticImportHiddenInSameNestedTypeButResolvesQualified() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -570,7 +746,23 @@ class ImportCollectorTest {
                                             TypeName.parse("alpha.Factory"), "of"))))
             .buildTarget();
 
-    assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
+    // the import stays effective for outer scopes; only resolution inside the hidden scope
+    // falls back to owner-qualified rendering
+    assertEquals(List.of("static alpha.Factory.of", "alpha.Factory"), importDescriptions(classDef));
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto")),
+        "outer scope still binds the unqualified member");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto", "Nested")),
+        "declared method hides the import inside the nested type");
   }
 
   /** A method declared by an enclosing type hides the static import in nested types. */
@@ -598,7 +790,7 @@ class ImportCollectorTest {
 
   /** Record components hide same-named static method usages inside the record through accessors. */
   @Test
-  void dropsStaticImportHiddenByRecordComponentAccessor() {
+  void keepsStaticImportHiddenByRecordComponentAccessorButResolvesQualified() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -617,12 +809,28 @@ class ImportCollectorTest {
                                             TypeName.parse("alpha.Factory"), "of"))))
             .buildTarget();
 
-    assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
+    // the import stays effective for outer scopes; only resolution inside the hidden scope
+    // falls back to owner-qualified rendering
+    assertEquals(List.of("static alpha.Factory.of", "alpha.Factory"), importDescriptions(classDef));
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto")),
+        "outer scope still binds the unqualified member");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto", "Nested")),
+        "record component accessor hides the import inside the record");
   }
 
   /** Enum constant class-body methods hide same-named static usages inside that body. */
   @Test
-  void dropsStaticImportHiddenInEnumConstantBody() {
+  void keepsStaticImportHiddenInEnumConstantBodyButResolvesQualified() {
     EnumConstantDto constant = new EnumConstantDto();
     constant.setName("VALUE");
     MethodDto method = new MethodDto();
@@ -641,7 +849,23 @@ class ImportCollectorTest {
             .nestedEnum(e -> e.name("Mode").constant(constant))
             .buildTarget();
 
-    assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
+    // the import stays effective for outer scopes; only resolution inside the hidden scope
+    // falls back to owner-qualified rendering
+    assertEquals(List.of("static alpha.Factory.of", "alpha.Factory"), importDescriptions(classDef));
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto")),
+        "outer scope still binds the unqualified member");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto", "Mode", "VALUE")),
+        "constant body method hides the import inside the constant class body");
   }
 
   /** A record component accessor does not hide usages outside the record declaration. */

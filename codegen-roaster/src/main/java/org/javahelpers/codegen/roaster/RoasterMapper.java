@@ -25,16 +25,15 @@
 package org.javahelpers.codegen.roaster;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
-import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
@@ -48,6 +47,7 @@ import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
+import org.javahelpers.codegen.util.ImportResolution;
 import org.javahelpers.codegen.util.JavaLiterals;
 
 /** Helper functions to create Roaster-compatible source code strings from DTOs. */
@@ -290,8 +290,36 @@ public final class RoasterMapper {
       ValueExpression expression,
       CollidingSimpleNames collidingSimpleNames,
       Collection<? extends ImportStatement> unitImports) {
+    return mapValueExpression(
+        expression, new ImportResolution(new LinkedHashSet<>(unitImports), collidingSimpleNames));
+  }
+
+  /**
+   * Maps a value expression to its Java source representation, resolving static method invocations
+   * through the explicit import rendering resolution of the compilation unit.
+   *
+   * @param expression value expression
+   * @param resolution import binding and rendering resolution
+   * @return Java source representation of the value
+   */
+  public static String mapValueExpression(ValueExpression expression, ImportResolution resolution) {
+    return mapValueExpression(expression, resolution, List.of());
+  }
+
+  /**
+   * Maps a value expression like {@link #mapValueExpression(ValueExpression, ImportResolution)},
+   * resolving static methods at a usage site inside the given lexical type path.
+   *
+   * @param expression value expression
+   * @param resolution import binding and rendering resolution
+   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @return Java source representation of the value
+   */
+  public static String mapValueExpression(
+      ValueExpression expression, ImportResolution resolution, List<String> usageTypePath) {
+    CollidingSimpleNames collidingSimpleNames = resolution.collisions();
     if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD) {
-      return mapStaticMethodInvocation(expression, collidingSimpleNames, unitImports);
+      return mapStaticMethodInvocation(expression, resolution, usageTypePath);
     } else if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
@@ -311,32 +339,26 @@ public final class RoasterMapper {
   }
 
   /**
-   * Renders a static method invocation: bare method name when the owner's static import is
-   * effective in the compilation unit, collision-aware {@code Owner.method()} otherwise.
+   * Renders a static method invocation according to the explicit rendering resolution: bare method
+   * name, collision-aware {@code Owner.method()} or fully qualified {@code alpha.Owner.method()}.
    */
   private static String mapStaticMethodInvocation(
-      ValueExpression expression,
-      CollidingSimpleNames collidingSimpleNames,
-      Collection<? extends ImportStatement> unitImports) {
+      ValueExpression expression, ImportResolution resolution, List<String> usageTypePath) {
     TypeName owner = expression.getReferencedType();
     String methodName = expression.getValue();
-    if (hasStaticImport(owner, methodName, unitImports)) {
-      return methodName + "()";
-    }
-    return mapType(owner, collidingSimpleNames) + "." + methodName + "()";
+    return switch (resolution.resolveStaticMethod(owner, methodName, usageTypePath)) {
+      case UNQUALIFIED -> methodName + "()";
+      case OWNER_QUALIFIED -> mapType(owner, resolution.collisions()) + "." + methodName + "()";
+      case FULLY_QUALIFIED -> fullyQualifiedOwner(owner) + "." + methodName + "()";
+    };
   }
 
-  /** Returns whether {@code methodName} is statically importable from {@code owner}. */
-  private static boolean hasStaticImport(
-      TypeName owner, String methodName, Collection<? extends ImportStatement> unitImports) {
-    return unitImports.stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .anyMatch(
-            value ->
-                value.getType().getRawQualifiedName().equals(owner.getRawQualifiedName())
-                    && (methodName.equals(value.getMemberName())
-                        || "*".equals(value.getMemberName())));
+  /** Returns the raw fully qualified owner type name usable as a static-access qualifier. */
+  static String fullyQualifiedOwner(TypeName owner) {
+    if (owner instanceof TypeNameGeneric genericType) {
+      return fullyQualifiedOwner(genericType.getRawType());
+    }
+    return owner.getFullQualifiedName();
   }
 
   /**
@@ -409,14 +431,35 @@ public final class RoasterMapper {
       CodeTemplateDto codeDto,
       CollidingSimpleNames collidingSimpleNames,
       Collection<? extends ImportStatement> unitImports) {
-    Map<String, Set<String>> staticImports =
-        unitImports.stream()
-            .filter(StaticImport.class::isInstance)
-            .map(StaticImport.class::cast)
-            .collect(
-                Collectors.groupingBy(
-                    value -> value.getType().getRawQualifiedName(),
-                    Collectors.mapping(StaticImport::getMemberName, Collectors.toSet())));
+    return resolveCodeTemplate(
+        codeDto, new ImportResolution(new LinkedHashSet<>(unitImports), collidingSimpleNames));
+  }
+
+  /**
+   * Resolves the JavaPoet-style named template used in CodeTemplateDto to plain Java source code,
+   * deciding static-method references through the explicit import rendering resolution.
+   *
+   * @param codeDto code template DTO
+   * @param resolution import binding and rendering resolution
+   * @return resolved Java source code
+   */
+  public static String resolveCodeTemplate(CodeTemplateDto codeDto, ImportResolution resolution) {
+    return resolveCodeTemplate(codeDto, resolution, List.of());
+  }
+
+  /**
+   * Resolves the code template like {@link #resolveCodeTemplate(CodeTemplateDto,
+   * ImportResolution)}, deciding static-method references at a usage site inside the given lexical
+   * type path.
+   *
+   * @param codeDto code template DTO
+   * @param resolution import binding and rendering resolution
+   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @return resolved Java source code
+   */
+  public static String resolveCodeTemplate(
+      CodeTemplateDto codeDto, ImportResolution resolution, List<String> usageTypePath) {
+    CollidingSimpleNames collidingSimpleNames = resolution.collisions();
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
       String label = placeHolderValue.getLabel();
@@ -427,12 +470,12 @@ public final class RoasterMapper {
       } else if (placeHolderValue instanceof MethodCodeStaticMethodReference methodReference) {
         TypeName owner = methodReference.getValue();
         String methodName = methodReference.getMethodName();
-        Set<String> importedMethods =
-            staticImports.getOrDefault(owner.getRawQualifiedName(), Set.of());
         String reference =
-            importedMethods.contains(methodName) || importedMethods.contains("*")
-                ? methodName
-                : mapType(owner, collidingSimpleNames) + "." + methodName;
+            switch (resolution.resolveStaticMethod(owner, methodName, usageTypePath)) {
+              case UNQUALIFIED -> methodName;
+              case OWNER_QUALIFIED -> mapType(owner, collidingSimpleNames) + "." + methodName;
+              case FULLY_QUALIFIED -> fullyQualifiedOwner(owner) + "." + methodName;
+            };
         code = code.replace("$" + label + ":T", reference);
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
         code =

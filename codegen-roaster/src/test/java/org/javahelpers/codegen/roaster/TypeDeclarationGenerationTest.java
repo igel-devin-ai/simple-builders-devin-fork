@@ -49,6 +49,7 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -1228,6 +1229,152 @@ class TypeDeclarationGenerationTest {
     assertCompiles(generated);
   }
 
+  /** Host lookup proves only one wildcard owner exposes the member: it binds unqualified. */
+  @Test
+  void bindsUniqueWildcardProviderUnqualified() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")
+                                        .codeBlockImport(
+                                            new StaticImport(
+                                                TypeName.parse("alpha.FirstFactory"), "*"))))
+                .build());
+
+    String generated =
+        generate(target, (owner, usagePackage) -> java.util.Optional.of(java.util.Set.of("of")));
+
+    assertTrue(generated.contains("import static alpha.FirstFactory.*;"), generated);
+    assertTrue(generated.contains("import beta.SecondFactory;"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
+    assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  /** A type covered by type-import-on-demand renders simple without its exact import. */
+  @Test
+  void elidesExactTypeImportCoveredByTypeImportOnDemand() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat("Object type = $type:T.class;")
+                                        .codeArgument("type", TypeName.parse("alpha.Foo"))
+                                        .codeBlockImport(
+                                            new org.javahelpers.codegen.model.imports
+                                                .TypeImportOnDemand("alpha"))))
+                .build());
+
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import alpha.*;"), generated);
+    assertFalse(generated.contains("import alpha.Foo;"), generated);
+    assertTrue(generated.contains("Object type = Foo.class;"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Foo {
+        }
+        """);
+  }
+
+  /** Host lookup exposes the member on both wildcard owners: both render owner-qualified. */
+  @Test
+  void qualifiesAmbiguousWildcardProviders() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")
+                                        .codeBlockImport(
+                                            new StaticImport(
+                                                TypeName.parse("alpha.FirstFactory"), "*"))
+                                        .codeBlockImport(
+                                            new StaticImport(
+                                                TypeName.parse("beta.SecondFactory"), "*"))))
+                .build());
+
+    String generated =
+        generate(target, (owner, usagePackage) -> java.util.Optional.of(java.util.Set.of("of")));
+
+    assertTrue(generated.contains("Object first = FirstFactory.of();"), generated);
+    assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
   @Test
   void rendersTopLevelEnumConstantBodyAsTextBlock() throws Exception {
     GenerationTargetDto classDef =
@@ -1328,7 +1475,14 @@ class TypeDeclarationGenerationTest {
   }
 
   private static String generate(GenerationTargetDto classDef) throws Exception {
+    return generate(classDef, org.javahelpers.codegen.ImportMemberLookup.unavailable());
+  }
+
+  private static String generate(
+      GenerationTargetDto classDef, org.javahelpers.codegen.ImportMemberLookup lookup)
+      throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+    env.withImportMemberLookup(lookup);
     new RoasterCodeGenerator(
             env,
             new RoasterSourceFormatter(
