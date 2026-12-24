@@ -1992,9 +1992,7 @@ class BuilderProcessorTest {
         """
         @Override
         public BuildDoc build() {
-            if (this.x.isSet() && this.x.value() == null) {
-                throw new IllegalStateException("Field 'x' is marked as non-null but null value was provided");
-            }
+            assertNonNullIfSet("x", this.x);
             BuildDoc result = new BuildDoc();
             this.x.ifSet(result::setX);
             return result;
@@ -2253,12 +2251,8 @@ class BuilderProcessorTest {
         generatedCode,
         """
         public NonNullValidation build() {
-            if (this.primitiveField.isSet() && this.primitiveField.value() == null) {
-                throw new IllegalStateException("Field 'primitiveField' is marked as non-null but null value was provided");
-            }
-            if (this.requiredField.isSet() && this.requiredField.value() == null) {
-                throw new IllegalStateException("Field 'requiredField' is marked as non-null but null value was provided");
-            }
+            assertNonNullIfSet("primitiveField", this.primitiveField);
+            assertNonNullIfSet("requiredField", this.requiredField);
             NonNullValidation result = new NonNullValidation();
             this.optionalField.ifSet(result::setOptionalField);
             this.primitiveField.ifSet(result::setPrimitiveField);
