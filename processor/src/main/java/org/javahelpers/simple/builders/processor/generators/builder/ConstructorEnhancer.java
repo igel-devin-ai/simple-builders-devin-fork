@@ -134,11 +134,21 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                       getterName, fieldName, getterName);
                   codeDto.addCodeBlockImport(IllegalArgumentException.class);
                 }
+                if (field.getGetterInfo().optional()) {
+                  codeDto.addStaticMethodArgument(
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
+                }
                 codeDto.append(
-                    """
-                    this.%s = $TrackedValue.initialValue:T(instance.%s());
-                    """
-                        .formatted(fieldName, getterName));
+                    field.getGetterInfo().optional()
+                        ? """
+                          this.%s = $TrackedValue.initialValueOf:T(instance.%s());
+                          """
+                            .formatted(fieldName, getterName)
+                        : """
+                          this.%s = $TrackedValue.initialValue:T(instance.%s());
+                          """
+                            .formatted(fieldName, getterName));
               });
       // If no getter available - cannot initialize this field
       // Leave it unset (will use unsetValue() from field initializer)
