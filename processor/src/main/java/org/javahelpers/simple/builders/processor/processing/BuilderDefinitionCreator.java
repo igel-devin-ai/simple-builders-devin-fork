@@ -63,7 +63,6 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.core.annotations.SimpleBuilderConstructor;
-import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.exceptions.BuilderException;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -162,7 +161,6 @@ public class BuilderDefinitionCreator {
    *   <li>Maps all BuilderMethodDto to MethodDto via BuilderToGenerationTypeMapper
    *   <li>Collects all mapped methods from fields and class-level enhancer methods
    *   <li>Sets class access modifier
-   *   <li>Sets static imports for TrackedValue
    * </ul>
    *
    * @param builderDto the builder definition to finalize
@@ -187,11 +185,6 @@ public class BuilderDefinitionCreator {
 
     // 4. Set class access modifier
     builderDto.setClassAccessModifier(builderDto.getConfiguration().getBuilderAccess());
-
-    // 5. Set static imports for TrackedValue
-    builderDto.addStaticImport(TrackedValue.class, "changedValue");
-    builderDto.addStaticImport(TrackedValue.class, "initialValue");
-    builderDto.addStaticImport(TrackedValue.class, "unsetValue");
 
     context.debugEndOperation(
         "Finalized: %d class fields, %d builder-level methods, %d constructors",
@@ -488,7 +481,11 @@ public class BuilderDefinitionCreator {
             new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
             field.getFieldType())
         .visibility(AccessModifier.PRIVATE)
-        .literalInitializer("unsetValue()")
+        .templateInitializer(
+            builder ->
+                builder
+                    .codeFormat("$TrackedValue.unsetValue:T()")
+                    .codeArgumentStaticMethod(MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE))
         .javadoc(field.getJavaDoc())
         .fieldTypeImport("org.javahelpers.simple.builders.core.util", "TrackedValue")
         .fieldTypeImport(field.getFieldType())
