@@ -316,7 +316,8 @@ public final class RoasterMapper {
             ? JavaLiterals.quote(expression.getValue())
             : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null && collidingSimpleNames.useFullQualifiedName(memberType)) {
+    if (memberType != null
+        && resolution.resolveType(memberType) == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
       String simplePrefix = memberType.getClassName() + ".";
       if (value.startsWith(simplePrefix)) {
         value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());

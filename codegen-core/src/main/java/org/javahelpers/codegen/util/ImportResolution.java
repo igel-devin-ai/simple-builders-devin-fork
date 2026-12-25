@@ -40,9 +40,18 @@ import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
  * here, so a backend never infers correctness from the physical import list alone. The resolution
  * answers for every structured static-method reference whether it must be rendered unqualified
  * ({@code of()}), owner-qualified ({@code Factory.of()}) or fully qualified ({@code
- * alpha.Factory.of()}).
+ * alpha.Factory.of()}), and for every type reference whether it may use the simple name or must be
+ * fully qualified.
  */
 public final class ImportResolution {
+
+  /** Rendering decision for one type reference. */
+  public enum TypeRendering {
+    /** The simple type name is unambiguous or won its collision: render {@code Factory}. */
+    UNQUALIFIED,
+    /** The simple type name collides and another type won it: render {@code alpha.Factory}. */
+    FULLY_QUALIFIED
+  }
 
   /** Rendering decision for one static-method reference. */
   public enum StaticMethodRendering {
@@ -77,7 +86,7 @@ public final class ImportResolution {
     imports.stream()
         .filter(StaticImport.class::isInstance)
         .map(StaticImport.class::cast)
-        .filter(value -> "*".equals(value.getMemberName()))
+        .filter(value -> value.isWildcard())
         .forEach(value -> result.add(value.getType().getRawQualifiedName()));
     return result;
   }
@@ -87,7 +96,7 @@ public final class ImportResolution {
     imports.stream()
         .filter(StaticImport.class::isInstance)
         .map(StaticImport.class::cast)
-        .filter(value -> !"*".equals(value.getMemberName()))
+        .filter(value -> !value.isWildcard())
         .forEach(
             value ->
                 result
@@ -149,5 +158,19 @@ public final class ImportResolution {
       return StaticMethodRendering.OWNER_QUALIFIED;
     }
     return StaticMethodRendering.FULLY_QUALIFIED;
+  }
+
+  /**
+   * Resolves how a type reference must be rendered. Unlike static-method references there is no
+   * owner-qualified middle tier: a type either keeps its simple name or must be fully qualified,
+   * because types are not members of an owner.
+   *
+   * @param type referenced type
+   * @return rendering decision for the type reference
+   */
+  public TypeRendering resolveType(TypeName type) {
+    return collisions.useFullQualifiedName(type)
+        ? TypeRendering.FULLY_QUALIFIED
+        : TypeRendering.UNQUALIFIED;
   }
 }

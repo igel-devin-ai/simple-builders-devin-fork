@@ -32,6 +32,7 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -450,25 +451,24 @@ public class ImportCollector {
   }
 
   private ImportResolution resolveImports() {
+    List<StaticImport> exactStaticImports =
+        imports.stream()
+            .filter(StaticImport.class::isInstance)
+            .map(StaticImport.class::cast)
+            .filter(value -> !value.isWildcard())
+            .toList();
     Map<String, Set<String>> ownersByMember = new LinkedHashMap<>();
-    imports.stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .filter(value -> !"*".equals(value.getMemberName()))
-        .forEach(
-            value ->
-                ownersByMember
-                    .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
-                    .add(value.getType().getRawQualifiedName()));
+    exactStaticImports.forEach(
+        value ->
+            ownersByMember
+                .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
+                .add(value.getType().getRawQualifiedName()));
 
     // Only exact static imports participate in exact/exact ambiguity. Static-import-on-demand
     // never makes a unique exact import ambiguous because exact imports win in Java precedence;
     // wildcard members are resolved by the explicit rendering resolution, not by dropping imports.
     Set<StaticImport> droppedStaticImports =
-        imports.stream()
-            .filter(StaticImport.class::isInstance)
-            .map(StaticImport.class::cast)
-            .filter(value -> !"*".equals(value.getMemberName()))
+        exactStaticImports.stream()
             .filter(
                 value -> ownersByMember.getOrDefault(value.getMemberName(), Set.of()).size() > 1)
             .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -558,22 +558,18 @@ public class ImportCollector {
     }
     if (type instanceof TypeNameWildcard wildcard) {
       wildcard.getBound().ifPresent(bound -> trackTypeUsage(typeUsageBySimpleName, bound));
-      return;
-    }
-    if (type instanceof TypeNameArray arrayType) {
+    } else if (type instanceof TypeNameArray arrayType) {
       trackTypeUsage(typeUsageBySimpleName, arrayType.getTypeOfArray());
-      return;
-    }
-    if (type instanceof TypeNameGeneric genericType) {
+    } else if (type instanceof TypeNameGeneric genericType) {
       trackTypeUsage(typeUsageBySimpleName, genericType.getRawType());
       genericType
           .getInnerTypeArguments()
           .forEach(argument -> trackTypeUsage(typeUsageBySimpleName, argument));
-      return;
+    } else {
+      typeUsageBySimpleName
+          .computeIfAbsent(innermostSimpleName(type), key -> new LinkedHashSet<>())
+          .add(type.getRawQualifiedName());
     }
-    typeUsageBySimpleName
-        .computeIfAbsent(innermostSimpleName(type), key -> new LinkedHashSet<>())
-        .add(type.getRawQualifiedName());
   }
 
   /**

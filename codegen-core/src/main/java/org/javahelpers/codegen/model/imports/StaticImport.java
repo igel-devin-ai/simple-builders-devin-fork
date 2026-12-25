@@ -85,6 +85,15 @@ public class StaticImport implements ImportStatement {
     return memberName;
   }
 
+  /**
+   * Whether this is a static-import-on-demand ({@code import static alpha.Factory.*}).
+   *
+   * @return true when the member name is the wildcard {@code *}
+   */
+  public boolean isWildcard() {
+    return "*".equals(memberName);
+  }
+
   @Override
   public String getFullyQualifiedName() {
     return type.getFullQualifiedName() + "." + memberName;
