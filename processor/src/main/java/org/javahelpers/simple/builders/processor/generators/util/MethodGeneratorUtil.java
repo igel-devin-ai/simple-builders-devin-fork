@@ -45,7 +45,6 @@ import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.util.JavadocExampleValues;
-import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
@@ -66,15 +65,15 @@ public final class MethodGeneratorUtil {
   public static final String SUFFIX_SUPPLIER = "Supplier";
   public static final String BUILDER_SUFFIX = "Builder";
 
+  public static final TypeName TRACKED_VALUE_TYPE =
+      new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue");
   public static final String TRACKED_VALUE_CHANGED_VALUE_LABEL = "TrackedValue.changedValue";
-  public static final String TRACKED_VALUE_CHANGED_VALUE =
-      TrackedValue.class.getName() + ".changedValue";
-  public static final String TRACKED_VALUE_INITIAL_VALUE =
-      TrackedValue.class.getName() + ".initialValue";
+  public static final String TRACKED_VALUE_CHANGED_VALUE_METHOD = "changedValue";
   public static final String TRACKED_VALUE_INITIAL_VALUE_LABEL = "TrackedValue.initialValue";
-  public static final String TRACKED_VALUE_INITIAL_VALUE_OF =
-      TrackedValue.class.getName() + ".initialValueOf";
+  public static final String TRACKED_VALUE_INITIAL_VALUE_METHOD = "initialValue";
   public static final String TRACKED_VALUE_INITIAL_VALUE_OF_LABEL = "TrackedValue.initialValueOf";
+  public static final String TRACKED_VALUE_INITIAL_VALUE_OF_METHOD = "initialValueOf";
+  public static final String TRACKED_VALUE_UNSET_VALUE_METHOD = "unsetValue";
 
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation
@@ -218,8 +217,8 @@ public final class MethodGeneratorUtil {
         """);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParams", params);
-    methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_TYPE, TRACKED_VALUE_CHANGED_VALUE_METHOD);
 
     methodDto.setPriority(
         transform == null ? BuilderMethodDto.PRIORITY_HIGHEST : BuilderMethodDto.PRIORITY_HIGH);
@@ -292,8 +291,8 @@ public final class MethodGeneratorUtil {
     methodDto.addArgument("helperType", fieldBuilderType);
     methodDto.addArgument("buildExpression", buildExpression);
     additionalTemplateArguments.forEach(methodDto::addArgument);
-    methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_TYPE, TRACKED_VALUE_CHANGED_VALUE_METHOD);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();
     methodDto.setJavadoc(
@@ -459,8 +458,8 @@ public final class MethodGeneratorUtil {
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("dtoMethodParam", parameter.getParameterName());
     methodDto.addArgument("helperType", fieldType);
-    methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_TYPE, TRACKED_VALUE_CHANGED_VALUE_METHOD);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     String fieldJavadocDesc = field.getJavaDocDescriptionOrFieldName();

@@ -407,7 +407,8 @@ class CustomizingDocumentationTest {
         """
             package com.example.test;
 
-            import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
+            import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_METHOD;
+            import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_TYPE;
             import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 
             import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
@@ -451,7 +452,7 @@ class CustomizingDocumentationTest {
                                     .codeArgument("paramName", parameterName)
                                     .codeArgument("fieldName", fieldName)
                                     .codeArgumentStaticMethod(
-                                        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE))
+                                        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_TYPE, TRACKED_VALUE_CHANGED_VALUE_METHOD))
                             .build());
                 }
 

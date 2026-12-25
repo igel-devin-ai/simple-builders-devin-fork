@@ -83,7 +83,8 @@ A single generator can implement both field-level and builder-level functionalit
 ```java
 package com.yourpackage;
 
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_METHOD;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_TYPE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
@@ -128,7 +129,7 @@ public class CustomValidationGenerator implements MethodGenerator {
                         .codeArgument("paramName", parameterName)
                         .codeArgument("fieldName", fieldName)
                         .codeArgumentStaticMethod(
-                            TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE))
+                            TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_TYPE, TRACKED_VALUE_CHANGED_VALUE_METHOD))
                 .build();
 
         return List.of(method);
@@ -144,10 +145,11 @@ public class CustomValidationGenerator implements MethodGenerator {
 
 Static method references use an explicit placeholder name. For an existing `BuilderMethodDto` or
 `CodeTemplateDto`, use
-`addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE)` to register the
-reference together with its static import, without importing the owner type. The matching placeholder
-is `$TrackedValue.changedValue:T`. Both `CodeTemplateDtoBuilder` and `MethodCodeDtoBuilder` provide
-the fluent `codeArgumentStaticMethod(name, qualifiedMethod)` equivalent.
+`addArgument(TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_TYPE, TRACKED_VALUE_CHANGED_VALUE_METHOD)`
+to register the reference together with its static import, with the owner type as a structured
+`TypeName` instead of a qualified method string. The matching placeholder is
+`$TrackedValue.changedValue:T`. Both `CodeTemplateDtoBuilder` and `MethodCodeDtoBuilder` provide the
+fluent `codeArgumentStaticMethod(name, owner, methodName)` equivalent.
 
 ### Custom Builder-Level Generator
 

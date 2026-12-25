@@ -27,8 +27,9 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import static org.javahelpers.simple.builders.processor.generators.util.MapGeneratorUtil.KEY_PARAMETER_NAME;
 import static org.javahelpers.simple.builders.processor.generators.util.MapGeneratorUtil.canInstantiateMap;
 import static org.javahelpers.simple.builders.processor.generators.util.MapGeneratorUtil.getMapKeyExample;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_METHOD;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_TYPE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.builderBackedExampleResolver;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
@@ -163,8 +164,8 @@ public class AddToMapGenerator implements MethodGenerator {
     methodDto.addArgument("mapVarType", mapType);
     methodDto.addArgument("mapImpl", mapImplType);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
-    methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addArgument(
+        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_TYPE, TRACKED_VALUE_CHANGED_VALUE_METHOD);
     methodDto.getMethodCodeDto().addCodeBlockImport(mapImplType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
