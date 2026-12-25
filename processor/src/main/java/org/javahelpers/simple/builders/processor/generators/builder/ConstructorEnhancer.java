@@ -42,7 +42,6 @@ import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
-import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -136,11 +135,12 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                   codeDto.addCodeBlockImport(IllegalArgumentException.class);
                 }
                 if (field.getGetterInfo().optional()) {
-                  codeDto.addArgument(
-                      MethodGeneratorUtil.TRACKED_VALUE_LABEL, TypeName.of(TrackedValue.class));
+                  codeDto.addStaticMethodArgument(
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
                   codeDto.append(
                       """
-                      this.%s = $TrackedValue:T.initialValueOf(instance.%s());
+                      this.%s = $TrackedValue.initialValueOf:T(instance.%s());
                       """
                           .formatted(fieldName, getterName));
                 } else {
