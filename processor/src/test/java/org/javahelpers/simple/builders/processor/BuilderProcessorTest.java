@@ -4794,7 +4794,7 @@ class BuilderProcessorTest {
         generated,
         """
           public OptionalGetterDtoBuilder(OptionalGetterDto instance) {
-            this.value = TrackedValue.initialValueOf(instance.getValue());
+            this.value = initialValueOf(instance.getValue());
           }
         """);
   }
@@ -4825,7 +4825,7 @@ class BuilderProcessorTest {
     assertThat(compilation).succeededWithoutWarnings();
     ProcessorAsserts.assertContaining(
         loadGeneratedSource(compilation, "InheritedOptionalDtoBuilder"),
-        "this.value = TrackedValue.initialValueOf(instance.getValue());");
+        "this.value = initialValueOf(instance.getValue());");
   }
 
   /** Properties whose type itself is Optional keep the existing direct copy. */
@@ -4845,6 +4845,6 @@ class BuilderProcessorTest {
     assertThat(compilation).succeededWithoutWarnings();
     String generated = loadGeneratedSource(compilation, "OptionalPropertyDtoBuilder");
     ProcessorAsserts.assertContaining(generated, "this.value = initialValue(instance.getValue());");
-    ProcessorAsserts.assertNotContaining(generated, "TrackedValue.initialValueOf");
+    ProcessorAsserts.assertNotContaining(generated, "initialValueOf(instance.getValue())");
   }
 }
