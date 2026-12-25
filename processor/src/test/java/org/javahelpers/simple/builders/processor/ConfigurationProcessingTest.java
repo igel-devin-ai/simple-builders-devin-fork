@@ -128,6 +128,7 @@ class ConfigurationProcessingTest {
     assertEquals(AccessModifier.PACKAGE_PRIVATE, config.getBuilderAccess());
     assertEquals(AccessModifier.PRIVATE, config.getBuilderConstructorAccess());
     assertEquals(AccessModifier.PACKAGE_PRIVATE, config.getMethodAccess());
+    assertEquals(OptionState.ENABLED, config.generateFinalBuilder());
     assertEquals("Builder", config.getBuilderSuffix());
     assertEquals("", config.getSetterPrefix());
     assertEquals(Set.of("a.b"), config.getBuilderGenerationPackagesSet());
@@ -161,6 +162,101 @@ class ConfigurationProcessingTest {
     assertTrue(generated.contains("\t"), "Custom formatter profile should produce tab indentation");
   }
 
+  /** A final builder class is generated when the option is enabled per compiler argument. */
+  @Test
+  void compilerArgument_GenerateFinalBuilder_GeneratesFinalClass() {
+    JavaFileObject source =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "FinalDto",
+            """
+            private String name;
+            public void setName(String name) { this.name = name; }
+            """);
+
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.generateFinalBuilder=true")
+            .compile(source);
+
+    assertThat(compilation).succeeded();
+    String generatedCode = ProcessorTestUtils.loadGeneratedSource(compilation, "FinalDtoBuilder");
+    ProcessorAsserts.assertContaining(generatedCode, "public final class FinalDtoBuilder");
+  }
+
+  /** A final builder class is generated when the option is enabled per annotation. */
+  @Test
+  void annotation_GenerateFinalBuilder_GeneratesFinalClass() {
+    JavaFileObject source =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            import org.javahelpers.simple.builders.core.enums.OptionState;
+
+            @SimpleBuilder(options = @SimpleBuilder.Options(generateFinalBuilder = OptionState.ENABLED))
+            public class FinalDto {
+              private String name;
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+
+    Compilation compilation = ProcessorTestUtils.compile(source);
+
+    assertThat(compilation).succeeded();
+    String generatedCode = ProcessorTestUtils.loadGeneratedSource(compilation, "FinalDtoBuilder");
+    ProcessorAsserts.assertContaining(generatedCode, "public final class FinalDtoBuilder");
+  }
+
+  /** The builder class is not final by default, keeping existing user subclasses compilable. */
+  @Test
+  void default_GenerateFinalBuilder_GeneratesNonFinalClass() {
+    JavaFileObject source =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "PlainDto",
+            """
+            private String name;
+            public void setName(String name) { this.name = name; }
+            """);
+
+    Compilation compilation = ProcessorTestUtils.compile(source);
+
+    assertThat(compilation).succeeded();
+    String generatedCode = ProcessorTestUtils.loadGeneratedSource(compilation, "PlainDtoBuilder");
+    ProcessorAsserts.assertContaining(generatedCode, "public class PlainDtoBuilder");
+    ProcessorAsserts.assertNotContaining(generatedCode, "final class PlainDtoBuilder");
+  }
+
+  /** The annotation option overrides the compiler argument, following the merge precedence. */
+  @Test
+  void annotation_GenerateFinalBuilder_OverridesCompilerArgument() {
+    JavaFileObject source =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            import org.javahelpers.simple.builders.core.enums.OptionState;
+
+            @SimpleBuilder(options = @SimpleBuilder.Options(generateFinalBuilder = OptionState.DISABLED))
+            public class FinalDto {
+              private String name;
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.generateFinalBuilder=true")
+            .compile(source);
+
+    assertThat(compilation).succeeded();
+    String generatedCode = ProcessorTestUtils.loadGeneratedSource(compilation, "FinalDtoBuilder");
+    ProcessorAsserts.assertNotContaining(generatedCode, "final class FinalDtoBuilder");
+  }
+
   private static BuilderConfiguration buildFullyConfigured() {
     return BuilderConfiguration.builder()
         // Field setter generation options
@@ -173,6 +269,7 @@ class ConfigurationProcessingTest {
         .builderAccess(AccessModifier.PACKAGE_PRIVATE)
         .builderConstructorAccess(AccessModifier.PRIVATE)
         .methodAccess(AccessModifier.PACKAGE_PRIVATE)
+        .generateFinalBuilder(OptionState.ENABLED)
         // Helper method generation
         .generateVarArgsHelpers(OptionState.ENABLED)
         .generateStringFormatHelpers(OptionState.ENABLED)

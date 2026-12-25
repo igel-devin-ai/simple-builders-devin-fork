@@ -107,7 +107,7 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *         .build();
  * }</pre>
  */
-public class GenericParameterDtoBuilder implements IBuilderBase<GenericParameterDto> {
+public final class GenericParameterDtoBuilder implements IBuilderBase<GenericParameterDto> {
 
   /** Tracked value for <code>name</code>: the name to set (e.g., "T", "K", "V"). */
   private TrackedValue<String> name = unsetValue();

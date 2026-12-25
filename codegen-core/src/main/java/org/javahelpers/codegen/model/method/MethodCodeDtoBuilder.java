@@ -126,7 +126,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
+public final class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
 
   /** Tracked value for <code>codeArguments</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodCodePlaceholder<?>>> codeArguments = unsetValue();

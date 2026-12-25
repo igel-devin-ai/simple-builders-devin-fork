@@ -50,6 +50,7 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
  * @param generateConditionalHelper Generate conditional logic methods
  * @param builderAccess Access level for builder class
  * @param builderConstructorAccess Access level for builder constructors
+ * @param generateFinalBuilder Generate the builder class as final (not subclassable)
  * @param methodAccess Access level for setter/fluent methods (NOT build() or create() which are
  *     always public)
  * @param generateVarArgsHelpers Generate varargs helper methods
@@ -97,6 +98,7 @@ public record BuilderConfiguration(
     AccessModifier builderAccess,
     AccessModifier builderConstructorAccess,
     AccessModifier methodAccess,
+    OptionState generateFinalBuilder,
     OptionState generateVarArgsHelpers,
     OptionState generateStringFormatHelpers,
     OptionState generateUpdateHelpers,
@@ -147,6 +149,7 @@ public record BuilderConfiguration(
           .builderAccess(PUBLIC)
           .builderConstructorAccess(PUBLIC)
           .methodAccess(PUBLIC)
+          .generateFinalBuilder(DISABLED)
           .generateVarArgsHelpers(ENABLED)
           .generateStringFormatHelpers(ENABLED)
           .generateUpdateHelpers(ENABLED)
@@ -194,6 +197,10 @@ public record BuilderConfiguration(
 
   public boolean shouldGenerateConditionalLogic() {
     return generateConditionalHelper == ENABLED;
+  }
+
+  public boolean shouldGenerateFinalBuilder() {
+    return generateFinalBuilder == ENABLED;
   }
 
   public boolean shouldGenerateWithInterface() {
@@ -386,6 +393,8 @@ public record BuilderConfiguration(
         .builderConstructorAccess(
             mergeAccessModifier(other.builderConstructorAccess, this.builderConstructorAccess))
         .methodAccess(mergeAccessModifier(other.methodAccess, this.methodAccess))
+        .generateFinalBuilder(
+            mergeOptionState(other.generateFinalBuilder, this.generateFinalBuilder))
         .generateVarArgsHelpers(
             mergeOptionState(other.generateVarArgsHelpers, this.generateVarArgsHelpers))
         .generateStringFormatHelpers(
@@ -514,6 +523,7 @@ public record BuilderConfiguration(
         .appendValueIfSet("generateConditionalHelper", generateConditionalHelper)
         .appendIfNotDefault("builderAccess", builderAccess)
         .appendIfNotDefault("methodAccess", methodAccess)
+        .appendValueIfSet("generateFinalBuilder", generateFinalBuilder)
         .appendValueIfSet("generateVarArgsHelpers", generateVarArgsHelpers)
         .appendValueIfSet("generateUpdateHelpers", generateUpdateHelpers)
         .appendValueIfSet("generateUnboxedOptional", generateUnboxedOptional)
@@ -593,6 +603,7 @@ public record BuilderConfiguration(
     private AccessModifier builderAccess = AccessModifier.DEFAULT;
     private AccessModifier builderConstructorAccess = AccessModifier.DEFAULT;
     private AccessModifier methodAccess = AccessModifier.DEFAULT;
+    private OptionState generateFinalBuilder = OptionState.UNSET;
 
     // === Collection Options ===
     private OptionState generateVarArgsHelpers = OptionState.UNSET;
@@ -971,6 +982,11 @@ public record BuilderConfiguration(
       return this;
     }
 
+    public Builder generateFinalBuilder(OptionState value) {
+      this.generateFinalBuilder = value;
+      return this;
+    }
+
     public Builder builderSuffix(String value) {
       this.builderSuffix = value == null ? null : value.trim();
       return this;
@@ -1015,6 +1031,7 @@ public record BuilderConfiguration(
           builderAccess,
           builderConstructorAccess,
           methodAccess,
+          generateFinalBuilder,
           generateVarArgsHelpers,
           generateStringFormatHelpers,
           generateUpdateHelpers,
