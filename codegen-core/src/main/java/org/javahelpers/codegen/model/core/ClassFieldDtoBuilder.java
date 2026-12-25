@@ -48,6 +48,7 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -1283,6 +1284,22 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   public ClassFieldDtoBuilder literalInitializer(ValueExpression literalInitializer) {
     this.literalInitializer = changedValue(literalInitializer);
     return this;
+  }
+
+  /**
+   * Sets a template initializer for code expressions by executing the provided consumer on a new
+   * {@link CodeTemplateDtoBuilder}; the template is wrapped in a {@link ValueExpression} of kind
+   * {@link ValueExpression.Kind#TEMPLATE} and rendered through placeholder resolution like method
+   * bodies.
+   *
+   * @param templateInitializerBuilderConsumer consumer building the template initializer
+   * @return this builder
+   */
+  public ClassFieldDtoBuilder templateInitializer(
+      Consumer<CodeTemplateDtoBuilder> templateInitializerBuilderConsumer) {
+    CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
+    templateInitializerBuilderConsumer.accept(builder);
+    return literalInitializer(ValueExpression.template(builder.build()));
   }
 
   /**

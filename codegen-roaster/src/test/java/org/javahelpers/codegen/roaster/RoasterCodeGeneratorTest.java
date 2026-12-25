@@ -839,6 +839,78 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
+  void generatesTemplateInitializerWithReferences() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateInit")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("values")
+                            .fieldType(TypeNameList.of(TypeName.of(String.class)))
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("$collectionsEmptyList:T()")
+                                        .codeArgumentStaticMethod(
+                                            "collectionsEmptyList",
+                                            "java.util.Collections.emptyList")))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package test;
+        import static java.util.Collections.emptyList;
+        import java.util.List;
+        public class TemplateInit {
+          private List<String> values = emptyList();
+        }""",
+        classDef);
+
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "test.TemplateInit", generate(classDef).generatedSource()));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void generatesTemplateInitializerWithTypePlaceholder() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateInitType")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("values")
+                            .fieldType(TypeNameList.of(TypeName.of(String.class)))
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("new $arrayList:T<>()")
+                                        .codeArgument(
+                                            "arrayList", TypeName.of(java.util.ArrayList.class))))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.util.ArrayList;
+        import java.util.List;
+        public class TemplateInitType {
+          private List<String> values = new ArrayList<>();
+        }""",
+        classDef);
+  }
+
+  @Test
   void generatesNestedTypesWithMembers() throws Exception {
     GenerationTargetDto classDef =
         target(

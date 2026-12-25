@@ -274,8 +274,24 @@ public final class RoasterMapper {
    */
   public static String mapValueExpression(
       ValueExpression expression, CollidingSimpleNames collidingSimpleNames) {
-    if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD) {
-      return expression.getValue() + "()";
+    return mapValueExpression(expression, collidingSimpleNames, List.of());
+  }
+
+  /**
+   * Maps a value expression to its Java source representation, resolving code templates through the
+   * given imports of the compilation unit.
+   *
+   * @param expression value expression
+   * @param collidingSimpleNames simple names colliding in the generated compilation unit
+   * @param unitImports imports of the compilation unit for static method resolution
+   * @return Java source representation of the value
+   */
+  public static String mapValueExpression(
+      ValueExpression expression,
+      CollidingSimpleNames collidingSimpleNames,
+      Collection<? extends ImportStatement> unitImports) {
+    if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
+      return resolveCodeTemplate(expression.getTemplate(), collidingSimpleNames, unitImports);
     }
     if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
