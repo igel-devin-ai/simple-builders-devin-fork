@@ -223,6 +223,13 @@ public class ImportCollector {
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
     addExpressionImports(field.getLiteralInitializer());
+    if (field.getTemplateInitializer() != null) {
+      field.getTemplateInitializer().getCodeBlockImports().forEach(this::addImport);
+      field.getTemplateInitializer().getCodeArguments().stream()
+          .filter(MethodCodeTypePlaceholder.class::isInstance)
+          .map(MethodCodeTypePlaceholder.class::cast)
+          .forEach(type -> addTypeImports(type.getValue()));
+    }
   }
 
   /**

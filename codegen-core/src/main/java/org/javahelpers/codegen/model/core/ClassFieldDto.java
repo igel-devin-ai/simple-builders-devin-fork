@@ -38,6 +38,7 @@ import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
@@ -62,6 +63,13 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    * are collected during generation.
    */
   private ValueExpression literalInitializer;
+
+  /**
+   * Template initializer for code expressions (e.g. static method invocations with arguments),
+   * rendered through placeholder resolution like method bodies. Mutually exclusive with the literal
+   * initializer.
+   */
+  private CodeTemplateDto templateInitializer;
 
   /** Whether the field is static — static final fields are constants. */
   private boolean isStatic = false;
@@ -211,6 +219,25 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   }
 
   /**
+   * Gets the template initializer of the field.
+   *
+   * @return template initializer or {@code null}
+   */
+  public CodeTemplateDto getTemplateInitializer() {
+    return templateInitializer;
+  }
+
+  /**
+   * Sets a template initializer for code expressions, rendered through placeholder resolution like
+   * method bodies. Takes precedence over the literal initializer when both are set.
+   *
+   * @param templateInitializer template initializer or {@code null}
+   */
+  public void setTemplateInitializer(CodeTemplateDto templateInitializer) {
+    this.templateInitializer = templateInitializer;
+  }
+
+  /**
    * Sets the literal initializer as raw source expression, rendered verbatim.
    *
    * @param expression initializer in source syntax
@@ -242,6 +269,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
         .append(fieldType, that.fieldType)
         .append(visibility, that.visibility)
         .append(literalInitializer, that.literalInitializer)
+        .append(templateInitializer, that.templateInitializer)
         .append(isStatic, that.isStatic)
         .append(isFinal, that.isFinal)
         .append(javadoc, that.javadoc)
@@ -256,6 +284,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
         .append(fieldType)
         .append(visibility)
         .append(literalInitializer)
+        .append(templateInitializer)
         .append(isStatic)
         .append(isFinal)
         .append(javadoc)

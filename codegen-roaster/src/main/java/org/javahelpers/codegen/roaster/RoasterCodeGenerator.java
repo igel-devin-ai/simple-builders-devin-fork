@@ -64,6 +64,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -877,7 +878,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         field.setName(fieldDto.getFieldName());
         field.setType(typeSource);
       }
-      applyLiteralInitializer(field, fieldDto.getLiteralInitializer(), collidingSimpleNames);
+      applyInitializer(
+          field,
+          fieldDto.getLiteralInitializer(),
+          fieldDto.getTemplateInitializer(),
+          collidingSimpleNames);
       applyJavadoc(field, fieldDto.getJavadoc(), collidingSimpleNames);
       return field;
     }
@@ -969,11 +974,15 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
 
-    private void applyLiteralInitializer(
+    private void applyInitializer(
         FieldSource<?> field,
         ValueExpression literalInitializer,
+        CodeTemplateDto templateInitializer,
         CollidingSimpleNames collidingSimpleNames) {
-      if (literalInitializer != null) {
+      if (templateInitializer != null) {
+        field.setLiteralInitializer(
+            RoasterMapper.resolveCodeTemplate(templateInitializer, collidingSimpleNames, imports));
+      } else if (literalInitializer != null) {
         field.setLiteralInitializer(
             RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
       }
