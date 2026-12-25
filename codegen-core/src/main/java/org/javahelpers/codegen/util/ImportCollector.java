@@ -223,13 +223,6 @@ public class ImportCollector {
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
     addExpressionImports(field.getLiteralInitializer());
-    if (field.getTemplateInitializer() != null) {
-      field.getTemplateInitializer().getCodeBlockImports().forEach(this::addImport);
-      field.getTemplateInitializer().getCodeArguments().stream()
-          .filter(MethodCodeTypePlaceholder.class::isInstance)
-          .map(MethodCodeTypePlaceholder.class::cast)
-          .forEach(type -> addTypeImports(type.getValue()));
-    }
   }
 
   /**
@@ -280,6 +273,13 @@ public class ImportCollector {
     addTypeImports(expression.getReferencedType());
     if (expression.getAnnotation() != null) {
       addAnnotationImports(expression.getAnnotation());
+    }
+    if (expression.getTemplate() != null) {
+      expression.getTemplate().getCodeBlockImports().forEach(this::addImport);
+      expression.getTemplate().getCodeArguments().stream()
+          .filter(MethodCodeTypePlaceholder.class::isInstance)
+          .map(MethodCodeTypePlaceholder.class::cast)
+          .forEach(type -> addTypeImports(type.getValue()));
     }
   }
 

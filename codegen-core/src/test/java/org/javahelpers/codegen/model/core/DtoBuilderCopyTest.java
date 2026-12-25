@@ -69,10 +69,6 @@ class DtoBuilderCopyTest {
                 .fieldType(String.class)
                 .visibility(AccessModifier.PUBLIC)
                 .literalInitializer("\"value\"")
-                .templateInitializer(
-                    org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder.create()
-                        .codeFormat("values")
-                        .build())
                 .javadoc(javadoc())
                 .fieldTypeImport(String.class)
                 .build(),

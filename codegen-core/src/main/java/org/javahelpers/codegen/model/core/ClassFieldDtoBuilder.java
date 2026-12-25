@@ -48,8 +48,6 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
-import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -210,9 +208,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /** Tracked value for <code>literalInitializer</code>: literalInitializer. */
   private TrackedValue<ValueExpression> literalInitializer = unsetValue();
 
-  /** Tracked value for <code>templateInitializer</code>: templateInitializer. */
-  private TrackedValue<CodeTemplateDto> templateInitializer = unsetValue();
-
   /** Tracked value for <code>visibility</code>: visibility. */
   private TrackedValue<AccessModifier> visibility = unsetValue();
 
@@ -275,11 +270,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.fieldTypeImports = initialValue(instance.getFieldTypeImports());
     this.javadoc = initialValue(instance.getJavadoc());
     this.literalInitializer = initialValue(instance.getLiteralInitializer());
-    this.templateInitializer =
-        initialValue(
-            instance.getTemplateInitializer() == null
-                ? null
-                : new CodeTemplateDtoBuilder(instance.getTemplateInitializer()).build());
     this.visibility = initialValue(instance.getVisibility());
     this.isStatic = initialValue(instance.isStatic());
     this.isFinal = initialValue(instance.isFinal());
@@ -1296,33 +1286,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Sets a template initializer for code expressions, rendered through placeholder resolution like
-   * method bodies. Mutually exclusive with the literal initializer: if both are set, the template
-   * initializer wins.
-   *
-   * @param templateInitializer template initializer
-   * @return this builder
-   */
-  public ClassFieldDtoBuilder templateInitializer(CodeTemplateDto templateInitializer) {
-    this.templateInitializer = changedValue(templateInitializer);
-    return this;
-  }
-
-  /**
-   * Sets a template initializer by executing the provided consumer on a new {@link
-   * CodeTemplateDtoBuilder}.
-   *
-   * @param templateInitializerBuilderConsumer consumer building the template initializer
-   * @return this builder
-   */
-  public ClassFieldDtoBuilder templateInitializer(
-      Consumer<CodeTemplateDtoBuilder> templateInitializerBuilderConsumer) {
-    CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
-    templateInitializerBuilderConsumer.accept(builder);
-    return templateInitializer(builder.build());
-  }
-
-  /**
    * Sets the value for <code>visibility</code> by invoking the provided supplier.
    *
    * <p>Generated from setter {@link ClassFieldDto#setVisibility(AccessModifier)
@@ -1400,7 +1363,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
         values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.literalInitializer.ifSet(result::setLiteralInitializer);
-    this.templateInitializer.ifSet(result::setTemplateInitializer);
     this.visibility.ifSet(result::setVisibility);
     return result;
   }
@@ -1451,7 +1413,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
         .append(fieldTypeImports, that.fieldTypeImports)
         .append(javadoc, that.javadoc)
         .append(literalInitializer, that.literalInitializer)
-        .append(templateInitializer, that.templateInitializer)
         .append(visibility, that.visibility)
         .isEquals();
   }
@@ -1467,7 +1428,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
         .append(fieldTypeImports)
         .append(javadoc)
         .append(literalInitializer)
-        .append(templateInitializer)
         .append(visibility)
         .toHashCode();
   }
@@ -1485,7 +1445,6 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
         .append("fieldTypeImports", this.fieldTypeImports)
         .append("javadoc", this.javadoc)
         .append("literalInitializer", this.literalInitializer)
-        .append("templateInitializer", this.templateInitializer)
         .append("visibility", this.visibility)
         .toString();
   }
