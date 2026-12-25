@@ -51,7 +51,17 @@ public class StaticImport implements ImportStatement {
   }
 
   /**
-   * Creates a static import.
+   * Creates a static-import-on-demand importing all static members ({@code import static
+   * alpha.Factory.*}).
+   *
+   * @param type the type whose static members are imported on demand
+   */
+  public StaticImport(TypeName type) {
+    this(type, null);
+  }
+
+  /**
+   * Creates a static import of one member.
    *
    * @param type the type containing the static member
    * @param memberName the name of the static member (method or field)
@@ -59,9 +69,6 @@ public class StaticImport implements ImportStatement {
   public StaticImport(TypeName type, String memberName) {
     if (type == null) {
       throw new IllegalArgumentException("type cannot be null");
-    }
-    if (memberName == null) {
-      throw new IllegalArgumentException("memberName cannot be null");
     }
     this.type = type;
     this.memberName = memberName;
@@ -79,7 +86,7 @@ public class StaticImport implements ImportStatement {
   /**
    * Returns the name of the static member.
    *
-   * @return the member name
+   * @return the member name, or {@code null} for a static-import-on-demand
    */
   public String getMemberName() {
     return memberName;
@@ -88,15 +95,15 @@ public class StaticImport implements ImportStatement {
   /**
    * Whether this is a static-import-on-demand ({@code import static alpha.Factory.*}).
    *
-   * @return true when the member name is the wildcard {@code *}
+   * @return true when no single member is imported
    */
   public boolean isWildcard() {
-    return "*".equals(memberName);
+    return memberName == null;
   }
 
   @Override
   public String getFullyQualifiedName() {
-    return type.getFullQualifiedName() + "." + memberName;
+    return type.getFullQualifiedName() + "." + (isWildcard() ? "*" : memberName);
   }
 
   @Override

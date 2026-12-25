@@ -433,8 +433,7 @@ class ImportCollectorTest {
                                     .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
                                     .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
                                     .codeBlockImport(
-                                        new StaticImport(
-                                            TypeName.parse("alpha.FirstFactory"), "*"))))
+                                        new StaticImport(TypeName.parse("alpha.FirstFactory")))))
             .buildTarget();
 
     // the wildcard import remains effective for raw code blocks; rendering no longer infers
