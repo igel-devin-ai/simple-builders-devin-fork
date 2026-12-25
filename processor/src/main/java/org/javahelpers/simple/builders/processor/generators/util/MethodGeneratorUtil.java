@@ -69,16 +69,16 @@ public final class MethodGeneratorUtil {
 
   public static final MethodCodeStaticMethodReference TRACKED_VALUE_CHANGED_VALUE =
       new MethodCodeStaticMethodReference(
-          "TrackedValue.changedValue", TypeName.of(TrackedValue.class), "changedValue");
+          "TrackedValue.changedValue", TrackedValue.class, "changedValue");
   public static final MethodCodeStaticMethodReference TRACKED_VALUE_INITIAL_VALUE =
       new MethodCodeStaticMethodReference(
-          "TrackedValue.initialValue", TypeName.of(TrackedValue.class), "initialValue");
+          "TrackedValue.initialValue", TrackedValue.class, "initialValue");
   public static final MethodCodeStaticMethodReference TRACKED_VALUE_INITIAL_VALUE_OF =
       new MethodCodeStaticMethodReference(
-          "TrackedValue.initialValueOf", TypeName.of(TrackedValue.class), "initialValueOf");
+          "TrackedValue.initialValueOf", TrackedValue.class, "initialValueOf");
   public static final MethodCodeStaticMethodReference TRACKED_VALUE_UNSET_VALUE =
       new MethodCodeStaticMethodReference(
-          "TrackedValue.unsetValue", TypeName.of(TrackedValue.class), "unsetValue");
+          "TrackedValue.unsetValue", TrackedValue.class, "unsetValue");
 
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation
