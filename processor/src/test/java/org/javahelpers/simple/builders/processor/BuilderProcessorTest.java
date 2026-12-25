@@ -4789,10 +4789,14 @@ class BuilderProcessorTest {
                 """));
 
     assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "OptionalGetterDtoBuilder");
     ProcessorAsserts.assertContaining(
-        loadGeneratedSource(compilation, "OptionalGetterDtoBuilder"),
+        generated,
         """
-        this.value = initialValueOf(instance.getValue());""");
+          public OptionalGetterDtoBuilder(OptionalGetterDto instance) {
+            this.value = TrackedValue.initialValueOf(instance.getValue());
+          }
+        """);
   }
 
   /** Inherited Optional getters with a concrete content type copy like direct ones. */
@@ -4821,8 +4825,7 @@ class BuilderProcessorTest {
     assertThat(compilation).succeededWithoutWarnings();
     ProcessorAsserts.assertContaining(
         loadGeneratedSource(compilation, "InheritedOptionalDtoBuilder"),
-        """
-        this.value = initialValueOf(instance.getValue());""");
+        "this.value = TrackedValue.initialValueOf(instance.getValue());");
   }
 
   /** Properties whose type itself is Optional keep the existing direct copy. */
@@ -4841,13 +4844,7 @@ class BuilderProcessorTest {
 
     assertThat(compilation).succeededWithoutWarnings();
     String generated = loadGeneratedSource(compilation, "OptionalPropertyDtoBuilder");
-    ProcessorAsserts.assertContaining(
-        generated,
-        """
-        this.value = initialValue(instance.getValue());""");
-    ProcessorAsserts.assertNotContaining(
-        generated,
-        """
-        initialValueOf(instance.getValue())""");
+    ProcessorAsserts.assertContaining(generated, "this.value = initialValue(instance.getValue());");
+    ProcessorAsserts.assertNotContaining(generated, "TrackedValue.initialValueOf");
   }
 }

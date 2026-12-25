@@ -69,6 +69,7 @@ public final class MethodGeneratorUtil {
   public static final String TRACKED_VALUE_CHANGED_VALUE_LABEL = "TrackedValue.changedValue";
   public static final String TRACKED_VALUE_CHANGED_VALUE =
       TrackedValue.class.getName() + ".changedValue";
+  public static final String TRACKED_VALUE_LABEL = "TrackedValue";
   public static final String TRACKED_VALUE_INITIAL_VALUE =
       TrackedValue.class.getName() + ".initialValue";
   public static final String TRACKED_VALUE_INITIAL_VALUE_LABEL = "TrackedValue.initialValue";
