@@ -294,18 +294,12 @@ public class MethodCodeDtoBuilder implements IBuilderBase<MethodCodeDto> {
   }
 
   /**
-   * Adds a static method placeholder argument and its static import, with the owner type given as a
-   * structured TypeName instead of a qualified method string.
+   * Adds a static method reference argument together with its static import.
    *
-   * @param name placeholder name used in the code template
-   * @param owner type owning the static method
-   * @param methodName simple name of the static method
+   * @param reference static method reference carrying placeholder name, owner type and method name
    * @return this builder
    */
-  public MethodCodeDtoBuilder codeArgumentStaticMethod(
-      String name, TypeName owner, String methodName) {
-    MethodCodeStaticMethodReference reference =
-        new MethodCodeStaticMethodReference(name, owner, methodName);
+  public MethodCodeDtoBuilder codeArgumentStaticMethod(MethodCodeStaticMethodReference reference) {
     codeBlockImport(new StaticImport(reference.getValue(), reference.getMethodName()));
     return codeArgument(reference);
   }

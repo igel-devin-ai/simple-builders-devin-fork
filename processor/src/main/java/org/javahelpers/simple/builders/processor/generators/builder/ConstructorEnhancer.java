@@ -131,20 +131,15 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                   codeDto.addCodeBlockImport(IllegalArgumentException.class);
                 }
                 if (field.getGetterInfo().optional()) {
-                  codeDto.addArgument(
-                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
-                      MethodGeneratorUtil.TRACKED_VALUE_TYPE,
-                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_METHOD);
+                  codeDto.addStaticMethodArgument(
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
                   codeDto.append(
                       """
                       this.%s = $TrackedValue.initialValueOf:T(instance.%s());
                       """
                           .formatted(fieldName, getterName));
                 } else {
-                  codeDto.addArgument(
-                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_LABEL,
-                      MethodGeneratorUtil.TRACKED_VALUE_TYPE,
-                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_METHOD);
+                  codeDto.addStaticMethodArgument(MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE);
                   codeDto.append(
                       """
                       this.%s = $TrackedValue.initialValue:T(instance.%s());

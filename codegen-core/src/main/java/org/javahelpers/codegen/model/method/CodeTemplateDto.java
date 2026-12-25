@@ -133,6 +133,15 @@ public class CodeTemplateDto {
     addStaticMethodReference(new MethodCodeStaticMethodReference(name, qualifiedMethod));
   }
 
+  /**
+   * Adds a static method reference argument together with its static import.
+   *
+   * @param reference static method reference carrying placeholder name, owner type and method name
+   */
+  public void addStaticMethodArgument(MethodCodeStaticMethodReference reference) {
+    addStaticMethodReference(reference);
+  }
+
   private void addStaticMethodReference(MethodCodeStaticMethodReference reference) {
     codeArguments.add(reference);
     codeBlockImports.add(new StaticImport(reference.getValue(), reference.getMethodName()));

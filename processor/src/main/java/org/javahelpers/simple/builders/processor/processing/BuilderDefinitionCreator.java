@@ -484,8 +484,8 @@ public class BuilderDefinitionCreator {
         .visibility(AccessModifier.PRIVATE)
         .literalInitializer(
             ValueExpression.staticMethod(
-                MethodGeneratorUtil.TRACKED_VALUE_TYPE,
-                MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE_METHOD))
+                MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE.getValue(),
+                MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE.getMethodName()))
         .javadoc(field.getJavaDoc())
         .fieldTypeImport("org.javahelpers.simple.builders.core.util", "TrackedValue")
         .fieldTypeImport(field.getFieldType())
