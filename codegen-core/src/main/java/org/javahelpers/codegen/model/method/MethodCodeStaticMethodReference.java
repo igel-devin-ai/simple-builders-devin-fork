@@ -50,6 +50,17 @@ public final class MethodCodeStaticMethodReference extends MethodCodePlaceholder
   }
 
   /**
+   * Creates a reference from an owner class and method name.
+   *
+   * @param label name of placeholder
+   * @param owner class owning the static method
+   * @param methodName name of the static method
+   */
+  public MethodCodeStaticMethodReference(String label, Class<?> owner, String methodName) {
+    this(label, TypeName.of(owner), methodName);
+  }
+
+  /**
    * Creates a reference from a qualified method name such as {@code
    * java.util.Collections.emptyList}.
    *

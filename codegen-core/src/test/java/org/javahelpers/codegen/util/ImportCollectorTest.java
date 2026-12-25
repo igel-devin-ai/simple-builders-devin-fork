@@ -507,26 +507,6 @@ class ImportCollectorTest {
   }
 
   @Test
-  void keepsStaticMethodExpressionImportWithoutOwnerImport() {
-    GenerationTargetDto classDef =
-        ClassDeclarationDtoBuilder.create()
-            .packageName("com.example")
-            .name("Dto")
-            .field(
-                f ->
-                    f.fieldName("value")
-                        .fieldType(String.class)
-                        .literalInitializer(
-                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
-            .buildTarget();
-
-    assertEquals(
-        List.of("static alpha.Factory.of"),
-        importDescriptions(classDef),
-        "a static method expression imports only its member while that import is effective");
-  }
-
-  @Test
   void importsSortedAlphabetically() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()

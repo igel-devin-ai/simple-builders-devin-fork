@@ -276,8 +276,9 @@ class RoasterMapperTest {
                   }
                 })
             .build();
+    CollidingSimpleNames noCollisions = collisions();
     assertThrows(
-        RoasterMapperException.class, () -> RoasterMapper.mapAnnotation(annotation, collisions()));
+        RoasterMapperException.class, () -> RoasterMapper.mapAnnotation(annotation, noCollisions));
   }
 
   @Test
@@ -309,9 +310,10 @@ class RoasterMapperTest {
         };
     iface.addTypeParameter(TypeName.of(String.class));
     // hasTypeParameters() calls getTypeParameters() -> throws
+    CollidingSimpleNames noCollisions = collisions();
     assertThrows(
         RoasterMapperException.class,
-        () -> RoasterMapper.mapInterfaceToTypeName(iface, collisions()));
+        () -> RoasterMapper.mapInterfaceToTypeName(iface, noCollisions));
   }
 
   @Test
@@ -436,9 +438,13 @@ class RoasterMapperTest {
   }
 
   @Test
-  void mapValueExpression_staticMethodUsesExactAndWildcardStaticImports() {
+  void mapValueExpression_templateUsesExactAndWildcardStaticImports() {
     TypeName owner = new TypeName("alpha", "Factory");
-    ValueExpression expression = ValueExpression.staticMethod(owner, "of");
+    CodeTemplateDto template = new CodeTemplateDto();
+    template.setCodeFormat("$factory.of:T()");
+    template.addStaticMethodArgument(
+        new MethodCodeStaticMethodReference("factory.of", owner, "of"));
+    ValueExpression expression = ValueExpression.template(template);
 
     assertEquals(
         "of()",
@@ -509,9 +515,10 @@ class RoasterMapperTest {
         () -> code.addStaticMethodArgument("factory.create", "create"));
     assertEquals(List.of(), code.getCodeArguments());
     assertEquals(0, code.getCodeBlockImports().size());
+    CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
     assertThrows(
         IllegalArgumentException.class,
-        () -> CodeTemplateDtoBuilder.create().codeArgumentStaticMethod("factory.create", ""));
+        () -> builder.codeArgumentStaticMethod("factory.create", ""));
   }
 
   @Test
@@ -557,8 +564,9 @@ class RoasterMapperTest {
             .codeFormat("return $x:X;")
             .codeArgument(new MethodCodePlaceholder<String>("x", "v") {})
             .build();
+    CollidingSimpleNames noCollisions = collisions();
     assertThrows(
-        RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, collisions()));
+        RoasterMapperException.class, () -> RoasterMapper.resolveCodeTemplate(code, noCollisions));
   }
 
   @Test

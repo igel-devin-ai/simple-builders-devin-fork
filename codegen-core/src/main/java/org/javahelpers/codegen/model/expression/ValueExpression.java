@@ -30,6 +30,7 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.TypeName;
 
 /**
@@ -39,9 +40,8 @@ import org.javahelpers.codegen.model.type.TypeName;
  * escape and quote as a Java string literal when rendering; for {@link Kind#CLASS} and {@link
  * Kind#ENUM_CONSTANT} it is the simple-name source expression ({@code String.class}, {@code
  * RetentionPolicy.RUNTIME}) that gets qualified with the package of {@link #getReferencedType()}
- * when the simple name collides in the generated compilation unit; for {@link Kind#STATIC_METHOD}
- * it is the bare method name, rendered unqualified or collision-aware through the owner type; for
- * {@link Kind#RAW} the value is passed through verbatim.
+ * when the simple name collides in the generated compilation unit; for {@link Kind#RAW} the value
+ * is passed through verbatim.
  *
  * <p>So the referenced type serves two purposes: import collection and collision qualification of
  * the value at render time.
@@ -66,12 +66,6 @@ public class ValueExpression {
     /** Boolean literal ({@code true} or {@code false}), passed through verbatim. */
     BOOLEAN,
     /**
-     * Static method invocation: the value is the bare method name, the referenced type is the
-     * owner. Rendered unqualified when the owner's static import is effective in the compilation
-     * unit, otherwise as collision-aware {@code Owner.method()}.
-     */
-    STATIC_METHOD,
-    /**
      * Nested annotation value (e.g. {@code @InnerMeta(value = "x")}) — the member carries a nested
      * {@link AnnotationDto} rendered recursively, including import collection and collision
      * qualification of the nested annotation type and its typed members.
@@ -80,7 +74,13 @@ public class ValueExpression {
      * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code
      * {...}} text is passed through verbatim and cannot contain nested ANNOTATION values.
      */
-    ANNOTATION
+    ANNOTATION,
+    /**
+     * Code template (e.g. a static method invocation with arguments): the template is rendered
+     * through placeholder resolution like method bodies, including import collection and collision
+     * qualification of its references. The value is the template's code format.
+     */
+    TEMPLATE
   }
 
   /** The member value; interpretation depends on {@link #getKind()}. */
@@ -94,6 +94,9 @@ public class ValueExpression {
 
   /** Nested annotation for members of kind {@link Kind#ANNOTATION}, or {@code null}. */
   private final AnnotationDto annotation;
+
+  /** Code template for members of kind {@link Kind#TEMPLATE}, or {@code null}. */
+  private final CodeTemplateDto template;
 
   /**
    * Creates a member without a referenced type.
@@ -136,10 +139,15 @@ public class ValueExpression {
       throw new IllegalArgumentException(
           "Kind.ANNOTATION requires an annotation payload: use ValueExpression(AnnotationDto)");
     }
+    if (kind == Kind.TEMPLATE) {
+      throw new IllegalArgumentException(
+          "Kind.TEMPLATE requires a template payload: use ValueExpression(CodeTemplateDto)");
+    }
     this.value = java.util.Objects.requireNonNull(value, "value cannot be null");
     this.referencedType = referencedType;
     this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
     this.annotation = null;
+    this.template = null;
   }
 
   /**
@@ -154,6 +162,22 @@ public class ValueExpression {
     this.value = annotation.getAnnotationType().getClassName();
     this.referencedType = annotation.getAnnotationType();
     this.kind = Kind.ANNOTATION;
+    this.template = null;
+  }
+
+  /**
+   * Creates a member of kind {@link Kind#TEMPLATE} carrying a code template. The template is
+   * rendered through placeholder resolution like method bodies, including import collection of its
+   * references; the value is the template's code format.
+   *
+   * @param template code template payload
+   */
+  public ValueExpression(CodeTemplateDto template) {
+    this.template = Objects.requireNonNull(template, "template cannot be null");
+    this.value = template.getCodeFormat();
+    this.referencedType = null;
+    this.kind = Kind.TEMPLATE;
+    this.annotation = null;
   }
 
   public String getValue() {
@@ -183,16 +207,12 @@ public class ValueExpression {
   }
 
   /**
-   * Creates a static method invocation expression: the bare method name with the owner type as
-   * reference. Backends render it unqualified when the owner's static import is effective and
-   * collision-aware qualified otherwise.
+   * Gets the code template of this member.
    *
-   * @param ownerType the type owning the static method
-   * @param methodName the static method name
-   * @return the expression
+   * @return code template for members of kind {@link Kind#TEMPLATE}, or {@code null}
    */
-  public static ValueExpression staticMethod(TypeName ownerType, String methodName) {
-    return new ValueExpression(methodName, ownerType, Kind.STATIC_METHOD);
+  public CodeTemplateDto getTemplate() {
+    return template;
   }
 
   /**
@@ -204,6 +224,16 @@ public class ValueExpression {
    */
   public static ValueExpression string(String value) {
     return new ValueExpression(value, Kind.STRING);
+  }
+
+  /**
+   * Creates a code-template expression rendered through placeholder resolution like method bodies.
+   *
+   * @param template code template payload
+   * @return expression of kind {@link Kind#TEMPLATE}
+   */
+  public static ValueExpression template(CodeTemplateDto template) {
+    return new ValueExpression(template);
   }
 
   @Override
@@ -220,6 +250,7 @@ public class ValueExpression {
         .append(referencedType, that.referencedType)
         .append(kind, that.kind)
         .append(annotation, that.annotation)
+        .append(template, that.template)
         .isEquals();
   }
 
@@ -230,6 +261,7 @@ public class ValueExpression {
         .append(referencedType)
         .append(kind)
         .append(annotation)
+        .append(template)
         .toHashCode();
   }
 
@@ -240,6 +272,7 @@ public class ValueExpression {
         .append("referencedType", referencedType)
         .append("kind", kind)
         .append("annotation", annotation)
+        .append("template", template)
         .toString();
   }
 }

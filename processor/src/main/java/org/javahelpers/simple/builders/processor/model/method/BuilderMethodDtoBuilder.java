@@ -2190,22 +2190,10 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    */
   @Override
   public BuilderMethodDto build() {
-    if (this.constructorField.isSet() && this.constructorField.value() == null) {
-      throw new IllegalStateException(
-          "Field 'constructorField' is marked as non-null but null value was provided");
-    }
-    if (this.ordering.isSet() && this.ordering.value() == null) {
-      throw new IllegalStateException(
-          "Field 'ordering' is marked as non-null but null value was provided");
-    }
-    if (this.priority.isSet() && this.priority.value() == null) {
-      throw new IllegalStateException(
-          "Field 'priority' is marked as non-null but null value was provided");
-    }
-    if (this.isStatic.isSet() && this.isStatic.value() == null) {
-      throw new IllegalStateException(
-          "Field 'isStatic' is marked as non-null but null value was provided");
-    }
+    assertNonNullIfSet("constructorField", this.constructorField);
+    assertNonNullIfSet("ordering", this.ordering);
+    assertNonNullIfSet("priority", this.priority);
+    assertNonNullIfSet("isStatic", this.isStatic);
     BuilderMethodDto result =
         new BuilderMethodDto(this.methodName.value(), this.returnType.value());
     this.methodCodeDto.ifSet(
@@ -2231,6 +2219,20 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     return result;
+  }
+
+  /**
+   * Ensures that a non-null field, if set, does not hold a {@code null} value.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field is set to {@code null}
+   */
+  private static void assertNonNullIfSet(String fieldName, TrackedValue<?> field) {
+    if (field.isSet() && field.value() == null) {
+      throw new IllegalStateException(
+          "Field '" + fieldName + "' is marked as non-null but null value was provided");
+    }
   }
 
   @Override

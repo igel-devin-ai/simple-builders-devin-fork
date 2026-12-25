@@ -48,6 +48,7 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -1286,6 +1287,22 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
+   * Sets a template initializer for code expressions by executing the provided consumer on a new
+   * {@link CodeTemplateDtoBuilder}; the template is wrapped in a {@link ValueExpression} of kind
+   * {@link ValueExpression.Kind#TEMPLATE} and rendered through placeholder resolution like method
+   * bodies.
+   *
+   * @param templateInitializerBuilderConsumer consumer building the template initializer
+   * @return this builder
+   */
+  public ClassFieldDtoBuilder templateInitializer(
+      Consumer<CodeTemplateDtoBuilder> templateInitializerBuilderConsumer) {
+    CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
+    templateInitializerBuilderConsumer.accept(builder);
+    return literalInitializer(ValueExpression.template(builder.build()));
+  }
+
+  /**
    * Sets the value for <code>visibility</code> by invoking the provided supplier.
    *
    * <p>Generated from setter {@link ClassFieldDto#setVisibility(AccessModifier)
@@ -1350,22 +1367,10 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   @Override
   public ClassFieldDto build() {
-    if (!this.fieldName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'fieldName' must be set before calling build()");
-    }
-    if (this.fieldName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'fieldName' is marked as non-null but null value was provided");
-    }
-    if (!this.fieldType.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'fieldType' must be set before calling build()");
-    }
-    if (this.fieldType.value() == null) {
-      throw new IllegalStateException(
-          "Field 'fieldType' is marked as non-null but null value was provided");
-    }
+    assertRequiredFieldIsSet("fieldName", this.fieldName);
+    assertNonNullIfSet("fieldName", this.fieldName);
+    assertRequiredFieldIsSet("fieldType", this.fieldType);
+    assertNonNullIfSet("fieldType", this.fieldType);
     ClassFieldDto result = new ClassFieldDto();
     this.fieldName.ifSet(result::setFieldName);
     this.isFinal.ifSet(result::setFinal);
@@ -1377,6 +1382,34 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.literalInitializer.ifSet(result::setLiteralInitializer);
     this.visibility.ifSet(result::setVisibility);
     return result;
+  }
+
+  /**
+   * Ensures that the required field has been set on this builder.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field has not been set
+   */
+  private static void assertRequiredFieldIsSet(String fieldName, TrackedValue<?> field) {
+    if (!field.isSet()) {
+      throw new IllegalStateException(
+          "Required field '" + fieldName + "' must be set before calling build()");
+    }
+  }
+
+  /**
+   * Ensures that a non-null field, if set, does not hold a {@code null} value.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field is set to {@code null}
+   */
+  private static void assertNonNullIfSet(String fieldName, TrackedValue<?> field) {
+    if (field.isSet() && field.value() == null) {
+      throw new IllegalStateException(
+          "Field '" + fieldName + "' is marked as non-null but null value was provided");
+    }
   }
 
   @Override

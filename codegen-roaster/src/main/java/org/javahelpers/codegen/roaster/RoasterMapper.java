@@ -279,7 +279,8 @@ public final class RoasterMapper {
 
   /**
    * Maps a value expression to its Java source representation, qualifying colliding type names and
-   * resolving static method invocations against the effective imports of the compilation unit.
+   * resolving code templates and static method invocations against the effective imports of the
+   * compilation unit.
    *
    * @param expression value expression
    * @param collidingSimpleNames colliding simple type names
@@ -295,8 +296,8 @@ public final class RoasterMapper {
   }
 
   /**
-   * Maps a value expression to its Java source representation, resolving static method invocations
-   * through the explicit import rendering resolution of the compilation unit.
+   * Maps a value expression to its Java source representation, resolving code templates through the
+   * explicit import rendering resolution of the compilation unit.
    *
    * @param expression value expression
    * @param resolution import binding and rendering resolution
@@ -304,8 +305,8 @@ public final class RoasterMapper {
    */
   public static String mapValueExpression(ValueExpression expression, ImportResolution resolution) {
     CollidingSimpleNames collidingSimpleNames = resolution.collisions();
-    if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD) {
-      return mapStaticMethodInvocation(expression, resolution);
+    if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
+      return resolveCodeTemplate(expression.getTemplate(), resolution);
     } else if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
@@ -322,21 +323,6 @@ public final class RoasterMapper {
       }
     }
     return value;
-  }
-
-  /**
-   * Renders a static method invocation according to the explicit rendering resolution: bare method
-   * name, collision-aware {@code Owner.method()} or fully qualified {@code alpha.Owner.method()}.
-   */
-  private static String mapStaticMethodInvocation(
-      ValueExpression expression, ImportResolution resolution) {
-    TypeName owner = expression.getReferencedType();
-    String methodName = expression.getValue();
-    return switch (resolution.resolveStaticMethod(owner, methodName)) {
-      case UNQUALIFIED -> methodName + "()";
-      case OWNER_QUALIFIED -> mapType(owner, resolution.collisions()) + "." + methodName + "()";
-      case FULLY_QUALIFIED -> fullyQualifiedOwner(owner) + "." + methodName + "()";
-    };
   }
 
   /** Returns the raw fully qualified owner type name usable as a static-access qualifier. */

@@ -1992,9 +1992,7 @@ class BuilderProcessorTest {
         """
         @Override
         public BuildDoc build() {
-            if (this.x.isSet() && this.x.value() == null) {
-                throw new IllegalStateException("Field 'x' is marked as non-null but null value was provided");
-            }
+            assertNonNullIfSet("x", this.x);
             BuildDoc result = new BuildDoc();
             this.x.ifSet(result::setX);
             return result;
@@ -2253,12 +2251,8 @@ class BuilderProcessorTest {
         generatedCode,
         """
         public NonNullValidation build() {
-            if (this.primitiveField.isSet() && this.primitiveField.value() == null) {
-                throw new IllegalStateException("Field 'primitiveField' is marked as non-null but null value was provided");
-            }
-            if (this.requiredField.isSet() && this.requiredField.value() == null) {
-                throw new IllegalStateException("Field 'requiredField' is marked as non-null but null value was provided");
-            }
+            assertNonNullIfSet("primitiveField", this.primitiveField);
+            assertNonNullIfSet("requiredField", this.requiredField);
             NonNullValidation result = new NonNullValidation();
             this.optionalField.ifSet(result::setOptionalField);
             this.primitiveField.ifSet(result::setPrimitiveField);
@@ -4778,5 +4772,79 @@ class BuilderProcessorTest {
     String generated = loadGeneratedSource(compilation, "PersonBuilder");
     ProcessorAsserts.assertContaining(
         generated, "package com.example.generated;", "import test.Person;");
+  }
+
+  /** Optional-returning getters are unwrapped into initial values, with empty meaning unset. */
+  @Test
+  void copyConstructor_optionalGetter_copiedWithInitialValueOf() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "OptionalGetterDto",
+                """
+                    private String value;
+                    public java.util.Optional<String> getValue() { return java.util.Optional.ofNullable(value); }
+                    public void setValue(String value) { this.value = value; }
+                """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "OptionalGetterDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+          public OptionalGetterDtoBuilder(OptionalGetterDto instance) {
+            this.value = initialValueOf(instance.getValue());
+          }
+        """);
+  }
+
+  /** Inherited Optional getters with a concrete content type copy like direct ones. */
+  @Test
+  void copyConstructor_inheritedOptionalGetter_copiedWithInitialValueOf() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                public class OptionalBase {
+                  protected String value;
+                  public java.util.Optional<String> getValue() { return java.util.Optional.ofNullable(value); }
+                }
+                """),
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class InheritedOptionalDto extends OptionalBase {
+                  public void setValue(String value) { this.value = value; }
+                }
+                """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    ProcessorAsserts.assertContaining(
+        loadGeneratedSource(compilation, "InheritedOptionalDtoBuilder"),
+        "this.value = initialValueOf(instance.getValue());");
+  }
+
+  /** Properties whose type itself is Optional keep the existing direct copy. */
+  @Test
+  void copyConstructor_optionalTypedProperty_copiedDirectly() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "OptionalPropertyDto",
+                """
+                    private java.util.Optional<String> value = java.util.Optional.empty();
+                    public java.util.Optional<String> getValue() { return value; }
+                    public void setValue(java.util.Optional<String> value) { this.value = value; }
+                """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "OptionalPropertyDtoBuilder");
+    ProcessorAsserts.assertContaining(generated, "this.value = initialValue(instance.getValue());");
+    ProcessorAsserts.assertNotContaining(generated, "initialValueOf(instance.getValue())");
   }
 }
