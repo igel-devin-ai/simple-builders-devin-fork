@@ -274,6 +274,9 @@ public final class RoasterMapper {
    */
   public static String mapValueExpression(
       ValueExpression expression, CollidingSimpleNames collidingSimpleNames) {
+    if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD) {
+      return expression.getValue() + "()";
+    }
     if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);

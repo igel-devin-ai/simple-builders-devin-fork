@@ -65,6 +65,12 @@ public class ValueExpression {
     /** Boolean literal ({@code true} or {@code false}), passed through verbatim. */
     BOOLEAN,
     /**
+     * Invocation of a static method of the referenced owner type: the value is the simple method
+     * name, rendered as a parameterless invocation. The owner type is statically imported for the
+     * method so the usage participates in import collection and collision qualification.
+     */
+    STATIC_METHOD,
+    /**
      * Nested annotation value (e.g. {@code @InnerMeta(value = "x")}) — the member carries a nested
      * {@link AnnotationDto} rendered recursively, including import collection and collision
      * qualification of the nested annotation type and its typed members.
@@ -184,6 +190,18 @@ public class ValueExpression {
    */
   public static ValueExpression string(String value) {
     return new ValueExpression(value, Kind.STRING);
+  }
+
+  /**
+   * Creates a static-method invocation expression for a parameterless static method of the owner
+   * type; the owner is statically imported for the method.
+   *
+   * @param ownerType type owning the static method
+   * @param methodName simple name of the static method
+   * @return expression of kind {@link Kind#STATIC_METHOD}
+   */
+  public static ValueExpression staticMethod(TypeName ownerType, String methodName) {
+    return new ValueExpression(methodName, ownerType, Kind.STATIC_METHOD);
   }
 
   @Override
