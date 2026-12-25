@@ -975,7 +975,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         CollidingSimpleNames collidingSimpleNames) {
       if (literalInitializer != null) {
         field.setLiteralInitializer(
-            RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
+            RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames, imports));
       }
     }
 

@@ -274,6 +274,13 @@ public class ImportCollector {
     if (expression.getAnnotation() != null) {
       addAnnotationImports(expression.getAnnotation());
     }
+    if (expression.getTemplate() != null) {
+      expression.getTemplate().getCodeBlockImports().forEach(this::addImport);
+      expression.getTemplate().getCodeArguments().stream()
+          .filter(MethodCodeTypePlaceholder.class::isInstance)
+          .map(MethodCodeTypePlaceholder.class::cast)
+          .forEach(type -> addTypeImports(type.getValue()));
+    }
   }
 
   /**
