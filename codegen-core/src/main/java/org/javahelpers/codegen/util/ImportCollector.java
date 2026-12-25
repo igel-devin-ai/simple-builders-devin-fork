@@ -424,15 +424,6 @@ public class ImportCollector {
   }
 
   /**
-   * Returns the simple type names that are used with more than one distinct qualified name in the
-   * collected class definition. The first single-type import in sorted order wins each colliding
-   * simple name and may remain unqualified; other usages must be fully qualified. Types whose
-   * imports are skipped cannot win. Without an eligible import, every colliding usage must be fully
-   * qualified.
-   *
-   * @return set of colliding simple names, empty if every simple name is unambiguous
-   */
-  /**
    * Returns the explicit rendering resolution for the collected compilation unit.
    *
    * <p>Backends consume this resolution to decide whether static-method references render
@@ -445,6 +436,15 @@ public class ImportCollector {
     return resolveImports();
   }
 
+  /**
+   * Returns the simple type names that are used with more than one distinct qualified name in the
+   * collected class definition. The first single-type import in sorted order wins each colliding
+   * simple name and may remain unqualified; other usages must be fully qualified. Types whose
+   * imports are skipped cannot win. Without an eligible import, every colliding usage must be fully
+   * qualified.
+   *
+   * @return set of colliding simple names, empty if every simple name is unambiguous
+   */
   public CollidingSimpleNames getCollidingSimpleNames() {
     return resolveImports().collisions();
   }

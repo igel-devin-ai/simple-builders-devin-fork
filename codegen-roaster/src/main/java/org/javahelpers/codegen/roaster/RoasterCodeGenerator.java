@@ -436,7 +436,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       if (isTopLevel()) {
         performanceTracker.startPhase();
       }
-      applyJavadoc(source, declaration.getJavadoc(), collisions);
+      applyJavadoc(source, declaration.getJavadoc());
       if (source instanceof GenericCapableSource<?, ?> genericCapable) {
         addGenericDeclarations(genericCapable, JavaSignatures.generics(declaration), collisions);
       }
@@ -580,7 +580,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                   RoasterMapper.mapValueExpression(
                       annotationElement.getDefaultValue(), collidingSimpleNames));
         }
-        applyJavadoc(element, methodDto.getJavadoc(), collidingSimpleNames);
+        applyJavadoc(element, methodDto.getJavadoc());
         applyAnnotations(element, methodDto.getAnnotations(), collidingSimpleNames);
       }
     }
@@ -636,9 +636,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             RoasterMapper.mapType(param.getParameterType(), collidingSimpleNames),
             param.getParameterName());
       }
-      applyJavadoc(method, constructor.getJavadoc(), collidingSimpleNames);
+      applyJavadoc(method, constructor.getJavadoc());
       applyAnnotations(method, constructor.getAnnotations(), collidingSimpleNames);
-      applyCodeBlock(method, constructor.getMethodCodeDto(), collidingSimpleNames);
+      applyCodeBlock(method, constructor.getMethodCodeDto());
       return method;
     }
 
@@ -689,7 +689,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           source instanceof JavaInterfaceSource,
           collidingSimpleNames);
       if (topLevelClass) {
-        applyCodeBlock(method, methodDto.getMethodCodeDto(), collidingSimpleNames);
+        applyCodeBlock(method, methodDto.getMethodCodeDto());
       } else if (methodDto.getMethodCodeDto() != null
           && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
         method.setBody(RoasterMapper.resolveCodeTemplate(methodDto.getMethodCodeDto(), resolution));
@@ -868,13 +868,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         field.setName(fieldDto.getFieldName());
         field.setType(typeSource);
       }
-      applyLiteralInitializer(field, fieldDto.getLiteralInitializer(), collidingSimpleNames);
-      applyJavadoc(field, fieldDto.getJavadoc(), collidingSimpleNames);
+      applyLiteralInitializer(field, fieldDto.getLiteralInitializer());
+      applyJavadoc(field, fieldDto.getJavadoc());
       return field;
     }
 
-    private void applyCodeBlock(
-        MethodSource<?> method, MethodCodeDto codeDto, CollidingSimpleNames collidingSimpleNames) {
+    private void applyCodeBlock(MethodSource<?> method, MethodCodeDto codeDto) {
       if (!codeDto.hasCode()) {
         // If implementation is missing, an empty body needs to be set
         method.setBody("");
@@ -936,7 +935,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
 
       addGenericDeclarations(method, methodDto.getGenericParameters(), collidingSimpleNames);
-      applyJavadoc(method, methodDto.getJavadoc(), collidingSimpleNames);
+      applyJavadoc(method, methodDto.getJavadoc());
       applyAnnotations(method, methodDto.getAnnotations(), collidingSimpleNames);
 
       for (int i = 0; i < methodDto.getParameters().size(); i++) {
@@ -960,20 +959,14 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
     }
 
-    private void applyLiteralInitializer(
-        FieldSource<?> field,
-        ValueExpression literalInitializer,
-        CollidingSimpleNames collidingSimpleNames) {
+    private void applyLiteralInitializer(FieldSource<?> field, ValueExpression literalInitializer) {
       if (literalInitializer != null) {
         field.setLiteralInitializer(
             RoasterMapper.mapValueExpression(literalInitializer, resolution));
       }
     }
 
-    private void applyJavadoc(
-        JavaDocCapableSource<?> source,
-        JavadocDto javadoc,
-        CollidingSimpleNames collidingSimpleNames) {
+    private void applyJavadoc(JavaDocCapableSource<?> source, JavadocDto javadoc) {
       if (javadoc == null || !javadoc.hasContent()) {
         return;
       }
