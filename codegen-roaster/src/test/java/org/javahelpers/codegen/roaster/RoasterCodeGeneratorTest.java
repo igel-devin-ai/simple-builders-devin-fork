@@ -43,9 +43,7 @@ import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
-import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
@@ -853,14 +851,13 @@ class RoasterCodeGeneratorTest {
                         f.fieldName("values")
                             .fieldType(TypeNameList.of(TypeName.of(String.class)))
                             .visibility(AccessModifier.PRIVATE)
-                            .literalInitializer(
-                                ValueExpression.template(
-                                    CodeTemplateDtoBuilder.create()
+                            .templateInitializer(
+                                builder ->
+                                    builder
                                         .codeFormat("$collectionsEmptyList:T()")
                                         .codeArgumentStaticMethod(
                                             "collectionsEmptyList",
-                                            "java.util.Collections.emptyList")
-                                        .build())))
+                                            "java.util.Collections.emptyList")))
                 .build());
 
     assertGeneratedSource(
@@ -894,13 +891,12 @@ class RoasterCodeGeneratorTest {
                         f.fieldName("values")
                             .fieldType(TypeNameList.of(TypeName.of(String.class)))
                             .visibility(AccessModifier.PRIVATE)
-                            .literalInitializer(
-                                ValueExpression.template(
-                                    CodeTemplateDtoBuilder.create()
+                            .templateInitializer(
+                                builder ->
+                                    builder
                                         .codeFormat("new $arrayList:T<>()")
                                         .codeArgument(
-                                            "arrayList", TypeName.of(java.util.ArrayList.class))
-                                        .build())))
+                                            "arrayList", TypeName.of(java.util.ArrayList.class))))
                 .build());
 
     assertGeneratedSource(
