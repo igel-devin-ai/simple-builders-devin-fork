@@ -92,7 +92,7 @@ public class ImportCollector {
    * @param logger logger receiving debug output for dropped or ineffective imports (not null)
    */
   public ImportCollector(TypeName currentType, ProcessingLogger logger) {
-    this.currentType = currentType;
+    this.currentType = java.util.Objects.requireNonNull(currentType, "currentType cannot be null");
     this.logger = java.util.Objects.requireNonNull(logger, "logger cannot be null");
   }
 
@@ -587,30 +587,46 @@ public class ImportCollector {
       Map<String, Set<StaticImport>> importsByMemberName, ProcessingLogger logger) {
     Set<StaticImport> droppedStaticImports = new LinkedHashSet<>();
     importsByMemberName.forEach(
-        (memberName, memberImports) -> {
-          if (memberImports.size() > 1) {
-            List<StaticImport> sorted =
-                memberImports.stream()
-                    .sorted(Comparator.comparing(ImportStatement::getFullyQualifiedName))
-                    .toList();
-            StaticImport survivor = sorted.get(0);
-            List<StaticImport> losers = sorted.subList(1, sorted.size());
-            losers.forEach(
-                value ->
-                    debugDroppedImport(
-                        value,
-                        String.format(
-                            "member '%s' is already imported from '%s', which takes precedence in"
-                                + " sorted order; references to '%s' render owner-qualified or"
-                                + " fully qualified",
-                            memberName,
-                            survivor.getType().getRawQualifiedName(),
-                            value.getType().getRawQualifiedName()),
-                        logger));
-            droppedStaticImports.addAll(losers);
-          }
-        });
+        (memberName, memberImports) ->
+            droppedStaticImports.addAll(
+                dropLosersOfAmbiguousMember(memberName, memberImports, logger)));
     return droppedStaticImports;
+  }
+
+  /**
+   * Drops the losing exact static imports of one member name when it is ambiguous: the
+   * deterministic first in sorted order survives, every other import of the same member name is
+   * dropped and logged.
+   *
+   * @param memberName the shared member name
+   * @param memberImports the exact static imports binding that member name
+   * @param logger logger receiving debug output for dropped imports
+   * @return the losing imports, empty when the member name is unambiguous
+   */
+  private static Set<StaticImport> dropLosersOfAmbiguousMember(
+      String memberName, Set<StaticImport> memberImports, ProcessingLogger logger) {
+    if (memberImports.size() <= 1) {
+      return Set.of();
+    }
+    List<StaticImport> sorted =
+        memberImports.stream()
+            .sorted(Comparator.comparing(ImportStatement::getFullyQualifiedName))
+            .toList();
+    StaticImport survivor = sorted.get(0);
+    List<StaticImport> losers = sorted.subList(1, sorted.size());
+    losers.forEach(
+        value ->
+            debugDroppedImport(
+                value,
+                String.format(
+                    "member '%s' is already imported from '%s', which takes precedence in"
+                        + " sorted order; references to '%s' render owner-qualified or"
+                        + " fully qualified",
+                    memberName,
+                    survivor.getType().getRawQualifiedName(),
+                    value.getType().getRawQualifiedName()),
+                logger));
+    return new LinkedHashSet<>(losers);
   }
 
   private static void debugDroppedImport(

@@ -393,7 +393,7 @@ class RoasterMapperTest {
     assertEquals(
         "create(); reset();",
         RoasterMapper.resolveCodeTemplate(
-            code, collisions(), List.of(StaticImport.onDemand(owner))));
+            code, collisions(), List.of(StaticImport.starImport(owner))));
   }
 
   @Test
@@ -453,7 +453,7 @@ class RoasterMapperTest {
     assertEquals(
         "of()",
         RoasterMapper.mapValueExpression(
-            expression, collisions(), List.of(StaticImport.onDemand(owner))));
+            expression, collisions(), List.of(StaticImport.starImport(owner))));
     assertEquals("Factory.of()", RoasterMapper.mapValueExpression(expression, collisions()));
     assertEquals(
         "alpha.Factory.of()", RoasterMapper.mapValueExpression(expression, collisions("Factory")));
@@ -501,7 +501,7 @@ class RoasterMapperTest {
             collisions(),
             List.of(
                 new RegularImport(TypeName.of(List.class)),
-                StaticImport.onDemand(new TypeName("java.util", "Collections")))));
+                StaticImport.starImport(new TypeName("java.util", "Collections")))));
     assertEquals(
         "List values = Collections.emptyList(); return example.Factory.copy(values, \"result\");",
         RoasterMapper.resolveCodeTemplate(code, collisions("Factory")));

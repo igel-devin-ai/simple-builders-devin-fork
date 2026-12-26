@@ -86,7 +86,7 @@ public final class ImportResolution {
     imports.stream()
         .filter(StaticImport.class::isInstance)
         .map(StaticImport.class::cast)
-        .filter(value -> value.isWildcard())
+        .filter(StaticImport::isWildcard)
         .forEach(value -> result.add(value.getType().getRawQualifiedName()));
     return result;
   }
