@@ -62,6 +62,7 @@ import org.javahelpers.codegen.model.imports.TypeImportOnDemand;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
@@ -242,13 +243,11 @@ public class ImportCollector {
 
   private void collectDeclarationImports(
       TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited) {
-    collectDeclarationImports(declaration, visited, java.util.List.of(declaration.getName()));
+    collectDeclarationImports(declaration, visited, List.of(declaration.getName()));
   }
 
   private void collectDeclarationImports(
-      TypeDeclarationDto declaration,
-      Set<TypeDeclarationDto> visited,
-      java.util.List<String> typePath) {
+      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited, List<String> typePath) {
     if (!visited.add(declaration)) {
       return;
     }
@@ -311,16 +310,16 @@ public class ImportCollector {
   }
 
   /** A static method usage with the lexical type path of its usage site. */
-  private record StaticMethodUsage(String memberName, java.util.List<String> usageTypePath) {}
+  private record StaticMethodUsage(String memberName, List<String> usageTypePath) {}
 
-  private final java.util.List<StaticMethodUsage> staticMethodUsages = new ArrayList<>();
+  private final List<StaticMethodUsage> staticMethodUsages = new ArrayList<>();
 
-  private java.util.List<String> currentTypePath = java.util.List.of();
+  private List<String> currentTypePath = List.of();
 
-  private static java.util.List<String> appendPath(java.util.List<String> path, String name) {
-    java.util.List<String> result = new ArrayList<>(path);
+  private static List<String> appendPath(List<String> path, String name) {
+    List<String> result = new ArrayList<>(path);
     result.add(name);
-    return java.util.List.copyOf(result);
+    return List.copyOf(result);
   }
 
   /** Collects imports recursively from the compilation unit and its declarations. */
@@ -345,15 +344,12 @@ public class ImportCollector {
     trackStaticMethodUsages(method.getMethodCodeDto().getCodeArguments());
   }
 
-  private void trackStaticMethodUsages(java.util.List<MethodCodePlaceholder<?>> codeArguments) {
+  private void trackStaticMethodUsages(List<MethodCodePlaceholder<?>> codeArguments) {
     for (MethodCodePlaceholder<?> argument : codeArguments) {
       if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
         addTypeImports(typePlaceholder.getValue());
       }
-      if (argument
-          instanceof
-          org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference
-              staticMethodReference) {
+      if (argument instanceof MethodCodeStaticMethodReference staticMethodReference) {
         staticMethodUsages.add(
             new StaticMethodUsage(staticMethodReference.getMethodName(), currentTypePath));
       }

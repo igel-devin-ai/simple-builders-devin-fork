@@ -240,28 +240,28 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private final TypeHolderSource<?> parent;
     private final ImportResolution resolution;
 
-    private final java.util.List<String> typePath;
+    private final List<String> typePath;
 
     private DeclarationRenderer(
         GenerationTargetDto target, TypeHolderSource<?> parent, ImportResolution resolution) {
-      this(target, parent, resolution, java.util.List.of(target.getDeclaration().getName()));
+      this(target, parent, resolution, List.of(target.getDeclaration().getName()));
     }
 
     private DeclarationRenderer(
         GenerationTargetDto target,
         TypeHolderSource<?> parent,
         ImportResolution resolution,
-        java.util.List<String> typePath) {
+        List<String> typePath) {
       this.target = target;
       this.parent = parent;
       this.resolution = resolution;
       this.typePath = typePath;
     }
 
-    private java.util.List<String> appendPath(String name) {
-      java.util.List<String> result = new java.util.ArrayList<>(typePath);
+    private List<String> appendPath(String name) {
+      List<String> result = new ArrayList<>(typePath);
       result.add(name);
-      return java.util.List.copyOf(result);
+      return List.copyOf(result);
     }
 
     private boolean isTopLevel() {

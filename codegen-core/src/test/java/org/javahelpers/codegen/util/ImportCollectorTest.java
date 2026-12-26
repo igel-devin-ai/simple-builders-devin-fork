@@ -685,8 +685,8 @@ class ImportCollectorTest {
                     f.fieldName("value")
                         .fieldType(String.class)
                         .literalInitializer(
-                            org.javahelpers.codegen.model.expression.ValueExpression.template(
-                                org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder.create()
+                            ValueExpression.template(
+                                CodeTemplateDtoBuilder.create()
                                     .codeFormat("$factory.of:T()")
                                     .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")
                                     .build())))
@@ -710,8 +710,8 @@ class ImportCollectorTest {
                     f.fieldName("value")
                         .fieldType(String.class)
                         .literalInitializer(
-                            org.javahelpers.codegen.model.expression.ValueExpression.template(
-                                org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder.create()
+                            ValueExpression.template(
+                                CodeTemplateDtoBuilder.create()
                                     .codeFormat("$factory.of:T()")
                                     .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")
                                     .build())))
@@ -736,8 +736,8 @@ class ImportCollectorTest {
                     f.fieldName("value")
                         .fieldType(String.class)
                         .literalInitializer(
-                            org.javahelpers.codegen.model.expression.ValueExpression.template(
-                                org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder.create()
+                            ValueExpression.template(
+                                CodeTemplateDtoBuilder.create()
                                     .codeFormat("$factory.of:T()")
                                     .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")
                                     .build())))
@@ -762,14 +762,13 @@ class ImportCollectorTest {
                                 f.fieldName("value")
                                     .fieldType(String.class)
                                     .literalInitializer(
-                                        org.javahelpers.codegen.model.expression.ValueExpression
-                                            .template(
-                                                org.javahelpers.codegen.model.method
-                                                    .CodeTemplateDtoBuilder.create()
-                                                    .codeFormat("$factory.of:T()")
-                                                    .codeArgumentStaticMethod(
-                                                        "factory.of", "alpha.Factory.of")
-                                                    .build()))))
+                                        ValueExpression.template(
+                                            org.javahelpers.codegen.model.method
+                                                .CodeTemplateDtoBuilder.create()
+                                                .codeFormat("$factory.of:T()")
+                                                .codeArgumentStaticMethod(
+                                                    "factory.of", "alpha.Factory.of")
+                                                .build()))))
             .buildTarget();
 
     // the import stays effective for outer scopes; only resolution inside the hidden scope
@@ -781,13 +780,12 @@ class ImportCollectorTest {
             .generateImportResolution();
     assertEquals(
         ImportResolution.StaticMethodRendering.UNQUALIFIED,
-        resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto")),
+        resolution.resolveStaticMethod(TypeName.parse("alpha.Factory"), "of", List.of("Dto")),
         "outer scope still binds the unqualified member");
     assertEquals(
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
         resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto", "Nested")),
+            TypeName.parse("alpha.Factory"), "of", List.of("Dto", "Nested")),
         "declared method hides the import inside the nested type");
   }
 
@@ -807,14 +805,13 @@ class ImportCollectorTest {
                                 f.fieldName("value")
                                     .fieldType(String.class)
                                     .literalInitializer(
-                                        org.javahelpers.codegen.model.expression.ValueExpression
-                                            .template(
-                                                org.javahelpers.codegen.model.method
-                                                    .CodeTemplateDtoBuilder.create()
-                                                    .codeFormat("$factory.of:T()")
-                                                    .codeArgumentStaticMethod(
-                                                        "factory.of", "alpha.Factory.of")
-                                                    .build()))))
+                                        ValueExpression.template(
+                                            org.javahelpers.codegen.model.method
+                                                .CodeTemplateDtoBuilder.create()
+                                                .codeFormat("$factory.of:T()")
+                                                .codeArgumentStaticMethod(
+                                                    "factory.of", "alpha.Factory.of")
+                                                .build()))))
             .buildTarget();
 
     assertEquals(List.of("alpha.Factory"), importDescriptions(classDef));
@@ -837,14 +834,13 @@ class ImportCollectorTest {
                                     .fieldType(String.class)
                                     .isStatic()
                                     .literalInitializer(
-                                        org.javahelpers.codegen.model.expression.ValueExpression
-                                            .template(
-                                                org.javahelpers.codegen.model.method
-                                                    .CodeTemplateDtoBuilder.create()
-                                                    .codeFormat("$factory.of:T()")
-                                                    .codeArgumentStaticMethod(
-                                                        "factory.of", "alpha.Factory.of")
-                                                    .build()))))
+                                        ValueExpression.template(
+                                            org.javahelpers.codegen.model.method
+                                                .CodeTemplateDtoBuilder.create()
+                                                .codeFormat("$factory.of:T()")
+                                                .codeArgumentStaticMethod(
+                                                    "factory.of", "alpha.Factory.of")
+                                                .build()))))
             .buildTarget();
 
     // the import stays effective for outer scopes; only resolution inside the hidden scope
@@ -856,13 +852,12 @@ class ImportCollectorTest {
             .generateImportResolution();
     assertEquals(
         ImportResolution.StaticMethodRendering.UNQUALIFIED,
-        resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto")),
+        resolution.resolveStaticMethod(TypeName.parse("alpha.Factory"), "of", List.of("Dto")),
         "outer scope still binds the unqualified member");
     assertEquals(
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
         resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto", "Nested")),
+            TypeName.parse("alpha.Factory"), "of", List.of("Dto", "Nested")),
         "record component accessor hides the import inside the record");
   }
 
@@ -879,8 +874,8 @@ class ImportCollectorTest {
             .fieldName("value")
             .fieldType(String.class)
             .literalInitializer(
-                org.javahelpers.codegen.model.expression.ValueExpression.template(
-                    org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder.create()
+                ValueExpression.template(
+                    CodeTemplateDtoBuilder.create()
                         .codeFormat("$factory.of:T()")
                         .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")
                         .build()))
@@ -901,13 +896,12 @@ class ImportCollectorTest {
             .generateImportResolution();
     assertEquals(
         ImportResolution.StaticMethodRendering.UNQUALIFIED,
-        resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto")),
+        resolution.resolveStaticMethod(TypeName.parse("alpha.Factory"), "of", List.of("Dto")),
         "outer scope still binds the unqualified member");
     assertEquals(
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
         resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", java.util.List.of("Dto", "Mode", "VALUE")),
+            TypeName.parse("alpha.Factory"), "of", List.of("Dto", "Mode", "VALUE")),
         "constant body method hides the import inside the constant class body");
   }
 
@@ -925,8 +919,8 @@ class ImportCollectorTest {
                     f.fieldName("value")
                         .fieldType(String.class)
                         .literalInitializer(
-                            org.javahelpers.codegen.model.expression.ValueExpression.template(
-                                org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder.create()
+                            ValueExpression.template(
+                                CodeTemplateDtoBuilder.create()
                                     .codeFormat("$factory.of:T()")
                                     .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")
                                     .build())))
