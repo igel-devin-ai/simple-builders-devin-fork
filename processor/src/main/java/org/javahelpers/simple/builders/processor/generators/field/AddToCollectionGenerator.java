@@ -152,7 +152,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
       BuilderProcessingContext context) {
     String originalFieldName = field.getOriginalFieldName();
     TypeName elementType = arrayType.getTypeOfArray();
-    String methodName = "addTo" + StringUtils.capitalize(originalFieldName);
+    String methodName = addToMethodName(originalFieldName);
     BuilderMethodDto methodDto =
         BuilderMethodDtoBuilder.create()
             .methodName(methodName)
@@ -192,6 +192,18 @@ public class AddToCollectionGenerator implements MethodGenerator {
     return methodDto;
   }
 
+  /**
+   * Builds the method name of the single-element add helper for a field: {@code addTo} plus the
+   * capitalized original field name. Shared with other generators producing {@code addToX}
+   * overloads so all variants of the helper carry the same name.
+   *
+   * @param originalFieldName the original field name
+   * @return the capitalized add-helper method name
+   */
+  static String addToMethodName(String originalFieldName) {
+    return "addTo" + StringUtils.capitalize(originalFieldName);
+  }
+
   private BuilderMethodDto createAddToCollectionMethod(
       String originalFieldName,
       String fieldNameInBuilder,
@@ -199,7 +211,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
       TypeName elementType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    String methodName = "addTo" + StringUtils.capitalize(originalFieldName);
+    String methodName = addToMethodName(originalFieldName);
     BuilderMethodDto methodDto =
         BuilderMethodDtoBuilder.create()
             .methodName(methodName)
