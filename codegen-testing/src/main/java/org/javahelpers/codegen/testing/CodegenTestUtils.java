@@ -45,6 +45,7 @@ import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.Processor;
 import javax.annotation.processing.RoundEnvironment;
 import javax.tools.JavaFileObject;
+import org.apache.commons.lang3.Strings;
 import org.junit.jupiter.api.Assertions;
 
 /**
@@ -294,7 +295,12 @@ public final class CodegenTestUtils {
     Path target = targetRoot.resolve(resolveResourcePath(anchor, resourcePath).substring(1));
     try {
       Files.createDirectories(target.getParent());
-      Files.writeString(target, content, StandardCharsets.UTF_8);
+      // strip trailing whitespace per line: formatters leave it on blank javadoc lines, all
+      // comparisons in this project are whitespace-tolerant and it would be noise in resources.
+      // written files end with exactly one newline, as usual for text files
+      String stripped =
+          content.lines().map(String::stripTrailing).collect(Collectors.joining("\n"));
+      Files.writeString(target, Strings.CS.appendIfMissing(stripped, "\n"), StandardCharsets.UTF_8);
     } catch (IOException e) {
       throw new UncheckedIOException("Failed to write resource: " + target, e);
     }

@@ -70,7 +70,6 @@ class ComprehensiveFeatureIntegrationTest {
     assertThat(compilation).succeeded();
 
     String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
-
     // After intentional generation changes, update the expectation resource by temporarily
     // uncommenting this line and running the test once:
     // CodegenTestUtils.writeResourceAsString(
