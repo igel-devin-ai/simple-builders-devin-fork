@@ -254,7 +254,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .build();
  * }</pre>
  */
-public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
+public final class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /** Tracked value for <code>defaultValue</code>: defaultValue. */
   private TrackedValue<String> defaultValue = unsetValue();
@@ -2008,10 +2008,7 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
    */
   @Override
   public BuilderFieldDto build() {
-    if (this.nonNullable.isSet() && this.nonNullable.value() == null) {
-      throw new IllegalStateException(
-          "Field 'nonNullable' is marked as non-null but null value was provided");
-    }
+    assertNonNullIfSet("nonNullable", this.nonNullable);
     BuilderFieldDto result = new BuilderFieldDto();
     this.defaultValue.ifSet(result::setDefaultValue);
     this.deprecationInfo.ifSet(result::setDeprecationInfo);
@@ -2027,6 +2024,20 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
     this.setterName.ifSet(result::setSetterName);
     this.methods.ifSet(values -> Objects.requireNonNull(values).forEach(result::addMethod));
     return result;
+  }
+
+  /**
+   * Ensures that a non-null field, if set, does not hold a {@code null} value.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field is set to {@code null}
+   */
+  private static void assertNonNullIfSet(String fieldName, TrackedValue<?> field) {
+    if (field.isSet() && field.value() == null) {
+      throw new IllegalStateException(
+          "Field '" + fieldName + "' is marked as non-null but null value was provided");
+    }
   }
 
   @Override

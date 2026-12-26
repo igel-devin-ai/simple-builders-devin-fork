@@ -129,7 +129,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
+public final class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
 
   /** Tracked value for <code>codeArguments</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodCodePlaceholder<?>>> codeArguments = unsetValue();
@@ -292,6 +292,18 @@ public class CodeTemplateDtoBuilder implements IBuilderBase<CodeTemplateDto> {
   public CodeTemplateDtoBuilder codeArgumentStaticMethod(String name, String qualifiedMethod) {
     MethodCodeStaticMethodReference reference =
         new MethodCodeStaticMethodReference(name, qualifiedMethod);
+    codeBlockImport(new StaticImport(reference.getValue(), reference.getMethodName()));
+    return codeArgument(reference);
+  }
+
+  /**
+   * Adds a static method reference argument together with its static import.
+   *
+   * @param reference static method reference carrying placeholder name, owner type and method name
+   * @return this builder
+   */
+  public CodeTemplateDtoBuilder codeArgumentStaticMethod(
+      MethodCodeStaticMethodReference reference) {
     codeBlockImport(new StaticImport(reference.getValue(), reference.getMethodName()));
     return codeArgument(reference);
   }

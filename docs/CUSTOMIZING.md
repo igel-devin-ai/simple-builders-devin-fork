@@ -84,7 +84,6 @@ A single generator can implement both field-level and builder-level functionalit
 package com.yourpackage;
 
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -127,8 +126,7 @@ public class CustomValidationGenerator implements MethodGenerator {
                             """)
                         .codeArgument("paramName", parameterName)
                         .codeArgument("fieldName", fieldName)
-                        .codeArgumentStaticMethod(
-                            TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE))
+                        .codeArgumentStaticMethod(TRACKED_VALUE_CHANGED_VALUE))
                 .build();
 
         return List.of(method);
@@ -144,10 +142,12 @@ public class CustomValidationGenerator implements MethodGenerator {
 
 Static method references use an explicit placeholder name. For an existing `BuilderMethodDto` or
 `CodeTemplateDto`, use
-`addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE)` to register the
-reference together with its static import, without importing the owner type. The matching placeholder
-is `$TrackedValue.changedValue:T`. Both `CodeTemplateDtoBuilder` and `MethodCodeDtoBuilder` provide
-the fluent `codeArgumentStaticMethod(name, qualifiedMethod)` equivalent.
+`addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE)` to register the reference together with its
+static import. The constant is a `MethodCodeStaticMethodReference` carrying the placeholder name, the
+owner type and the method name; the matching placeholder is `$TrackedValue.changedValue:T`. Both
+`CodeTemplateDtoBuilder` and `MethodCodeDtoBuilder` provide the fluent
+`codeArgumentStaticMethod(reference)` equivalent, plus a `codeArgumentStaticMethod(name,
+qualifiedMethod)` variant for ad-hoc references.
 
 ### Custom Builder-Level Generator
 

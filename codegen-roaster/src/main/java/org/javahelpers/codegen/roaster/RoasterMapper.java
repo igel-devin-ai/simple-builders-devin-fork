@@ -24,8 +24,6 @@
 
 package org.javahelpers.codegen.roaster;
 
-import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -33,7 +31,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.expression.ValueExpression;
-import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
@@ -46,7 +43,6 @@ import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
-import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.javahelpers.codegen.util.JavaLiterals;
 
@@ -60,62 +56,57 @@ public final class RoasterMapper {
    * the generated class.
    *
    * @param typeName type to map
-   * @param collidingSimpleNames simple names used by more than one distinct type in the generated
-   *     class; affected types are emitted fully qualified (e.g. {@code java.sql.Date} next to
-   *     {@code java.util.Date})
+   * @param resolution simple names used by more than one distinct type in the generated class;
+   *     affected types are emitted fully qualified (e.g. {@code java.sql.Date} next to {@code
+   *     java.util.Date})
    * @return Java source representation of the type
    */
-  public static String mapType(TypeName typeName, CollidingSimpleNames collidingSimpleNames) {
+  public static String mapType(TypeName typeName, ImportResolution resolution) {
     String mappedType;
     if (typeName instanceof TypeNameWildcard wildcard) {
       mappedType =
           switch (wildcard.getBoundKind()) {
             case UNBOUNDED -> "?";
-            case EXTENDS ->
-                "? extends " + mapType(wildcard.getBound().orElseThrow(), collidingSimpleNames);
-            case SUPER ->
-                "? super " + mapType(wildcard.getBound().orElseThrow(), collidingSimpleNames);
+            case EXTENDS -> "? extends " + mapType(wildcard.getBound().orElseThrow(), resolution);
+            case SUPER -> "? super " + mapType(wildcard.getBound().orElseThrow(), resolution);
           };
     } else if (typeName instanceof TypeNamePrimitive primitive) {
       mappedType = primitive.getFullQualifiedName();
     } else if (typeName instanceof TypeNameArray arrayType) {
-      mappedType = mapType(arrayType.getTypeOfArray(), collidingSimpleNames) + "[]";
+      mappedType = mapType(arrayType.getTypeOfArray(), resolution) + "[]";
     } else if (typeName instanceof TypeNameGeneric genericType) {
-      mappedType = mapGenericType(genericType, collidingSimpleNames);
+      mappedType = mapGenericType(genericType, resolution);
     } else if (typeName instanceof TypeNameNested nested) {
       // Keep owner qualification without the package name so owner generics remain intact;
       // only a collision of the innermost simple name requires the full qualified name.
-      if (collidingSimpleNames.useFullQualifiedName(nested)) {
+      if (resolution.resolveType(nested) == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
         mappedType = nested.getFullQualifiedName();
       } else if (hasGenericOwner(nested.getEnclosingType())) {
         // generic owner arguments cannot come from imports, so owner qualification is kept
         // even when the nested declaration wins its simple-name collision
         mappedType =
-            qualifiedOwner(nested.getEnclosingType(), collidingSimpleNames)
-                + "."
-                + nested.getSimpleName();
+            qualifiedOwner(nested.getEnclosingType(), resolution) + "." + nested.getSimpleName();
       } else {
         mappedType = nested.getSimpleName();
       }
     } else {
       mappedType =
-          collidingSimpleNames.contains(typeName.getClassName())
+          resolution.resolveType(typeName) == ImportResolution.TypeRendering.FULLY_QUALIFIED
               ? typeName.getFullQualifiedName()
               : typeName.getClassName();
     }
 
-    return prependTypeUseAnnotations(mappedType, typeName.getAnnotations(), collidingSimpleNames);
+    return prependTypeUseAnnotations(mappedType, typeName.getAnnotations(), resolution);
   }
 
   /**
    * Maps a type to a boxed Java source representation, qualifying ambiguous simple names.
    *
    * @param typeName type to map
-   * @param collidingSimpleNames simple names used by more than one distinct type in the generated
-   *     class
+   * @param resolution simple names used by more than one distinct type in the generated class
    * @return boxed Java source representation of the type
    */
-  public static String mapBoxedType(TypeName typeName, CollidingSimpleNames collidingSimpleNames) {
+  public static String mapBoxedType(TypeName typeName, ImportResolution resolution) {
     if (typeName instanceof TypeNamePrimitive primitive) {
       String boxedType =
           switch (primitive.getType()) {
@@ -129,19 +120,19 @@ public final class RoasterMapper {
             case SHORT -> Short.class.getSimpleName();
             case VOID -> Void.class.getSimpleName();
           };
-      return prependTypeUseAnnotations(boxedType, typeName.getAnnotations(), collidingSimpleNames);
+      return prependTypeUseAnnotations(boxedType, typeName.getAnnotations(), resolution);
     }
-    return mapType(typeName, collidingSimpleNames);
+    return mapType(typeName, resolution);
   }
 
-  private static String mapGenericType(
-      TypeNameGeneric genericType, CollidingSimpleNames collidingSimpleNames) {
+  private static String mapGenericType(TypeNameGeneric genericType, ImportResolution resolution) {
     // Nested generic types keep owner qualification so generic owner arguments remain visible;
     // only a collision of the innermost simple name requires the full qualified name.
     String baseName;
     if (genericType.isNestedType()) {
-      baseName = mapType(genericType.getRawType(), collidingSimpleNames);
-    } else if (collidingSimpleNames.contains(genericType.getClassName())) {
+      baseName = mapType(genericType.getRawType(), resolution);
+    } else if (resolution.resolveType(genericType.getRawType())
+        == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
       baseName = genericType.getClassName();
@@ -151,7 +142,7 @@ public final class RoasterMapper {
     }
     String innerTypes =
         genericType.getInnerTypeArguments().stream()
-            .map(inner -> mapBoxedType(inner, collidingSimpleNames))
+            .map(inner -> mapBoxedType(inner, resolution))
             .reduce((a, b) -> a + ", " + b)
             .orElse("");
     return baseName + "<" + innerTypes + ">";
@@ -166,66 +157,59 @@ public final class RoasterMapper {
     return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
   }
 
-  private static String qualifiedOwner(TypeName type, CollidingSimpleNames collidingSimpleNames) {
+  private static String qualifiedOwner(TypeName type, ImportResolution resolution) {
     if (type instanceof TypeNameNested) {
-      return mapType(type, collidingSimpleNames);
+      return mapType(type, resolution);
     }
     if (type instanceof TypeNameGeneric generic) {
       String arguments =
           generic.getInnerTypeArguments().stream()
-              .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
+              .map(argument -> qualifiedArgument(argument, resolution))
               .collect(Collectors.joining(", "));
-      return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
+      return qualifiedOwner(generic.getRawType(), resolution)
           + (arguments.isEmpty() ? "" : "<" + arguments + ">");
     }
     if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
       return prependTypeUseAnnotations(
-          type.getFullQualifiedName(), type.getAnnotations(), collidingSimpleNames);
+          type.getFullQualifiedName(), type.getAnnotations(), resolution);
     }
     return type.getPackageName()
         + "."
-        + prependTypeUseAnnotations(
-            type.getClassName(), type.getAnnotations(), collidingSimpleNames);
+        + prependTypeUseAnnotations(type.getClassName(), type.getAnnotations(), resolution);
   }
 
-  private static String qualifiedArgument(
-      TypeName type, CollidingSimpleNames collidingSimpleNames) {
+  private static String qualifiedArgument(TypeName type, ImportResolution resolution) {
     if (type instanceof TypeNameWildcard wildcard) {
       return switch (wildcard.getBoundKind()) {
         case UNBOUNDED -> "?";
         case EXTENDS ->
-            "? extends "
-                + qualifiedArgument(wildcard.getBound().orElseThrow(), collidingSimpleNames);
-        case SUPER ->
-            "? super " + qualifiedArgument(wildcard.getBound().orElseThrow(), collidingSimpleNames);
+            "? extends " + qualifiedArgument(wildcard.getBound().orElseThrow(), resolution);
+        case SUPER -> "? super " + qualifiedArgument(wildcard.getBound().orElseThrow(), resolution);
       };
     }
-    return qualifiedOwner(type, collidingSimpleNames);
+    return qualifiedOwner(type, resolution);
   }
 
   /**
    * Maps an annotation to source code, qualifying ambiguous simple names.
    *
    * @param annotationDto annotation DTO
-   * @param collidingSimpleNames simple names used by more than one distinct type in the generated
-   *     class
+   * @param resolution simple names used by more than one distinct type in the generated class
    * @return Java source representation of the annotation
    */
-  public static String mapAnnotation(
-      AnnotationDto annotationDto, CollidingSimpleNames collidingSimpleNames) {
+  public static String mapAnnotation(AnnotationDto annotationDto, ImportResolution resolution) {
     try {
-      String annotationType = mapType(annotationDto.getAnnotationType(), collidingSimpleNames);
+      String annotationType = mapType(annotationDto.getAnnotationType(), resolution);
       int memberCount = annotationDto.getMembers().size();
       if (memberCount == 0) {
         return "@%s".formatted(annotationType);
       } else if (memberCount == 1 && annotationDto.getMembers().containsKey("value")) {
-        String value =
-            mapValueExpression(annotationDto.getMembers().get("value"), collidingSimpleNames);
+        String value = mapValueExpression(annotationDto.getMembers().get("value"), resolution);
         return "@%s(%s)".formatted(annotationType, value);
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
-              .map(member -> mapAnnotationMember(member, collidingSimpleNames))
+              .map(member -> mapAnnotationMember(member, resolution))
               .collect(Collectors.joining(", "));
       return "@%s(%s)".formatted(annotationType, members);
     } catch (Exception e) {
@@ -255,55 +239,16 @@ public final class RoasterMapper {
    * </ul>
    *
    * @param member member entry
-   * @param collidingSimpleNames colliding simple type names
+   * @param resolution colliding simple type names
    * @return Java source representation of the member value
    */
   public static String mapAnnotationMemberValue(
-      Map.Entry<String, ValueExpression> member, CollidingSimpleNames collidingSimpleNames) {
-    return mapValueExpression(member.getValue(), collidingSimpleNames);
+      Map.Entry<String, ValueExpression> member, ImportResolution resolution) {
+    return mapValueExpression(member.getValue(), resolution);
   }
 
-  /**
-   * Maps a value expression to its source representation, qualifying the referenced type on
-   * simple-name collisions — used for annotation members, field initializers and enum constant
-   * constructor arguments alike.
-   *
-   * @param expression value expression
-   * @param collidingSimpleNames colliding simple type names
-   * @return Java source representation of the value
-   */
-  public static String mapValueExpression(
-      ValueExpression expression, CollidingSimpleNames collidingSimpleNames) {
-    return mapValueExpression(expression, collidingSimpleNames, List.of());
-  }
-
-  /**
-   * Maps a value expression to its Java source representation, qualifying colliding type names and
-   * resolving static method invocations against the effective imports of the compilation unit.
-   *
-   * @param expression value expression
-   * @param collidingSimpleNames colliding simple type names
-   * @param unitImports effective imports of the compilation unit
-   * @return Java source representation of the value
-   */
-  public static String mapValueExpression(
-      ValueExpression expression,
-      CollidingSimpleNames collidingSimpleNames,
-      Collection<? extends ImportStatement> unitImports) {
-    return mapValueExpression(
-        expression, new ImportResolution(new LinkedHashSet<>(unitImports), collidingSimpleNames));
-  }
-
-  /**
-   * Maps a value expression to its Java source representation, resolving static method invocations
-   * through the explicit import rendering resolution of the compilation unit.
-   *
-   * @param expression value expression
-   * @param resolution import binding and rendering resolution
-   * @return Java source representation of the value
-   */
   public static String mapValueExpression(ValueExpression expression, ImportResolution resolution) {
-    return mapValueExpression(expression, resolution, List.of());
+    return mapValueExpression(expression, resolution, java.util.List.of());
   }
 
   /**
@@ -316,41 +261,28 @@ public final class RoasterMapper {
    * @return Java source representation of the value
    */
   public static String mapValueExpression(
-      ValueExpression expression, ImportResolution resolution, List<String> usageTypePath) {
-    CollidingSimpleNames collidingSimpleNames = resolution.collisions();
-    if (expression.getKind() == ValueExpression.Kind.STATIC_METHOD) {
-      return mapStaticMethodInvocation(expression, resolution, usageTypePath);
+      ValueExpression expression,
+      ImportResolution resolution,
+      java.util.List<String> usageTypePath) {
+    if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
+      return resolveCodeTemplate(expression.getTemplate(), resolution, usageTypePath);
     } else if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
-      return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
+      return mapAnnotation(expression.getAnnotation(), resolution);
     }
     String value =
         expression.getKind() == ValueExpression.Kind.STRING
             ? JavaLiterals.quote(expression.getValue())
             : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null && collidingSimpleNames.useFullQualifiedName(memberType)) {
+    if (memberType != null
+        && resolution.resolveType(memberType) == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
       String simplePrefix = memberType.getClassName() + ".";
       if (value.startsWith(simplePrefix)) {
         value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
       }
     }
     return value;
-  }
-
-  /**
-   * Renders a static method invocation according to the explicit rendering resolution: bare method
-   * name, collision-aware {@code Owner.method()} or fully qualified {@code alpha.Owner.method()}.
-   */
-  private static String mapStaticMethodInvocation(
-      ValueExpression expression, ImportResolution resolution, List<String> usageTypePath) {
-    TypeName owner = expression.getReferencedType();
-    String methodName = expression.getValue();
-    return switch (resolution.resolveStaticMethod(owner, methodName, usageTypePath)) {
-      case UNQUALIFIED -> methodName + "()";
-      case OWNER_QUALIFIED -> mapType(owner, resolution.collisions()) + "." + methodName + "()";
-      case FULLY_QUALIFIED -> fullyQualifiedOwner(owner) + "." + methodName + "()";
-    };
   }
 
   /** Returns the raw fully qualified owner type name usable as a static-access qualifier. */
@@ -365,12 +297,12 @@ public final class RoasterMapper {
    * Maps one annotation member to its {@code key = value} source representation.
    *
    * @param member member entry
-   * @param collidingSimpleNames colliding simple type names
+   * @param resolution colliding simple type names
    * @return Java source representation of the member assignment
    */
   public static String mapAnnotationMember(
-      Map.Entry<String, ValueExpression> member, CollidingSimpleNames collidingSimpleNames) {
-    String value = mapAnnotationMemberValue(member, collidingSimpleNames);
+      Map.Entry<String, ValueExpression> member, ImportResolution resolution) {
+    String value = mapAnnotationMemberValue(member, resolution);
     return member.getKey() + " = " + value;
   }
 
@@ -378,73 +310,35 @@ public final class RoasterMapper {
    * Maps an interface name to Java source code, qualifying ambiguous simple names.
    *
    * @param interfaceName interface model
-   * @param collidingSimpleNames simple names used by more than one distinct type in the generated
-   *     class
+   * @param resolution simple names used by more than one distinct type in the generated class
    * @return source representation of the interface type
    */
   public static String mapInterfaceToTypeName(
-      InterfaceName interfaceName, CollidingSimpleNames collidingSimpleNames) {
+      InterfaceName interfaceName, ImportResolution resolution) {
     try {
       String qualifiedName =
-          collidingSimpleNames.contains(interfaceName.getSimpleName())
+          resolution.resolveType(
+                      new TypeName(interfaceName.getPackageName(), interfaceName.getSimpleName()))
+                  == ImportResolution.TypeRendering.FULLY_QUALIFIED
               ? interfaceName.getPackageName() + "." + interfaceName.getSimpleName()
               : interfaceName.getSimpleName();
       if (interfaceName.hasTypeParameters()) {
         String typeParameters =
             interfaceName.getTypeParameters().stream()
-                .map(t -> mapType(t, collidingSimpleNames))
+                .map(t -> mapType(t, resolution))
                 .reduce((a, b) -> a + ", " + b)
                 .orElse("");
         qualifiedName = qualifiedName + "<" + typeParameters + ">";
       }
-      return prependTypeUseAnnotations(
-          qualifiedName, interfaceName.getAnnotations(), collidingSimpleNames);
+      return prependTypeUseAnnotations(qualifiedName, interfaceName.getAnnotations(), resolution);
     } catch (Exception e) {
       throw new RoasterMapperException(
           e, "Failed to map interface %s: %s", interfaceName.toString(), e.getMessage());
     }
   }
 
-  /**
-   * Resolves a code template without compilation-unit imports.
-   *
-   * @param codeDto code template DTO
-   * @param collidingSimpleNames simple names used by more than one distinct type
-   * @return resolved Java source code
-   */
-  public static String resolveCodeTemplate(
-      CodeTemplateDto codeDto, CollidingSimpleNames collidingSimpleNames) {
-    return resolveCodeTemplate(codeDto, collidingSimpleNames, List.of());
-  }
-
-  /**
-   * Resolves the JavaPoet-style named template used in CodeTemplateDto to plain Java source code,
-   * qualifying ambiguous simple names.
-   *
-   * @param codeDto code template DTO
-   * @param collidingSimpleNames simple names used by more than one distinct type in the generated
-   *     class
-   * @param unitImports imports of the compilation unit
-   * @return resolved Java source code
-   */
-  public static String resolveCodeTemplate(
-      CodeTemplateDto codeDto,
-      CollidingSimpleNames collidingSimpleNames,
-      Collection<? extends ImportStatement> unitImports) {
-    return resolveCodeTemplate(
-        codeDto, new ImportResolution(new LinkedHashSet<>(unitImports), collidingSimpleNames));
-  }
-
-  /**
-   * Resolves the JavaPoet-style named template used in CodeTemplateDto to plain Java source code,
-   * deciding static-method references through the explicit import rendering resolution.
-   *
-   * @param codeDto code template DTO
-   * @param resolution import binding and rendering resolution
-   * @return resolved Java source code
-   */
   public static String resolveCodeTemplate(CodeTemplateDto codeDto, ImportResolution resolution) {
-    return resolveCodeTemplate(codeDto, resolution, List.of());
+    return resolveCodeTemplate(codeDto, resolution, java.util.List.of());
   }
 
   /**
@@ -458,8 +352,7 @@ public final class RoasterMapper {
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(
-      CodeTemplateDto codeDto, ImportResolution resolution, List<String> usageTypePath) {
-    CollidingSimpleNames collidingSimpleNames = resolution.collisions();
+      CodeTemplateDto codeDto, ImportResolution resolution, java.util.List<String> usageTypePath) {
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
       String label = placeHolderValue.getLabel();
@@ -473,17 +366,14 @@ public final class RoasterMapper {
         String reference =
             switch (resolution.resolveStaticMethod(owner, methodName, usageTypePath)) {
               case UNQUALIFIED -> methodName;
-              case OWNER_QUALIFIED -> mapType(owner, collidingSimpleNames) + "." + methodName;
+              case OWNER_QUALIFIED -> mapType(owner, resolution) + "." + methodName;
               case FULLY_QUALIFIED -> fullyQualifiedOwner(owner) + "." + methodName;
             };
         code = code.replace("$" + label + ":T", reference);
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
+        code = code.replace("$" + label + ":T", mapType(typePlaceholder.getValue(), resolution));
         code =
-            code.replace(
-                "$" + label + ":T", mapType(typePlaceholder.getValue(), collidingSimpleNames));
-        code =
-            code.replace(
-                "$" + label + ":B", mapBoxedType(typePlaceholder.getValue(), collidingSimpleNames));
+            code.replace("$" + label + ":B", mapBoxedType(typePlaceholder.getValue(), resolution));
       } else {
         throw new RoasterMapperException(
             "Unsupported placeholder type: %s", placeHolderValue.getClass().getName());
@@ -521,13 +411,13 @@ public final class RoasterMapper {
   }
 
   private static String prependTypeUseAnnotations(
-      String baseType, List<AnnotationDto> annotations, CollidingSimpleNames collidingSimpleNames) {
+      String baseType, List<AnnotationDto> annotations, ImportResolution resolution) {
     if (CollectionUtils.isEmpty(annotations)) {
       return baseType;
     }
     String prefix =
         annotations.stream()
-            .map(a -> mapAnnotation(a, collidingSimpleNames))
+            .map(a -> mapAnnotation(a, resolution))
             .reduce((a, b) -> a + " " + b)
             .orElse("");
     return prefix + " " + baseType;

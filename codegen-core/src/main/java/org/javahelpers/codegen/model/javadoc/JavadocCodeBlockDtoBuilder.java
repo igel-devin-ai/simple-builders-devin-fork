@@ -129,7 +129,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlockDto> {
+public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCodeBlockDto> {
 
   /** Tracked value for <code>codeArguments</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodCodePlaceholder<?>>> codeArguments = unsetValue();

@@ -47,6 +47,21 @@ public class SinkProcessingLogger implements ProcessingLogger {
   private static final ThreadLocal<Integer> indentationLevel = ThreadLocal.withInitial(() -> 0);
 
   /**
+   * Creates a logger discarding every message — for consumers that require a logger but have no
+   * interest in its output, such as tests that do not assert on log output.
+   *
+   * @return a logger without output
+   */
+  public static SinkProcessingLogger noop() {
+    return new SinkProcessingLogger(
+        (severity, message) -> {
+          // discarding sink by design
+        },
+        false,
+        null);
+  }
+
+  /**
    * Creates a logger emitting to the given sink.
    *
    * @param sink the destination for emitted messages

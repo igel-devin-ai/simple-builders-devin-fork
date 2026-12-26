@@ -27,7 +27,6 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.SUFFIX_SUPPLIER;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentWithSupplier;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.createBuilderMethod;
 
@@ -42,6 +41,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
@@ -106,7 +106,8 @@ public class SupplierMethodGenerator implements MethodGenerator {
     TypeName fieldType = field.getFieldType();
     if (fieldType instanceof TypeNameList
         || fieldType instanceof TypeNameSet
-        || fieldType instanceof TypeNameMap) {
+        || fieldType instanceof TypeNameMap
+        || fieldType instanceof TypeNameArray) {
       return false;
     }
     return context.getConfiguration().shouldGenerateFieldSupplier();
@@ -197,8 +198,7 @@ public class SupplierMethodGenerator implements MethodGenerator {
         """);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("dtoMethodParam", parameterName);
-    methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
     methodDto.addArgument("supplierAccessor", supplierAccessor);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
 
