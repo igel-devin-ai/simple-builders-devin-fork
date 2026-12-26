@@ -29,7 +29,6 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.imports.ImportStatement;
-import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 
@@ -69,40 +68,24 @@ public final class ImportResolution {
   private final Set<String> wildcardStaticOwners;
 
   /**
-   * Creates a resolution from effective imports and type collisions.
+   * Creates a resolution from the effective imports and the binding metadata computed by {@link
+   * ImportCollector}. The resolution is a pure result record: all computation happens in the
+   * collector, this type only carries the outcome and answers rendering questions from it.
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
+   * @param exactStaticOwnersByMember owners of exact static imports indexed by member name
+   * @param wildcardStaticOwners owners of static-imports-on-demand
    */
-  public ImportResolution(Set<ImportStatement> imports, CollidingSimpleNames collisions) {
+  public ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      Map<String, Set<String>> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners) {
     this.imports = ImportCollector.sortImports(imports);
-    this.collisions = collisions;
-    this.exactStaticOwnersByMember = indexExactStaticImports(imports);
-    this.wildcardStaticOwners = indexWildcardStaticOwners(imports);
-  }
-
-  private static Set<String> indexWildcardStaticOwners(Set<ImportStatement> imports) {
-    Set<String> result = new LinkedHashSet<>();
-    imports.stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .filter(StaticImport::isWildcard)
-        .forEach(value -> result.add(value.getType().getRawQualifiedName()));
-    return result;
-  }
-
-  private static Map<String, Set<String>> indexExactStaticImports(Set<ImportStatement> imports) {
-    Map<String, Set<String>> result = new LinkedHashMap<>();
-    imports.stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .filter(StaticImport::isExact)
-        .forEach(
-            value ->
-                result
-                    .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
-                    .add(value.getType().getRawQualifiedName()));
-    return result;
+    this.collisions = new CollidingSimpleNames(collisions);
+    this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
+    this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
   }
 
   /**
@@ -110,7 +93,7 @@ public final class ImportResolution {
    *
    * @return effective imports, sorted static-first and alphabetically
    */
-  public Set<ImportStatement> imports() {
+  public Set<ImportStatement> getImports() {
     return new LinkedHashSet<>(imports);
   }
 
@@ -119,8 +102,8 @@ public final class ImportResolution {
    *
    * @return type simple-name collisions
    */
-  public CollidingSimpleNames collisions() {
-    return collisions;
+  public CollidingSimpleNames getCollisions() {
+    return new CollidingSimpleNames(collisions);
   }
 
   /**

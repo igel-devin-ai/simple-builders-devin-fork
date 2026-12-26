@@ -60,13 +60,7 @@ import org.junit.jupiter.api.Test;
 /** Unit tests for {@link ImportCollector}: skip rules, generic args and sort order. */
 class ImportCollectorTest {
 
-  private static final ProcessingLogger NOOP_LOGGER =
-      new SinkProcessingLogger(
-          (severity, message) -> {
-            // discarding sink: import-collection tests do not assert on log output
-          },
-          false,
-          null);
+  private static final ProcessingLogger NOOP_LOGGER = SinkProcessingLogger.noop();
 
   /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
   private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
@@ -281,13 +275,6 @@ class ImportCollectorTest {
   private static List<String> fqns(GenerationTargetDto classDef) {
     return ImportCollector.collectAndSortImports(classDef, NOOP_LOGGER).stream()
         .map(ImportStatement::getFullyQualifiedName)
-        .toList();
-  }
-
-  /** Import descriptions prefixed with {@code "static "} for static imports. */
-  private static List<String> importDescriptions(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef, NOOP_LOGGER).stream()
-        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
         .toList();
   }
 
@@ -567,6 +554,13 @@ class ImportCollectorTest {
     assertTrue(fqns(classDef).contains("com.other.KeyDto"));
   }
 
+  /** Import descriptions prefixed with {@code "static "} for static imports. */
+  private static List<String> importDescriptions(GenerationTargetDto classDef) {
+    return ImportCollector.collectAndSortImports(classDef, NOOP_LOGGER).stream()
+        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
+        .toList();
+  }
+
   private static GenerationTargetDto classDef(String pkg, String name) {
     return ClassDeclarationDtoBuilder.create().packageName(pkg).name(name).buildTarget();
   }
@@ -642,5 +636,110 @@ class ImportCollectorTest {
     target.setPackageName("example");
     target.setDeclaration(declaration);
     return target;
+  }
+
+  /** A member only provided through a single static-import-on-demand binds the simple name. */
+  @Test
+  void resolvesSingleWildcardOwnerUnqualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeBlockImport(
+                                        StaticImport.starImport(
+                                            TypeName.parse("alpha.FirstFactory")))))
+            .buildTarget();
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "a single static-import-on-demand owner is the only possible provider of the member");
+  }
+
+  /** Multiple static-imports-on-demand make the simple member name ambiguous. */
+  @Test
+  void resolvesMultipleWildcardOwnersOwnerQualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("use();")
+                                    .codeBlockImport(
+                                        StaticImport.starImport(
+                                            TypeName.parse("alpha.FirstFactory")))
+                                    .codeBlockImport(
+                                        StaticImport.starImport(
+                                            TypeName.parse("beta.SecondFactory")))))
+            .buildTarget();
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "two static-imports-on-demand can both provide a member without exact import,"
+            + " so the owner qualifies it");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "the ambiguity is symmetric for every wildcard owner");
+  }
+
+  /**
+   * When the losing exact static import is dropped, its owner type would be imported for the
+   * qualified fallback — unless that owner type itself collides; then no import is added and the
+   * reference renders fully qualified.
+   */
+  @Test
+  void dropsFallbackOwnerImportWhenOwnerTypeCollides() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("factory").fieldType(TypeName.parse("alpha.Factory")))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.Factory.of")
+                                    .codeArgumentStaticMethod("second.of", "beta.Factory.of")))
+            .buildTarget();
+    // alpha.Factory.of wins the member in sorted order; beta.Factory would be imported for the
+    // qualified fallback, but the simple name Factory already collides through the alpha.Factory
+    // field type, so no owner import is added at all
+    assertEquals(
+        List.of("static alpha.Factory.of", "alpha.Factory"),
+        importDescriptions(classDef),
+        "no fallback owner import when the owner type itself collides");
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.Factory"), "of"),
+        "winner keeps binding the simple member name");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.FULLY_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.Factory"), "of"),
+        "loser renders fully qualified because even its owner simple name collides");
   }
 }

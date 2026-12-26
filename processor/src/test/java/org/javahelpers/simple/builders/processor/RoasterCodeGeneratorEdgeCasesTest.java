@@ -367,9 +367,10 @@ class RoasterCodeGeneratorEdgeCasesTest {
    * Tests that fields whose types share a simple name but live in different packages generate a
    * compilable builder.
    *
-   * <p>Regression test for the {@code java.util.Date} / {@code java.sql.Date} collision: the
-   * generated builder must fully qualify both types in its tracked-value fields and setter
-   * parameters instead of emitting an ambiguous simple name.
+   * <p>Regression test for the {@code java.util.Date} / {@code java.sql.Date} collision: only one
+   * of the colliding types can be imported, so the deterministic first in sorted order wins the
+   * simple name while the losing type is fully qualified everywhere — the ambiguous simple name
+   * must never be emitted for the loser.
    */
   @Test
   void shouldQualifyCollidingSimpleTypeNames() {
@@ -401,7 +402,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
           /**
            * Tracked value for <code>sqlDateTestField</code>: sqlDateTestField.
            */
-          private TrackedValue<java.sql.Date> sqlDateTestField = unsetValue();
+          private TrackedValue<Date> sqlDateTestField = unsetValue();
           /**
            * Tracked value for <code>utilDateTestField</code>: utilDateTestField.
            */
@@ -446,7 +447,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
            * @param sqlDateTestFieldSupplier supplier for sqlDateTestField
            * @return current instance of builder
            */
-          public DateDtoBuilder sqlDateTestField(Supplier<java.sql.Date> sqlDateTestFieldSupplier) {
+          public DateDtoBuilder sqlDateTestField(Supplier<Date> sqlDateTestFieldSupplier) {
             this.sqlDateTestField = changedValue(sqlDateTestFieldSupplier.get());
             return this;
           }
@@ -459,7 +460,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
            * @param sqlDateTestField sqlDateTestField
            * @return current instance of builder
            */
-          public DateDtoBuilder sqlDateTestField(java.sql.Date sqlDateTestField) {
+          public DateDtoBuilder sqlDateTestField(Date sqlDateTestField) {
             this.sqlDateTestField = changedValue(sqlDateTestField);
             return this;
           }
@@ -476,7 +477,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
            * @return current instance of builder
            * @throws IllegalStateException if <code>sqlDateTestField</code> has not been set yet
            */
-          public DateDtoBuilder sqlDateTestFieldUpdate(UnaryOperator<java.sql.Date> sqlDateTestFieldUpdater) {
+          public DateDtoBuilder sqlDateTestFieldUpdate(UnaryOperator<Date> sqlDateTestFieldUpdater) {
             if (!this.sqlDateTestField.isSet()) {
               throw new IllegalStateException("Cannot update 'sqlDateTestField' before it is set");
             }

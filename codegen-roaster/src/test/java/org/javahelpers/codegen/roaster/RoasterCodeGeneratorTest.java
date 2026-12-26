@@ -251,7 +251,9 @@ class RoasterCodeGeneratorTest {
         "private List<" + packageName + ".String> items;",
         "private " + packageName + ".String[] array;",
         packageName + ".String echo(" + packageName + ".String value)",
-        "String externalEcho(z.String value)",
+        // winner semantics are uniform across every rendering position: with the import of
+        // z.String present, the simple name binds it in parameters exactly like in return types
+        "String externalEcho(String value)",
         "List<" + packageName + ".String> echoList(List<" + packageName + ".String> values)");
     Compilation compilation =
         CodegenTestUtils.createCompiler()
