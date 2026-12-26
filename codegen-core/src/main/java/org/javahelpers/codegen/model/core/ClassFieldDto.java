@@ -91,7 +91,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   /**
    * Returns the field type.
    *
-   * @return the field type
+   * @return the field type, e.g. {@code new TypeName("java.util", "List")}
    */
   public TypeName getFieldType() {
     return fieldType;
