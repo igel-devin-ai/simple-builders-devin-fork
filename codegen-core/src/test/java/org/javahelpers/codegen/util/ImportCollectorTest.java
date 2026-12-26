@@ -33,7 +33,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -65,7 +64,7 @@ class ImportCollectorTest {
   @Test
   void nestedImportsEraseOwnersAndCollectTheirArguments() {
     ImportCollector collector =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE);
     collector.addTypeImports(TypeName.parse("other.Outer<Instant>.Inner<File>.Deep"));
     assertEquals(
         """
@@ -90,7 +89,7 @@ class ImportCollectorTest {
                 TypeNameWildcard.superBound(TypeName.of(File.class))),
             "Inner");
     ImportCollector collector =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE);
     collector.addTypeImports(first).addTypeImports(second);
     assertEquals(
         """
@@ -252,7 +251,7 @@ class ImportCollectorTest {
   @Test
   void collectsWildcardBoundImportsInsteadOfWildcardTokens() {
     ImportCollector collector =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE);
     collector.addTypeImports(new TypeNameWildcard());
     collector.addTypeImports(TypeNameWildcard.extendsBound(TypeName.of(Instant.class)));
     collector.addTypeImports(
@@ -272,14 +271,14 @@ class ImportCollectorTest {
   }
 
   private static List<String> fqns(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef).stream()
+    return ImportCollector.collectAndSortImports(classDef, NoopProcessingLogger.INSTANCE).stream()
         .map(ImportStatement::getFullyQualifiedName)
         .toList();
   }
 
   /** Import descriptions prefixed with {@code "static "} for static imports. */
   private static List<String> importDescriptions(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef).stream()
+    return ImportCollector.collectAndSortImports(classDef, NoopProcessingLogger.INSTANCE).stream()
         .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
         .toList();
   }
@@ -345,7 +344,7 @@ class ImportCollectorTest {
   @Test
   void selectsLexicographicallyFirstCollisionWinner() {
     ImportCollector collector =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE);
     TypeNameNested nested = new TypeNameNested(new TypeName("other", "Outer"), "Inner");
     collector.addTypeImports(nested);
     collector.addTypeImports(new TypeName("other2", "Inner"));
@@ -359,7 +358,7 @@ class ImportCollectorTest {
   void skippedImportsCannotWinCollisions() {
     for (String packageName : List.of("java.lang", "test")) {
       ImportCollector collector =
-          new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
+          new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE);
       TypeName skipped = new TypeName(packageName, "String");
       TypeName imported = new TypeName("z", "String");
       collector.addTypeImports(skipped);
@@ -376,7 +375,7 @@ class ImportCollectorTest {
   @Test
   void collisionsWithoutImportsHaveNoWinner() {
     ImportCollector collector =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE);
     TypeName samePackage = new TypeName("test", "String");
     TypeName javaLang = TypeName.of(String.class);
     collector.addTypeImports(samePackage);
@@ -393,7 +392,7 @@ class ImportCollectorTest {
   @Test
   void detectsNestedSimpleNameCollisions() {
     ImportCollector collector =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE);
     collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
     collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
@@ -443,7 +442,8 @@ class ImportCollectorTest {
                                     .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
                                     .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
                                     .codeBlockImport(
-                                        new StaticImport(TypeName.parse("alpha.FirstFactory")))))
+                                        StaticImport.onDemand(
+                                            TypeName.parse("alpha.FirstFactory")))))
             .buildTarget();
 
     // the wildcard import remains effective for raw code blocks; rendering no longer infers
@@ -455,9 +455,9 @@ class ImportCollectorTest {
         "wildcard import stays effective once rendering resolves references explicitly");
 
     ImportResolution resolution =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop())
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE)
             .collectImports(classDef)
-            .getImportResolution();
+            .generateImportResolution();
     assertEquals(
         ImportResolution.StaticMethodRendering.UNQUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
@@ -485,9 +485,9 @@ class ImportCollectorTest {
             .buildTarget();
 
     ImportResolution resolution =
-        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop())
+        new ImportCollector(new TypeName("test", "Target"), NoopProcessingLogger.INSTANCE)
             .collectImports(classDef)
-            .getImportResolution();
+            .generateImportResolution();
     assertEquals(
         ImportResolution.StaticMethodRendering.UNQUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
@@ -612,7 +612,8 @@ class ImportCollectorTest {
                                                 .returnType(new TypeName("elements", "Element")))))
             .build();
     List<String> names =
-        ImportCollector.collectAndSortImports(target(declaration)).stream()
+        ImportCollector.collectAndSortImports(target(declaration), NoopProcessingLogger.INSTANCE)
+            .stream()
             .map(i -> i.getFullyQualifiedName())
             .toList();
     assertTrue(
@@ -629,7 +630,8 @@ class ImportCollectorTest {
         names::toString);
     assertTrue(
         ImportCollector.collectAndSortImports(
-                target(ClassDeclarationDtoBuilder.create().name("Empty").build()))
+                target(ClassDeclarationDtoBuilder.create().name("Empty").build()),
+                NoopProcessingLogger.INSTANCE)
             .isEmpty());
   }
 

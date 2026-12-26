@@ -55,18 +55,38 @@ public class StaticImport implements ImportStatement {
    * alpha.Factory.*}).
    *
    * @param type the type whose static members are imported on demand
+   * @return the static-import-on-demand
    */
-  public StaticImport(TypeName type) {
-    this(type, null);
+  public static StaticImport onDemand(TypeName type) {
+    return new StaticImport(type, null, true);
   }
 
   /**
    * Creates a static import of one member.
    *
    * @param type the type containing the static member
-   * @param memberName the name of the static member (method or field)
+   * @param memberName the name of the static member (method or field), not null and not the
+   *     wildcard {@code *} — use {@link #onDemand(TypeName)} for a static-import-on-demand
    */
   public StaticImport(TypeName type, String memberName) {
+    if (type == null) {
+      throw new IllegalArgumentException("type cannot be null");
+    }
+    if (memberName == null || memberName.isBlank()) {
+      throw new IllegalArgumentException("memberName cannot be null or blank");
+    }
+    if ("*".equals(memberName)) {
+      throw new IllegalArgumentException(
+          "memberName cannot be the wildcard '*': use StaticImport.onDemand(type) for a"
+              + " static-import-on-demand");
+    }
+    this.type = type;
+    this.memberName = memberName;
+  }
+
+  // internal memberless construction for the on-demand factory — the public constructor keeps
+  // the member mandatory so a wildcard can only be created through StaticImport.onDemand
+  private StaticImport(TypeName type, String memberName, boolean onDemand) {
     if (type == null) {
       throw new IllegalArgumentException("type cannot be null");
     }
@@ -107,7 +127,7 @@ public class StaticImport implements ImportStatement {
    * @return true when a single member is imported
    */
   public boolean isExact() {
-    return memberName != null;
+    return !isWildcard();
   }
 
   @Override

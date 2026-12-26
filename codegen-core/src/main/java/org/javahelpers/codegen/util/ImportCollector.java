@@ -496,7 +496,7 @@ public class ImportCollector {
    *
    * @return import binding and rendering resolution
    */
-  public ImportResolution getImportResolution() {
+  public ImportResolution generateImportResolution() {
     return resolveImports(imports, typeUsageBySimpleName, currentType, logger);
   }
 
@@ -544,10 +544,47 @@ public class ImportCollector {
                 .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
                 .add(value));
 
-    // Like a colliding type import, the deterministic first exact static import in sorted order
-    // survives and keeps binding the simple member name; only the losers are dropped because an
-    // unqualified usage cannot bind to them anymore. Their references render owner-qualified or
-    // fully qualified through the explicit resolution instead.
+    Set<StaticImport> droppedStaticImports =
+        dropLosingExactStaticImports(importsByMemberName, logger);
+
+    Set<ImportStatement> effectiveImports = new LinkedHashSet<>(imports);
+    effectiveImports.removeAll(droppedStaticImports);
+    Set<TypeName> fallbackOwners =
+        droppedStaticImports.stream()
+            .map(StaticImport::getType)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+
+    Map<String, Set<String>> effectiveTypeUsage = copyTypeUsage(typeUsageBySimpleName);
+    fallbackOwners.forEach(owner -> trackTypeUsage(effectiveTypeUsage, owner));
+    CollidingSimpleNames collisions =
+        computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage);
+
+    // Owners without a type collision are imported for the Owner.method fallback. Colliding
+    // owners are not added and will render fully qualified
+    fallbackOwners.stream()
+        .filter(owner -> !collisions.contains(innermostSimpleName(owner)))
+        .forEach(
+            owner -> expandTypeImports(effectiveImports, owner, currentType, effectiveTypeUsage));
+
+    // regular type collisions are computed in the same pass for both outcomes: whether static
+    // imports were dropped or not, every usage flows through the shared collision computation
+    return new ImportResolution(
+        effectiveImports, computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage));
+  }
+
+  /**
+   * Drops the losing exact static imports of every ambiguous member name. Like a colliding type
+   * import, the deterministic first exact static import in sorted order survives and keeps binding
+   * the simple member name; only the losers are dropped because an unqualified usage cannot bind to
+   * them anymore. Their references render owner-qualified or fully qualified through the explicit
+   * resolution instead.
+   *
+   * @param importsByMemberName exact static imports indexed by member name
+   * @param logger logger receiving debug output for dropped imports
+   * @return the dropped losing imports, empty when every member name is unambiguous
+   */
+  private static Set<StaticImport> dropLosingExactStaticImports(
+      Map<String, Set<StaticImport>> importsByMemberName, ProcessingLogger logger) {
     Set<StaticImport> droppedStaticImports = new LinkedHashSet<>();
     importsByMemberName.forEach(
         (memberName, memberImports) -> {
@@ -573,33 +610,7 @@ public class ImportCollector {
             droppedStaticImports.addAll(losers);
           }
         });
-
-    Set<ImportStatement> effectiveImports = new LinkedHashSet<>(imports);
-    if (droppedStaticImports.isEmpty()) {
-      return new ImportResolution(
-          effectiveImports, computeCollidingSimpleNames(effectiveImports, typeUsageBySimpleName));
-    }
-
-    effectiveImports.removeAll(droppedStaticImports);
-    Set<TypeName> fallbackOwners =
-        droppedStaticImports.stream()
-            .map(StaticImport::getType)
-            .collect(Collectors.toCollection(LinkedHashSet::new));
-
-    Map<String, Set<String>> effectiveTypeUsage = copyTypeUsage(typeUsageBySimpleName);
-    fallbackOwners.forEach(owner -> trackTypeUsage(effectiveTypeUsage, owner));
-    CollidingSimpleNames collisions =
-        computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage);
-
-    // Owners without a type collision are imported for the Owner.method fallback. Colliding
-    // owners are not added and will render fully qualified
-    fallbackOwners.stream()
-        .filter(owner -> !collisions.contains(innermostSimpleName(owner)))
-        .forEach(
-            owner -> expandTypeImports(effectiveImports, owner, currentType, effectiveTypeUsage));
-
-    return new ImportResolution(
-        effectiveImports, computeCollidingSimpleNames(effectiveImports, effectiveTypeUsage));
+    return droppedStaticImports;
   }
 
   private static void debugDroppedImport(
@@ -788,8 +799,9 @@ public class ImportCollector {
    * @param classDef the class definition to collect imports from
    * @return sorted set of import statements
    */
-  public static Set<ImportStatement> collectAndSortImports(GenerationTargetDto classDef) {
-    return new ImportCollector(classDef.getTypeName(), ProcessingLogger.noop())
+  public static Set<ImportStatement> collectAndSortImports(
+      GenerationTargetDto classDef, ProcessingLogger logger) {
+    return new ImportCollector(classDef.getTypeName(), logger)
         .collectImports(classDef)
         .getSortedImports();
   }

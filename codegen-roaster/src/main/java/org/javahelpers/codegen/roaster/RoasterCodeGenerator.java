@@ -186,7 +186,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     performanceTracker.startPhase();
     ImportCollector collector =
         new ImportCollector(target.getTypeName(), logger).collectImports(target);
-    ImportResolution resolution = collector.getImportResolution();
+    ImportResolution resolution = collector.generateImportResolution();
     JavaSource<?> source =
         target.getDeclaration().accept(new DeclarationRenderer(target, null, resolution)).render();
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);
