@@ -34,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -535,14 +536,8 @@ public class ImportCollector {
             .map(StaticImport.class::cast)
             .filter(StaticImport::isExact)
             .collect(Collectors.toCollection(LinkedHashSet::new));
-    // Index exact static imports by member name: a member imported from more than one distinct
-    // owner cannot be used unqualified for both.
-    Map<String, Set<StaticImport>> importsByMemberName = new LinkedHashMap<>();
-    exactStaticImports.forEach(
-        value ->
-            importsByMemberName
-                .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
-                .add(value));
+    Map<String, Set<StaticImport>> importsByMemberName =
+        indexExactStaticImportsByMemberName(exactStaticImports);
 
     Set<StaticImport> droppedStaticImports =
         dropLosingExactStaticImports(importsByMemberName, logger);
@@ -586,11 +581,29 @@ public class ImportCollector {
   private static Set<StaticImport> dropLosingExactStaticImports(
       Map<String, Set<StaticImport>> importsByMemberName, ProcessingLogger logger) {
     Set<StaticImport> droppedStaticImports = new LinkedHashSet<>();
-    importsByMemberName.forEach(
-        (memberName, memberImports) ->
-            droppedStaticImports.addAll(
-                dropLosersOfAmbiguousMember(memberName, memberImports, logger)));
+    for (Entry<String, Set<StaticImport>> memberImports : importsByMemberName.entrySet()) {
+      droppedStaticImports.addAll(
+          dropLosersOfAmbiguousMember(memberImports.getKey(), memberImports.getValue(), logger));
+    }
     return droppedStaticImports;
+  }
+
+  /**
+   * Indexes exact static imports by member name: a member imported from more than one distinct
+   * owner cannot be used unqualified for both.
+   *
+   * @param exactStaticImports the exact static imports to index
+   * @return exact static imports indexed by their member name, in encounter order
+   */
+  private static Map<String, Set<StaticImport>> indexExactStaticImportsByMemberName(
+      Set<StaticImport> exactStaticImports) {
+    Map<String, Set<StaticImport>> importsByMemberName = new LinkedHashMap<>();
+    for (StaticImport exactImport : exactStaticImports) {
+      importsByMemberName
+          .computeIfAbsent(exactImport.getMemberName(), key -> new LinkedHashSet<>())
+          .add(exactImport);
+    }
+    return importsByMemberName;
   }
 
   /**
