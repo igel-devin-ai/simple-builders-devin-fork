@@ -101,7 +101,7 @@ class CustomizingDocumentationTest {
     // Verify basic structure of generated builder
     assertingResult(
         generatedCode,
-        contains("public class EmailDtoBuilder"),
+        contains("public final class EmailDtoBuilder"),
         contains("public EmailDto build()"),
         contains("public EmailDtoBuilder email(String email)"),
         contains("public static EmailDtoBuilder create()"));
@@ -408,7 +408,6 @@ class CustomizingDocumentationTest {
             package com.example.test;
 
             import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
-            import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 
             import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
             import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -450,8 +449,7 @@ class CustomizingDocumentationTest {
                                         \""")
                                     .codeArgument("paramName", parameterName)
                                     .codeArgument("fieldName", fieldName)
-                                    .codeArgumentStaticMethod(
-                                        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE))
+                                    .codeArgumentStaticMethod(TRACKED_VALUE_CHANGED_VALUE))
                             .build());
                 }
 
@@ -581,7 +579,7 @@ class CustomizingDocumentationTest {
     // Verify custom methods are present (pattern from docs)
     assertingResult(
         generatedBuilder,
-        contains("public class TestDtoBuilder"),
+        contains("public final class TestDtoBuilder"),
         contains("public TestDto build()"),
         contains("public static TestDtoBuilder create()"));
   }

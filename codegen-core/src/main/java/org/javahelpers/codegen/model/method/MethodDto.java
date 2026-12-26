@@ -144,7 +144,7 @@ public class MethodDto implements MethodDtoBuilder.With {
   /**
    * Getting name of method.
    *
-   * @return name with type {@code java.lang.String}
+   * @return name with type {@code java.lang.String}, e.g. {@code "createPerson"}
    */
   public String getMethodName() {
     return methodName;
@@ -252,7 +252,7 @@ public class MethodDto implements MethodDtoBuilder.With {
   /**
    * Gets the return type of the method.
    *
-   * @return the return type as TypeName
+   * @return the return type as TypeName, e.g. {@code new TypeName("java.lang", "String")}
    */
   public TypeName getReturnType() {
     return returnType;
@@ -261,7 +261,7 @@ public class MethodDto implements MethodDtoBuilder.With {
   /**
    * Sets the return type of the method.
    *
-   * @param returnType the return type as TypeName
+   * @param returnType the return type as TypeName, e.g. {@code new TypeName("java.lang", "String")}
    */
   public void setReturnType(TypeName returnType) {
     this.returnType = returnType;

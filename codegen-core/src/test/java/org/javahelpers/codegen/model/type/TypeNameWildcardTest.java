@@ -26,6 +26,7 @@ package org.javahelpers.codegen.model.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -59,7 +60,7 @@ class TypeNameWildcardTest {
     assertNotEquals(upper, TypeNameWildcard.superBound(TypeName.of(Number.class)));
     assertNotEquals(upper, TypeNameWildcard.extendsBound(TypeName.of(Integer.class)));
     assertNotEquals(upper, TypeName.of(Number.class));
-    assertNotEquals(upper, null);
+    assertNotNull(upper);
   }
 
   @Test

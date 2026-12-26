@@ -101,13 +101,16 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .build();
  * }</pre>
  */
-public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
+public final class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
 
   /** Tracked value for <code>getterName</code>: getterName. */
   private TrackedValue<String> getterName = unsetValue();
 
   /** Tracked value for <code>deprecated</code>: deprecated. */
   private TrackedValue<Boolean> deprecated = unsetValue();
+
+  /** Tracked value for <code>optional</code>: optional. */
+  private TrackedValue<Boolean> optional = unsetValue();
 
   /**
    * Creating a new builder for {@code
@@ -164,6 +167,7 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   public GetterInfoDtoBuilder(GetterInfoDto instance) {
     this.getterName = initialValue(instance.getGetterName());
     this.deprecated = initialValue(instance.deprecated());
+    this.optional = initialValue(instance.optional());
   }
 
   /**
@@ -367,6 +371,17 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
   }
 
   /**
+   * Sets whether the getter returns {@code Optional} of the property type.
+   *
+   * @param optional optional-return marker
+   * @return this builder
+   */
+  public GetterInfoDtoBuilder optional(boolean optional) {
+    this.optional = changedValue(optional);
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -380,7 +395,8 @@ public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
    */
   @Override
   public GetterInfoDto build() {
-    return new GetterInfoDto(this.getterName.value(), this.deprecated.valueOr(false));
+    return new GetterInfoDto(
+        this.getterName.value(), this.deprecated.valueOr(false), this.optional.valueOr(false));
   }
 
   @Override

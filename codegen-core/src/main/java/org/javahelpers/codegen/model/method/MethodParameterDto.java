@@ -66,7 +66,7 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   /**
    * Getting name of parameter
    *
-   * @return name of parameter
+   * @return name of parameter, e.g. {@code "person"}
    */
   public String getParameterName() {
     return parameterName;
@@ -84,7 +84,7 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   /**
    * Setting type of parameter
    *
-   * @param parameterType type of parameter
+   * @param parameterType type of parameter, e.g. {@code new TypeName("java.util", "List")}
    */
   public void setParameterTypeName(TypeName parameterType) {
     this.parameterType = parameterType;
@@ -93,7 +93,7 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   /**
    * Getting type of parameter
    *
-   * @return type of parameter
+   * @return type of parameter, e.g. {@code new TypeName("java.util", "List")}
    */
   public TypeName getParameterType() {
     return parameterType;
