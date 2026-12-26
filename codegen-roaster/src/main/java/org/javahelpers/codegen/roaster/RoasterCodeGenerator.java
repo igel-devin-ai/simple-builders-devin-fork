@@ -207,7 +207,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       GeneratedSourceFile file = environment.createSourceFile(qualifiedName);
       logger.debug("Writing class to file: %s", file.toUri().getPath());
       try (Writer writer = file.openWriter()) {
-        writer.write(sourceCode);
+        // java source files end with exactly one newline, as usual for text files
+        writer.write(sourceCode.endsWith("\n") ? sourceCode : sourceCode + "\n");
       }
     } catch (IOException ex) {
       String message = ex.getMessage();

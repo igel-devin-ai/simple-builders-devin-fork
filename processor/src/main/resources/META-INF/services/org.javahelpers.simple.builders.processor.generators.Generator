@@ -5,6 +5,7 @@
 # Field-level method generators (priority 100-25)
 org.javahelpers.simple.builders.processor.generators.field.BasicSetterGenerator
 org.javahelpers.simple.builders.processor.generators.field.StringFormatHelperGenerator
+org.javahelpers.simple.builders.processor.generators.field.StringFormatAddHelperGenerator
 org.javahelpers.simple.builders.processor.generators.field.OptionalHelperGenerator
 org.javahelpers.simple.builders.processor.generators.field.NestedBuilderConsumerGenerator
 org.javahelpers.simple.builders.processor.generators.field.FieldInstanceConsumerGenerator

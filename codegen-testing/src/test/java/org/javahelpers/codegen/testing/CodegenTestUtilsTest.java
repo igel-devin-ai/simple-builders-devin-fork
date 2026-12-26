@@ -30,8 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import javax.tools.JavaFileObject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** Unit tests for {@link CodegenTestUtils} — the compile-testing helpers themselves. */
 class CodegenTestUtilsTest {
@@ -104,6 +109,65 @@ class CodegenTestUtilsTest {
                     """));
 
     assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void loadResourceAsString_resolvesRelativeToAnchorPackage() {
+    String content =
+        CodegenTestUtils.loadResourceAsString(
+            CodegenTestUtilsTest.class, "CodegenTestUtilsTest.resource.txt");
+
+    assertEquals("resource content line 1\nresource content line 2\n", content);
+  }
+
+  @Test
+  void loadResourceAsString_resolvesAbsoluteClasspathPath() {
+    String content =
+        CodegenTestUtils.loadResourceAsString(
+            CodegenTestUtilsTest.class,
+            "/org/javahelpers/codegen/testing/CodegenTestUtilsTest.resource.txt");
+
+    assertEquals("resource content line 1\nresource content line 2\n", content);
+  }
+
+  @Test
+  void loadResourceAsString_notFoundExceptionNamesResolvedPath() {
+    IllegalStateException ex =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                CodegenTestUtils.loadResourceAsString(
+                    CodegenTestUtilsTest.class, "Missing.resource.txt"));
+
+    assertTrue(ex.getMessage().contains("/org/javahelpers/codegen/testing/Missing.resource.txt"));
+  }
+
+  @Test
+  void writeResourceAsString_writesFileLoadableAgain(@TempDir Path tempDir) throws Exception {
+    CodegenTestUtils.writeResourceAsString(
+        CodegenTestUtilsTest.class, "CodegenTestUtilsTest.write.txt", "written content\n", tempDir);
+
+    Path written =
+        tempDir.resolve("org/javahelpers/codegen/testing/CodegenTestUtilsTest.write.txt");
+    assertTrue(Files.exists(written));
+    assertEquals("written content\n", Files.readString(written));
+  }
+
+  @Test
+  void writeResourceAsString_ioFailureIsUncheckedIOException(@TempDir Path tempDir)
+      throws Exception {
+    // a target root that is a file, not a directory, makes the write fail deterministically
+    Path rootAsFile = tempDir.resolve("not-a-directory");
+    Files.writeString(rootAsFile, "occupied");
+
+    UncheckedIOException ex =
+        assertThrows(
+            UncheckedIOException.class,
+            () ->
+                CodegenTestUtils.writeResourceAsString(
+                    CodegenTestUtilsTest.class, "never-existing.txt", "content", rootAsFile));
+
+    assertTrue(ex.getMessage().contains("Failed to write resource"));
   }
 
   @Test
@@ -183,7 +247,7 @@ class CodegenTestUtilsTest {
       try (var writer = file.openWriter()) {
         writer.write("package test;\npublic class Generated {}\n");
       }
-    } catch (java.io.IOException e) {
+    } catch (IOException e) {
       throw new IllegalStateException(e);
     }
   }
