@@ -693,7 +693,8 @@ class ConfigurationProcessingTest {
           }
         }""";
 
-    assertEquals(expectedCode, generatedCode);
+    // generated files end with a trailing newline, which a text block cannot represent
+    assertEquals(expectedCode + "\n", generatedCode);
   }
 
   /**
