@@ -3135,6 +3135,8 @@ class BuilderProcessorTest {
         contains("public HasMixedBuilder names(List<String> names)"),
         contains(
             "public HasMixedBuilder names(Consumer<ArrayListBuilder<String>> namesBuilderConsumer)"),
+        // array String[]: addTo helpers instead of the dropped supplier
+        contains("public HasMixedBuilder addToNames(String element)"),
         // List<String>: direct, varargs convenience and consumer with ArrayListBuilder
         contains("public HasMixedBuilder list(List<String> list)"),
         contains("public HasMixedBuilder list(String... list)"),
@@ -3179,6 +3181,7 @@ class BuilderProcessorTest {
         notContains("public HasObjectArrayBuilder names(String[] names)"),
         contains("public HasObjectArrayBuilder names(List<String> names)"),
         contains("Consumer<ArrayListBuilder<String>> namesBuilderConsumer"),
+        contains("public HasObjectArrayBuilder addToNames(String element)"),
         notContains("Consumer<HashSetBuilder"));
   }
 
@@ -3897,7 +3900,8 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public OverloadedNamesBuilder names(List<String> names)",
-        "public OverloadedNamesBuilder names(String... names)");
+        "public OverloadedNamesBuilder names(String... names)",
+        "public OverloadedNamesBuilder addToNames(String element)");
     ProcessorAsserts.assertingResult(
         generatedCode,
         notContains("public OverloadedNamesBuilder names(Supplier<String[]> namesSupplier)"));

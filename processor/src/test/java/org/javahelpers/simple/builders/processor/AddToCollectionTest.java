@@ -569,10 +569,20 @@ class AddToCollectionTest {
 
     ProcessorAsserts.assertingResult(
         generatedCode,
-        contains("public PersonDtoBuilder addToNicknames(String element)"),
         contains(
-            "newArray = Arrays.copyOf(this.nicknames.value(), this.nicknames.value().length + 1);"),
-        contains("newArray[newArray.length - 1] = element;"),
+            """
+            public PersonDtoBuilder addToNicknames(String element) {
+              String[] newArray;
+              if (this.nicknames.isSet()) {
+                newArray = Arrays.copyOf(this.nicknames.value(), this.nicknames.value().length + 1);
+              } else {
+                newArray = new String[1];
+              }
+              newArray[newArray.length - 1] = element;
+              this.nicknames = changedValue(newArray);
+              return this;
+            }
+            """),
         contains("Adds a single element to <code>nicknames</code>."),
         notContains("Supplier<String[]>"));
   }
@@ -622,11 +632,28 @@ class AddToCollectionTest {
 
     ProcessorAsserts.assertingResult(
         generatedCode,
-        contains("public ProjectDtoBuilder addToTasks(TaskDto element)"),
         contains(
-            "public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer)"),
-        contains("elementBuilderConsumer.accept(elementBuilder);"),
-        contains("return addToTasks(elementBuilder.build());"),
+            """
+            public ProjectDtoBuilder addToTasks(TaskDto element) {
+              TaskDto[] newArray;
+              if (this.tasks.isSet()) {
+                newArray = Arrays.copyOf(this.tasks.value(), this.tasks.value().length + 1);
+              } else {
+                newArray = new TaskDto[1];
+              }
+              newArray[newArray.length - 1] = element;
+              this.tasks = changedValue(newArray);
+              return this;
+            }
+            """),
+        contains(
+            """
+            public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer) {
+              TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();
+              elementBuilderConsumer.accept(elementBuilder);
+              return addToTasks(elementBuilder.build());
+            }
+            """),
         contains(
             "Adds a single element to <code>tasks</code>, built by the provided element builder consumer."));
   }
