@@ -525,9 +525,7 @@ Generates the builder class as `final`, preventing subclassing. Builders are not
 public final class PersonDtoBuilder { ... }
 ```
 
-⚠️ **Breaking change**: Generated builders are `final` by default. User code that subclasses a generated builder no longer compiles (`cannot inherit from final`) — either stop subclassing (the intended usage) or explicitly set `generateFinalBuilder=DISABLED`.
-
-**Use case**: Enforces the intended usage of builders as non-extensible, self-contained construction helpers.
+**Use case**: Enforces the intended usage of builders as non-extensible, self-contained construction helpers. Set to `DISABLED` to keep builders subclassable.
 
 ---
 
