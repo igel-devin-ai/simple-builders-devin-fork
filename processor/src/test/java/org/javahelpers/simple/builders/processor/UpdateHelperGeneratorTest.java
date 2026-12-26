@@ -274,10 +274,9 @@ class UpdateHelperGeneratorTest {
     // No artificial identity fallback anywhere
     ProcessorAsserts.assertNotContaining(generated, "UnaryOperator.identity()");
 
-    // Arrays get an update method with the trivial identity-style lambda example, consistent
-    // with the element builder consumer examples (element -> element)
-    ProcessorAsserts.assertContaining(generated, "namesUpdate(");
-    ProcessorAsserts.assertContaining(generated, ".namesUpdate(array -> array)");
+    // Arrays get no update method at all: there is no meaningful in-place transformation of
+    // an array value, replacing it is what the plain setter is for
+    ProcessorAsserts.assertNotContaining(generated, "namesUpdate(");
     ProcessorAsserts.assertContaining(generated, "helperUpdate(");
     ProcessorAsserts.assertNotContaining(generated, ".helperUpdate(");
 

@@ -48,7 +48,6 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .addToNickNames("example nickNames")
  *     .nickNames2(new String[]{"example nickNames2"})
  *     .nickNames2("example nickNames2")
- *     .nickNames2Update(array -> array)
  *     .addToNickNames2("example nickNames2")
  *     .nickNames2(t -> t.add("example nickNames2"))
  *     .build();
@@ -564,32 +563,6 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    */
   public PersonDtoBuilder nickNames2(String... nickNames2) {
     this.nickNames2 = changedValue(nickNames2);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>nickNames2</code> in place by applying the given operator, instead of reading it
-   * out, changing it and setting it again. Useful for adjustments relative to the current value, e.g. trimming,
-   * upper-casing, clamping or incrementing, and in combination with the <code>With</code> copy-and-modify flow. The
-   * value must have been set before (directly or via an existing instance).
-   * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
-   * 
-   * <h4>Example:</h4>
-   * 
-   * <pre>{@code
-   * builder.nickNames2(new String[]{"example nickNames2"}).nickNames2Update(array -> array);
-   * }</pre>
-   * 
-   * @param nickNames2Updater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>nickNames2</code> has not been set yet
-   */
-  public PersonDtoBuilder nickNames2Update(UnaryOperator<String[]> nickNames2Updater) {
-    if (!this.nickNames2.isSet()) {
-      throw new IllegalStateException("Cannot update 'nickNames2' before it is set");
-    }
-    this.nickNames2 = changedValue(nickNames2Updater.apply(this.nickNames2.value()));
     return this;
   }
 

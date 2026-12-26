@@ -157,6 +157,11 @@ public class UpdateHelperGenerator implements MethodGenerator {
   @Override
   public List<BuilderMethodDto> generateMethods(
       BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
+    if (field.getFieldType() instanceof TypeNameArray) {
+      // no update helper for arrays: there is no meaningful in-place transformation of an
+      // array value, replacing it is what the plain setter is for
+      return List.of();
+    }
     String originalFieldName = field.getOriginalFieldName();
     String parameterName = originalFieldName + "Updater";
     TypeName updaterType = updaterType(field.getFieldType());
@@ -296,12 +301,6 @@ public class UpdateHelperGenerator implements MethodGenerator {
    * arrays and nested DTOs.
    */
   private static Optional<String> getUpdateExample(TypeName fieldType) {
-    if (fieldType instanceof TypeNameArray) {
-      // arrays have no type-specific transformation like String::trim or TreeSet::new; the
-      // identity lambda still demonstrates the update function in the chain examples, in the
-      // same trivial style as the element builder consumers (element -> element)
-      return Optional.of("array -> array");
-    }
     return resolvePrimitiveUpdateExample(fieldType)
         .or(() -> resolveReferenceUpdateExample(fieldType));
   }

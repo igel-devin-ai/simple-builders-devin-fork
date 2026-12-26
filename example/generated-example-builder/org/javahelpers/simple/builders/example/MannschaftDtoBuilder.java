@@ -34,7 +34,6 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * MannschaftDto result = MannschaftDtoBuilder.create()
  *     .hauptsponsoren(new SponsorDto[]{SponsorDtoBuilder.create().build()})
  *     .hauptsponsoren(SponsorDtoBuilder.create().build())
- *     .hauptsponsorenUpdate(array -> array)
  *     .addToHauptsponsoren(SponsorDtoBuilder.create().build())
  *     .addToHauptsponsoren(element -> element)
  *     .hauptsponsoren(t -> t.add(SponsorDtoBuilder.create().build()))
@@ -213,33 +212,6 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    */
   public MannschaftDtoBuilder hauptsponsoren(SponsorDto... hauptsponsoren) {
     this.hauptsponsoren = changedValue(hauptsponsoren);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>hauptsponsoren</code> in place by applying the given operator, instead of
-   * reading it out, changing it and setting it again. Useful for adjustments relative to the current value, e.g.
-   * trimming, upper-casing, clamping or incrementing, and in combination with the <code>With</code> copy-and-modify
-   * flow. The value must have been set before (directly or via an existing instance).
-   * <p>
-   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
-   * hauptsponsoren)}
-   * 
-   * <h4>Example:</h4>
-   * 
-   * <pre>{@code
-   * builder.hauptsponsoren(new SponsorDto[]{SponsorDtoBuilder.create().build()}).hauptsponsorenUpdate(array -> array);
-   * }</pre>
-   * 
-   * @param hauptsponsorenUpdater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>hauptsponsoren</code> has not been set yet
-   */
-  public MannschaftDtoBuilder hauptsponsorenUpdate(UnaryOperator<SponsorDto[]> hauptsponsorenUpdater) {
-    if (!this.hauptsponsoren.isSet()) {
-      throw new IllegalStateException("Cannot update 'hauptsponsoren' before it is set");
-    }
-    this.hauptsponsoren = changedValue(hauptsponsorenUpdater.apply(this.hauptsponsoren.value()));
     return this;
   }
 
