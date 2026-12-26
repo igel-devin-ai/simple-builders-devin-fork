@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -237,11 +238,11 @@ public class GeneratorConformanceTest {
                 field(
                     "scores",
                     new TypeNameGeneric(
-                        TypeName.of(java.util.Map.class),
+                        TypeName.of(Map.class),
                         TypeName.of(String.class),
                         TypeName.of(Integer.class))))
             .field(field("numbers", new TypeNameArray(TypeNamePrimitive.INT)))
-            .field(field("nickname", new TypeNameGeneric(java.util.Optional.class, String.class)))
+            .field(field("nickname", new TypeNameGeneric(Optional.class, String.class)))
             .buildTarget();
 
     String source = generate(backend, classDef);
@@ -576,7 +577,7 @@ public class GeneratorConformanceTest {
   void superTypeAndInterfacesCompile(TestBackendProvider backend) throws Exception {
     GenerationTargetDto classDef =
         baseClass("DerivedClass")
-            .superType(new TypeNameGeneric(java.util.ArrayList.class, String.class))
+            .superType(new TypeNameGeneric(ArrayList.class, String.class))
             .interfaces(
                 new InterfaceName("java.io", "Serializable"),
                 new InterfaceName("java.lang", "Cloneable"))

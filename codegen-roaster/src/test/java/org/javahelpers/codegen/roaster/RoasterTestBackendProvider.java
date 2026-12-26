@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.roaster;
 
+import java.util.Optional;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.testing.TestBackendProvider;
@@ -46,8 +47,8 @@ public class RoasterTestBackendProvider implements TestBackendProvider {
         environment,
         key ->
             "formattingMode".equals(key)
-                ? java.util.Optional.of("none")
-                : java.util.Optional.empty());
+                ? Optional.of("none")
+                : Optional.empty());
   }
 
   @Override
