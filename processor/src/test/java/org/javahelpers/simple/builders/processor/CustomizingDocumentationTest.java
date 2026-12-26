@@ -101,7 +101,7 @@ class CustomizingDocumentationTest {
     // Verify basic structure of generated builder
     assertingResult(
         generatedCode,
-        contains("public class EmailDtoBuilder"),
+        contains("public final class EmailDtoBuilder"),
         contains("public EmailDto build()"),
         contains("public EmailDtoBuilder email(String email)"),
         contains("public static EmailDtoBuilder create()"));
@@ -581,7 +581,7 @@ class CustomizingDocumentationTest {
     // Verify custom methods are present (pattern from docs)
     assertingResult(
         generatedBuilder,
-        contains("public class TestDtoBuilder"),
+        contains("public final class TestDtoBuilder"),
         contains("public TestDto build()"),
         contains("public static TestDtoBuilder create()"));
   }

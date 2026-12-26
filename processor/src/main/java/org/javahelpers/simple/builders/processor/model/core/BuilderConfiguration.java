@@ -149,7 +149,7 @@ public record BuilderConfiguration(
           .builderAccess(PUBLIC)
           .builderConstructorAccess(PUBLIC)
           .methodAccess(PUBLIC)
-          .generateFinalBuilder(DISABLED)
+          .generateFinalBuilder(ENABLED)
           .generateVarArgsHelpers(ENABLED)
           .generateStringFormatHelpers(ENABLED)
           .generateUpdateHelpers(ENABLED)

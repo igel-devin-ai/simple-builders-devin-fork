@@ -3847,7 +3847,7 @@ class BuilderProcessorTest {
             """
                 package test;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-                public class HasInnerClassWithBuilder {
+                public final class HasInnerClassWithBuilder {
                   @SimpleBuilder
                   public class InnerClass {
                     private int x;
@@ -4598,7 +4598,7 @@ class BuilderProcessorTest {
             package test;
 
             // Manually created builder that follows the same naming convention
-            public class PersonDtoBuilder {
+            public final class PersonDtoBuilder {
                 private String name;
                 private int age;
 
@@ -4700,7 +4700,7 @@ class BuilderProcessorTest {
     // Basic verification that the builder class exists for the first DTO
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public class OrderDtoFactory implements IBuilderBase<Order>",
+        "public final class OrderDtoFactory implements IBuilderBase<Order>",
         "@BuilderImplementation(forClass = Order.class)");
   }
 

@@ -102,7 +102,7 @@ class SimpleBuilderForTest {
     assertThat(compilation).succeededWithoutWarnings();
     String generated = ProcessorTestUtils.loadGeneratedSource(compilation, "ExternalUserFactory");
     ProcessorAsserts.assertContaining(
-        generated, "public class ExternalUserFactory", "public ExternalUser build()");
+        generated, "public final class ExternalUserFactory", "public ExternalUser build()");
   }
 
   /** Automatic constructor selection warns for tied external constructors. */

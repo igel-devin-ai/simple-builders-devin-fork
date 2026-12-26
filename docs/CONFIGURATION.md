@@ -515,7 +515,7 @@ PersonDtoBuilder name(String name) {  // Package-private
 
 #### `generateFinalBuilder`
 
-**Default**: `DISABLED` | **Compiler Option**: `-Asimplebuilder.generateFinalBuilder=ENABLED|DISABLED`
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateFinalBuilder=ENABLED|DISABLED`
 
 Generates the builder class as `final`, preventing subclassing. Builders are not designed for inheritance: overriding a delegating helper method (e.g. `isStatic(boolean)`) would silently change the behaviour of the convenience methods delegating to it (e.g. `isStatic()`).
 
@@ -525,9 +525,9 @@ Generates the builder class as `final`, preventing subclassing. Builders are not
 public final class PersonDtoBuilder { ... }
 ```
 
-⚠️ **Note**: The default `DISABLED` keeps generated builders non-final so existing user code that subclasses them continues to compile. Enabling the option is a **breaking change** for such subclasses (`cannot inherit from final`).
+⚠️ **Breaking change**: Generated builders are `final` by default. User code that subclasses a generated builder no longer compiles (`cannot inherit from final`) — either stop subclassing (the intended usage) or explicitly set `generateFinalBuilder=DISABLED`.
 
-**Use case**: Enable to enforce the intended usage of builders as non-extensible, self-contained construction helpers.
+**Use case**: Enforces the intended usage of builders as non-extensible, self-contained construction helpers.
 
 ---
 

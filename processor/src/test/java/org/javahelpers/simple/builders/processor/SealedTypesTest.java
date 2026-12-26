@@ -106,7 +106,7 @@ class SealedTypesTest {
 
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public class CarBuilder",
+        "public final class CarBuilder",
         "public CarBuilder brand(String brand)",
         "public CarBuilder year(int year)",
         "public Car build()");
@@ -171,7 +171,7 @@ class SealedTypesTest {
 
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public class DogBuilder",
+        "public final class DogBuilder",
         "public DogBuilder name(String name)",
         "public DogBuilder breed(String breed)",
         "public Dog build()");
@@ -235,14 +235,14 @@ class SealedTypesTest {
     String circleBuilder = loadGeneratedSource(compilation, "CircleBuilder");
     ProcessorAsserts.assertContaining(
         circleBuilder,
-        "public class CircleBuilder",
+        "public final class CircleBuilder",
         "public CircleBuilder radius(double radius)",
         "public Circle build()");
 
     String rectangleBuilder = loadGeneratedSource(compilation, "RectangleBuilder");
     ProcessorAsserts.assertContaining(
         rectangleBuilder,
-        "public class RectangleBuilder",
+        "public final class RectangleBuilder",
         "public RectangleBuilder width(double width)",
         "public RectangleBuilder height(double height)",
         "public Rectangle build()");
@@ -308,7 +308,7 @@ class SealedTypesTest {
     String creditCardBuilder = loadGeneratedSource(compilation, "CreditCardPaymentBuilder");
     ProcessorAsserts.assertContaining(
         creditCardBuilder,
-        "public class CreditCardPaymentBuilder",
+        "public final class CreditCardPaymentBuilder",
         "public CreditCardPaymentBuilder amount(double amount)",
         "public CreditCardPaymentBuilder cardNumber(String cardNumber)",
         "public CreditCardPaymentBuilder cvv(String cvv)",
@@ -317,7 +317,7 @@ class SealedTypesTest {
     String cashBuilder = loadGeneratedSource(compilation, "CashPaymentBuilder");
     ProcessorAsserts.assertContaining(
         cashBuilder,
-        "public class CashPaymentBuilder",
+        "public final class CashPaymentBuilder",
         "public CashPaymentBuilder amount(double amount)",
         "public CashPaymentBuilder currency(String currency)",
         "public CashPayment build()");
@@ -364,7 +364,7 @@ class SealedTypesTest {
 
     ProcessorAsserts.assertContaining(
         generatedCode,
-        "public class ConcreteEntityBuilder",
+        "public final class ConcreteEntityBuilder",
         "public ConcreteEntityBuilder id(long id)",
         "public ConcreteEntityBuilder data(String data)",
         "public ConcreteEntity build()");

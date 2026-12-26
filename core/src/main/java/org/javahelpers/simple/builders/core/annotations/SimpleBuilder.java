@@ -316,7 +316,7 @@ public @interface SimpleBuilder {
      * public final class PersonDtoBuilder { ... }
      * }</pre>
      *
-     * Default: DISABLED <br>
+     * Default: ENABLED <br>
      * Compiler option: -Asimplebuilder.generateFinalBuilder
      */
     OptionState generateFinalBuilder() default OptionState.UNSET;
