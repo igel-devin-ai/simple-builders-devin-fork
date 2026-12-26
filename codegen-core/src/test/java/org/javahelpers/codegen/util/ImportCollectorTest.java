@@ -31,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.File;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.javahelpers.codegen.logging.ProcessingLogger;
@@ -102,12 +104,12 @@ class ImportCollectorTest {
         java.time.Instant
         other.Outer.Inner""",
         fqnsText(collector.getSortedImports()));
-    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.getCollidingSimpleNames());
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(first);
     target.addImport(second);
     collector.collectImports(target);
-    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.getCollidingSimpleNames());
     assertEquals(
         """
         other.Outer.Inner""",
@@ -513,8 +515,7 @@ class ImportCollectorTest {
                 new TypeName("com.example", "Dto"),
                 NOOP_LOGGER,
                 (owner, usagePackage) ->
-                    java.util.Optional.of(
-                        "alpha.FirstFactory".equals(owner) ? Set.of("of") : Set.of()))
+                    Optional.of("alpha.FirstFactory".equals(owner) ? Set.of("of") : Set.of()))
             .collectImports(classDef)
             .generateImportResolution();
 
@@ -537,9 +538,9 @@ class ImportCollectorTest {
                 StaticImport.starImport(TypeName.parse("alpha.FirstFactory")),
                 StaticImport.starImport(TypeName.parse("beta.SecondFactory"))),
             new ImportCollector.CollidingSimpleNames(),
-            java.util.Map.of(),
+            Map.of(),
             Set.of("alpha.FirstFactory", "beta.SecondFactory"),
-            (owner, usagePackage) -> java.util.Optional.of(Set.of("of")),
+            (owner, usagePackage) -> Optional.of(Set.of("of")),
             "com.example",
             null);
 
@@ -591,7 +592,7 @@ class ImportCollectorTest {
             new TypeName("com.example", "Dto"),
             NOOP_LOGGER,
             org.javahelpers.codegen.ImportMemberLookup.unavailable(),
-            (packageName, usagePackage) -> java.util.Optional.of(Set.of("Other")));
+            (packageName, usagePackage) -> Optional.of(Set.of("Other")));
     List<String> descriptions = describeImports(collector.collectImports(classDef));
 
     assertEquals(
