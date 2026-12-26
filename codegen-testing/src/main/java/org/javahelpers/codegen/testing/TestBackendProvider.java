@@ -26,7 +26,6 @@ package org.javahelpers.codegen.testing;
 
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationEnvironment;
-import org.javahelpers.codegen.logging.ProcessingLogger;
 
 /**
  * Service-provider interface binding a {@link CodegenBackend} implementation to the shared
@@ -61,8 +60,7 @@ public interface TestBackendProvider {
    * Creates the backend under test.
    *
    * @param environment the testing environment capturing generated source
-   * @param logger the processing logger to pass to the backend
    * @return a ready-to-use backend instance
    */
-  CodegenBackend create(GenerationEnvironment environment, ProcessingLogger logger);
+  CodegenBackend create(GenerationEnvironment environment);
 }

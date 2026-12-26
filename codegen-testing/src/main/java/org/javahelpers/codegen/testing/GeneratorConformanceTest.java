@@ -1164,7 +1164,7 @@ public class GeneratorConformanceTest {
   private String generate(TestBackendProvider provider, GenerationTargetDto classDef)
       throws CodeGenerationException {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    CodegenBackend backend = provider.create(env, env.getLogger());
+    CodegenBackend backend = provider.create(env);
     backend.generator().generateClass(classDef);
     return env.generatedSource();
   }

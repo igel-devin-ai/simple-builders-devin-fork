@@ -26,7 +26,6 @@ package org.javahelpers.codegen.roaster;
 
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationEnvironment;
-import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.testing.TestBackendProvider;
 
 /**
@@ -41,7 +40,7 @@ public class RoasterTestBackendProvider implements TestBackendProvider {
   }
 
   @Override
-  public CodegenBackend create(GenerationEnvironment environment, ProcessingLogger logger) {
+  public CodegenBackend create(GenerationEnvironment environment) {
     // raw output: the conformance suite normalizes formatting differences itself
     return new RoasterBackend(
         environment,
