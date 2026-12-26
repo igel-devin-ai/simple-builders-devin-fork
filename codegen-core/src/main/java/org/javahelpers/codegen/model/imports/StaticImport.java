@@ -24,6 +24,8 @@
 
 package org.javahelpers.codegen.model.imports;
 
+import static java.util.Objects.requireNonNull;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.builder.EqualsBuilder;
@@ -70,7 +72,7 @@ public class StaticImport implements ImportStatement {
    *     wildcard {@code *} — use {@link #starImport(TypeName)} for a star import
    */
   public StaticImport(TypeName type, String memberName) {
-    this.type = java.util.Objects.requireNonNull(type, "type cannot be null");
+    this.type = requireNonNull(type, "type cannot be null");
     if (StringUtils.isBlank(memberName)) {
       throw new IllegalArgumentException("memberName cannot be null or blank");
     }
@@ -85,7 +87,7 @@ public class StaticImport implements ImportStatement {
   // internal memberless construction for the star-import factory — the public constructor keeps
   // the member mandatory so a star import can only be created through StaticImport.starImport
   private StaticImport(TypeName type) {
-    this.type = java.util.Objects.requireNonNull(type, "type cannot be null");
+    this.type = requireNonNull(type, "type cannot be null");
     this.memberName = null;
   }
 
