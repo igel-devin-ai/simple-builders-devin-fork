@@ -122,11 +122,13 @@ class TypeDeclarationGenerationTest {
 
     String generated = generate(target);
 
-    assertFalse(generated.contains("import static alpha.FirstFactory.of;"), generated);
+    // like a colliding type import, the first exact static import in sorted order survives and
+    // keeps binding the simple member name; only the loser is dropped and renders owner-qualified
+    assertTrue(generated.contains("import static alpha.FirstFactory.of;"), generated);
     assertFalse(generated.contains("import static beta.SecondFactory.of;"), generated);
-    assertTrue(generated.contains("import alpha.FirstFactory;"), generated);
+    assertFalse(generated.contains("import alpha.FirstFactory;"), generated);
     assertTrue(generated.contains("import beta.SecondFactory;"), generated);
-    assertTrue(generated.contains("Object first = FirstFactory.of();"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
     assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
     assertCompilesAs(
         "com.example.Dto",
@@ -156,6 +158,7 @@ class TypeDeclarationGenerationTest {
             "com.example",
             ClassDeclarationDtoBuilder.create()
                 .name("Dto")
+                .field(f -> f.fieldName("text").fieldType(TypeName.parse("alpha.Text")))
                 .method(
                     m ->
                         m.methodName("use")
@@ -172,9 +175,13 @@ class TypeDeclarationGenerationTest {
 
     String generated = generate(target);
 
-    assertFalse(generated.contains("import alpha.Text;"), generated);
+    // the surviving exact static import binds the simple member name for the first owner; the
+    // losing owner collides as a type with the first owner's type usage, so it cannot be imported
+    // and renders fully qualified
+    assertTrue(generated.contains("import static alpha.Text.of;"), generated);
+    assertTrue(generated.contains("import alpha.Text;"), generated);
     assertFalse(generated.contains("import beta.Text;"), generated);
-    assertTrue(generated.contains("Object first = alpha.Text.of();"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
     assertTrue(generated.contains("Object second = beta.Text.of();"), generated);
     assertCompilesAs(
         "com.example.Dto",
@@ -467,7 +474,7 @@ class TypeDeclarationGenerationTest {
 
   /** A constructor declared without parameters is not silently rewritten to the canonical form. */
   @Test
-  void rejectsParameterlessRecordConstructorAsCompactForm() throws Exception {
+  void rejectsParameterlessRecordConstructorAsCompactForm() {
     GenerationTargetDto classDef =
         target(
             "com.example",
@@ -1131,8 +1138,8 @@ class TypeDeclarationGenerationTest {
                                         .codeArgumentStaticMethod(
                                             "second.of", "beta.SecondFactory.of")
                                         .codeBlockImport(
-                                            new StaticImport(
-                                                TypeName.parse("alpha.FirstFactory"), "*"))))
+                                            StaticImport.starImport(
+                                                TypeName.parse("alpha.FirstFactory")))))
                 .build());
 
     String generated =
@@ -1199,6 +1206,10 @@ class TypeDeclarationGenerationTest {
   }
 
   /** Host lookup exposes the member on both wildcard owners: both render owner-qualified. */
+  /**
+   * Host lookup exposes the member on both wildcard owners: the exact-import winner binds the
+   * simple name, the loser renders owner-qualified.
+   */
   @Test
   void qualifiesAmbiguousWildcardProviders() throws Exception {
     GenerationTargetDto target =
@@ -1221,17 +1232,20 @@ class TypeDeclarationGenerationTest {
                                         .codeArgumentStaticMethod(
                                             "second.of", "beta.SecondFactory.of")
                                         .codeBlockImport(
-                                            new StaticImport(
-                                                TypeName.parse("alpha.FirstFactory"), "*"))
+                                            StaticImport.starImport(
+                                                TypeName.parse("alpha.FirstFactory")))
                                         .codeBlockImport(
-                                            new StaticImport(
-                                                TypeName.parse("beta.SecondFactory"), "*"))))
+                                            StaticImport.starImport(
+                                                TypeName.parse("beta.SecondFactory")))))
                 .build());
 
     String generated =
         generate(target, (owner, usagePackage) -> java.util.Optional.of(java.util.Set.of("of")));
 
-    assertTrue(generated.contains("Object first = FirstFactory.of();"), generated);
+    // the exact import of alpha's member survives as collision winner and legally disambiguates
+    // the simple name even against both wildcard imports, because exact static imports win over
+    // static-imports-on-demand in Java precedence
+    assertTrue(generated.contains("Object first = of();"), generated);
     assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
     assertCompilesAs(
         "com.example.Dto",
@@ -1351,6 +1365,147 @@ class TypeDeclarationGenerationTest {
       }
     }
     return constant;
+  }
+
+  /** A field carries a marker annotation, rendered above the field declaration. */
+  @Test
+  void rendersFieldWithMarkerAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f -> f.fieldName("value").fieldType(String.class).annotation(Deprecated.class))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          @Deprecated
+          private String value;
+        }
+        """,
+        classDef);
+    assertCompiles(generate(classDef));
+  }
+
+  /** A field annotation with members renders the member values. */
+  @Test
+  void rendersFieldAnnotationWithMembers() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Validate")
+                                        .addMemberString("since", "2.0")
+                                        .addMemberBoolean("required", true)))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Validate(since = \"2.0\", required = true)"), generated);
+  }
+
+  /** An annotation member holding another annotation renders nested. */
+  @Test
+  void rendersFieldAnnotationWithNestedAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Wrapper")
+                                        .addMemberAnnotation(
+                                            "value",
+                                            n -> n.annotationType("com.example", "Inner"))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Wrapper(@Inner)"), generated);
+  }
+
+  /** An interface constant carries annotations like class fields do. */
+  @Test
+  void rendersInterfaceConstantWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            InterfaceDeclarationDtoBuilder.create()
+                .name("Sample")
+                .visibility(AccessModifier.PUBLIC)
+                .constantField(
+                    f ->
+                        f.fieldName("COUNT")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .isStatic()
+                            .isFinal()
+                            .literalInitializer("1")
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated"), generated);
+    assertTrue(generated.contains("int COUNT = 1;"), generated);
+    assertCompilesAs("com.example.Sample", generated);
+  }
+
+  /** A record component carries annotations in the record header. */
+  @Test
+  void rendersRecordComponentWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            RecordDeclarationDtoBuilder.create()
+                .name("Point")
+                .visibility(AccessModifier.PUBLIC)
+                .component(
+                    f ->
+                        f.fieldName("x")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated int x"), generated);
+    assertCompilesAs("com.example.Point", generated);
+  }
+
+  /** The annotation type of a field annotation is import-collected and rendered by simple name. */
+  @Test
+  void collectsFieldAnnotationTypeImport() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(b -> b.annotationType("com.other", "Tag")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("import com.other.Tag;"), generated);
+    assertTrue(generated.contains("@Tag"), generated);
   }
 
   private static String generate(GenerationTargetDto classDef) throws Exception {

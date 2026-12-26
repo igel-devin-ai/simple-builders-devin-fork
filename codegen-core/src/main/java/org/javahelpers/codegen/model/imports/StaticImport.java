@@ -24,6 +24,8 @@
 
 package org.javahelpers.codegen.model.imports;
 
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -51,20 +53,40 @@ public class StaticImport implements ImportStatement {
   }
 
   /**
-   * Creates a static import.
+   * Creates a star import importing all static members ({@code import static alpha.Factory.*}).
+   *
+   * @param type the type whose static members are imported
+   * @return the star import
+   */
+  public static StaticImport starImport(TypeName type) {
+    return new StaticImport(type);
+  }
+
+  /**
+   * Creates a static import of one member.
    *
    * @param type the type containing the static member
-   * @param memberName the name of the static member (method or field)
+   * @param memberName the name of the static member (method or field), not null and not the
+   *     wildcard {@code *} — use {@link #starImport(TypeName)} for a star import
    */
   public StaticImport(TypeName type, String memberName) {
-    if (type == null) {
-      throw new IllegalArgumentException("type cannot be null");
+    this.type = java.util.Objects.requireNonNull(type, "type cannot be null");
+    if (StringUtils.isBlank(memberName)) {
+      throw new IllegalArgumentException("memberName cannot be null or blank");
     }
-    if (memberName == null) {
-      throw new IllegalArgumentException("memberName cannot be null");
+    if (Strings.CI.equals(memberName, "*")) {
+      throw new IllegalArgumentException(
+          "memberName cannot be the wildcard '*': use StaticImport.starImport(type) for a star"
+              + " import");
     }
-    this.type = type;
     this.memberName = memberName;
+  }
+
+  // internal memberless construction for the star-import factory — the public constructor keeps
+  // the member mandatory so a star import can only be created through StaticImport.starImport
+  private StaticImport(TypeName type) {
+    this.type = java.util.Objects.requireNonNull(type, "type cannot be null");
+    this.memberName = null;
   }
 
   /**
@@ -79,15 +101,33 @@ public class StaticImport implements ImportStatement {
   /**
    * Returns the name of the static member.
    *
-   * @return the member name
+   * @return the member name, or {@code *} for a star import
    */
   public String getMemberName() {
-    return memberName;
+    return isWildcard() ? "*" : memberName;
+  }
+
+  /**
+   * Whether this is a star import ({@code import static alpha.Factory.*}).
+   *
+   * @return true when no single member is imported
+   */
+  public boolean isWildcard() {
+    return memberName == null;
+  }
+
+  /**
+   * Whether this imports exactly one static member (not a star import).
+   *
+   * @return true when a single member is imported
+   */
+  public boolean isExact() {
+    return !isWildcard();
   }
 
   @Override
   public String getFullyQualifiedName() {
-    return type.getFullQualifiedName() + "." + memberName;
+    return type.getFullQualifiedName() + "." + getMemberName();
   }
 
   @Override

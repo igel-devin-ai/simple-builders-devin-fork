@@ -221,7 +221,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * }</pre>
  */
-public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
+public final class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /** Tracked value for <code>methodName</code>: methodName. */
   private TrackedValue<String> methodName = unsetValue();
@@ -1774,18 +1774,9 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   @Override
   public MethodDto build() {
-    if (!this.methodName.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'methodName' must be set before calling build()");
-    }
-    if (this.methodName.value() == null) {
-      throw new IllegalStateException(
-          "Field 'methodName' is marked as non-null but null value was provided");
-    }
-    if (this.isStatic.isSet() && this.isStatic.value() == null) {
-      throw new IllegalStateException(
-          "Field 'isStatic' is marked as non-null but null value was provided");
-    }
+    assertRequiredFieldIsSet("methodName", this.methodName);
+    assertNonNullIfSet("methodName", this.methodName);
+    assertNonNullIfSet("isStatic", this.isStatic);
     MethodDto result = createResult(this.methodName.value(), this.returnType.value());
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
@@ -1805,6 +1796,34 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.isStatic.ifSet(result::setStatic);
     this.isFinal.ifSet(result::setFinal);
     return result;
+  }
+
+  /**
+   * Ensures that the required field has been set on this builder.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field has not been set
+   */
+  private static void assertRequiredFieldIsSet(String fieldName, TrackedValue<?> field) {
+    if (!field.isSet()) {
+      throw new IllegalStateException(
+          "Required field '" + fieldName + "' must be set before calling build()");
+    }
+  }
+
+  /**
+   * Ensures that a non-null field, if set, does not hold a {@code null} value.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field is set to {@code null}
+   */
+  private static void assertNonNullIfSet(String fieldName, TrackedValue<?> field) {
+    if (field.isSet() && field.value() == null) {
+      throw new IllegalStateException(
+          "Field '" + fieldName + "' is marked as non-null but null value was provided");
+    }
   }
 
   @Override

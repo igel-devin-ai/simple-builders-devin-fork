@@ -43,7 +43,6 @@ import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
@@ -154,12 +153,12 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
-  void staticMethodExpressionInitializerRendersAsTextBlock() throws Exception {
+  void templateStaticMethodInitializerRendersAsTextBlock() throws Exception {
     GenerationTargetDto classDef =
         target(
             "test",
             ClassDeclarationDtoBuilder.create()
-                .name("StaticMethodExpressionTarget")
+                .name("TemplateStaticMethodTarget")
                 .visibility(AccessModifier.PUBLIC)
                 .field(
                     field ->
@@ -167,9 +166,12 @@ class RoasterCodeGeneratorTest {
                             .fieldName("value")
                             .fieldType(String.class)
                             .visibility(AccessModifier.PRIVATE)
-                            .literalInitializer(
-                                ValueExpression.staticMethod(
-                                    TypeName.parse("alpha.Factory"), "of")))
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("$factory.of:T()")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
                 .build());
 
     String source =
@@ -177,12 +179,12 @@ class RoasterCodeGeneratorTest {
             """
             package test;
             import static alpha.Factory.of;
-            public class StaticMethodExpressionTarget {
+            public class TemplateStaticMethodTarget {
               private String value = of();
             }
             """,
             classDef);
-    assertCompilesWithFactory("StaticMethodExpressionTarget", source);
+    assertCompilesWithFactory("TemplateStaticMethodTarget", source);
   }
 
   private static void assertCompilesWithFactory(String className, String source) {
@@ -249,7 +251,9 @@ class RoasterCodeGeneratorTest {
         "private List<" + packageName + ".String> items;",
         "private " + packageName + ".String[] array;",
         packageName + ".String echo(" + packageName + ".String value)",
-        "String externalEcho(z.String value)",
+        // winner semantics are uniform across every rendering position: with the import of
+        // z.String present, the simple name binds it in parameters exactly like in return types
+        "String externalEcho(String value)",
         "List<" + packageName + ".String> echoList(List<" + packageName + ".String> values)");
     Compilation compilation =
         CodegenTestUtils.createCompiler()
@@ -922,6 +926,78 @@ class RoasterCodeGeneratorTest {
           private int DEFAULT_SIZE = 42;
           protected CtorBuilder(int capacity) {
           }
+        }""",
+        classDef);
+  }
+
+  @Test
+  void generatesTemplateInitializerWithReferences() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateInit")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("values")
+                            .fieldType(TypeNameList.of(TypeName.of(String.class)))
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("$collectionsEmptyList:T()")
+                                        .codeArgumentStaticMethod(
+                                            "collectionsEmptyList",
+                                            "java.util.Collections.emptyList")))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package test;
+        import static java.util.Collections.emptyList;
+        import java.util.List;
+        public class TemplateInit {
+          private List<String> values = emptyList();
+        }""",
+        classDef);
+
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "test.TemplateInit", generate(classDef).generatedSource()));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void generatesTemplateInitializerWithTypePlaceholder() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateInitType")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("values")
+                            .fieldType(TypeNameList.of(TypeName.of(String.class)))
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("new $arrayList:T<>()")
+                                        .codeArgument(
+                                            "arrayList", TypeName.of(java.util.ArrayList.class))))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.util.ArrayList;
+        import java.util.List;
+        public class TemplateInitType {
+          private List<String> values = new ArrayList<>();
         }""",
         classDef);
   }

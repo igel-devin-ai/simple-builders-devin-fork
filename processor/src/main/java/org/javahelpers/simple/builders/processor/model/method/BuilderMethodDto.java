@@ -36,6 +36,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -236,6 +237,15 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public void addStaticMethodArgument(String name, String qualifiedMethod) {
     methodCodeDto.addStaticMethodArgument(name, qualifiedMethod);
+  }
+
+  /**
+   * Adds a static method reference argument together with its static import.
+   *
+   * @param reference static method reference carrying placeholder name, owner type and method name
+   */
+  public void addStaticMethodArgument(MethodCodeStaticMethodReference reference) {
+    methodCodeDto.addStaticMethodArgument(reference);
   }
 
   /**

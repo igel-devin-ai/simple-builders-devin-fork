@@ -513,6 +513,22 @@ PersonDtoBuilder name(String name) {  // Package-private
 
 ---
 
+#### `generateFinalBuilder`
+
+**Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateFinalBuilder=ENABLED|DISABLED`
+
+Generates the builder class as `final`, preventing subclassing. Builders are not designed for inheritance: overriding a delegating helper method (e.g. `isStatic(boolean)`) would silently change the behaviour of the convenience methods delegating to it (e.g. `isStatic()`).
+
+**When ENABLED**:
+```java
+// Generated class
+public final class PersonDtoBuilder { ... }
+```
+
+**Use case**: Enforces the intended usage of builders as non-extensible, self-contained construction helpers. Set to `DISABLED` to keep builders subclassable.
+
+---
+
 ### Helper Methods
 
 #### `generateVarArgsHelpers`
@@ -604,7 +620,7 @@ wins and the update helper is omitted with a conflict warning.
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddToCollectionHelpers=ENABLED|DISABLED`
 
-Generates `addToFieldName()` helper methods for List and Set fields to add single elements.
+Generates `addToFieldName()` helper methods for List, Set and array fields to add single elements.
 
 **When ENABLED**:
 ```java
@@ -638,7 +654,7 @@ PersonDto person = PersonDtoBuilder.create()
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateAddByBuilderToCollectionHelpers=ENABLED|DISABLED`
 
-Generates flat `addToFieldName(Consumer<ElementBuilder>)` overloads for List and Set fields whose element type has a usable builder.
+Generates flat `addToFieldName(Consumer<ElementBuilder>)` overloads for List, Set and array fields whose element type has a usable builder.
 
 **When ENABLED**:
 ```java

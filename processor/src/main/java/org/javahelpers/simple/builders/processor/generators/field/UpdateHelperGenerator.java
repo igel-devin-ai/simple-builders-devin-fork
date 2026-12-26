@@ -26,7 +26,6 @@ package org.javahelpers.simple.builders.processor.generators.field;
 
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentTemplate;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.builderBackedExampleResolver;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.generateBuilderMethodName;
@@ -52,6 +51,7 @@ import java.util.function.UnaryOperator;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive.PrimitiveTypeEnum;
@@ -151,7 +151,10 @@ public class UpdateHelperGenerator implements MethodGenerator {
   @Override
   public boolean appliesTo(
       BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
-    return context.getConfiguration().shouldGenerateUpdateHelpers();
+    // no update helper for arrays: there is no meaningful in-place transformation of an
+    // array value, replacing it is what the plain setter is for
+    return context.getConfiguration().shouldGenerateUpdateHelpers()
+        && !(field.getFieldType() instanceof TypeNameArray);
   }
 
   @Override
@@ -180,8 +183,7 @@ public class UpdateHelperGenerator implements MethodGenerator {
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addArgument("originalFieldName", originalFieldName);
     methodDto.addArgument("param", parameterName);
-    methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
     methodDto.addArgument("illegalStateException", map2TypeName(IllegalStateException.class));
     methodDto.addArgument("applyMethod", applyMethod);
     methodDto.getMethodCodeDto().addCodeBlockImport(IllegalStateException.class);

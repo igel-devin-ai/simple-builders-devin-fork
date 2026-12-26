@@ -32,7 +32,6 @@ import java.util.Set;
 import org.javahelpers.codegen.ImportMemberLookup;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.imports.ImportStatement;
-import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 
@@ -43,9 +42,18 @@ import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
  * here, so a backend never infers correctness from the physical import list alone. The resolution
  * answers for every structured static-method reference whether it must be rendered unqualified
  * ({@code of()}), owner-qualified ({@code Factory.of()}) or fully qualified ({@code
- * alpha.Factory.of()}).
+ * alpha.Factory.of()}), and for every type reference whether it may use the simple name or must be
+ * fully qualified.
  */
 public final class ImportResolution {
+
+  /** Rendering decision for one type reference. */
+  public enum TypeRendering {
+    /** The simple type name is unambiguous or won its collision: render {@code Factory}. */
+    UNQUALIFIED,
+    /** The simple type name collides and another type won it: render {@code alpha.Factory}. */
+    FULLY_QUALIFIED
+  }
 
   /** Rendering decision for one static-method reference. */
   public enum StaticMethodRendering {
@@ -67,13 +75,28 @@ public final class ImportResolution {
   private final Set<String> loggedDecisions = new LinkedHashSet<>();
 
   /**
-   * Creates a resolution from effective imports and type collisions.
+   * Creates a resolution from the effective imports and the binding metadata computed by {@link
+   * ImportCollector}. The resolution is a pure result record: all computation happens in the
+   * collector, this type only carries the outcome and answers rendering questions from it.
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
+   * @param exactStaticOwnersByMember owners of exact static imports indexed by member name
+   * @param wildcardStaticOwners owners of static-imports-on-demand
    */
-  public ImportResolution(Set<ImportStatement> imports, CollidingSimpleNames collisions) {
-    this(imports, collisions, ImportMemberLookup.unavailable(), "");
+  public ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      Map<String, Set<String>> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners) {
+    this(
+        imports,
+        collisions,
+        exactStaticOwnersByMember,
+        wildcardStaticOwners,
+        ImportMemberLookup.unavailable(),
+        "",
+        null);
   }
 
   /**
@@ -81,22 +104,8 @@ public final class ImportResolution {
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
-   * @param memberLookup host lookup for static members exposed through wildcard imports
-   * @param usagePackageName package of the generated type using the imports
-   */
-  public ImportResolution(
-      Set<ImportStatement> imports,
-      CollidingSimpleNames collisions,
-      ImportMemberLookup memberLookup,
-      String usagePackageName) {
-    this(imports, collisions, memberLookup, usagePackageName, null);
-  }
-
-  /**
-   * Creates a resolution with host-backed member lookup and debug diagnostics.
-   *
-   * @param imports effective imports of the compilation unit after collision filtering
-   * @param collisions colliding simple type names with winner metadata
+   * @param exactStaticOwnersByMember owners of exact static imports indexed by member name
+   * @param wildcardStaticOwners owners of static-imports-on-demand
    * @param memberLookup host lookup for static members exposed through wildcard imports
    * @param usagePackageName package of the generated type using the imports
    * @param logger logger receiving debug output for fallback rendering decisions, may be null
@@ -104,40 +113,18 @@ public final class ImportResolution {
   public ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
+      Map<String, Set<String>> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners,
       ImportMemberLookup memberLookup,
       String usagePackageName,
       ProcessingLogger logger) {
     this.imports = ImportCollector.sortImports(imports);
-    this.collisions = collisions;
-    this.exactStaticOwnersByMember = indexExactStaticImports(imports);
-    this.wildcardStaticOwners = indexWildcardStaticOwners(imports);
+    this.collisions = new CollidingSimpleNames(collisions);
+    this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
+    this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
     this.memberLookup = memberLookup;
     this.usagePackageName = usagePackageName;
     this.logger = logger;
-  }
-
-  private static Set<String> indexWildcardStaticOwners(Set<ImportStatement> imports) {
-    Set<String> result = new LinkedHashSet<>();
-    imports.stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .filter(value -> "*".equals(value.getMemberName()))
-        .forEach(value -> result.add(value.getType().getRawQualifiedName()));
-    return result;
-  }
-
-  private static Map<String, Set<String>> indexExactStaticImports(Set<ImportStatement> imports) {
-    Map<String, Set<String>> result = new LinkedHashMap<>();
-    imports.stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .filter(value -> !"*".equals(value.getMemberName()))
-        .forEach(
-            value ->
-                result
-                    .computeIfAbsent(value.getMemberName(), key -> new LinkedHashSet<>())
-                    .add(value.getType().getRawQualifiedName()));
-    return result;
   }
 
   /**
@@ -145,7 +132,7 @@ public final class ImportResolution {
    *
    * @return effective imports, sorted static-first and alphabetically
    */
-  public Set<ImportStatement> imports() {
+  public Set<ImportStatement> getImports() {
     return new LinkedHashSet<>(imports);
   }
 
@@ -154,8 +141,8 @@ public final class ImportResolution {
    *
    * @return type simple-name collisions
    */
-  public CollidingSimpleNames collisions() {
-    return collisions;
+  public CollidingSimpleNames getCollisions() {
+    return new CollidingSimpleNames(collisions);
   }
 
   /**
@@ -220,5 +207,19 @@ public final class ImportResolution {
       }
     }
     return providers;
+  }
+
+  /**
+   * Resolves how a type reference must be rendered. Unlike static-method references there is no
+   * owner-qualified middle tier: a type either keeps its simple name or must be fully qualified,
+   * because types are not members of an owner.
+   *
+   * @param type referenced type
+   * @return rendering decision for the type reference
+   */
+  public TypeRendering resolveType(TypeName type) {
+    return collisions.useFullQualifiedName(type)
+        ? TypeRendering.FULLY_QUALIFIED
+        : TypeRendering.UNQUALIFIED;
   }
 }

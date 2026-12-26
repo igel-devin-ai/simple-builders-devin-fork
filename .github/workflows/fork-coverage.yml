@@ -13,10 +13,6 @@ on:
     workflows: ["Java CI with Maven"]
     types: [completed]
 
-permissions:
-  contents: read
-  actions: read
-
 jobs:
   # Gate job: a skipped CI run (e.g. pull_request runs sent by igel-devin-ai)
   # concludes 'success' but produces no artifacts, so only run the upload job
@@ -27,6 +23,8 @@ jobs:
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name != github.event.workflow_run.repository.full_name
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     outputs:
       present: ${{ steps.check.outputs.present }}
     steps:
@@ -42,6 +40,9 @@ jobs:
 
   codecov:
     needs: coverage-payload
+    permissions:
+      actions: read
+      contents: read
     # Only runs when the gate job found the artifact (a skipped needed job
     # skips this one automatically).
     if: needs.coverage-payload.outputs.present == 'true'
