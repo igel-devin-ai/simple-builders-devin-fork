@@ -82,6 +82,10 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .fieldType(() -> TypeNameList.of(java.time.LocalDate.class))
  *         .fieldTypeImport(new RegularImport(java.time.LocalDate.class))
  *         .staticImport(java.util.Collections.class, "emptyList")
+ *         .annotation(Deprecated.class)
+ *         .annotation(
+ *             b -> b.annotationType("com.example", "Validate").addMemberString("since", "2.0"))
+ *         .annotations(b -> b.annotationType(java.lang.SuppressWarnings.class))
  *         .isFinal()
  *         .isStatic()
  *         .javadoc(b -> b.description("The person's birth date."))
@@ -190,10 +194,10 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  */
 public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
 
-  /** Tracked value for <code>fieldName</code>: fieldName. */
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
+  /** Tracked value for <code>fieldName</code>: fieldName. */
   private TrackedValue<String> fieldName = unsetValue();
 
   /** Tracked value for <code>isFinal</code>: true if the field should be final, false otherwise. */
