@@ -104,7 +104,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   /**
    * Gets the main description text.
    *
-   * @return the description text, e.g. {@code "Builder for &#123;@link Person&#125;."}
+   * @return the description text, e.g. {@code "Builder for a person."}
    */
   public String getDescription() {
     return description;
@@ -113,8 +113,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   /**
    * Sets the main description text without formatting.
    *
-   * @param description the main description text, e.g. {@code "Builder for &#123;@link
-   *     Person&#125;."}
+   * @param description the main description text, e.g. {@code "Builder for a person."}
    */
   public void setDescription(String description) {
     this.description = description;
