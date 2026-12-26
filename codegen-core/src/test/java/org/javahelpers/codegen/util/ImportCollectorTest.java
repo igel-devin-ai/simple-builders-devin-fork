@@ -565,7 +565,7 @@ class ImportCollectorTest {
             new TypeName("com.example", "Dto"),
             NOOP_LOGGER,
             org.javahelpers.codegen.ImportMemberLookup.unavailable(),
-            (packageName, usagePackage) -> java.util.Optional.of(Set.of("Other")));
+            (packageName, usagePackage) -> Optional.of(Set.of("Other")));
     List<String> descriptions = describeImports(collector.collectImports(classDef));
 
     assertEquals(
