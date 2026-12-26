@@ -35,6 +35,8 @@ import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.CodeGenerationException;
@@ -1142,8 +1144,7 @@ class TypeDeclarationGenerationTest {
                                                 TypeName.parse("alpha.FirstFactory")))))
                 .build());
 
-    String generated =
-        generate(target, (owner, usagePackage) -> java.util.Optional.of(java.util.Set.of("of")));
+    String generated = generate(target, (owner, usagePackage) -> Optional.of(Set.of("of")));
 
     assertTrue(generated.contains("import static alpha.FirstFactory.*;"), generated);
     assertTrue(generated.contains("import beta.SecondFactory;"), generated);
@@ -1203,8 +1204,7 @@ class TypeDeclarationGenerationTest {
                                                 TypeName.parse("beta.SecondFactory")))))
                 .build());
 
-    String generated =
-        generate(target, (owner, usagePackage) -> java.util.Optional.of(java.util.Set.of("of")));
+    String generated = generate(target, (owner, usagePackage) -> Optional.of(Set.of("of")));
 
     // the exact import of alpha's member survives as collision winner and legally disambiguates
     // the simple name even against both wildcard imports, because exact static imports win over
