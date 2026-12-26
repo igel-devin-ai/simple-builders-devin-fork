@@ -1105,6 +1105,147 @@ class TypeDeclarationGenerationTest {
     return constant;
   }
 
+  /** A field carries a marker annotation, rendered above the field declaration. */
+  @Test
+  void rendersFieldWithMarkerAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f -> f.fieldName("value").fieldType(String.class).annotation(Deprecated.class))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          @Deprecated
+          private String value;
+        }
+        """,
+        classDef);
+    assertCompiles(generate(classDef));
+  }
+
+  /** A field annotation with members renders the member values. */
+  @Test
+  void rendersFieldAnnotationWithMembers() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Validate")
+                                        .addMemberString("since", "2.0")
+                                        .addMemberBoolean("required", true)))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Validate(since = \"2.0\", required = true)"), generated);
+  }
+
+  /** An annotation member holding another annotation renders nested. */
+  @Test
+  void rendersFieldAnnotationWithNestedAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Wrapper")
+                                        .addMemberAnnotation(
+                                            "value",
+                                            n -> n.annotationType("com.example", "Inner"))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Wrapper(@Inner)"), generated);
+  }
+
+  /** An interface constant carries annotations like class fields do. */
+  @Test
+  void rendersInterfaceConstantWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            InterfaceDeclarationDtoBuilder.create()
+                .name("Sample")
+                .visibility(AccessModifier.PUBLIC)
+                .constantField(
+                    f ->
+                        f.fieldName("COUNT")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .isStatic()
+                            .isFinal()
+                            .literalInitializer("1")
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated"), generated);
+    assertTrue(generated.contains("int COUNT = 1;"), generated);
+    assertCompilesAs("com.example.Sample", generated);
+  }
+
+  /** A record component carries annotations in the record header. */
+  @Test
+  void rendersRecordComponentWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            RecordDeclarationDtoBuilder.create()
+                .name("Point")
+                .visibility(AccessModifier.PUBLIC)
+                .component(
+                    f ->
+                        f.fieldName("x")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated int x"), generated);
+    assertCompilesAs("com.example.Point", generated);
+  }
+
+  /** The annotation type of a field annotation is import-collected and rendered by simple name. */
+  @Test
+  void collectsFieldAnnotationTypeImport() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(b -> b.annotationType("com.other", "Tag")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("import com.other.Tag;"), generated);
+    assertTrue(generated.contains("@Tag"), generated);
+  }
+
   private static String generate(GenerationTargetDto classDef) throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     new RoasterCodeGenerator(
