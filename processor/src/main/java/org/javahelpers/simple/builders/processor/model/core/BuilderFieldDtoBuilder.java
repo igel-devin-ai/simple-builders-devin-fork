@@ -254,7 +254,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .build();
  * }</pre>
  */
-public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
+public final class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /** Tracked value for <code>defaultValue</code>: defaultValue. */
   private TrackedValue<String> defaultValue = unsetValue();

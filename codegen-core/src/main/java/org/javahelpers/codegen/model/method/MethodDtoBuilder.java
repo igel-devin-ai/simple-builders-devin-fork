@@ -221,7 +221,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * }</pre>
  */
-public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
+public final class MethodDtoBuilder implements IBuilderBase<MethodDto> {
 
   /** Tracked value for <code>methodName</code>: methodName. */
   private TrackedValue<String> methodName = unsetValue();

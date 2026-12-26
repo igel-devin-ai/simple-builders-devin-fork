@@ -139,7 +139,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
+public final class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /** Tracked value for <code>annotationType</code>: the type of the annotation. */
   private TrackedValue<TypeName> annotationType = unsetValue();

@@ -8,7 +8,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 
-public class CustomerDtoBuilder {
+public final class CustomerDtoBuilder {
 
   private TrackedValue<String> email = unsetValue();
   private TrackedValue<Long> id = unsetValue();

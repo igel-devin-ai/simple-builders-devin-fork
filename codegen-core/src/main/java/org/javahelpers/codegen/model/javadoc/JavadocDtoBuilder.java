@@ -110,7 +110,7 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *         .build();
  * }</pre>
  */
-public class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
+public final class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
 
   /** Tracked value for <code>description</code>: the main description text. */
   private TrackedValue<String> description = unsetValue();

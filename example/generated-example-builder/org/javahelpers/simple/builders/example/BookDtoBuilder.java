@@ -45,7 +45,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .build();
  * }</pre>
  */
-public class BookDtoBuilder {
+public final class BookDtoBuilder {
 
   /**
    * Tracked value for <code>author</code>: the book author to set.

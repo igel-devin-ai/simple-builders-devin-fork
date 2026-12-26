@@ -168,7 +168,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * }</pre>
  */
-public class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDto> {
+public final class MethodParameterDtoBuilder implements IBuilderBase<MethodParameterDto> {
 
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();

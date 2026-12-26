@@ -57,7 +57,7 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *     .build();
  * }</pre>
  */
-public class EnumConstantDtoBuilder implements IBuilderBase<EnumConstantDto> {
+public final class EnumConstantDtoBuilder implements IBuilderBase<EnumConstantDto> {
 
   private TrackedValue<String> name = unsetValue();
 

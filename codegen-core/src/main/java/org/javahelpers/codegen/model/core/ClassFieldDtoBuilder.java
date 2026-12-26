@@ -184,7 +184,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * }</pre>
  */
-public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
+public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
 
   /** Tracked value for <code>fieldName</code>: fieldName. */
   private TrackedValue<String> fieldName = unsetValue();
