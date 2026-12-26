@@ -47,9 +47,9 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .nickNamesUpdate(list -> list.stream().sorted().toList())
  *     .addToNickNames("example nickNames")
  *     .nickNames2(new String[]{"example nickNames2"})
+ *     .nickNames2(t -> t.add("example nickNames2"))
  *     .nickNames2("example nickNames2")
  *     .addToNickNames2("example nickNames2")
- *     .nickNames2(t -> t.add("example nickNames2"))
  *     .build();
  * }</pre>
  */

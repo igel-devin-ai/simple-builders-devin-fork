@@ -151,17 +151,15 @@ public class UpdateHelperGenerator implements MethodGenerator {
   @Override
   public boolean appliesTo(
       BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
-    return context.getConfiguration().shouldGenerateUpdateHelpers();
+    // no update helper for arrays: there is no meaningful in-place transformation of an
+    // array value, replacing it is what the plain setter is for
+    return context.getConfiguration().shouldGenerateUpdateHelpers()
+        && !(field.getFieldType() instanceof TypeNameArray);
   }
 
   @Override
   public List<BuilderMethodDto> generateMethods(
       BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
-    if (field.getFieldType() instanceof TypeNameArray) {
-      // no update helper for arrays: there is no meaningful in-place transformation of an
-      // array value, replacing it is what the plain setter is for
-      return List.of();
-    }
     String originalFieldName = field.getOriginalFieldName();
     String parameterName = originalFieldName + "Updater";
     TypeName updaterType = updaterType(field.getFieldType());

@@ -33,10 +33,10 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * <pre>{@code
  * MannschaftDto result = MannschaftDtoBuilder.create()
  *     .hauptsponsoren(new SponsorDto[]{SponsorDtoBuilder.create().build()})
+ *     .hauptsponsoren(t -> t.add(SponsorDtoBuilder.create().build()))
  *     .hauptsponsoren(SponsorDtoBuilder.create().build())
  *     .addToHauptsponsoren(SponsorDtoBuilder.create().build())
  *     .addToHauptsponsoren(element -> element)
- *     .hauptsponsoren(t -> t.add(SponsorDtoBuilder.create().build()))
  *     .name("example name")
  *     .name("Hello %s", "World")
  *     .name(() -> "example name")

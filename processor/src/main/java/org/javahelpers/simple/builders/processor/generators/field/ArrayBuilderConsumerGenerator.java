@@ -26,7 +26,6 @@ package org.javahelpers.simple.builders.processor.generators.field;
 
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.*;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentTemplate;
 
 import java.util.List;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -81,7 +80,9 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  */
 public class ArrayBuilderConsumerGenerator implements MethodGenerator {
 
-  private static final int PRIORITY = 25;
+  // In the consumer cluster (50-55) so the consumer fragment precedes update and add-helpers in
+  // the class-level example chain, consistent with the list/set/map consumer generators.
+  private static final int PRIORITY = 50;
 
   @Override
   public int getPriority() {
