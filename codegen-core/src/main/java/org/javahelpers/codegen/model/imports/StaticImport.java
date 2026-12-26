@@ -101,6 +101,15 @@ public class StaticImport implements ImportStatement {
     return memberName == null;
   }
 
+  /**
+   * Whether this imports exactly one static member (not a static-import-on-demand).
+   *
+   * @return true when a single member is imported
+   */
+  public boolean isExact() {
+    return memberName != null;
+  }
+
   @Override
   public String getFullyQualifiedName() {
     return type.getFullQualifiedName() + "." + (isWildcard() ? "*" : memberName);

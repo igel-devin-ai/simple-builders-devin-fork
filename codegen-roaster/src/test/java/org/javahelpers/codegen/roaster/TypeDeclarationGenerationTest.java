@@ -121,11 +121,13 @@ class TypeDeclarationGenerationTest {
 
     String generated = generate(target);
 
-    assertFalse(generated.contains("import static alpha.FirstFactory.of;"), generated);
+    // like a colliding type import, the first exact static import in sorted order survives and
+    // keeps binding the simple member name; only the loser is dropped and renders owner-qualified
+    assertTrue(generated.contains("import static alpha.FirstFactory.of;"), generated);
     assertFalse(generated.contains("import static beta.SecondFactory.of;"), generated);
-    assertTrue(generated.contains("import alpha.FirstFactory;"), generated);
+    assertFalse(generated.contains("import alpha.FirstFactory;"), generated);
     assertTrue(generated.contains("import beta.SecondFactory;"), generated);
-    assertTrue(generated.contains("Object first = FirstFactory.of();"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
     assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
     assertCompilesAs(
         "com.example.Dto",
@@ -155,6 +157,7 @@ class TypeDeclarationGenerationTest {
             "com.example",
             ClassDeclarationDtoBuilder.create()
                 .name("Dto")
+                .field(f -> f.fieldName("text").fieldType(TypeName.parse("alpha.Text")))
                 .method(
                     m ->
                         m.methodName("use")
@@ -171,9 +174,13 @@ class TypeDeclarationGenerationTest {
 
     String generated = generate(target);
 
-    assertFalse(generated.contains("import alpha.Text;"), generated);
+    // the surviving exact static import binds the simple member name for the first owner; the
+    // losing owner collides as a type with the first owner's type usage, so it cannot be imported
+    // and renders fully qualified
+    assertTrue(generated.contains("import static alpha.Text.of;"), generated);
+    assertTrue(generated.contains("import alpha.Text;"), generated);
     assertFalse(generated.contains("import beta.Text;"), generated);
-    assertTrue(generated.contains("Object first = alpha.Text.of();"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
     assertTrue(generated.contains("Object second = beta.Text.of();"), generated);
     assertCompilesAs(
         "com.example.Dto",

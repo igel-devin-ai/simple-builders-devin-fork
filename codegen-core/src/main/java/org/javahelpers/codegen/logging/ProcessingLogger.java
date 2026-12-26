@@ -35,6 +35,57 @@ import javax.lang.model.element.Element;
 public interface ProcessingLogger {
 
   /**
+   * Returns a logger discarding all messages — for host-independent usages like tests or utility
+   * entry points where no diagnostic sink exists.
+   *
+   * @return no-op logger
+   */
+  static ProcessingLogger noop() {
+    return new ProcessingLogger() {
+      @Override
+      public void error(String format, Object... args) {}
+
+      @Override
+      public void error(javax.lang.model.element.Element e, String format, Object... args) {}
+
+      @Override
+      public void info(String message) {}
+
+      @Override
+      public void info(String format, Object... args) {}
+
+      @Override
+      public void debug(String message) {}
+
+      @Override
+      public void debug(String format, Object... args) {}
+
+      @Override
+      public void warning(String format, Object... args) {}
+
+      @Override
+      public void warning(javax.lang.model.element.Element e, String format, Object... args) {}
+
+      @Override
+      public void debugStartOperation(String formatClosingMessage, Object... args) {}
+
+      @Override
+      public void debugEndOperation() {}
+
+      @Override
+      public void debugEndOperation(String formatClosingMessage, Object... args) {}
+
+      @Override
+      public void resetIndentation() {}
+
+      @Override
+      public int getCurrentIndentationLevel() {
+        return 0;
+      }
+    };
+  }
+
+  /**
    * Reports an error with a formatted message.
    *
    * @param format the format string

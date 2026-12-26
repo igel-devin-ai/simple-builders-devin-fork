@@ -33,6 +33,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -63,7 +64,8 @@ class ImportCollectorTest {
 
   @Test
   void nestedImportsEraseOwnersAndCollectTheirArguments() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector =
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
     collector.addTypeImports(TypeName.parse("other.Outer<Instant>.Inner<File>.Deep"));
     assertEquals(
         """
@@ -87,7 +89,8 @@ class ImportCollectorTest {
                 new TypeName("other", "Outer"),
                 TypeNameWildcard.superBound(TypeName.of(File.class))),
             "Inner");
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector =
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
     collector.addTypeImports(first).addTypeImports(second);
     assertEquals(
         """
@@ -248,7 +251,8 @@ class ImportCollectorTest {
 
   @Test
   void collectsWildcardBoundImportsInsteadOfWildcardTokens() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector =
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
     collector.addTypeImports(new TypeNameWildcard());
     collector.addTypeImports(TypeNameWildcard.extendsBound(TypeName.of(Instant.class)));
     collector.addTypeImports(
@@ -340,7 +344,8 @@ class ImportCollectorTest {
 
   @Test
   void selectsLexicographicallyFirstCollisionWinner() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector =
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
     TypeNameNested nested = new TypeNameNested(new TypeName("other", "Outer"), "Inner");
     collector.addTypeImports(nested);
     collector.addTypeImports(new TypeName("other2", "Inner"));
@@ -353,7 +358,8 @@ class ImportCollectorTest {
   @Test
   void skippedImportsCannotWinCollisions() {
     for (String packageName : List.of("java.lang", "test")) {
-      ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+      ImportCollector collector =
+          new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
       TypeName skipped = new TypeName(packageName, "String");
       TypeName imported = new TypeName("z", "String");
       collector.addTypeImports(skipped);
@@ -369,7 +375,8 @@ class ImportCollectorTest {
 
   @Test
   void collisionsWithoutImportsHaveNoWinner() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector =
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
     TypeName samePackage = new TypeName("test", "String");
     TypeName javaLang = TypeName.of(String.class);
     collector.addTypeImports(samePackage);
@@ -385,7 +392,8 @@ class ImportCollectorTest {
 
   @Test
   void detectsNestedSimpleNameCollisions() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector =
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop());
     collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
     collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
@@ -393,7 +401,7 @@ class ImportCollectorTest {
   }
 
   @Test
-  void dropsStaticImportsWithSameMemberFromDifferentOwners() {
+  void firstExactStaticImportSurvivesMemberCollision() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -409,12 +417,14 @@ class ImportCollectorTest {
                                         "second.of", "beta.SecondFactory.of")))
             .buildTarget();
 
-    // neither member is statically imported because both owners declare the same member name;
-    // instead both owner types are imported for the qualified fallback
+    // like a colliding type import, the deterministic first exact static import survives and keeps
+    // binding the simple member name; only the loser is dropped and its owner type is imported for
+    // the qualified fallback
     assertEquals(
-        List.of("alpha.FirstFactory", "beta.SecondFactory"),
+        List.of("static alpha.FirstFactory.of", "beta.SecondFactory"),
         importDescriptions(classDef),
-        "no static import for either colliding member, both owner types imported");
+        "the first exact static import in sorted order survives, the losing owner type is imported"
+            + " for its qualified fallback");
   }
 
   /** Wildcard imports stay effective; the explicit resolution never binds colliding members. */
@@ -439,12 +449,13 @@ class ImportCollectorTest {
     // the wildcard import remains effective for raw code blocks; rendering no longer infers
     // unqualified usage from it because the explicit resolution decides per reference
     assertEquals(
-        List.of("static alpha.FirstFactory.*", "alpha.FirstFactory", "beta.SecondFactory"),
+        List.of(
+            "static alpha.FirstFactory.*", "static alpha.FirstFactory.of", "beta.SecondFactory"),
         importDescriptions(classDef),
         "wildcard import stays effective once rendering resolves references explicitly");
 
     ImportResolution resolution =
-        new ImportCollector(new TypeName("test", "Target"))
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop())
             .collectImports(classDef)
             .getImportResolution();
     assertEquals(
@@ -474,7 +485,7 @@ class ImportCollectorTest {
             .buildTarget();
 
     ImportResolution resolution =
-        new ImportCollector(new TypeName("test", "Target"))
+        new ImportCollector(new TypeName("test", "Target"), ProcessingLogger.noop())
             .collectImports(classDef)
             .getImportResolution();
     assertEquals(
