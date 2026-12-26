@@ -89,7 +89,7 @@ class BuilderPropertyTest {
     Object copy = builderClass.getMethod("build").invoke(builder);
 
     assertEquals(
-        java.util.Optional.of("kept"),
+        Optional.of("kept"),
         dtoClass.getMethod("getValue").invoke(copy),
         () -> "copied instance lost the Optional-carried value");
     assertWithCopies(dto, "getValue", Optional.of("kept"));
