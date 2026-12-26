@@ -84,7 +84,7 @@ class SimpleMinimalBuilderTest {
         import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
         import org.javahelpers.simple.builders.core.util.TrackedValue;
 
-        public final class PersonDtoBuilder {
+        public class PersonDtoBuilder {
 
           private TrackedValue<String> name = unsetValue();
 
