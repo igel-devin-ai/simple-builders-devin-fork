@@ -90,7 +90,7 @@ class BuilderPropertyTest {
     Object copy = builderClass.getMethod("build").invoke(builder);
 
     assertEquals(
-        java.util.Optional.of("kept"),
+        Optional.of("kept"),
         dtoClass.getMethod("getValue").invoke(copy),
         () -> "copied instance lost the Optional-carried value");
     assertWithCopies(dto, "getValue", Optional.of("kept"));
@@ -127,7 +127,7 @@ class BuilderPropertyTest {
     Object copy = builderClass.getMethod("build").invoke(builder);
 
     assertEquals(
-        java.util.Optional.of("kept"),
+        Optional.of("kept"),
         dtoClass.getMethod("getValue").invoke(copy),
         () -> "inherited generic Optional getter lost the value during copy");
     assertWithCopies(dto, "getValue", Optional.of("kept"));
