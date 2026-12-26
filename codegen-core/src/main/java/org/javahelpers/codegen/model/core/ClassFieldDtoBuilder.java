@@ -346,25 +346,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Sets the value for <code>fieldName</code> by executing the provided consumer.
-   *
-   * <p>Generated from setter {@link ClassFieldDto#setFieldName(String) setFieldName(String
-   * fieldName)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldType(String.class)
-   *         .fieldName(sb -> sb.append("name"))
-   *         .build();
-   * }</pre>
-   *
-   * @param fieldNameStringBuilderConsumer consumer providing an instance of fieldName
-   * @return current instance of builder
-   */
-  /**
    * Adds a single element to <code>annotations</code>.
    *
    * <p>Configures {@link ClassFieldDto#getAnnotations()}.
@@ -505,6 +486,25 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     return this;
   }
 
+  /**
+   * Sets the value for <code>fieldName</code> by executing the provided consumer.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFieldName(String) setFieldName(String
+   * fieldName)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDto result =
+   *     ClassFieldDtoBuilder.create()
+   *         .fieldType(String.class)
+   *         .fieldName(sb -> sb.append("name"))
+   *         .build();
+   * }</pre>
+   *
+   * @param fieldNameStringBuilderConsumer consumer providing an instance of fieldName
+   * @return current instance of builder
+   */
   public ClassFieldDtoBuilder fieldName(Consumer<StringBuilder> fieldNameStringBuilderConsumer) {
     StringBuilder builder = new StringBuilder();
     fieldNameStringBuilderConsumer.accept(builder);
