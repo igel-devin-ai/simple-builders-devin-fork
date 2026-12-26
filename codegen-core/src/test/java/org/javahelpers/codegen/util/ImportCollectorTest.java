@@ -100,12 +100,12 @@ class ImportCollectorTest {
         java.time.Instant
         other.Outer.Inner""",
         fqnsText(collector.getSortedImports()));
-    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.getCollidingSimpleNames());
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(first);
     target.addImport(second);
     collector.collectImports(target);
-    assertEquals(java.util.Set.of(), collector.getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.getCollidingSimpleNames());
     assertEquals(
         """
         other.Outer.Inner""",
