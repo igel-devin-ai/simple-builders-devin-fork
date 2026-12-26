@@ -131,6 +131,7 @@ public final class GenerationTargetValidator {
     for (ClassFieldDto field : fields) {
       String element = "field '" + field.getFieldName() + "'";
       validateTypeAnnotations(field.getFieldType(), element, ctx);
+      validateAnnotations(field.getAnnotations(), element, ctx);
       validateName(field.getFieldName(), "field name", ctx);
       if (!seen.add(field.getFieldName())) {
         addViolation(

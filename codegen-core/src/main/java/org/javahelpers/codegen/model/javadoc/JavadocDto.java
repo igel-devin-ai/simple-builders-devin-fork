@@ -104,7 +104,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   /**
    * Gets the main description text.
    *
-   * @return the description text
+   * @return the description text, e.g. {@code "Builder for a person."}
    */
   public String getDescription() {
     return description;
@@ -113,7 +113,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   /**
    * Sets the main description text without formatting.
    *
-   * @param description the main description text
+   * @param description the main description text, e.g. {@code "Builder for a person."}
    */
   public void setDescription(String description) {
     this.description = description;
@@ -122,7 +122,8 @@ public class JavadocDto implements JavadocDtoBuilder.With {
   /**
    * Gets the list of Javadoc tags.
    *
-   * @return the list of tags
+   * @return the list of tags, e.g. a {@code param} tag with name {@code "person"} and description
+   *     {@code "the person"}
    */
   public List<JavadocTagDto> getTags() {
     return tags;

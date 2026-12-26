@@ -122,6 +122,28 @@ class GenerationTargetValidatorTest {
   }
 
   @Test
+  void duplicateFieldAnnotationsFail() {
+    GenerationTargetDto target =
+        target(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(Deprecated.class)
+                            .annotation(Deprecated.class))
+                .build());
+    var exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () -> GenerationTargetValidator.validate(target, name -> java.util.Optional.of(false)));
+    assertTrue(
+        exception.getMessage().contains("Duplicate non-repeatable annotation"),
+        exception::getMessage);
+  }
+
+  @Test
   void duplicateMethodSignaturesFail() {
     assertFailsValidationWithMessage(
         "Duplicate method signature",

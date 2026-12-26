@@ -71,6 +71,7 @@ class DtoBuilderCopyTest {
                 .literalInitializer("\"value\"")
                 .javadoc(javadoc())
                 .fieldTypeImport(String.class)
+                .annotation(annotation())
                 .build(),
             ClassDeclarationDtoBuilder.create()
                 .name("Target")

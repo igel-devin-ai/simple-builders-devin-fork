@@ -60,7 +60,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class AnnotationElementDtoBuilder {
+public final class AnnotationElementDtoBuilder {
 
   private final AnnotationElementDto instance = new AnnotationElementDto();
 

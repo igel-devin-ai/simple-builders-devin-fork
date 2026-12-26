@@ -94,6 +94,7 @@ import org.jboss.forge.roaster.model.source.JavaClassSource;
 import org.jboss.forge.roaster.model.source.JavaDocCapableSource;
 import org.jboss.forge.roaster.model.source.JavaEnumSource;
 import org.jboss.forge.roaster.model.source.JavaInterfaceSource;
+import org.jboss.forge.roaster.model.source.JavaRecordComponentSource;
 import org.jboss.forge.roaster.model.source.JavaRecordSource;
 import org.jboss.forge.roaster.model.source.JavaSource;
 import org.jboss.forge.roaster.model.source.MethodHolderSource;
@@ -736,9 +737,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         RecordDeclarationDto nestedType,
         CollidingSimpleNames collidingSimpleNames) {
       for (ClassFieldDto component : nestedType.getComponents()) {
-        recordSource.addRecordComponent(
-            RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
-            component.getFieldName());
+        JavaRecordComponentSource componentSource =
+            recordSource.addRecordComponent(
+                RoasterMapper.mapType(component.getFieldType(), collidingSimpleNames),
+                component.getFieldName());
+        applyAnnotations(componentSource, component.getAnnotations(), collidingSimpleNames);
       }
     }
 
@@ -870,6 +873,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       }
       applyLiteralInitializer(field, fieldDto.getLiteralInitializer());
       applyJavadoc(field, fieldDto.getJavadoc());
+      applyAnnotations(field, fieldDto.getAnnotations(), collisions());
       return field;
     }
 

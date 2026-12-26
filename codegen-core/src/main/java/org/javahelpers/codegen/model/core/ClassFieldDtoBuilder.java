@@ -28,8 +28,10 @@ import static org.javahelpers.codegen.builders.TrackedValue.changedValue;
 import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -42,6 +44,8 @@ import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
@@ -78,6 +82,10 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .fieldType(() -> TypeNameList.of(java.time.LocalDate.class))
  *         .fieldTypeImport(new RegularImport(java.time.LocalDate.class))
  *         .staticImport(java.util.Collections.class, "emptyList")
+ *         .annotation(Deprecated.class)
+ *         .annotation(
+ *             b -> b.annotationType("com.example", "Validate").addMemberString("since", "2.0"))
+ *         .annotations(b -> b.annotationType(java.lang.SuppressWarnings.class))
  *         .isFinal()
  *         .isStatic()
  *         .javadoc(b -> b.description("The person's birth date."))
@@ -184,7 +192,10 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .build();
  * }</pre>
  */
-public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
+public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
+
+  /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
+  private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
   /** Tracked value for <code>fieldName</code>: fieldName. */
   private TrackedValue<String> fieldName = unsetValue();
@@ -266,6 +277,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    * @param instance object instance for initialisiation
    */
   public ClassFieldDtoBuilder(ClassFieldDto instance) {
+    this.annotations = initialValue(instance.getAnnotations());
     this.fieldName = initialValue(instance.getFieldName());
     this.fieldType = initialValue(instance.getFieldType());
     this.fieldTypeImports = initialValue(instance.getFieldTypeImports());
@@ -330,6 +342,147 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     } else if (falseCase != null) {
       falseCase.accept(this);
     }
+    return this;
+  }
+
+  /**
+   * Adds a single element to <code>annotations</code>.
+   *
+   * <p>Configures {@link ClassFieldDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDto classFieldDto =
+   *     ClassFieldDtoBuilder.create()
+   *         .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+   *         .build();
+   * }</pre>
+   *
+   * @param element the element to add
+   * @return this builder for method chaining
+   */
+  public ClassFieldDtoBuilder annotation(AnnotationDto element) {
+    List<AnnotationDto> newCollection;
+    if (this.annotations.isSet()) {
+      newCollection = new ArrayList<>(this.annotations.value());
+    } else {
+      newCollection = new ArrayList<>();
+    }
+    newCollection.add(element);
+    this.annotations = changedValue(newCollection);
+    return this;
+  }
+
+  /**
+   * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * <p>Configures {@link ClassFieldDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDto classFieldDto =
+   *     ClassFieldDtoBuilder.create().annotation(Deprecated.class).build();
+   * }</pre>
+   *
+   * @param annotationType the annotation type
+   * @return this builder for method chaining
+   */
+  public ClassFieldDtoBuilder annotation(Class<?> annotationType) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
+  }
+
+  /**
+   * Adds one annotation of the given type to <code>annotations</code>.
+   *
+   * <p>Configures {@link ClassFieldDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDto classFieldDto =
+   *     ClassFieldDtoBuilder.create().annotation("java.lang", "Deprecated").build();
+   * }</pre>
+   *
+   * @param packageName the package of the annotation type
+   * @param className the simple name of the annotation type
+   * @return this builder for method chaining
+   */
+  public ClassFieldDtoBuilder annotation(String packageName, String className) {
+    return annotation(AnnotationDtoBuilder.create().annotationType(packageName, className).build());
+  }
+
+  /**
+   * Appends one element to <code>annotations</code>, configured through its builder.
+   *
+   * <p>Configures {@link ClassFieldDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDto classFieldDto =
+   *     ClassFieldDtoBuilder.create().annotation(b -> b.annotationType(Deprecated.class)).build();
+   * }</pre>
+   *
+   * @param annotationBuilderConsumer consumer configuring the element builder
+   * @return this builder for method chaining
+   */
+  public ClassFieldDtoBuilder annotation(Consumer<AnnotationDtoBuilder> annotationBuilderConsumer) {
+    AnnotationDtoBuilder elementBuilder = AnnotationDtoBuilder.create();
+    annotationBuilderConsumer.accept(elementBuilder);
+    return annotation(elementBuilder.build());
+  }
+
+  /**
+   * Appends elements to <code>annotations</code>, each configured through its builder.
+   *
+   * <p>Configures {@link ClassFieldDto#getAnnotations()}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * ClassFieldDto classFieldDto =
+   *     ClassFieldDtoBuilder.create()
+   *         .annotations(b -> b.annotationType(Deprecated.class))
+   *         .build();
+   * }</pre>
+   *
+   * @param annotationBuilderConsumers consumers configuring the element builders
+   * @return this builder for method chaining
+   */
+  @SafeVarargs
+  public final ClassFieldDtoBuilder annotations(
+      Consumer<AnnotationDtoBuilder>... annotationBuilderConsumers) {
+    for (Consumer<AnnotationDtoBuilder> consumer : annotationBuilderConsumers) {
+      annotation(consumer);
+    }
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>annotations</code> by invoking the provided supplier.
+   *
+   * <p>Configures {@link ClassFieldDto#getAnnotations()}.
+   *
+   * @param annotationsSupplier supplier providing the value
+   * @return this builder for method chaining
+   */
+  public ClassFieldDtoBuilder annotations(Supplier<List<AnnotationDto>> annotationsSupplier) {
+    this.annotations = changedValue(annotationsSupplier.get());
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>annotations</code>.
+   *
+   * <p>Configures {@link ClassFieldDto#getAnnotations()}.
+   *
+   * @param annotations the value
+   * @return this builder for method chaining
+   */
+  public ClassFieldDtoBuilder annotations(List<AnnotationDto> annotations) {
+    this.annotations = changedValue(annotations);
     return this;
   }
 
@@ -1372,6 +1525,7 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     assertRequiredFieldIsSet("fieldType", this.fieldType);
     assertNonNullIfSet("fieldType", this.fieldType);
     ClassFieldDto result = new ClassFieldDto();
+    this.annotations.ifSet(values -> values.forEach(result::addAnnotation));
     this.fieldName.ifSet(result::setFieldName);
     this.isFinal.ifSet(result::setFinal);
     this.isStatic.ifSet(result::setStatic);
