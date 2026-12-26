@@ -28,7 +28,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.annotation.RetentionPolicy;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -68,15 +73,15 @@ class RoasterMapperTest {
   }
 
   private static ImportResolution resolution(
-      CollidingSimpleNames collisions, java.util.Collection<? extends ImportStatement> imports) {
-    java.util.Set<ImportStatement> importSet = new java.util.LinkedHashSet<>(imports);
-    java.util.Map<String, java.util.Set<String>> exactByMember = new java.util.LinkedHashMap<>();
-    java.util.Set<String> wildcardOwners = new java.util.LinkedHashSet<>();
+      CollidingSimpleNames collisions, Collection<? extends ImportStatement> imports) {
+    Set<ImportStatement> importSet = new LinkedHashSet<>(imports);
+    Map<String, Set<String>> exactByMember = new LinkedHashMap<>();
+    Set<String> wildcardOwners = new LinkedHashSet<>();
     for (ImportStatement statement : importSet) {
       if (statement instanceof StaticImport staticImport) {
         if (staticImport.isExact()) {
           exactByMember
-              .computeIfAbsent(staticImport.getMemberName(), key -> new java.util.LinkedHashSet<>())
+              .computeIfAbsent(staticImport.getMemberName(), key -> new LinkedHashSet<>())
               .add(staticImport.getType().getRawQualifiedName());
         } else {
           wildcardOwners.add(staticImport.getType().getRawQualifiedName());
