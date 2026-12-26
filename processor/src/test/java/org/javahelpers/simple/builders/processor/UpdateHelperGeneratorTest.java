@@ -274,9 +274,10 @@ class UpdateHelperGeneratorTest {
     // No artificial identity fallback anywhere
     ProcessorAsserts.assertNotContaining(generated, "UnaryOperator.identity()");
 
-    // Arrays and unsupported types get an update method but no example
+    // Arrays get an update method with the trivial identity-style lambda example, consistent
+    // with the element builder consumer examples (element -> element)
     ProcessorAsserts.assertContaining(generated, "namesUpdate(");
-    ProcessorAsserts.assertNotContaining(generated, ".namesUpdate(");
+    ProcessorAsserts.assertContaining(generated, ".namesUpdate(array -> array)");
     ProcessorAsserts.assertContaining(generated, "helperUpdate(");
     ProcessorAsserts.assertNotContaining(generated, ".helperUpdate(");
 

@@ -34,8 +34,10 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * MannschaftDto result = MannschaftDtoBuilder.create()
  *     .hauptsponsoren(new SponsorDto[]{SponsorDtoBuilder.create().build()})
  *     .hauptsponsoren(SponsorDtoBuilder.create().build())
+ *     .hauptsponsorenUpdate(array -> array)
  *     .addToHauptsponsoren(SponsorDtoBuilder.create().build())
  *     .addToHauptsponsoren(element -> element)
+ *     .hauptsponsoren(t -> t.add(SponsorDtoBuilder.create().build()))
  *     .name("example name")
  *     .name("Hello %s", "World")
  *     .name(() -> "example name")
@@ -173,6 +175,12 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
    * hauptsponsoren)}
    * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.hauptsponsoren(t -> t.add(SponsorDtoBuilder.create().build()));
+   * }</pre>
+   * 
    * @param hauptsponsorenBuilderConsumer consumer for hauptsponsoren
    * @return current instance of builder
    */
@@ -216,6 +224,12 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    * <p>
    * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
    * hauptsponsoren)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.hauptsponsoren(new SponsorDto[]{SponsorDtoBuilder.create().build()}).hauptsponsorenUpdate(array -> array);
+   * }</pre>
    * 
    * @param hauptsponsorenUpdater operator applied to the current value; its result becomes the new value
    * @return current instance of builder

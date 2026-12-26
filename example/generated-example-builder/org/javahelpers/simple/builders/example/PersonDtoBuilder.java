@@ -48,7 +48,9 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .addToNickNames("example nickNames")
  *     .nickNames2(new String[]{"example nickNames2"})
  *     .nickNames2("example nickNames2")
+ *     .nickNames2Update(array -> array)
  *     .addToNickNames2("example nickNames2")
+ *     .nickNames2(t -> t.add("example nickNames2"))
  *     .build();
  * }</pre>
  */
@@ -525,6 +527,12 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * <p>
    * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
    * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.nickNames2(t -> t.add("example nickNames2"));
+   * }</pre>
+   * 
    * @param nickNames2BuilderConsumer consumer for nickNames2
    * @return current instance of builder
    */
@@ -566,6 +574,12 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * value must have been set before (directly or via an existing instance).
    * <p>
    * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.nickNames2(new String[]{"example nickNames2"}).nickNames2Update(array -> array);
+   * }</pre>
    * 
    * @param nickNames2Updater operator applied to the current value; its result becomes the new value
    * @return current instance of builder

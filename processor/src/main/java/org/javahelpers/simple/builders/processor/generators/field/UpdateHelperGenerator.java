@@ -51,6 +51,7 @@ import java.util.function.UnaryOperator;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive.PrimitiveTypeEnum;
@@ -295,6 +296,12 @@ public class UpdateHelperGenerator implements MethodGenerator {
    * arrays and nested DTOs.
    */
   private static Optional<String> getUpdateExample(TypeName fieldType) {
+    if (fieldType instanceof TypeNameArray) {
+      // arrays have no type-specific transformation like String::trim or TreeSet::new; the
+      // identity lambda still demonstrates the update function in the chain examples, in the
+      // same trivial style as the element builder consumers (element -> element)
+      return Optional.of("array -> array");
+    }
     return resolvePrimitiveUpdateExample(fieldType)
         .or(() -> resolveReferenceUpdateExample(fieldType));
   }

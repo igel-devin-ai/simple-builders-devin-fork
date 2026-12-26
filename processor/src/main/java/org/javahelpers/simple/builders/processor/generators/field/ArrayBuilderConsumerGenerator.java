@@ -26,6 +26,7 @@ package org.javahelpers.simple.builders.processor.generators.field;
 
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.*;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentTemplate;
 
 import java.util.List;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -180,6 +181,12 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
             .param(parameter.getParameterName(), "consumer for %s", fieldName)
             .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
             .build());
+    addExampleChainFragmentTemplate(
+        methodDto,
+        "#{methodName}(t -> t.add(#{exampleValue}))",
+        elementType,
+        fieldName,
+        context::resolveBuilderType);
     return methodDto;
   }
 }
