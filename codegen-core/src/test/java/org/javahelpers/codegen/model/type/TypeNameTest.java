@@ -26,6 +26,7 @@ package org.javahelpers.codegen.model.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -233,5 +234,40 @@ class TypeNameTest {
     assertEquals(new TypeNameGeneric(string, integer), TypeNameGeneric.of(string, integer));
     assertEquals(
         TypeNameGeneric.of(string, integer), TypeNameGeneric.of(String.class, Integer.class));
+  }
+
+  @Test
+  void typeName_rejectsDottedClassNames() {
+    IllegalArgumentException exception =
+        assertThrows(IllegalArgumentException.class, () -> new TypeName("alpha", "Outer.Inner"));
+    assertTrue(exception.getMessage().contains("Outer.Inner"));
+  }
+
+  @Test
+  void typeNameNested_rejectsDottedSimpleNames() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new TypeNameNested(new TypeName("alpha", "Outer"), "Inner.Deep"));
+  }
+
+  @Test
+  void simpleNames_neverContainDots() {
+    TypeNameNested inner = new TypeNameNested(new TypeName("alpha", "Outer"), "Inner");
+    assertEquals("Inner", inner.getSimpleName());
+    assertFalse(inner.getSimpleName().contains("."));
+    // the in-package class path keeps enclosing qualifiers only where documented
+    assertEquals("Outer.Inner", inner.getClassName());
+
+    TypeNameGeneric genericInner = new TypeNameGeneric(inner, TypeName.of(String.class));
+    assertFalse(genericInner.getSimpleName().contains("."));
+    assertEquals("Outer.Inner", genericInner.getClassName());
+
+    TypeNameArray arrayOfInner = new TypeNameArray(inner);
+    assertFalse(arrayOfInner.getSimpleName().contains("."));
+    assertEquals("Outer.Inner", arrayOfInner.getClassName());
+
+    TypeNameNested deep = new TypeNameNested(genericInner, "Deep");
+    assertFalse(deep.getSimpleName().contains("."));
+    assertEquals("Deep", deep.getSimpleName());
   }
 }

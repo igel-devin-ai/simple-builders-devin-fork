@@ -53,14 +53,24 @@ public class TypeNameNested extends TypeName {
    * Constructor for TypeNameNested.
    *
    * @param enclosingType the type declaring this nested class, could not be null
-   * @param simpleName the nested class's own name, could not be null
+   * @param simpleName the nested class's own simple name, could not be null and must not contain
+   *     {@code '.'}; deeper nesting is modeled by a {@link TypeNameNested} enclosing type
    */
   public TypeNameNested(TypeName enclosingType, String simpleName) {
-    super(
-        requireNonNull(enclosingType).getPackageName(),
-        enclosingType.getClassName() + "." + requireNonNull(simpleName));
+    super(requireNonNull(enclosingType).getPackageName(), validateSimpleName(simpleName));
     this.enclosingType = enclosingType;
     this.simpleName = simpleName;
+  }
+
+  private static String validateSimpleName(String simpleName) {
+    requireNonNull(simpleName);
+    if (simpleName.contains(".")) {
+      throw new IllegalArgumentException(
+          "simpleName must not contain '.': '"
+              + simpleName
+              + "' — model deeper nesting through the enclosing type");
+    }
+    return simpleName;
   }
 
   /**
@@ -70,6 +80,16 @@ public class TypeNameNested extends TypeName {
    */
   public TypeName getEnclosingType() {
     return enclosingType;
+  }
+
+  @Override
+  public String getClassName() {
+    return enclosingType.getClassName() + "." + simpleName;
+  }
+
+  @Override
+  public String getRawQualifiedName() {
+    return enclosingType.getRawQualifiedName() + "." + simpleName;
   }
 
   @Override

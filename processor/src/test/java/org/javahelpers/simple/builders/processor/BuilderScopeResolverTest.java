@@ -90,7 +90,9 @@ class BuilderScopeResolverTest {
               context
                   .getBuilderScopeResolver()
                   .registerGeneratedBuilder(
-                      new TypeName("lib", "Outer.Inner"), new TypeName("lib", "InnerBuilder"));
+                      new org.javahelpers.codegen.model.type.TypeNameNested(
+                          new TypeName("lib", "Outer"), "Inner"),
+                      new TypeName("lib", "InnerBuilder"));
               return context.resolveBuilderType(member).isPresent();
             },
             org.javahelpers.codegen.testing.CodegenTestUtils.forSource(

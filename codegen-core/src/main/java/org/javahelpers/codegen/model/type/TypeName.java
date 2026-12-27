@@ -56,10 +56,17 @@ public class TypeName {
    * Constructor for TypeName.
    *
    * @param packageName name of package
-   * @param className name of class, could not be null
+   * @param className simple name of class without enclosing-type qualifiers, could not be null and
+   *     must not contain {@code '.'}; model nested types explicitly as {@link TypeNameNested}
    */
   public TypeName(String packageName, String className) {
     requireNonNull(className);
+    if (className.contains(".")) {
+      throw new IllegalArgumentException(
+          "className must be a simple name without '.': '"
+              + className
+              + "' — model nested types explicitly as TypeNameNested");
+    }
     this.packageName = packageName;
     this.className = className;
   }
@@ -88,8 +95,10 @@ public class TypeName {
    * @return simple type name without package or enclosing-type qualifiers
    */
   public String getSimpleName() {
-    // Most types are top-level types, so their simple name is the class name.
-    return getClassName();
+    // Most types are top-level types, so their simple name is the class name. The field is used
+    // directly instead of the virtual getClassName(): subclasses may carry the in-package class
+    // path there, while the simple name never contains enclosing-type qualifiers.
+    return className;
   }
 
   /**

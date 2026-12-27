@@ -72,7 +72,7 @@ public class TypeNameArray extends TypeName {
    * @param innerType name of package
    */
   public TypeNameArray(TypeName innerType) {
-    super(innerType.getPackageName(), innerType.getClassName());
+    super(innerType.getPackageName(), innerType.getSimpleName());
     this.typeOfArray = innerType;
   }
 
@@ -96,6 +96,11 @@ public class TypeNameArray extends TypeName {
   @Override
   public String getRawQualifiedName() {
     return typeOfArray.getRawQualifiedName() + "[]";
+  }
+
+  @Override
+  public String getClassName() {
+    return typeOfArray.getClassName();
   }
 
   /**

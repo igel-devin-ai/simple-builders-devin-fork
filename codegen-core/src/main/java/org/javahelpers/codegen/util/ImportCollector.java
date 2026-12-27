@@ -302,7 +302,7 @@ public class ImportCollector {
     if (importStatement instanceof RegularImport regularImport) {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
-          .computeIfAbsent(innermostSimpleName(usedType), k -> new LinkedHashSet<>())
+          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
           .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
@@ -428,7 +428,7 @@ public class ImportCollector {
             sortedImports.stream()
                 .filter(RegularImport.class::isInstance)
                 .map(RegularImport.class::cast)
-                .filter(value -> innermostSimpleName(value.getType()).equals(simpleName))
+                .filter(value -> value.getType().getSimpleName().equals(simpleName))
                 .map(ImportStatement::getFullyQualifiedName)
                 .findFirst()
                 .ifPresent(winner -> result.addWinner(simpleName, winner));
@@ -479,7 +479,7 @@ public class ImportCollector {
      * @return true when full qualification is required
      */
     public boolean useFullQualifiedName(TypeName type) {
-      return contains(innermostSimpleName(type)) && !canUseSimpleName(type);
+      return contains(type.getSimpleName()) && !canUseSimpleName(type);
     }
 
     /**
@@ -489,7 +489,7 @@ public class ImportCollector {
      * @return true for the collision winner
      */
     public boolean canUseSimpleName(TypeName type) {
-      String winner = winningTypes.get(innermostSimpleName(type));
+      String winner = winningTypes.get(type.getSimpleName());
       return Objects.equals(winner, type.getRawQualifiedName());
     }
 
@@ -525,11 +525,6 @@ public class ImportCollector {
     return getImports().stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
-
-  private static String innermostSimpleName(TypeName type) {
-    String simpleName = type.getSimpleName();
-    return StringUtils.defaultIfEmpty(StringUtils.substringAfterLast(simpleName, "."), simpleName);
   }
 
   /**

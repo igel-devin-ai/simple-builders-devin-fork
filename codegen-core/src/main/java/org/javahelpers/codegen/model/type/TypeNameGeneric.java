@@ -82,7 +82,7 @@ public class TypeNameGeneric extends TypeName {
    * @param innerTypeArguments the list of generic type arguments
    */
   public TypeNameGeneric(TypeName outerType, List<TypeName> innerTypeArguments) {
-    super(outerType.getPackageName(), outerType.getClassName());
+    super(outerType.getPackageName(), outerType.getSimpleName());
     this.outerType = outerType;
     this.innerTypeArguments = List.copyOf(innerTypeArguments);
   }
@@ -109,7 +109,7 @@ public class TypeNameGeneric extends TypeName {
    * @param innerTypeArguments variable number of generic type arguments
    */
   public TypeNameGeneric(TypeName outerType, TypeName... innerTypeArguments) {
-    super(outerType.getPackageName(), outerType.getClassName());
+    super(outerType.getPackageName(), outerType.getSimpleName());
     this.outerType = outerType;
     this.innerTypeArguments = List.of(innerTypeArguments);
   }
@@ -163,6 +163,16 @@ public class TypeNameGeneric extends TypeName {
    */
   public TypeName getRawType() {
     return outerType;
+  }
+
+  @Override
+  public String getClassName() {
+    return outerType.getClassName();
+  }
+
+  @Override
+  public String getRawQualifiedName() {
+    return outerType.getRawQualifiedName();
   }
 
   @Override
