@@ -199,7 +199,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     } else if (fieldType instanceof TypeNameMap mapType) {
       method.getMethodCodeDto().addCodeBlockImport(Map.class);
       // For maps, only add example if key type is String
-      if (mapType.getKeyType().getClassName().equals("String")) {
+      if (mapType.getKeyType().getRawQualifiedName().equals("java.lang.String")) {
         MethodGeneratorUtil.addExampleChainFragmentTemplate(
             method,
             "#{methodName}(Map.entry(\"key\", #{exampleValue}))",

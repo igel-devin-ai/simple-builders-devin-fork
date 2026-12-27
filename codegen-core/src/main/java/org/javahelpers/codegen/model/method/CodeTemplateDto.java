@@ -133,6 +133,15 @@ public class CodeTemplateDto {
     addStaticMethodReference(new MethodCodeStaticMethodReference(name, qualifiedMethod));
   }
 
+  /**
+   * Adds a static method reference argument together with its static import.
+   *
+   * @param reference static method reference carrying placeholder name, owner type and method name
+   */
+  public void addStaticMethodArgument(MethodCodeStaticMethodReference reference) {
+    addStaticMethodReference(reference);
+  }
+
   private void addStaticMethodReference(MethodCodeStaticMethodReference reference) {
     codeArguments.add(reference);
     codeBlockImports.add(new StaticImport(reference.getValue(), reference.getMethodName()));
@@ -199,18 +208,24 @@ public class CodeTemplateDto {
   }
 
   /**
-   * Getter for Codeformat.
+   * Getter for the code format with placeholders.
    *
-   * @return codeformat
+   * <p>Example: {@code "return $person:N.getName();"}
+   *
+   * @return the code format, e.g. {@code "return $person:N.getName();"}
    */
   public String getCodeFormat() {
     return codeFormat;
   }
 
   /**
-   * Setting format of code.
+   * Sets the code format with placeholders in the form {@code $name:X}, where {@code X} is the
+   * placeholder kind (for example {@code S} for a string literal, {@code T} for a type-aware
+   * insertion, {@code N} for a raw name).
    *
-   * @param codeFormat Codeformat
+   * <p>Example: {@code setCodeFormat("return $person:N.getName();")}
+   *
+   * @param codeFormat the code format, e.g. {@code "return $person:N.getName();"}
    */
   public void setCodeFormat(String codeFormat) {
     this.codeFormat = codeFormat;

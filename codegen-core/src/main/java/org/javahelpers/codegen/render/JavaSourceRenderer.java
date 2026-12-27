@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.roaster;
+package org.javahelpers.codegen.render;
 
 import java.util.Collection;
 import java.util.List;
@@ -46,14 +46,20 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
-import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 import org.javahelpers.codegen.util.JavaLiterals;
 
-/** Helper functions to create Roaster-compatible source code strings from DTOs. */
-public final class RoasterMapper {
+/**
+ * Backend-independent renderer from codegen model types to Java source text.
+ *
+ * <p>Extracted from the Roaster backend ({@code RoasterMapper}) where it lived historically: none
+ * of this logic depends on a specific code generation backend, because Java syntax and the
+ * collision/qualification semantics are properties of the language, not of the backend. Every
+ * backend consumes this renderer and only implements its own source-text handoff.
+ */
+public final class JavaSourceRenderer {
 
-  private RoasterMapper() {}
+  private JavaSourceRenderer() {}
 
   /**
    * Maps a type model to Java source code, qualifying types whose simple name is ambiguous within
@@ -83,11 +89,12 @@ public final class RoasterMapper {
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, collidingSimpleNames);
     } else if (typeName instanceof TypeNameNested nested) {
-      // Keep owner qualification without the package name so owner generics remain intact;
-      // only a collision of the innermost simple name requires the full qualified name.
+      // Owner qualification is kept without the package name so that owner generics
+      // remain intact. Only a collision of the innermost simple name requires the full qualified
+      // name.
       if (collidingSimpleNames.useFullQualifiedName(nested)) {
         mappedType = nested.getFullQualifiedName();
-      } else if (hasGenericOwner(nested.getEnclosingType())) {
+      } else if (hasParameterizedOwner(nested)) {
         // generic owner arguments cannot come from imports, so owner qualification is kept
         // even when the nested declaration wins its simple-name collision
         mappedType =
@@ -99,9 +106,9 @@ public final class RoasterMapper {
       }
     } else {
       mappedType =
-          collidingSimpleNames.contains(typeName.getClassName())
+          collidingSimpleNames.contains(typeName.getSimpleName())
               ? typeName.getFullQualifiedName()
-              : typeName.getClassName();
+              : typeName.getSimpleName();
     }
 
     return prependTypeUseAnnotations(mappedType, typeName.getAnnotations(), collidingSimpleNames);
@@ -141,10 +148,10 @@ public final class RoasterMapper {
     String baseName;
     if (genericType.isNestedType()) {
       baseName = mapType(genericType.getRawType(), collidingSimpleNames);
-    } else if (collidingSimpleNames.contains(genericType.getClassName())) {
+    } else if (collidingSimpleNames.contains(genericType.getSimpleName())) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
-      baseName = genericType.getClassName();
+      baseName = genericType.getSimpleName();
     }
     if (genericType.getInnerTypeArguments().isEmpty()) {
       return baseName;
@@ -157,35 +164,31 @@ public final class RoasterMapper {
     return baseName + "<" + innerTypes + ">";
   }
 
-  private static boolean hasGenericOwner(TypeName type) {
-    // only a parameterized owner forces owner qualification; raw or non-generic owners
-    // carry no arguments that imports could not express
-    if (type instanceof TypeNameGeneric generic && !generic.getInnerTypeArguments().isEmpty()) {
-      return true;
-    }
-    return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
-  }
-
   private static String qualifiedOwner(TypeName type, CollidingSimpleNames collidingSimpleNames) {
-    if (type instanceof TypeNameNested) {
+    if (type instanceof TypeNameArray array) {
+      String dimension =
+          prependTypeUseAnnotations("[]", array.getAnnotations(), collidingSimpleNames);
+      return qualifiedOwner(array.getTypeOfArray(), collidingSimpleNames)
+          + (array.getAnnotations().isEmpty() ? "" : " ")
+          + dimension;
+    } else if (type instanceof TypeNameNested) {
       return mapType(type, collidingSimpleNames);
-    }
-    if (type instanceof TypeNameGeneric generic) {
+    } else if (type instanceof TypeNameGeneric generic) {
       String arguments =
           generic.getInnerTypeArguments().stream()
               .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
               .collect(Collectors.joining(", "));
       return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
           + (arguments.isEmpty() ? "" : "<" + arguments + ">");
-    }
-    if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
+    } else if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
       return prependTypeUseAnnotations(
           type.getFullQualifiedName(), type.getAnnotations(), collidingSimpleNames);
+    } else {
+      return type.getPackageName()
+          + "."
+          + prependTypeUseAnnotations(
+              type.getSimpleName(), type.getAnnotations(), collidingSimpleNames);
     }
-    return type.getPackageName()
-        + "."
-        + prependTypeUseAnnotations(
-            type.getClassName(), type.getAnnotations(), collidingSimpleNames);
   }
 
   private static String qualifiedArgument(
@@ -229,10 +232,10 @@ public final class RoasterMapper {
               .collect(Collectors.joining(", "));
       return "@%s(%s)".formatted(annotationType, members);
     } catch (Exception e) {
-      throw new RoasterMapperException(
+      throw new RendererException(
           e,
           "Failed to map annotation %s: %s",
-          annotationDto.getAnnotationType().getClassName(),
+          annotationDto.getAnnotationType().getSimpleName(),
           e.getMessage());
     }
   }
@@ -274,6 +277,25 @@ public final class RoasterMapper {
    */
   public static String mapValueExpression(
       ValueExpression expression, CollidingSimpleNames collidingSimpleNames) {
+    return mapValueExpression(expression, collidingSimpleNames, List.of());
+  }
+
+  /**
+   * Maps a value expression to its Java source representation, resolving code templates through the
+   * given imports of the compilation unit.
+   *
+   * @param expression value expression
+   * @param collidingSimpleNames simple names colliding in the generated compilation unit
+   * @param unitImports imports of the compilation unit for static method resolution
+   * @return Java source representation of the value
+   */
+  public static String mapValueExpression(
+      ValueExpression expression,
+      CollidingSimpleNames collidingSimpleNames,
+      Collection<? extends ImportStatement> unitImports) {
+    if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
+      return resolveCodeTemplate(expression.getTemplate(), collidingSimpleNames, unitImports);
+    }
     if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
@@ -283,11 +305,14 @@ public final class RoasterMapper {
             ? JavaLiterals.quote(expression.getValue())
             : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null && collidingSimpleNames.useFullQualifiedName(memberType)) {
-      String simplePrefix = memberType.getClassName() + ".";
-      if (value.startsWith(simplePrefix)) {
-        value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
-      }
+    if (memberType != null
+        && (expression.getKind() == ValueExpression.Kind.CLASS
+            || expression.getKind() == ValueExpression.Kind.ENUM_CONSTANT)) {
+      String member =
+          expression.getKind() == ValueExpression.Kind.CLASS
+              ? "class"
+              : value.substring(value.lastIndexOf('.') + 1);
+      value = mapType(memberType, collidingSimpleNames) + "." + member;
     }
     return value;
   }
@@ -331,7 +356,7 @@ public final class RoasterMapper {
       return prependTypeUseAnnotations(
           qualifiedName, interfaceName.getAnnotations(), collidingSimpleNames);
     } catch (Exception e) {
-      throw new RoasterMapperException(
+      throw new RendererException(
           e, "Failed to map interface %s: %s", interfaceName.toString(), e.getMessage());
     }
   }
@@ -395,7 +420,7 @@ public final class RoasterMapper {
             code.replace(
                 "$" + label + ":B", mapBoxedType(typePlaceholder.getValue(), collidingSimpleNames));
       } else {
-        throw new RoasterMapperException(
+        throw new RendererException(
             "Unsupported placeholder type: %s", placeHolderValue.getClass().getName());
       }
     }
@@ -428,6 +453,80 @@ public final class RoasterMapper {
   public static String packageNameOf(String fqn) {
     int idx = fqn.lastIndexOf('.');
     return idx < 0 ? "" : fqn.substring(0, idx);
+  }
+
+  /**
+   * Whether the type structure contains a nested type whose owner is parameterized (carries
+   * non-empty type arguments), anywhere in the structure — in enclosing-type chains, type
+   * arguments, array element types or wildcard bounds. Generic owner arguments cannot come from
+   * imports, so such types require owner qualification in rendering and string-form handoff in
+   * backends that cannot parse parameterized owner syntax.
+   *
+   * @param type type to inspect, may be null (e.g. the return type of a void method)
+   * @return true if a parameterized owner appears in the type structure
+   */
+  public static boolean hasParameterizedOwner(TypeName type) {
+    if (type == null) {
+      return false;
+    } else if (type instanceof TypeNameNested nested) {
+      return isParameterizedType(nested.getEnclosingType())
+          || hasParameterizedOwner(nested.getEnclosingType());
+    } else if (type instanceof TypeNameGeneric generic) {
+      return hasParameterizedOwner(generic.getRawType())
+          || generic.getInnerTypeArguments().stream()
+              .anyMatch(JavaSourceRenderer::hasParameterizedOwner);
+    } else if (type instanceof TypeNameArray arrayType) {
+      return hasParameterizedOwner(arrayType.getTypeOfArray());
+    } else if (type instanceof TypeNameWildcard wildcard) {
+      return wildcard.getBound().map(JavaSourceRenderer::hasParameterizedOwner).orElse(false);
+    }
+    return false;
+  }
+
+  /**
+   * Whether the type itself is parameterized — a generic with non-empty type arguments, or a nested
+   * type whose enclosing chain is parameterized.
+   */
+  private static boolean isParameterizedType(TypeName type) {
+    if (type instanceof TypeNameGeneric generic) {
+      return !generic.getInnerTypeArguments().isEmpty()
+          || isParameterizedType(generic.getRawType());
+    } else if (type instanceof TypeNameNested nested) {
+      return isParameterizedType(nested.getEnclosingType());
+    }
+    return false;
+  }
+
+  /**
+   * Whether rendering the type requires full qualification anywhere in its structure: the type
+   * itself or any nested part loses its simple name to a collision, or an enclosing type of a
+   * nested type is affected. Backends use this to decide whether a reference must bypass
+   * normalizing APIs.
+   *
+   * @param type type to inspect, may be null (e.g. the return type of a void method)
+   * @param collidingSimpleNames simple names used by more than one distinct type in the generated
+   *     class
+   * @return true if any part of the type must render fully qualified
+   */
+  public static boolean requiresQualifiedType(
+      TypeName type, CollidingSimpleNames collidingSimpleNames) {
+    if (type == null) {
+      return false;
+    } else if (type instanceof TypeNameArray array) {
+      return requiresQualifiedType(array.getTypeOfArray(), collidingSimpleNames);
+    } else if (type instanceof TypeNameGeneric generic) {
+      return requiresQualifiedType(generic.getRawType(), collidingSimpleNames)
+          || generic.getInnerTypeArguments().stream()
+              .anyMatch(argument -> requiresQualifiedType(argument, collidingSimpleNames));
+    } else if (type instanceof TypeNameWildcard wildcard) {
+      return wildcard
+          .getBound()
+          .map(bound -> requiresQualifiedType(bound, collidingSimpleNames))
+          .orElse(false);
+    }
+    return collidingSimpleNames.useFullQualifiedName(type)
+        || (type instanceof TypeNameNested nested
+            && requiresQualifiedType(nested.getEnclosingType(), collidingSimpleNames));
   }
 
   private static String prependTypeUseAnnotations(

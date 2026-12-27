@@ -95,9 +95,10 @@ public class BuilderToGenerationTypeMapper {
     GenerationTargetDto target = new GenerationTargetDto();
     target.setPackageName(builderDto.getTypeName().getPackageName());
     ClassDeclarationDto renderingDto = new ClassDeclarationDto();
-    renderingDto.setName(builderDto.getTypeName().getClassName());
+    renderingDto.setName(builderDto.getTypeName().getSimpleName());
     target.setDeclaration(renderingDto);
     renderingDto.setVisibility(builderDto.getClassAccessModifier());
+    renderingDto.setFinal(configuration.shouldGenerateFinalBuilder());
     renderingDto.setSuperType(builderDto.getSuperType());
     renderingDto.setJavadoc(
         configuration.shouldGenerateJavaDoc() ? builderDto.getClassJavadoc() : null);

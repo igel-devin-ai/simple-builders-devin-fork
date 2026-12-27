@@ -495,7 +495,7 @@ class BuilderConfigurationReaderTest {
         *     .build();
         * }</pre>
          */
-        public class PersonDtoMinimalBuilder implements IBuilderBase<PersonDto> {
+        public final class PersonDtoMinimalBuilder implements IBuilderBase<PersonDto> {
 
           /**
            * Tracked value for <code>name</code>: name.

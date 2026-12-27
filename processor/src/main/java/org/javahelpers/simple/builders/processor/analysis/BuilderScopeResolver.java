@@ -374,7 +374,7 @@ public final class BuilderScopeResolver {
             funcForEmptyBuilder,
             best.prefix(),
             best.prefilledFields(),
-            "prefill" + builderTypeName.getClassName()));
+            "prefill" + builderTypeName.getSimpleName()));
   }
 
   /**
