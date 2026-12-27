@@ -811,9 +811,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       } else if (type instanceof TypeNameGeneric generic) {
         return requiresQualifiedType(generic.getRawType())
             || generic.getInnerTypeArguments().stream()
-                .anyMatch(argument -> requiresQualifiedType(argument));
+                .anyMatch(this::requiresQualifiedType);
       } else if (type instanceof TypeNameWildcard wildcard) {
-        return wildcard.getBound().map(bound -> requiresQualifiedType(bound)).orElse(false);
+        return wildcard.getBound().map(this::requiresQualifiedType).orElse(false);
       }
       return resolution.resolveType(type) == ImportResolution.TypeRendering.FULLY_QUALIFIED
           || (type instanceof TypeNameNested nested
