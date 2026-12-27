@@ -105,9 +105,9 @@ public final class JavaSourceRenderer {
       }
     } else {
       mappedType =
-          collidingSimpleNames.contains(typeName.getClassName())
+          collidingSimpleNames.contains(typeName.getSimpleName())
               ? typeName.getFullQualifiedName()
-              : typeName.getClassName();
+              : typeName.getSimpleName();
     }
 
     return prependTypeUseAnnotations(mappedType, typeName.getAnnotations(), collidingSimpleNames);
@@ -147,10 +147,10 @@ public final class JavaSourceRenderer {
     String baseName;
     if (genericType.isNestedType()) {
       baseName = mapType(genericType.getRawType(), collidingSimpleNames);
-    } else if (collidingSimpleNames.contains(genericType.getClassName())) {
+    } else if (collidingSimpleNames.contains(genericType.getSimpleName())) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
-      baseName = genericType.getClassName();
+      baseName = genericType.getSimpleName();
     }
     if (genericType.getInnerTypeArguments().isEmpty()) {
       return baseName;
@@ -164,25 +164,30 @@ public final class JavaSourceRenderer {
   }
 
   private static String qualifiedOwner(TypeName type, CollidingSimpleNames collidingSimpleNames) {
-    if (type instanceof TypeNameNested) {
+    if (type instanceof TypeNameArray array) {
+      String dimension =
+          prependTypeUseAnnotations("[]", array.getAnnotations(), collidingSimpleNames);
+      return qualifiedOwner(array.getTypeOfArray(), collidingSimpleNames)
+          + (array.getAnnotations().isEmpty() ? "" : " ")
+          + dimension;
+    } else if (type instanceof TypeNameNested) {
       return mapType(type, collidingSimpleNames);
-    }
-    if (type instanceof TypeNameGeneric generic) {
+    } else if (type instanceof TypeNameGeneric generic) {
       String arguments =
           generic.getInnerTypeArguments().stream()
               .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
               .collect(Collectors.joining(", "));
       return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
           + (arguments.isEmpty() ? "" : "<" + arguments + ">");
-    }
-    if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
+    } else if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
       return prependTypeUseAnnotations(
           type.getFullQualifiedName(), type.getAnnotations(), collidingSimpleNames);
+    } else {
+      return type.getPackageName()
+          + "."
+          + prependTypeUseAnnotations(
+              type.getSimpleName(), type.getAnnotations(), collidingSimpleNames);
     }
-    return type.getPackageName()
-        + "."
-        + prependTypeUseAnnotations(
-            type.getClassName(), type.getAnnotations(), collidingSimpleNames);
   }
 
   private static String qualifiedArgument(
@@ -229,7 +234,7 @@ public final class JavaSourceRenderer {
       throw new RendererException(
           e,
           "Failed to map annotation %s: %s",
-          annotationDto.getAnnotationType().getClassName(),
+          annotationDto.getAnnotationType().getSimpleName(),
           e.getMessage());
     }
   }
@@ -299,11 +304,14 @@ public final class JavaSourceRenderer {
             ? JavaLiterals.quote(expression.getValue())
             : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null && collidingSimpleNames.useFullQualifiedName(memberType)) {
-      String simplePrefix = memberType.getClassName() + ".";
-      if (value.startsWith(simplePrefix)) {
-        value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
-      }
+    if (memberType != null
+        && (expression.getKind() == ValueExpression.Kind.CLASS
+            || expression.getKind() == ValueExpression.Kind.ENUM_CONSTANT)) {
+      String member =
+          expression.getKind() == ValueExpression.Kind.CLASS
+              ? "class"
+              : value.substring(value.lastIndexOf('.') + 1);
+      value = mapType(memberType, collidingSimpleNames) + "." + member;
     }
     return value;
   }

@@ -42,6 +42,7 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
 
 /**
  * Represents a field declaration in the generated class.
@@ -153,7 +154,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    * @param memberName the name of the static member
    */
   public void addStaticImport(TypeName type, String memberName) {
-    TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
+    TypeName typeRaw = type instanceof TypeNameGeneric generic ? generic.getRawType() : type;
     this.fieldTypeImports.add(new StaticImport(typeRaw, memberName));
   }
 

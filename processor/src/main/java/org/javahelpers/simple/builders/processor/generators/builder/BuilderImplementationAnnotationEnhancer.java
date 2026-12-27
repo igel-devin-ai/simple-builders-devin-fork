@@ -86,7 +86,7 @@ public class BuilderImplementationAnnotationEnhancer implements BuilderEnhancer 
 
     context.debug(
         "Added @BuilderImplementation annotation to builder %s",
-        builderDto.getBuilderTypeName().getClassName());
+        builderDto.getBuilderTypeName().getSimpleName());
   }
 
   /**

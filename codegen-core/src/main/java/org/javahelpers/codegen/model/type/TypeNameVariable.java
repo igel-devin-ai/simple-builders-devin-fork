@@ -32,8 +32,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 public class TypeNameVariable extends TypeName {
 
   /**
-   * Creates a TypeName representing a type variable (no package). The variable name is stored as
-   * className for simplicity across the existing TypeName API.
+   * Creates a TypeName representing a type variable (no package).
    *
    * @param variableName the name of the type variable (e.g., "T", "K", "V")
    */
@@ -43,7 +42,7 @@ public class TypeNameVariable extends TypeName {
 
   @Override
   public String getFullQualifiedName() {
-    return getClassName(); // Type variables don't have packages, just the name like "T", "K", "V"
+    return getSimpleName(); // Type variables don't have packages, just the name like "T", "K", "V"
   }
 
   @Override

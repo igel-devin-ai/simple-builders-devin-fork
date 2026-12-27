@@ -32,6 +32,7 @@ import java.util.List;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -47,6 +48,8 @@ import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Unit tests for {@link RoasterMapper}'s type/annotation/code-template rendering. */
 class JavaSourceRendererTest {
@@ -631,5 +634,32 @@ class JavaSourceRendererTest {
         """
         @OuterMeta(inner = @test.anno.InnerMeta)""",
         JavaSourceRenderer.mapAnnotation(annotation, collisions("InnerMeta")));
+  }
+
+  @Test
+  void nestedTypedValuesUseImportedOrQualifiedReferences() {
+    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
+    var literal = new ValueExpression("Value.class", nested, ValueExpression.Kind.CLASS);
+    assertEquals("Value.class", RoasterMapper.mapValueExpression(literal, collisions()));
+    assertEquals(
+        "lib.Outer.Value.class", RoasterMapper.mapValueExpression(literal, collisions("Value")));
+    var constant = new ValueExpression("Value.ON", nested, ValueExpression.Kind.ENUM_CONSTANT);
+    assertEquals(
+        "lib.Outer.Value.ON", RoasterMapper.mapValueExpression(constant, collisions("Value")));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void qualifiedOwnerPreservesAnnotatedArrayArguments(boolean arrayAnnotation) {
+    TypeName value = new TypeName("lib", "Value");
+    var array = new TypeNameArray(value);
+    (arrayAnnotation ? array : value)
+        .addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var owner = new TypeNameGeneric(new TypeName("lib", "Outer"), array);
+    assertEquals(
+        arrayAnnotation
+            ? "lib.Outer<lib.Value @Mark []>.Inner"
+            : "lib.Outer<lib.@Mark Value[]>.Inner",
+        RoasterMapper.mapType(new TypeNameNested(owner, "Inner"), collisions()));
   }
 }

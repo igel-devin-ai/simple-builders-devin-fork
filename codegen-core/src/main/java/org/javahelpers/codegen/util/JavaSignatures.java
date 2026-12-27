@@ -323,7 +323,7 @@ public final class JavaSignatures {
    */
   private static String typeErasure(TypeName type, Map<String, TypeName> typeVariableUpperBounds) {
     if (type instanceof TypeNameVariable) {
-      TypeName bound = typeVariableUpperBounds.get(type.getClassName());
+      TypeName bound = typeVariableUpperBounds.get(type.getSimpleName());
       return bound == null
           ? type.getRawQualifiedName()
           : typeErasure(bound, typeVariableUpperBounds);

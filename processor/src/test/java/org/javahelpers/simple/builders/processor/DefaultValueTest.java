@@ -33,7 +33,9 @@ import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.roaster.RoasterMapper;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
+import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -529,6 +531,9 @@ class DefaultValueTest {
   void formatDefaultExpression_producesExpectedOutput(
       TypeName fieldType, String rawValue, String expected) {
     org.junit.jupiter.api.Assertions.assertEquals(
-        expected, FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType));
+        expected,
+        RoasterMapper.mapValueExpression(
+            FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType),
+            new ImportCollector.CollidingSimpleNames()));
   }
 }

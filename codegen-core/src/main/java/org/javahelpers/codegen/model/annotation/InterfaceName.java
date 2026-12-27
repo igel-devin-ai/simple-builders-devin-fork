@@ -188,7 +188,7 @@ public class InterfaceName {
         CollectionUtils.isNotEmpty(typeParameters)
             ? "<"
                 + typeParameters.stream()
-                    .map(TypeName::getClassName)
+                    .map(TypeName::getSimpleName)
                     .collect(java.util.stream.Collectors.joining(", "))
                 + ">"
             : "";

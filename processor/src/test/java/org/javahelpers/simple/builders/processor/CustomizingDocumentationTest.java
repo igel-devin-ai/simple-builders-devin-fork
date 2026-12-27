@@ -520,7 +520,7 @@ class CustomizingDocumentationTest {
                     }
 
                     context.debug("Added validation enhancements to builder %s",
-                        builderDto.getBuilderTypeName().getClassName());
+                        builderDto.getBuilderTypeName().getSimpleName());
                 }
 
                 @Override
@@ -691,11 +691,11 @@ class CustomizingDocumentationTest {
                             .parameter(p -> p.parameterName("template").parameterTypeName(builderType))
                             .methodCodeDto(
                                 code -> code
-                                    .codeFormat("return new $builderType:N();")
-                                    .codeArgument("builderType", builderType.getClassName()))
+                                    .codeFormat("return new $builderType:T();")
+                                    .codeArgument("builderType", builderType))
                             .build());
 
-                    context.debug("Added factory method to builder %s", builderType.getClassName());
+                    context.debug("Added factory method to builder %s", builderType.getSimpleName());
                 }
 
                 @Override

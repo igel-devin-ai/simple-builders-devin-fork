@@ -48,7 +48,9 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
@@ -160,6 +162,7 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
+    addJavadocImports(method.getJavadoc());
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
     }
@@ -193,6 +196,7 @@ public class ImportCollector {
     if (!visited.add(declaration)) {
       return;
     }
+    addJavadocImports(declaration.getJavadoc());
     JavaSignatures.generics(declaration)
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
     JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
@@ -220,6 +224,7 @@ public class ImportCollector {
    * @param field the field to analyze
    */
   private void addFieldImports(ClassFieldDto field) {
+    addJavadocImports(field.getJavadoc());
     field.getAnnotations().forEach(this::addAnnotationImports);
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
@@ -233,6 +238,7 @@ public class ImportCollector {
    * @param constructor the constructor to analyze
    */
   private void addConstructorImports(ConstructorDto constructor) {
+    addJavadocImports(constructor.getJavadoc());
     constructor.getParameters().forEach(this::addParameterImports);
     constructor.getAnnotations().forEach(this::addAnnotationImports);
     constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
@@ -265,6 +271,24 @@ public class ImportCollector {
         addTypeImports(typePlaceholder.getValue());
       }
     }
+  }
+
+  private void addJavadocImports(JavadocDto javadoc) {
+    if (javadoc == null) {
+      return;
+    }
+    addTemplateImports(javadoc.getExampleUsageCodeBlock());
+  }
+
+  private void addTemplateImports(CodeTemplateDto template) {
+    if (template == null) {
+      return;
+    }
+    template.getCodeBlockImports().forEach(this::addImport);
+    template.getCodeArguments().stream()
+        .filter(MethodCodeTypePlaceholder.class::isInstance)
+        .map(MethodCodeTypePlaceholder.class::cast)
+        .forEach(type -> addTypeImports(type.getValue()));
   }
 
   private void addExpressionImports(ValueExpression expression) {
@@ -302,7 +326,7 @@ public class ImportCollector {
     if (importStatement instanceof RegularImport regularImport) {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
-          .computeIfAbsent(innermostSimpleName(usedType), k -> new LinkedHashSet<>())
+          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
           .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
@@ -363,7 +387,7 @@ public class ImportCollector {
     }
 
     if (type instanceof TypeNameArray arrayType) {
-      addImport(arrayType.getTypeOfArray());
+      addTypeImports(arrayType.getTypeOfArray());
       return;
     }
 
@@ -428,7 +452,7 @@ public class ImportCollector {
             sortedImports.stream()
                 .filter(RegularImport.class::isInstance)
                 .map(RegularImport.class::cast)
-                .filter(value -> innermostSimpleName(value.getType()).equals(simpleName))
+                .filter(value -> value.getSimpleTypeName().equals(simpleName))
                 .map(ImportStatement::getFullyQualifiedName)
                 .findFirst()
                 .ifPresent(winner -> result.addWinner(simpleName, winner));
@@ -479,7 +503,7 @@ public class ImportCollector {
      * @return true when full qualification is required
      */
     public boolean useFullQualifiedName(TypeName type) {
-      return contains(innermostSimpleName(type)) && !canUseSimpleName(type);
+      return contains(type.getSimpleName()) && !canUseSimpleName(type);
     }
 
     /**
@@ -489,7 +513,7 @@ public class ImportCollector {
      * @return true for the collision winner
      */
     public boolean canUseSimpleName(TypeName type) {
-      String winner = winningTypes.get(innermostSimpleName(type));
+      String winner = winningTypes.get(type.getSimpleName());
       return Objects.equals(winner, type.getRawQualifiedName());
     }
 
@@ -525,11 +549,6 @@ public class ImportCollector {
     return getImports().stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
-
-  private static String innermostSimpleName(TypeName type) {
-    String simpleName = type.getSimpleName();
-    return StringUtils.defaultIfEmpty(StringUtils.substringAfterLast(simpleName, "."), simpleName);
   }
 
   /**
