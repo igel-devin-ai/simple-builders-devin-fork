@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -52,8 +53,10 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.javahelpers.codegen.validation.GenerationTargetValidator;
@@ -147,6 +150,86 @@ class TypeDeclarationGenerationTest {
             return new Object();
           }
         }
+        """);
+  }
+
+  @Test
+  void importsAnnotationMemberValuesOnTypeArguments() throws Exception {
+    assertAnnotationMemberImportsCompile(annotatedString());
+  }
+
+  @Test
+  void importsAnnotationMemberValuesOnWildcardBounds() throws Exception {
+    assertAnnotationMemberImportsCompile(TypeNameWildcard.extendsBound(annotatedString()));
+  }
+
+  private static TypeName annotatedString() {
+    TypeName type = TypeName.of(String.class);
+    type.addAnnotation(
+        AnnotationDtoBuilder.create()
+            .annotationType("sample", "Meta")
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .build());
+    return type;
+  }
+
+  private static void assertAnnotationMemberImportsCompile(TypeName argument) throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("values").fieldType(TypeNameList.of(argument)))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import java.lang.annotation.RetentionPolicy;"), generated);
+    assertTrue(generated.contains("@Meta(mode = RetentionPolicy.RUNTIME)"), generated);
+    assertCompiles(
+        generated,
+        """
+        package sample;
+        @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
+        public @interface Meta {
+          java.lang.annotation.RetentionPolicy mode();
+        }
+        """);
+  }
+
+  @Test
+  void collidingFallbackOwnersRequireFullyQualifiedReferencesWithoutImports() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first:T(); $second:T(); $third:T();")
+                                    .codeArgumentStaticMethod("first", "alpha.Source.of")
+                                    .codeArgumentStaticMethod("second", "beta.Factory.of")
+                                    .codeArgumentStaticMethod("third", "gamma.Factory.of")))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import beta.Factory;"), generated);
+    assertFalse(generated.contains("import gamma.Factory;"), generated);
+    assertTrue(generated.contains("beta.Factory.of();"), generated);
+    assertTrue(generated.contains("gamma.Factory.of();"), generated);
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Source { public static void of() {} }
+        """,
+        """
+        package beta;
+        public class Factory { public static void of() {} }
+        """,
+        """
+        package gamma;
+        public class Factory { public static void of() {} }
         """);
   }
 

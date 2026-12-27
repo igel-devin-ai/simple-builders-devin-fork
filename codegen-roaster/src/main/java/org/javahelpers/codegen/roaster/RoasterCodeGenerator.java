@@ -554,7 +554,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
      *
      * @param annotationSource roaster annotation source
      * @param nestedType nested type model
-     * @param resolution simple names that must not be imported
      */
     private void appendAnnotationElements(
         JavaAnnotationSource annotationSource, AnnotationTypeDeclarationDto nestedType) {
@@ -702,7 +701,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
      *
      * @param recordSource roaster record source
      * @param nestedType nested type model
-     * @param resolution simple names that must not be imported
      */
     private void appendRecordComponents(
         JavaRecordSource recordSource, RecordDeclarationDto nestedType) {
@@ -814,7 +812,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       } else if (type instanceof TypeNameWildcard wildcard) {
         return wildcard.getBound().map(this::requiresQualifiedType).orElse(false);
       }
-      return resolution.resolveType(type) == ImportResolution.TypeRendering.FULLY_QUALIFIED
+      return resolution.isFullyQualified(type)
           || (type instanceof TypeNameNested nested
               && requiresQualifiedType(nested.getEnclosingType()));
     }

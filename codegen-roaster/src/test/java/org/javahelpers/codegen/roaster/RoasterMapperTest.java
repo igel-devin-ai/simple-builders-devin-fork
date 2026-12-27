@@ -63,7 +63,7 @@ class RoasterMapperTest {
   private static CollidingSimpleNames collisions(String... simpleNames) {
     CollidingSimpleNames collisions = new CollidingSimpleNames();
     for (String simpleName : simpleNames) {
-      collisions.add(simpleName);
+      collisions.addCollision(simpleName);
     }
     return collisions;
   }
@@ -75,14 +75,13 @@ class RoasterMapperTest {
   private static ImportResolution resolution(
       CollidingSimpleNames collisions, Collection<? extends ImportStatement> imports) {
     Set<ImportStatement> importSet = new LinkedHashSet<>(imports);
-    Map<String, Set<String>> exactByMember = new LinkedHashMap<>();
+    Map<String, String> exactByMember = new LinkedHashMap<>();
     Set<String> wildcardOwners = new LinkedHashSet<>();
     for (ImportStatement statement : importSet) {
       if (statement instanceof StaticImport staticImport) {
         if (staticImport.isExact()) {
-          exactByMember
-              .computeIfAbsent(staticImport.getMemberName(), key -> new LinkedHashSet<>())
-              .add(staticImport.getType().getRawQualifiedName());
+          exactByMember.put(
+              staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
         } else {
           wildcardOwners.add(staticImport.getType().getRawQualifiedName());
         }

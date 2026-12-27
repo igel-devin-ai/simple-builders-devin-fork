@@ -44,14 +44,6 @@ import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
  */
 public final class ImportResolution {
 
-  /** Rendering decision for one type reference. */
-  public enum TypeRendering {
-    /** The simple type name is unambiguous or won its collision: render {@code Factory}. */
-    UNQUALIFIED,
-    /** The simple type name collides and another type won it: render {@code alpha.Factory}. */
-    FULLY_QUALIFIED
-  }
-
   /** Rendering decision for one static-method reference. */
   public enum StaticMethodRendering {
     /** The simple member name is bound to the intended owner: render {@code of()}. */
@@ -64,7 +56,7 @@ public final class ImportResolution {
 
   private final Set<ImportStatement> imports;
   private final CollidingSimpleNames collisions;
-  private final Map<String, Set<String>> exactStaticOwnersByMember;
+  private final Map<String, String> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
 
   /**
@@ -74,13 +66,13 @@ public final class ImportResolution {
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
-   * @param exactStaticOwnersByMember owners of exact static imports indexed by member name
+   * @param exactStaticOwnersByMember winning exact static owner indexed by member name
    * @param wildcardStaticOwners owners of static-imports-on-demand
    */
   public ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
-      Map<String, Set<String>> exactStaticOwnersByMember,
+      Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
@@ -98,22 +90,12 @@ public final class ImportResolution {
   }
 
   /**
-   * Returns the colliding simple type names with winner metadata.
-   *
-   * @return type simple-name collisions
-   */
-  public CollidingSimpleNames getCollisions() {
-    return new CollidingSimpleNames(collisions);
-  }
-
-  /**
    * Resolves how a structured static-method reference must be rendered.
    *
-   * <p>The simple member name binds to the intended owner only when exactly one exact static import
-   * for that member exists in the compilation unit and it points at the reference owner — exact
-   * imports win over any static-import-on-demand per Java precedence. Multiple exact owners make
-   * the unqualified member unusable, so the reference falls back to owner qualification or, when
-   * the owner simple name itself collides, full qualification.
+   * <p>The collector has already dropped losing exact imports. The winning owner may use the
+   * unqualified member, taking precedence over static-imports-on-demand. References to losing
+   * owners use owner qualification, or full qualification when the owner simple name collides.
+   * Without an exact import, a single wildcard owner may supply the unqualified member.
    *
    * @param owner type declaring the static method
    * @param memberName simple name of the static method
@@ -121,14 +103,11 @@ public final class ImportResolution {
    */
   public StaticMethodRendering resolveStaticMethod(TypeName owner, String memberName) {
     String ownerName = owner.getRawQualifiedName();
-    Set<String> exactOwners = exactStaticOwnersByMember.getOrDefault(memberName, Set.of());
-    if (exactOwners.size() == 1) {
-      // A unique exact import binds the simple name even when wildcard imports expose the same
-      // member, because exact static imports win over static-import-on-demand in Java precedence.
-      if (exactOwners.contains(ownerName)) {
-        return StaticMethodRendering.UNQUALIFIED;
-      }
-    } else if (exactOwners.isEmpty()
+    String exactOwner = exactStaticOwnersByMember.get(memberName);
+    if (ownerName.equals(exactOwner)) {
+      return StaticMethodRendering.UNQUALIFIED;
+    }
+    if (exactOwner == null
         && wildcardStaticOwners.size() == 1
         && wildcardStaticOwners.contains(ownerName)) {
       // Without any exact import, a single wildcard owner is the only possible provider of the
@@ -137,23 +116,19 @@ public final class ImportResolution {
       // absent member fails compilation in qualified rendering just as it would unqualified.
       return StaticMethodRendering.UNQUALIFIED;
     }
-    if (!collisions.useFullQualifiedName(owner)) {
+    if (!isFullyQualified(owner)) {
       return StaticMethodRendering.OWNER_QUALIFIED;
     }
     return StaticMethodRendering.FULLY_QUALIFIED;
   }
 
   /**
-   * Resolves how a type reference must be rendered. Unlike static-method references there is no
-   * owner-qualified middle tier: a type either keeps its simple name or must be fully qualified,
-   * because types are not members of an owner.
+   * Whether a type reference must be fully qualified instead of using its imported simple name.
    *
    * @param type referenced type
-   * @return rendering decision for the type reference
+   * @return true when another type wins the simple name or no import can disambiguate it
    */
-  public TypeRendering resolveType(TypeName type) {
-    return collisions.useFullQualifiedName(type)
-        ? TypeRendering.FULLY_QUALIFIED
-        : TypeRendering.UNQUALIFIED;
+  public boolean isFullyQualified(TypeName type) {
+    return collisions.isFullyQualified(type);
   }
 }

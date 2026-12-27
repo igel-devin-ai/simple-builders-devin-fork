@@ -56,9 +56,7 @@ public final class RoasterMapper {
    * the generated class.
    *
    * @param typeName type to map
-   * @param resolution simple names used by more than one distinct type in the generated class;
-   *     affected types are emitted fully qualified (e.g. {@code java.sql.Date} next to {@code
-   *     java.util.Date})
+   * @param resolution import bindings and qualification decisions for this compilation unit
    * @return Java source representation of the type
    */
   public static String mapType(TypeName typeName, ImportResolution resolution) {
@@ -79,7 +77,7 @@ public final class RoasterMapper {
     } else if (typeName instanceof TypeNameNested nested) {
       // Keep owner qualification without the package name so owner generics remain intact;
       // only a collision of the innermost simple name requires the full qualified name.
-      if (resolution.resolveType(nested) == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
+      if (resolution.isFullyQualified(nested)) {
         mappedType = nested.getFullQualifiedName();
       } else if (hasGenericOwner(nested.getEnclosingType())) {
         // generic owner arguments cannot come from imports, so owner qualification is kept
@@ -91,7 +89,7 @@ public final class RoasterMapper {
       }
     } else {
       mappedType =
-          resolution.resolveType(typeName) == ImportResolution.TypeRendering.FULLY_QUALIFIED
+          resolution.isFullyQualified(typeName)
               ? typeName.getFullQualifiedName()
               : typeName.getClassName();
     }
@@ -103,7 +101,7 @@ public final class RoasterMapper {
    * Maps a type to a boxed Java source representation, qualifying ambiguous simple names.
    *
    * @param typeName type to map
-   * @param resolution simple names used by more than one distinct type in the generated class
+   * @param resolution import bindings and qualification decisions for this compilation unit
    * @return boxed Java source representation of the type
    */
   public static String mapBoxedType(TypeName typeName, ImportResolution resolution) {
@@ -131,8 +129,7 @@ public final class RoasterMapper {
     String baseName;
     if (genericType.isNestedType()) {
       baseName = mapType(genericType.getRawType(), resolution);
-    } else if (resolution.resolveType(genericType.getRawType())
-        == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
+    } else if (resolution.isFullyQualified(genericType.getRawType())) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
       baseName = genericType.getClassName();
@@ -194,7 +191,7 @@ public final class RoasterMapper {
    * Maps an annotation to source code, qualifying ambiguous simple names.
    *
    * @param annotationDto annotation DTO
-   * @param resolution simple names used by more than one distinct type in the generated class
+   * @param resolution import bindings and qualification decisions for this compilation unit
    * @return Java source representation of the annotation
    */
   public static String mapAnnotation(AnnotationDto annotationDto, ImportResolution resolution) {
@@ -239,7 +236,7 @@ public final class RoasterMapper {
    * </ul>
    *
    * @param member member entry
-   * @param resolution colliding simple type names
+   * @param resolution import bindings and qualification decisions for this compilation unit
    * @return Java source representation of the member value
    */
   public static String mapAnnotationMemberValue(
@@ -259,8 +256,7 @@ public final class RoasterMapper {
             ? JavaLiterals.quote(expression.getValue())
             : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null
-        && resolution.resolveType(memberType) == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
+    if (memberType != null && resolution.isFullyQualified(memberType)) {
       String simplePrefix = memberType.getClassName() + ".";
       if (value.startsWith(simplePrefix)) {
         value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
@@ -281,7 +277,7 @@ public final class RoasterMapper {
    * Maps one annotation member to its {@code key = value} source representation.
    *
    * @param member member entry
-   * @param resolution colliding simple type names
+   * @param resolution import bindings and qualification decisions for this compilation unit
    * @return Java source representation of the member assignment
    */
   public static String mapAnnotationMember(
@@ -294,16 +290,15 @@ public final class RoasterMapper {
    * Maps an interface name to Java source code, qualifying ambiguous simple names.
    *
    * @param interfaceName interface model
-   * @param resolution simple names used by more than one distinct type in the generated class
+   * @param resolution import bindings and qualification decisions for this compilation unit
    * @return source representation of the interface type
    */
   public static String mapInterfaceToTypeName(
       InterfaceName interfaceName, ImportResolution resolution) {
     try {
       String qualifiedName =
-          resolution.resolveType(
-                      new TypeName(interfaceName.getPackageName(), interfaceName.getSimpleName()))
-                  == ImportResolution.TypeRendering.FULLY_QUALIFIED
+          resolution.isFullyQualified(
+                  new TypeName(interfaceName.getPackageName(), interfaceName.getSimpleName()))
               ? interfaceName.getPackageName() + "." + interfaceName.getSimpleName()
               : interfaceName.getSimpleName();
       if (interfaceName.hasTypeParameters()) {

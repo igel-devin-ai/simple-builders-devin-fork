@@ -25,11 +25,14 @@
 package org.javahelpers.codegen.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -100,12 +103,14 @@ class ImportCollectorTest {
         java.time.Instant
         other.Outer.Inner""",
         fqnsText(collector.generateImportResolution().getImports()));
-    assertEquals(Set.of(), collector.generateImportResolution().getCollisions());
+    assertFalse(collector.generateImportResolution().isFullyQualified(first));
+    assertFalse(collector.generateImportResolution().isFullyQualified(second));
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(first);
     target.addImport(second);
     collector.collectImports(target);
-    assertEquals(Set.of(), collector.generateImportResolution().getCollisions());
+    assertFalse(collector.generateImportResolution().isFullyQualified(first));
+    assertFalse(collector.generateImportResolution().isFullyQualified(second));
     assertEquals(
         """
         other.Outer.Inner""",
@@ -348,10 +353,9 @@ class ImportCollectorTest {
     collector.addTypeImports(nested);
     collector.addTypeImports(new TypeName("other2", "Inner"));
 
-    ImportCollector.CollidingSimpleNames collisions =
-        collector.generateImportResolution().getCollisions();
-
-    assertTrue(collisions.canUseSimpleName(nested));
+    ImportResolution resolution = collector.generateImportResolution();
+    assertFalse(resolution.isFullyQualified(nested));
+    assertTrue(resolution.isFullyQualified(new TypeName("other2", "Inner")));
   }
 
   @Test
@@ -363,12 +367,9 @@ class ImportCollectorTest {
       collector.addTypeImports(skipped);
       collector.addTypeImports(imported);
 
-      ImportCollector.CollidingSimpleNames collisions =
-          collector.generateImportResolution().getCollisions();
-
-      assertTrue(collisions.useFullQualifiedName(skipped));
-      assertTrue(collisions.canUseSimpleName(imported));
-      assertEquals(Set.of("String"), collisions);
+      ImportResolution resolution = collector.generateImportResolution();
+      assertTrue(resolution.isFullyQualified(skipped));
+      assertFalse(resolution.isFullyQualified(imported));
     }
   }
 
@@ -380,12 +381,9 @@ class ImportCollectorTest {
     collector.addTypeImports(samePackage);
     collector.addTypeImports(javaLang);
 
-    ImportCollector.CollidingSimpleNames collisions =
-        collector.generateImportResolution().getCollisions();
-
-    assertTrue(collisions.useFullQualifiedName(samePackage));
-    assertTrue(collisions.useFullQualifiedName(javaLang));
-    assertEquals(Set.of("String"), collisions);
+    ImportResolution resolution = collector.generateImportResolution();
+    assertTrue(resolution.isFullyQualified(samePackage));
+    assertTrue(resolution.isFullyQualified(javaLang));
     assertTrue(collector.generateImportResolution().getImports().isEmpty());
   }
 
@@ -395,7 +393,65 @@ class ImportCollectorTest {
     collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
     collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
-    assertEquals(Set.of("Inner"), collector.generateImportResolution().getCollisions());
+    ImportResolution resolution = collector.generateImportResolution();
+    assertFalse(
+        resolution.isFullyQualified(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner")));
+    assertTrue(
+        resolution.isFullyQualified(new TypeNameNested(new TypeName("com.two", "Other"), "Inner")));
+  }
+
+  @Test
+  void logsChosenStaticAndTypeFallbacksOnce() {
+    List<String> messages = new ArrayList<>();
+    ProcessingLogger logger =
+        new SinkProcessingLogger((severity, message) -> messages.add(message), true, null);
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .fields(
+                f -> f.fieldName("alpha").fieldType("alpha", "Factory"),
+                f -> f.fieldName("beta").fieldType("beta", "Factory"))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first:T(); $second:T(); $third:T();")
+                                    .codeArgumentStaticMethod("first", "alpha.Factory.of")
+                                    .codeArgumentStaticMethod("second", "beta.Factory.of")
+                                    .codeArgumentStaticMethod("third", "gamma.OtherFactory.of")))
+            .buildTarget();
+    ImportCollector collector =
+        new ImportCollector(target.getTypeName(), logger).collectImports(target);
+
+    ImportResolution resolution = collector.generateImportResolution();
+
+    assertEquals(
+        List.of(
+            "[DEBUG] Dropping import static beta.Factory.of: another exact owner wins member 'of' in sorted order; rendering fully qualified as beta.Factory.of()",
+            "[DEBUG] Dropping import static gamma.OtherFactory.of: another exact owner wins member 'of' in sorted order; rendering owner-qualified as OtherFactory.of()",
+            "[DEBUG] Dropping import beta.Factory: another type wins simple name 'Factory' in sorted order; rendering fully qualified as beta.Factory"),
+        messages);
+    assertSame(resolution, collector.generateImportResolution());
+    assertEquals(3, messages.size(), "memoized resolution must not repeat diagnostics");
+    assertTrue(
+        resolution.getImports().contains(new RegularImport(TypeName.parse("gamma.OtherFactory"))));
+    assertFalse(
+        resolution.getImports().contains(new RegularImport(TypeName.parse("beta.Factory"))));
+  }
+
+  @Test
+  void emptyResolutionNeedsNoQualificationOrDiagnostics() {
+    List<String> messages = new ArrayList<>();
+    ProcessingLogger logger =
+        new SinkProcessingLogger((severity, message) -> messages.add(message), true, null);
+    ImportResolution resolution =
+        new ImportCollector(TypeName.parse("test.Target"), logger).generateImportResolution();
+
+    assertTrue(resolution.getImports().isEmpty());
+    assertFalse(resolution.isFullyQualified(TypeName.of(String.class)));
+    assertTrue(messages.isEmpty());
   }
 
   @Test
