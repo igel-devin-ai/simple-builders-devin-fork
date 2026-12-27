@@ -193,7 +193,7 @@ public class CustomValidationEnhancer implements BuilderEnhancer {
         }
         
         context.debug("Added validation enhancements to builder %s", 
-            builderDto.getBuilderTypeName().getClassName());
+            builderDto.getBuilderTypeName().getSimpleName());
     }
     
     @Override
@@ -495,11 +495,11 @@ public class BuilderFactoryEnhancer implements BuilderEnhancer {
                 .parameter(p -> p.parameterName("template").parameterTypeName(builderType))
                 .methodCodeDto(
                     code -> code
-                        .codeFormat("return new $builderType:N();")
-                        .codeArgument("builderType", builderType.getClassName()))
+                        .codeFormat("return new $builderType:T();")
+                        .codeArgument("builderType", builderType))
                 .build());
         
-        context.debug("Added factory method to builder %s", builderType.getClassName());
+        context.debug("Added factory method to builder %s", builderType.getSimpleName());
     }
     
     @Override
@@ -678,7 +678,7 @@ public class SpringBuilderEnhancer implements BuilderEnhancer {
         // Add @Component annotation
         AnnotationDto componentAnnotation = new AnnotationDto();
         componentAnnotation.setAnnotationType(new TypeName("org.springframework.stereotype", "Component"));
-        componentAnnotation.addMember("value", "\"" + builderDto.getTargetTypeName().getClassName() + "Builder\"");
+        componentAnnotation.addMember("value", "\"" + builderDto.getTargetTypeName().getSimpleName() + "Builder\"");
         builderDto.addClassAnnotation(componentAnnotation);
     }
     

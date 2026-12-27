@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.roaster;
+package org.javahelpers.codegen.render;
 
 import java.util.List;
 import java.util.Map;
@@ -42,14 +42,19 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
-import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.javahelpers.codegen.util.JavaLiterals;
 
-/** Helper functions to create Roaster-compatible source code strings from DTOs. */
-public final class RoasterMapper {
+/**
+ * Backend-independent renderer from codegen model types to Java source text.
+ *
+ * <p>None of this logic depends on a specific code generation backend, because Java syntax and the
+ * collision/qualification semantics are properties of the language, not of the backend. Every
+ * backend consumes this renderer and only implements its own source-text handoff.
+ */
+public final class JavaSourceRenderer {
 
-  private RoasterMapper() {}
+  private JavaSourceRenderer() {}
 
   /**
    * Maps a type model to Java source code, qualifying types whose simple name is ambiguous within
@@ -93,7 +98,7 @@ public final class RoasterMapper {
       mappedType =
           resolution.resolveType(typeName) == ImportResolution.TypeRendering.FULLY_QUALIFIED
               ? typeName.getFullQualifiedName()
-              : typeName.getClassName();
+              : typeName.getSimpleName();
     }
 
     return prependTypeUseAnnotations(mappedType, typeName.getAnnotations(), resolution);
@@ -135,7 +140,7 @@ public final class RoasterMapper {
         == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
-      baseName = genericType.getClassName();
+      baseName = genericType.getSimpleName();
     }
     if (genericType.getInnerTypeArguments().isEmpty()) {
       return baseName;
@@ -175,7 +180,7 @@ public final class RoasterMapper {
     }
     return type.getPackageName()
         + "."
-        + prependTypeUseAnnotations(type.getClassName(), type.getAnnotations(), resolution);
+        + prependTypeUseAnnotations(type.getSimpleName(), type.getAnnotations(), resolution);
   }
 
   private static String qualifiedArgument(TypeName type, ImportResolution resolution) {
@@ -213,10 +218,10 @@ public final class RoasterMapper {
               .collect(Collectors.joining(", "));
       return "@%s(%s)".formatted(annotationType, members);
     } catch (Exception e) {
-      throw new RoasterMapperException(
+      throw new RendererException(
           e,
           "Failed to map annotation %s: %s",
-          annotationDto.getAnnotationType().getClassName(),
+          annotationDto.getAnnotationType().getSimpleName(),
           e.getMessage());
     }
   }
@@ -277,7 +282,7 @@ public final class RoasterMapper {
     TypeName memberType = expression.getReferencedType();
     if (memberType != null
         && resolution.resolveType(memberType) == ImportResolution.TypeRendering.FULLY_QUALIFIED) {
-      String simplePrefix = memberType.getClassName() + ".";
+      String simplePrefix = memberType.getSimpleName() + ".";
       if (value.startsWith(simplePrefix)) {
         value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
       }
@@ -332,7 +337,7 @@ public final class RoasterMapper {
       }
       return prependTypeUseAnnotations(qualifiedName, interfaceName.getAnnotations(), resolution);
     } catch (Exception e) {
-      throw new RoasterMapperException(
+      throw new RendererException(
           e, "Failed to map interface %s: %s", interfaceName.toString(), e.getMessage());
     }
   }
@@ -375,7 +380,7 @@ public final class RoasterMapper {
         code =
             code.replace("$" + label + ":B", mapBoxedType(typePlaceholder.getValue(), resolution));
       } else {
-        throw new RoasterMapperException(
+        throw new RendererException(
             "Unsupported placeholder type: %s", placeHolderValue.getClass().getName());
       }
     }

@@ -30,9 +30,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.type.ResolvedBuilder;
@@ -117,7 +117,7 @@ public class NestedBuilderConsumerGenerator implements MethodGenerator {
             field, fieldBuilder, "this.$fieldName:N.value()", "", Map.of(), builderType, context);
 
     // Add example fragment showing the consumer lambda pattern
-    String builderVar = StringUtils.uncapitalize(fieldBuilder.typeName().getClassName());
+    String builderVar = MethodGeneratorUtil.builderVariableName(fieldBuilder.typeName());
     addExampleChainFragmentTemplate(
         method, "#{methodName}(" + builderVar + " -> " + builderVar + ")");
 
