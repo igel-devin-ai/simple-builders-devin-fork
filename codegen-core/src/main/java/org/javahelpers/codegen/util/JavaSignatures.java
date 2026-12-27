@@ -176,6 +176,33 @@ public final class JavaSignatures {
    * @param method method model
    * @return method signature
    */
+  /**
+   * Deduplicates methods by their erased signature, keeping the first occurrence. Any backend
+   * emitting methods must not emit duplicate signatures, so this safety net lives next to the
+   * signature computation instead of being reimplemented per backend.
+   *
+   * @param methods methods to deduplicate, in emission order
+   * @param typeVariableUpperBounds upper bounds substituting unresolved type variables
+   * @param duplicateWarning consumer receiving a warning for every dropped duplicate
+   * @return methods without duplicate signatures, in original order
+   */
+  public static java.util.List<MethodDto> deduplicateBySignature(
+      java.util.List<MethodDto> methods,
+      java.util.Map<String, TypeName> typeVariableUpperBounds,
+      java.util.function.Consumer<String> duplicateWarning) {
+    java.util.Set<String> seenSignatures = new java.util.HashSet<>();
+    java.util.List<MethodDto> deduplicated = new java.util.ArrayList<>(methods.size());
+    for (MethodDto method : methods) {
+      String signature = methodSignature(method, typeVariableUpperBounds);
+      if (seenSignatures.add(signature)) {
+        deduplicated.add(method);
+      } else {
+        duplicateWarning.accept(signature);
+      }
+    }
+    return deduplicated;
+  }
+
   public static String methodSignature(MethodDto method) {
     return methodSignature(method, Map.of());
   }

@@ -22,12 +22,10 @@
  * SOFTWARE.
  */
 
+package org.javahelpers.codegen.render;
+
 /**
- * Package org.javahelpers.codegen.roaster.exceptions
- *
- * <p>Roaster-specific exception classes.
- *
- * <p>This package contains exceptions specific to Roaster code generation, providing error handling
- * for mapping and code generation issues within the Roaster layer.
+ * Backend-independent rendering of codegen model types into Java source text: type and annotation
+ * rendering with collision-aware qualification, value expressions and code template resolution.
+ * Backends consume this layer and only implement their own source-text handoff.
  */
-package org.javahelpers.codegen.roaster.exceptions;
