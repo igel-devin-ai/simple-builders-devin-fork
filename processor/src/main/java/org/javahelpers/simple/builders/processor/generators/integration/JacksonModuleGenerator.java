@@ -213,11 +213,11 @@ public class JacksonModuleGenerator {
 
     MethodCodeDto code = new MethodCodeDto();
     int index = 0;
-    for (JacksonModuleEntryDto entry : entries.keySet()) {
+    for (Map.Entry<JacksonModuleEntryDto, String> mixin : entries.entrySet()) {
       String dtoLabel = "dto" + index;
       String mixinLabel = "mixin" + index;
-      code.addArgument(dtoLabel, entry.dtoType());
-      code.addArgument(mixinLabel, entries.get(entry));
+      code.addArgument(dtoLabel, mixin.getKey().dtoType());
+      code.addArgument(mixinLabel, mixin.getValue());
       code.append("setMixInAnnotation($%s:T.class, $%s:L.class);", dtoLabel, mixinLabel);
       index++;
     }
