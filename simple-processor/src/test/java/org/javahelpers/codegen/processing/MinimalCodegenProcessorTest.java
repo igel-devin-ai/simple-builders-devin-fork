@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
+import com.google.testing.compile.CompilationSubject;
 import com.google.testing.compile.JavaFileObjects;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -474,5 +475,26 @@ public class MinimalCodegenProcessorTest {
             .annotation(annotation)
             .annotation(annotation)
             .buildTarget());
+  }
+
+  @Test
+  void nestedSourceUsesImportAwareConstructor() {
+    JavaFileObject source =
+        CodegenTestUtils.forSource(
+            """
+        package lib;
+        public class Outer {
+          @org.javahelpers.codegen.testing.GenerateBuilder
+          public static class Value {
+            public Value() {}
+          }
+        }
+        """);
+    Compilation compilation =
+        CodegenTestUtils.createCompiler().withProcessors(new MinimalProcessor()).compile(source);
+    CompilationSubject.assertThat(compilation).succeeded();
+    String generated = loadGeneratedSource(compilation, "ValueBuilder");
+    assertTrue(generated.contains("new Value()"), generated);
+    assertTrue(generated.contains("import lib.Outer.Value;"), generated);
   }
 }

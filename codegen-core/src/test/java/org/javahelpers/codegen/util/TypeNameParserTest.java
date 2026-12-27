@@ -72,7 +72,7 @@ class TypeNameParserTest {
     assertEquals(new TypeName("java.lang", "Integer"), inner.getInnerTypeArguments().get(0));
     assertInstanceOf(TypeNameNested.class, inner.getRawType());
     TypeNameNested nested = (TypeNameNested) inner.getRawType();
-    assertEquals("Outer.Inner", nested.getClassName());
+    assertEquals("other.Outer.Inner", nested.getRawQualifiedName());
     assertInstanceOf(TypeNameGeneric.class, nested.getEnclosingType());
   }
 

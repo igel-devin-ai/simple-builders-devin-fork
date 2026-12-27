@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Optional;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link TypeNameAnalyser}. */
@@ -72,5 +73,13 @@ class TypeNameAnalyserTest {
     assertTrue(TypeNameAnalyser.isParameterizedOptional(optional));
     assertFalse(TypeNameAnalyser.isParameterizedOptional(TypeName.of(Optional.class)));
     assertFalse(TypeNameAnalyser.isParameterizedOptional(TypeName.of(String.class)));
+  }
+
+  @Test
+  void nestedNamesDoNotMasqueradeAsPlatformTypes() {
+    var nestedString = new TypeNameNested(new TypeName("java.lang", "Outer"), "String");
+    var nestedOptional = new TypeNameNested(new TypeName("java.util", "Outer"), "Optional");
+    assertFalse(TypeNameAnalyser.isString(nestedString));
+    assertFalse(TypeNameAnalyser.isOptional(nestedOptional));
   }
 }

@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import javax.annotation.processing.AbstractProcessor;
@@ -38,9 +39,11 @@ import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.TypeElement;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.type.TypeInstantiation;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.processing.CodegenTask;
 import org.javahelpers.codegen.processing.logging.MessagerProcessingLogger;
@@ -48,6 +51,7 @@ import org.javahelpers.simple.builders.processor.generators.util.MethodGenerator
 import org.javahelpers.simple.builders.processor.model.core.BuilderConfiguration;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.model.type.ResolvedBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
@@ -171,5 +175,39 @@ class MethodGeneratorUtilTest {
               context);
       return false;
     }
+  }
+
+  @Test
+  void builderVariablesAvoidDotsKeywordsAndEnclosingLambdaNames() {
+    assertEquals(
+        "elementBuilder",
+        MethodGeneratorUtil.builderVariableName(
+            new TypeNameNested(new TypeName("lib", "Outer"), "Builder")));
+    assertEquals(
+        "classValue", MethodGeneratorUtil.builderVariableName(new TypeName("lib", "Class")));
+    assertEquals("tValue", MethodGeneratorUtil.builderVariableName(new TypeName("lib", "T")));
+  }
+
+  @Test
+  void builderBackedExamplesRenderConstructorAndFactoryTypes() {
+    TypeName builder = new TypeNameNested(new TypeName("lib", "Outer"), "Builder");
+    TypeName value = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
+    var constructor =
+        new ResolvedBuilder(
+            builder, new TypeInstantiation.ConstructorCall(), Optional.empty(), "finish");
+    assertEquals(
+        Optional.of("new Builder().finish()"),
+        MethodGeneratorUtil.builderBackedExampleResolver(ignored -> Optional.of(constructor))
+            .apply(value));
+    var factory =
+        new ResolvedBuilder(
+            builder,
+            new TypeInstantiation.NestedFactoryCall(value, "builder"),
+            Optional.empty(),
+            "build");
+    assertEquals(
+        Optional.of("Value.builder().build()"),
+        MethodGeneratorUtil.builderBackedExampleResolver(ignored -> Optional.of(factory))
+            .apply(value));
   }
 }

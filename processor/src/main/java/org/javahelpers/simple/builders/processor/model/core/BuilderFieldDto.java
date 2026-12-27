@@ -35,6 +35,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -98,11 +99,10 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
   private final List<AnnotationDto> parameterAnnotations = new ArrayList<>();
 
   /**
-   * Default value expression for this field, or {@code null} if no default is declared. The
-   * expression is pre-formatted as a Java code snippet (e.g. {@code "GENERAL"} for strings, {@code
-   * 0.0} for primitives, {@code List.of()} for complex types).
+   * Default value expression for this field, or {@code null} if no default is declared. Referenced
+   * types are retained for import-aware rendering.
    */
-  private String defaultValue;
+  private ValueExpression defaultValue;
 
   /**
    * Deprecation metadata for this field, detected from relevant property elements (constructor
@@ -114,19 +114,18 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    * Gets the default value expression for this field, if one was declared via {@code @Default} or a
    * compatible annotation.
    *
-   * @return an {@link Optional} containing the formatted Java expression, or empty if no default
+   * @return an {@link Optional} containing the expression, or empty if no default
    */
-  public Optional<String> getDefaultValue() {
+  public Optional<ValueExpression> getDefaultValue() {
     return Optional.ofNullable(defaultValue);
   }
 
   /**
    * Sets the default value expression for this field.
    *
-   * @param defaultValue the formatted Java expression (e.g. {@code "GENERAL"}, {@code 0.0}, {@code
-   *     List.of()}), or {@code null} to clear
+   * @param defaultValue the expression, or {@code null} to clear
    */
-  public void setDefaultValue(String defaultValue) {
+  public void setDefaultValue(ValueExpression defaultValue) {
     this.defaultValue = defaultValue;
   }
 
