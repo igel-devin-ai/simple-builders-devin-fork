@@ -453,7 +453,7 @@ public final class JavaSourceRenderer {
    * imports, so such types require owner qualification in rendering and string-form handoff in
    * backends that cannot parse parameterized owner syntax.
    *
-   * @param type type to inspect, may be null
+   * @param type type to inspect, may be null (e.g. the return type of a void method)
    * @return true if a parameterized owner appears in the type structure
    */
   public static boolean hasParameterizedOwner(TypeName type) {
@@ -482,8 +482,7 @@ public final class JavaSourceRenderer {
     if (type instanceof TypeNameGeneric generic) {
       return !generic.getInnerTypeArguments().isEmpty()
           || isParameterizedType(generic.getRawType());
-    }
-    if (type instanceof TypeNameNested nested) {
+    } else if (type instanceof TypeNameNested nested) {
       return isParameterizedType(nested.getEnclosingType());
     }
     return false;
@@ -495,7 +494,7 @@ public final class JavaSourceRenderer {
    * nested type is affected. Backends use this to decide whether a reference must bypass
    * normalizing APIs.
    *
-   * @param type type to inspect, may be null
+   * @param type type to inspect, may be null (e.g. the return type of a void method)
    * @param collidingSimpleNames simple names used by more than one distinct type in the generated
    *     class
    * @return true if any part of the type must render fully qualified
