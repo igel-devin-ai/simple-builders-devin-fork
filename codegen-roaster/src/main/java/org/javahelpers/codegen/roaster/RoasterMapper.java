@@ -173,26 +173,24 @@ public final class RoasterMapper {
       return qualifiedOwner(array.getTypeOfArray(), collidingSimpleNames)
           + (array.getAnnotations().isEmpty() ? "" : " ")
           + dimension;
-    }
-    if (type instanceof TypeNameNested) {
+    } else if (type instanceof TypeNameNested) {
       return mapType(type, collidingSimpleNames);
-    }
-    if (type instanceof TypeNameGeneric generic) {
+    } else if (type instanceof TypeNameGeneric generic) {
       String arguments =
           generic.getInnerTypeArguments().stream()
               .map(argument -> qualifiedArgument(argument, collidingSimpleNames))
               .collect(Collectors.joining(", "));
       return qualifiedOwner(generic.getRawType(), collidingSimpleNames)
           + (arguments.isEmpty() ? "" : "<" + arguments + ">");
-    }
-    if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
+    } else if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
       return prependTypeUseAnnotations(
           type.getFullQualifiedName(), type.getAnnotations(), collidingSimpleNames);
+    } else {
+      return type.getPackageName()
+          + "."
+          + prependTypeUseAnnotations(
+              type.getSimpleName(), type.getAnnotations(), collidingSimpleNames);
     }
-    return type.getPackageName()
-        + "."
-        + prependTypeUseAnnotations(
-            type.getSimpleName(), type.getAnnotations(), collidingSimpleNames);
   }
 
   private static String qualifiedArgument(

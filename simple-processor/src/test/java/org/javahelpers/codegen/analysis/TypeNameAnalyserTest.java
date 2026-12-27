@@ -75,11 +75,11 @@ class TypeNameAnalyserTest {
     assertFalse(TypeNameAnalyser.isParameterizedOptional(TypeName.of(String.class)));
   }
 
-  @org.junit.jupiter.api.Test
+  @Test
   void nestedNamesDoNotMasqueradeAsPlatformTypes() {
     var nestedString = new TypeNameNested(new TypeName("java.lang", "Outer"), "String");
     var nestedOptional = new TypeNameNested(new TypeName("java.util", "Outer"), "Optional");
-    org.junit.jupiter.api.Assertions.assertFalse(TypeNameAnalyser.isString(nestedString));
-    org.junit.jupiter.api.Assertions.assertFalse(TypeNameAnalyser.isOptional(nestedOptional));
+    assertFalse(TypeNameAnalyser.isString(nestedString));
+    assertFalse(TypeNameAnalyser.isOptional(nestedOptional));
   }
 }

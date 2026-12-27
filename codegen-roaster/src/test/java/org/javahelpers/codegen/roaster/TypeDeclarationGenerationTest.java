@@ -1334,8 +1334,8 @@ class TypeDeclarationGenerationTest {
         "package lib;\npublic @interface Meta { Class<?> value(); }");
   }
 
-  @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   void annotatedArrayInNestedOwnerCompiles(boolean arrayAnnotation) throws Exception {
     TypeName value = new TypeName("lib", "Value");
     var array = new TypeNameArray(value);
@@ -1357,8 +1357,8 @@ class TypeDeclarationGenerationTest {
         "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
   }
 
-  @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   void nestedJavadocExampleExpressionsCompileWithCollidingTypes(boolean array) throws Exception {
     var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
     nested.setHasEmptyConstructor(true);

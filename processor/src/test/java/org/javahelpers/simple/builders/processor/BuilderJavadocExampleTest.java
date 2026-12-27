@@ -26,9 +26,11 @@ package org.javahelpers.simple.builders.processor;
 
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.CompilationSubject;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests that verify the field-specific code examples added to the generated builder javadoc.
@@ -432,8 +435,8 @@ class BuilderJavadocExampleTest {
         generatedCode, "<pre>{@code\n}</pre>", "<pre>{@code }</pre>", "<pre>{@code}</pre>");
   }
 
-  @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.ValueSource(
+  @ParameterizedTest
+  @ValueSource(
       strings = {
         "java.util.List<lib.Outer.Widget>",
         "java.util.Set<lib.Outer.Widget>",
@@ -481,16 +484,14 @@ class BuilderJavadocExampleTest {
     String generated = loadGeneratedSource(compilation, "DtoBuilder");
     assertGenerationSucceeded(compilation, "DtoBuilder", generated);
     var exampleStart =
-        java.util.regex.Pattern.compile("(?m)^\\s*\\* builder\\.items\\([^\\n]*->")
-            .matcher(generated);
-    org.junit.jupiter.api.Assertions.assertTrue(exampleStart.find(), generated);
+        Pattern.compile("(?m)^\\s*\\* builder\\.items\\([^\\n]*->").matcher(generated);
+    assertTrue(exampleStart.find(), generated);
     String snippet =
         generated
             .substring(exampleStart.start(), generated.indexOf("}</pre>", exampleStart.start()))
             .replaceAll("(?m)^\\s*\\* ?", "")
             .strip();
-    org.junit.jupiter.api.Assertions.assertTrue(
-        snippet.replaceAll("\\s+", "").contains("elementBuilder->{}"), snippet);
+    assertTrue(snippet.replaceAll("\\s+", "").contains("elementBuilder->{}"), snippet);
     var usage =
         ProcessorTestUtils.forSource(
             """

@@ -148,7 +148,7 @@ public class TypeName {
    * @return raw qualified name, suitable for imports and element lookup
    */
   public String getRawQualifiedName() {
-    return packageName.isEmpty() ? simpleName : packageName + "." + simpleName;
+    return getFullQualifiedName();
   }
 
   /**
@@ -289,14 +289,13 @@ public class TypeName {
   public static TypeName of(Class<?> clazz) {
     if (clazz.isPrimitive()) {
       return TypeNamePrimitive.fromPrimitiveClass(clazz);
-    }
-    if (clazz.isArray()) {
+    } else if (clazz.isArray()) {
       return new TypeNameArray(of(clazz.getComponentType()));
-    }
-    if (clazz.isMemberClass()) {
+    } else if (clazz.isMemberClass()) {
       return new TypeNameNested(of(clazz.getEnclosingClass()), clazz.getSimpleName());
+    } else {
+      return new TypeName(clazz.getPackageName(), clazz.getSimpleName());
     }
-    return new TypeName(clazz.getPackageName(), clazz.getSimpleName());
   }
 
   @Override

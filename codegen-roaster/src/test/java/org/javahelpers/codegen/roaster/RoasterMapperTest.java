@@ -49,6 +49,8 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Unit tests for {@link RoasterMapper}'s type/annotation/code-template rendering. */
 class RoasterMapperTest {
@@ -637,8 +639,8 @@ class RoasterMapperTest {
         "lib.Outer.Value.ON", RoasterMapper.mapValueExpression(constant, collisions("Value")));
   }
 
-  @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   void qualifiedOwnerPreservesAnnotatedArrayArguments(boolean arrayAnnotation) {
     TypeName value = new TypeName("lib", "Value");
     var array = new TypeNameArray(value);

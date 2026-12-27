@@ -25,6 +25,7 @@
 package org.javahelpers.simple.builders.processor;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
 import java.util.List;
@@ -168,7 +169,7 @@ class JacksonModuleTest {
     var declaration = (ClassDeclarationDto) target.getDeclaration();
     var names =
         declaration.getNestedTypes().stream().map(t -> t.getName()).collect(Collectors.toSet());
-    org.junit.jupiter.api.Assertions.assertEquals(Set.of("ValueMixin", "ValueMixin2"), names);
+    assertEquals(Set.of("ValueMixin", "ValueMixin2"), names);
     var environment = TestingGenerationEnvironment.create();
     new RoasterCodeGenerator(
             environment,

@@ -24,6 +24,8 @@
 
 package org.javahelpers.codegen.model.method;
 
+import static java.util.Objects.requireNonNull;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -119,7 +121,7 @@ public class CodeTemplateDto {
    * @return a type placeholder resolved by the backend
    */
   public String typeReference(TypeName type) {
-    java.util.Objects.requireNonNull(type, "type must not be null");
+    requireNonNull(type, "type must not be null");
     Set<String> labels =
         codeArguments.stream().map(MethodCodePlaceholder::getLabel).collect(Collectors.toSet());
     int suffix = codeArguments.size();

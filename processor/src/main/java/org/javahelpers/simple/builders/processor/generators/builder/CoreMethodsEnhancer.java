@@ -389,11 +389,11 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     if (expression.getKind() == ValueExpression.Kind.ENUM_CONSTANT) {
       String constant = expression.getValue().substring(expression.getValue().lastIndexOf('.') + 1);
       return template.typeReference(expression.getReferencedType()) + "." + constant;
-    }
-    if (expression.getKind() == ValueExpression.Kind.STRING) {
+    } else if (expression.getKind() == ValueExpression.Kind.STRING) {
       return JavaLiterals.quote(expression.getValue());
+    } else {
+      return expression.getValue();
     }
-    return expression.getValue();
   }
 
   /** Creates the append calls for toString() method. */

@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests for default value support via {@code @Default} and third-party {@code @DefaultValue}
@@ -537,8 +538,8 @@ class DefaultValueTest {
             new ImportCollector.CollidingSimpleNames()));
   }
 
-  @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   void nestedEnumDefaultsCompileWithCollidingLeafNames(boolean setter) {
     var first =
         ProcessorTestUtils.forSource(

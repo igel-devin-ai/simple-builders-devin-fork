@@ -225,11 +225,11 @@ public class BuilderDefinitionDto implements CodegenDefinition {
   private static TypeName rawImportType(TypeName type) {
     if (type instanceof TypeNameGeneric generic) {
       return rawImportType(generic.getRawType());
-    }
-    if (type instanceof TypeNameNested nested) {
+    } else if (type instanceof TypeNameNested nested) {
       return new TypeNameNested(rawImportType(nested.getEnclosingType()), nested.getSimpleName());
+    } else {
+      return type;
     }
-    return type;
   }
 
   public void addGeneric(GenericParameterDto generic) {
