@@ -114,10 +114,8 @@ public class MinimalProcessor
                     f.fieldName("target")
                         .fieldType(definition.sourceTypeName())
                         .visibility(AccessModifier.PRIVATE)
-                        .templateInitializer(
-                            code ->
-                                code.codeFormat("new $source:T()")
-                                    .codeArgument("source", definition.sourceTypeName())));
+                        .literalInitializer(
+                            "new " + definition.sourceTypeName().getSimpleName() + "()"));
     for (ExecutableElement setter : definition.setters()) {
       String setterName = setter.getSimpleName().toString();
       String methodName = StringUtils.uncapitalize(Strings.CI.removeStart(setterName, "set"));
