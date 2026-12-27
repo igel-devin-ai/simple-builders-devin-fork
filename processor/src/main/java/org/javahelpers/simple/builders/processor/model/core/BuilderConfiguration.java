@@ -50,12 +50,18 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
  * @param generateConditionalHelper Generate conditional logic methods
  * @param builderAccess Access level for builder class
  * @param builderConstructorAccess Access level for builder constructors
+ * @param generateFinalBuilder Generate the builder class as final (not subclassable)
  * @param methodAccess Access level for setter/fluent methods (NOT build() or create() which are
  *     always public)
  * @param generateVarArgsHelpers Generate varargs helper methods
  * @param generateStringFormatHelpers Generate string format helper methods
  * @param generateUpdateHelpers Generate update helper methods
  * @param generateAddToCollectionHelpers Generate addToFieldName helper methods for collections
+ * @param generateAddToMapHelpers Generate addToFieldName helper methods for maps
+ * @param generateAddByBuilderToMapHelpers Generate addToFieldName helper overloads accepting value
+ *     builder consumers for maps
+ * @param generateAddByBuilderToCollectionHelpers Generate addToFieldName helper overloads accepting
+ *     element builder consumers
  * @param generateUnboxedOptional Generate unboxed optional methods
  * @param usingArrayListBuilder Use ArrayListBuilder for lists
  * @param usingArrayListBuilderWithElementBuilders Use ArrayListBuilderWithElementBuilders
@@ -92,10 +98,14 @@ public record BuilderConfiguration(
     AccessModifier builderAccess,
     AccessModifier builderConstructorAccess,
     AccessModifier methodAccess,
+    OptionState generateFinalBuilder,
     OptionState generateVarArgsHelpers,
     OptionState generateStringFormatHelpers,
     OptionState generateUpdateHelpers,
     OptionState generateAddToCollectionHelpers,
+    OptionState generateAddToMapHelpers,
+    OptionState generateAddByBuilderToMapHelpers,
+    OptionState generateAddByBuilderToCollectionHelpers,
     OptionState generateUnboxedOptional,
     OptionState copyTypeAnnotations,
     OptionState usingArrayListBuilder,
@@ -139,10 +149,14 @@ public record BuilderConfiguration(
           .builderAccess(PUBLIC)
           .builderConstructorAccess(PUBLIC)
           .methodAccess(PUBLIC)
+          .generateFinalBuilder(ENABLED)
           .generateVarArgsHelpers(ENABLED)
           .generateStringFormatHelpers(ENABLED)
           .generateUpdateHelpers(ENABLED)
           .generateAddToCollectionHelpers(ENABLED)
+          .generateAddToMapHelpers(ENABLED)
+          .generateAddByBuilderToMapHelpers(ENABLED)
+          .generateAddByBuilderToCollectionHelpers(ENABLED)
           .generateUnboxedOptional(ENABLED)
           .copyTypeAnnotations(ENABLED)
           .usingArrayListBuilder(ENABLED)
@@ -185,6 +199,10 @@ public record BuilderConfiguration(
     return generateConditionalHelper == ENABLED;
   }
 
+  public boolean shouldGenerateFinalBuilder() {
+    return generateFinalBuilder == ENABLED;
+  }
+
   public boolean shouldGenerateWithInterface() {
     return generateWithInterface == ENABLED;
   }
@@ -215,6 +233,18 @@ public record BuilderConfiguration(
 
   public boolean shouldGenerateAddToCollectionHelpers() {
     return generateAddToCollectionHelpers == ENABLED;
+  }
+
+  public boolean shouldGenerateAddToMapHelpers() {
+    return generateAddToMapHelpers == ENABLED;
+  }
+
+  public boolean shouldGenerateAddByBuilderToMapHelpers() {
+    return generateAddByBuilderToMapHelpers == ENABLED;
+  }
+
+  public boolean shouldGenerateAddByBuilderToCollectionHelpers() {
+    return generateAddByBuilderToCollectionHelpers == ENABLED;
   }
 
   public boolean shouldUseArrayListBuilder() {
@@ -363,6 +393,8 @@ public record BuilderConfiguration(
         .builderConstructorAccess(
             mergeAccessModifier(other.builderConstructorAccess, this.builderConstructorAccess))
         .methodAccess(mergeAccessModifier(other.methodAccess, this.methodAccess))
+        .generateFinalBuilder(
+            mergeOptionState(other.generateFinalBuilder, this.generateFinalBuilder))
         .generateVarArgsHelpers(
             mergeOptionState(other.generateVarArgsHelpers, this.generateVarArgsHelpers))
         .generateStringFormatHelpers(
@@ -372,6 +404,15 @@ public record BuilderConfiguration(
         .generateAddToCollectionHelpers(
             mergeOptionState(
                 other.generateAddToCollectionHelpers, this.generateAddToCollectionHelpers))
+        .generateAddToMapHelpers(
+            mergeOptionState(other.generateAddToMapHelpers, this.generateAddToMapHelpers))
+        .generateAddByBuilderToMapHelpers(
+            mergeOptionState(
+                other.generateAddByBuilderToMapHelpers, this.generateAddByBuilderToMapHelpers))
+        .generateAddByBuilderToCollectionHelpers(
+            mergeOptionState(
+                other.generateAddByBuilderToCollectionHelpers,
+                this.generateAddByBuilderToCollectionHelpers))
         .generateUnboxedOptional(
             mergeOptionState(other.generateUnboxedOptional, this.generateUnboxedOptional))
         .copyTypeAnnotations(mergeOptionState(other.copyTypeAnnotations, this.copyTypeAnnotations))
@@ -428,7 +469,7 @@ public record BuilderConfiguration(
    * @return the merged value
    */
   private static OptionState mergeOptionState(OptionState other, OptionState thisValue) {
-    return other != UNSET ? other : thisValue;
+    return other == UNSET ? thisValue : other;
   }
 
   /**
@@ -440,7 +481,7 @@ public record BuilderConfiguration(
    */
   private static AccessModifier mergeAccessModifier(
       AccessModifier other, AccessModifier thisValue) {
-    return other != AccessModifier.DEFAULT ? other : thisValue;
+    return other == AccessModifier.DEFAULT ? thisValue : other;
   }
 
   /**
@@ -482,6 +523,7 @@ public record BuilderConfiguration(
         .appendValueIfSet("generateConditionalHelper", generateConditionalHelper)
         .appendIfNotDefault("builderAccess", builderAccess)
         .appendIfNotDefault("methodAccess", methodAccess)
+        .appendValueIfSet("generateFinalBuilder", generateFinalBuilder)
         .appendValueIfSet("generateVarArgsHelpers", generateVarArgsHelpers)
         .appendValueIfSet("generateUpdateHelpers", generateUpdateHelpers)
         .appendValueIfSet("generateUnboxedOptional", generateUnboxedOptional)
@@ -561,12 +603,16 @@ public record BuilderConfiguration(
     private AccessModifier builderAccess = AccessModifier.DEFAULT;
     private AccessModifier builderConstructorAccess = AccessModifier.DEFAULT;
     private AccessModifier methodAccess = AccessModifier.DEFAULT;
+    private OptionState generateFinalBuilder = OptionState.UNSET;
 
     // === Collection Options ===
     private OptionState generateVarArgsHelpers = OptionState.UNSET;
     private OptionState generateStringFormatHelpers = OptionState.UNSET;
     private OptionState generateUpdateHelpers = OptionState.UNSET;
     private OptionState generateAddToCollectionHelpers = OptionState.UNSET;
+    private OptionState generateAddToMapHelpers = OptionState.UNSET;
+    private OptionState generateAddByBuilderToMapHelpers = OptionState.UNSET;
+    private OptionState generateAddByBuilderToCollectionHelpers = OptionState.UNSET;
     private OptionState generateUnboxedOptional = OptionState.UNSET;
     private OptionState copyTypeAnnotations = OptionState.UNSET;
     private OptionState usingArrayListBuilder = OptionState.UNSET;
@@ -776,6 +822,36 @@ public record BuilderConfiguration(
       return this;
     }
 
+    public Builder generateAddToMapHelpers(OptionState value) {
+      this.generateAddToMapHelpers = value;
+      return this;
+    }
+
+    public Builder generateAddToMapHelpers(boolean value) {
+      this.generateAddToMapHelpers = value ? ENABLED : DISABLED;
+      return this;
+    }
+
+    public Builder generateAddByBuilderToMapHelpers(OptionState value) {
+      this.generateAddByBuilderToMapHelpers = value;
+      return this;
+    }
+
+    public Builder generateAddByBuilderToMapHelpers(boolean value) {
+      this.generateAddByBuilderToMapHelpers = value ? ENABLED : DISABLED;
+      return this;
+    }
+
+    public Builder generateAddByBuilderToCollectionHelpers(OptionState value) {
+      this.generateAddByBuilderToCollectionHelpers = value;
+      return this;
+    }
+
+    public Builder generateAddByBuilderToCollectionHelpers(boolean value) {
+      this.generateAddByBuilderToCollectionHelpers = value ? ENABLED : DISABLED;
+      return this;
+    }
+
     public Builder generateUnboxedOptional(OptionState value) {
       this.generateUnboxedOptional = value;
       return this;
@@ -906,6 +982,11 @@ public record BuilderConfiguration(
       return this;
     }
 
+    public Builder generateFinalBuilder(OptionState value) {
+      this.generateFinalBuilder = value;
+      return this;
+    }
+
     public Builder builderSuffix(String value) {
       this.builderSuffix = value == null ? null : value.trim();
       return this;
@@ -950,10 +1031,14 @@ public record BuilderConfiguration(
           builderAccess,
           builderConstructorAccess,
           methodAccess,
+          generateFinalBuilder,
           generateVarArgsHelpers,
           generateStringFormatHelpers,
           generateUpdateHelpers,
           generateAddToCollectionHelpers,
+          generateAddToMapHelpers,
+          generateAddByBuilderToMapHelpers,
+          generateAddByBuilderToCollectionHelpers,
           generateUnboxedOptional,
           copyTypeAnnotations,
           usingArrayListBuilder,

@@ -22,38 +22,21 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.roaster.exceptions;
+package org.javahelpers.simple.builders.example;
 
-/** Special exception for errors in mapping to Roaster classes. */
-public class RoasterMapperException extends RuntimeException {
+import java.util.Map;
+import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
 
-  /**
-   * Creating an exception with message and parameters.
-   *
-   * @param cause root cause of current exception, containing stacktrace
-   */
-  public RoasterMapperException(Throwable cause) {
-    super(cause.getMessage(), cause);
+/** Example DTO with a map whose values have their own generated builder. */
+@SimpleBuilder
+public class SponsorRegistryDto {
+  private Map<String, SponsorDto> sponsors;
+
+  public Map<String, SponsorDto> getSponsors() {
+    return sponsors;
   }
 
-  /**
-   * Creating an exception with message and parameters.
-   *
-   * @param message A specific message, supports String.format arguments
-   * @param args Arguments for String.format on message
-   */
-  public RoasterMapperException(String message, Object... args) {
-    super(String.format(message, args));
-  }
-
-  /**
-   * Creating an exception with message and parameters.
-   *
-   * @param cause root cause of current exception, containing stacktrace
-   * @param message A specific message, supports String.format arguments
-   * @param args Arguments for String.format on message
-   */
-  public RoasterMapperException(Throwable cause, String message, Object... args) {
-    super(String.format(message, args), cause);
+  public void setSponsors(Map<String, SponsorDto> sponsors) {
+    this.sponsors = sponsors;
   }
 }

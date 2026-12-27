@@ -124,9 +124,7 @@ class ReservedPropertyNameTest {
         generated,
         """
         public AlternateGetterDto build() {
-          if (this.sTATIC.isSet() && this.sTATIC.value() == null) {
-            throw new IllegalStateException("Field 'sTATIC' is marked as non-null but null value was provided");
-          }
+          assertNonNullIfSet("sTATIC", this.sTATIC);
           AlternateGetterDto result = new AlternateGetterDto();
           this.sTATIC.ifSet(result::setStatic);
           return result;
@@ -160,9 +158,7 @@ class ReservedPropertyNameTest {
         generated,
         """
         public SetterShapeDto build() {
-          if (this.isStatic.isSet() && this.isStatic.value() == null) {
-            throw new IllegalStateException("Field 'isStatic' is marked as non-null but null value was provided");
-          }
+          assertNonNullIfSet("isStatic", this.isStatic);
           SetterShapeDto result = new SetterShapeDto();
           this.isStatic.ifSet(result::setStatic);
           return result;
@@ -213,9 +209,7 @@ class ReservedPropertyNameTest {
             .formatted(methodName, property),
         """
         public ReservedFlagDto build() {
-          if (this.%1$s.isSet() && this.%1$s.value() == null) {
-            throw new IllegalStateException("Field '%1$s' is marked as non-null but null value was provided");
-          }
+          assertNonNullIfSet("%1$s", this.%1$s);
           ReservedFlagDto result = new ReservedFlagDto();
           this.%1$s.ifSet(result::set%2$s);
           return result;

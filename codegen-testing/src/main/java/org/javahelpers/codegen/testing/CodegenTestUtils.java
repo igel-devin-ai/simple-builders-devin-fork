@@ -28,7 +28,11 @@ import com.google.testing.compile.Compilation;
 import com.google.testing.compile.Compiler;
 import com.google.testing.compile.JavaFileObjects;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -41,6 +45,7 @@ import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.Processor;
 import javax.annotation.processing.RoundEnvironment;
 import javax.tools.JavaFileObject;
+import org.apache.commons.lang3.Strings;
 import org.junit.jupiter.api.Assertions;
 
 /**
@@ -235,6 +240,77 @@ public final class CodegenTestUtils {
                 () ->
                     new AssertionError("Generated source file not found: " + generatedSimpleName));
     return readSource(file);
+  }
+
+  /**
+   * Loads a classpath resource as a string, for example a file with expected generated code from
+   * {@code src/test/resources}. Expectations should live in resource files once they outgrow the
+   * javac limit of 64 KB for string constants, which inline text blocks cannot exceed.
+   *
+   * @param anchor class used to resolve the resource, typically the test class
+   * @param resourcePath path of the resource, either absolute on the classpath when starting with
+   *     {@code /} or relative to the package of the anchor class
+   * @return the content of the resource
+   */
+  public static String loadResourceAsString(Class<?> anchor, String resourcePath) {
+    String resolvedPath = resolveResourcePath(anchor, resourcePath);
+    try (InputStream in = anchor.getResourceAsStream(resourcePath)) {
+      if (in == null) {
+        throw new IllegalStateException("Resource not found on classpath: " + resolvedPath);
+      }
+      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      // not forceable in tests: classpath resources either open or are null
+      throw new UncheckedIOException("Failed to read resource: " + resolvedPath, e);
+    }
+  }
+
+  /**
+   * Writes content into a test resource of the current maven module, resolved like {@link
+   * #loadResourceAsString(Class, String)}. Intended for updating expectation files after
+   * intentional generation changes: call it commented out from the test, never in committed test
+   * logic, so a failing comparison cannot silently rewrite its own expectation.
+   *
+   * @param anchor class used to resolve the resource, typically the test class
+   * @param resourcePath path of the resource, either absolute when starting with {@code /} or
+   *     relative to the package of the anchor class
+   * @param content the content to write into the resource file
+   */
+  public static void writeResourceAsString(Class<?> anchor, String resourcePath, String content) {
+    writeResourceAsString(anchor, resourcePath, content, Path.of("src/test/resources"));
+  }
+
+  /**
+   * Writes content into a resource below the given root, resolving {@code resourcePath} like {@link
+   * #loadResourceAsString(Class, String)}.
+   *
+   * @param anchor class used to resolve the resource, typically the test class
+   * @param resourcePath path of the resource, either absolute when starting with {@code /} or
+   *     relative to the package of the anchor class
+   * @param content the content to write into the resource file
+   * @param targetRoot root directory the resource path is resolved against
+   */
+  public static void writeResourceAsString(
+      Class<?> anchor, String resourcePath, String content, Path targetRoot) {
+    Path target = targetRoot.resolve(resolveResourcePath(anchor, resourcePath).substring(1));
+    try {
+      Files.createDirectories(target.getParent());
+      // strip trailing whitespace per line: formatters leave it on blank javadoc lines, all
+      // comparisons in this project are whitespace-tolerant and it would be noise in resources.
+      // written files end with exactly one newline, as usual for text files
+      String stripped =
+          content.lines().map(String::stripTrailing).collect(Collectors.joining("\n"));
+      Files.writeString(target, Strings.CS.appendIfMissing(stripped, "\n"), StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      throw new UncheckedIOException("Failed to write resource: " + target, e);
+    }
+  }
+
+  private static String resolveResourcePath(Class<?> anchor, String resourcePath) {
+    if (resourcePath.startsWith("/")) {
+      return resourcePath;
+    }
+    return "/" + anchor.getPackageName().replace('.', '/') + "/" + resourcePath;
   }
 
   /**

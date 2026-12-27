@@ -147,9 +147,10 @@ class UncopyablePropertiesWarningTest {
     assertThat(compilation).succeeded();
     assertEquals(1, copyWarnings(compilation));
     String warning = copyWarningText(compilation);
-    assertTrue(warning.contains("cannot copy 4 properties"), warning);
+    // the Optional-returning getter of optionalValue is copyable since #557, so only the
+    // write-only, ignored and getter-only properties remain uncopyable
+    assertTrue(warning.contains("cannot copy 3 properties"), warning);
     assertTrue(warning.contains("writeOnly"), warning);
-    assertTrue(warning.contains("optionalValue"), warning);
     assertTrue(warning.contains("ignored"), warning);
     assertTrue(warning.contains("getterOnly"), warning);
   }

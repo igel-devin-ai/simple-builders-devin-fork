@@ -139,7 +139,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
+public final class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /** Tracked value for <code>annotationType</code>: the type of the annotation. */
   private TrackedValue<TypeName> annotationType = unsetValue();
@@ -508,7 +508,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
-    return typedMember(key, type.getClassName() + ".class", type, ValueExpression.Kind.CLASS);
+    return typedMember(key, type.getSimpleName() + ".class", type, ValueExpression.Kind.CLASS);
   }
 
   /**
@@ -531,7 +531,10 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
     TypeName type = TypeName.of(constant.getDeclaringClass());
     return typedMember(
-        key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
+        key,
+        type.getSimpleName() + "." + constant.name(),
+        type,
+        ValueExpression.Kind.ENUM_CONSTANT);
   }
 
   /**
@@ -683,18 +686,40 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    */
   @Override
   public AnnotationDto build() {
-    if (!this.annotationType.isSet()) {
-      throw new IllegalStateException(
-          "Required field 'annotationType' must be set before calling build()");
-    }
-    if (this.annotationType.value() == null) {
-      throw new IllegalStateException(
-          "Field 'annotationType' is marked as non-null but null value was provided");
-    }
+    assertRequiredFieldIsSet("annotationType", this.annotationType);
+    assertNonNullIfSet("annotationType", this.annotationType);
     AnnotationDto result = new AnnotationDto();
     this.annotationType.ifSet(result::setAnnotationType);
     this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
     return result;
+  }
+
+  /**
+   * Ensures that the required field has been set on this builder.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field has not been set
+   */
+  private static void assertRequiredFieldIsSet(String fieldName, TrackedValue<?> field) {
+    if (!field.isSet()) {
+      throw new IllegalStateException(
+          "Required field '" + fieldName + "' must be set before calling build()");
+    }
+  }
+
+  /**
+   * Ensures that a non-null field, if set, does not hold a {@code null} value.
+   *
+   * @param fieldName name of the field, used in the exception message
+   * @param field the tracked value of the field
+   * @throws IllegalStateException if the field is set to {@code null}
+   */
+  private static void assertNonNullIfSet(String fieldName, TrackedValue<?> field) {
+    if (field.isSet() && field.value() == null) {
+      throw new IllegalStateException(
+          "Field '" + fieldName + "' is marked as non-null but null value was provided");
+    }
   }
 
   @Override

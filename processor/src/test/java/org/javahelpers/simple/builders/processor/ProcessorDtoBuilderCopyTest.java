@@ -37,6 +37,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -68,7 +69,7 @@ class ProcessorDtoBuilderCopyTest {
                 .originalFieldName("value")
                 .fieldNameInBuilder("trackedValue")
                 .setterName("setValue")
-                .defaultValue("\"default\"")
+                .defaultValue(ValueExpression.string("default"))
                 .fieldType(String.class)
                 .getterInfo(
                     GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build())

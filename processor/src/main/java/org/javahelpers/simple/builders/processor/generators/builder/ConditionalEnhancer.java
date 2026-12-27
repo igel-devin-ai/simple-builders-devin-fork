@@ -115,7 +115,7 @@ public class ConditionalEnhancer implements BuilderEnhancer {
     builderDto.addMethod(conditionalPositiveMethod);
 
     context.debug(
-        "Added conditional methods to builder %s", builderDto.getBuilderTypeName().getClassName());
+        "Added conditional methods to builder %s", builderDto.getBuilderTypeName().getSimpleName());
   }
 
   /** Creates the conditional(BooleanSupplier, Consumer, Consumer) method. */

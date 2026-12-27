@@ -77,6 +77,16 @@ public class StaticImport implements ImportStatement {
   }
 
   /**
+   * Returns the simple name of the type owning the imported static member — the name the owner
+   * binds in the compilation unit when a reference renders owner-qualified.
+   *
+   * @return simple owner type name without package or enclosing-type qualifiers
+   */
+  public String getSimpleOwnerTypeName() {
+    return type.getSimpleName();
+  }
+
+  /**
    * Returns the name of the static member.
    *
    * @return the member name

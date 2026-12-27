@@ -127,10 +127,8 @@ class NullConstraintTest {
     // Verify non-null constructor field validation (must be set AND can't be null)
     ProcessorAsserts.assertingResult(
         generatedCode,
-        contains("if (!this.username.isSet()"),
-        contains("Required field 'username' must be set"),
-        contains("if (this.username.value() == null)"),
-        contains("Field 'username' is marked as non-null"));
+        contains("assertRequiredFieldIsSet(\"username\", this.username)"),
+        contains("assertNonNullIfSet(\"username\", this.username)"));
   }
 
   @Test
@@ -181,9 +179,7 @@ class NullConstraintTest {
 
     // Verify setter field has validation in build() to catch nulls from suppliers/providers
     ProcessorAsserts.assertingResult(
-        generatedCode,
-        contains("if (this.name.isSet() && this.name.value() == null)"),
-        contains("Field 'name' is marked as non-null but null value was provided"));
+        generatedCode, contains("assertNonNullIfSet(\"name\", this.name)"));
 
     // Verify nullable field doesn't have validation
     ProcessorAsserts.assertNotContaining(
@@ -224,9 +220,9 @@ class NullConstraintTest {
 
     ProcessorAsserts.assertingResult(
         generatedCode,
-        contains("if (!this.id.isSet()"),
-        contains("if (this.id.value() == null)"),
-        contains("if (this.name.isSet() && this.name.value() == null)"));
+        contains("assertRequiredFieldIsSet(\"id\", this.id)"),
+        contains("assertNonNullIfSet(\"id\", this.id)"),
+        contains("assertNonNullIfSet(\"name\", this.name)"));
   }
 
   @Test
@@ -280,13 +276,9 @@ class NullConstraintTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("if (!this.accountId.isSet())"),
-        contains("Required field 'accountId' must be set"),
-        contains("if (this.accountId.value() == null)"),
-        contains("Field 'accountId' is marked as non-null"),
+        contains("assertNonNullIfSet(\"accountId\", this.accountId)"),
         contains("if (!this.ownerId.isSet())"),
-        contains("Required field 'ownerId' must be set"),
-        contains("if (this.ownerId.value() == null)"),
-        contains("Field 'ownerId' is marked as non-null"));
+        contains("assertNonNullIfSet(\"ownerId\", this.ownerId)"));
   }
 
   @Test
@@ -350,15 +342,11 @@ class NullConstraintTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("if (!this.jakartaField.isSet())"),
-        contains("Required field 'jakartaField' must be set"),
-        contains("if (this.jakartaField.value() == null)"),
-        contains("Field 'jakartaField' is marked as non-null"));
+        contains("assertNonNullIfSet(\"jakartaField\", this.jakartaField)"));
 
     // Verify setter field also has validation in build() (if set, can't be null)
     ProcessorAsserts.assertingResult(
-        generatedCode,
-        contains("if (this.lombokField.isSet() && this.lombokField.value() == null)"),
-        contains("Field 'lombokField' is marked as non-null"));
+        generatedCode, contains("assertNonNullIfSet(\"lombokField\", this.lombokField)"));
   }
 
   @Test
@@ -395,14 +383,10 @@ class NullConstraintTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("if (!this.timeout.isSet())"),
-        contains("Required field 'timeout' must be set"),
-        contains("if (this.timeout.value() == null)"),
-        contains("Field 'timeout' is marked as non-null"));
+        contains("assertNonNullIfSet(\"timeout\", this.timeout)"));
 
     // Verify setter primitive field has validation (if set, can't be null)
     ProcessorAsserts.assertingResult(
-        generatedCode,
-        contains("if (this.enabled.isSet() && this.enabled.value() == null)"),
-        contains("Field 'enabled' is marked as non-null"));
+        generatedCode, contains("assertNonNullIfSet(\"enabled\", this.enabled)"));
   }
 }
