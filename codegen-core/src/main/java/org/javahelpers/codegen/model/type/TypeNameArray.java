@@ -59,11 +59,11 @@ public class TypeNameArray extends TypeName {
    * Constructor for simple classes.
    *
    * @param packageName name of package
-   * @param className name of class, could not be null
+   * @param simpleName simple name of class, could not be null and must not contain {@code '.'}
    */
-  public TypeNameArray(String packageName, String className) {
-    super(packageName, className);
-    this.typeOfArray = new TypeName(packageName, className);
+  public TypeNameArray(String packageName, String simpleName) {
+    super(packageName, simpleName);
+    this.typeOfArray = new TypeName(packageName, simpleName);
   }
 
   /**

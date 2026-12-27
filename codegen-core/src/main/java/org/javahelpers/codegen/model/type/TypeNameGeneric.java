@@ -92,12 +92,12 @@ public class TypeNameGeneric extends TypeName {
    * arguments.
    *
    * @param packageName the package name
-   * @param className the class name
+   * @param simpleName simple name of class, could not be null and must not contain {@code '.'}
    * @param innerTypeArguments the list of generic type arguments
    */
-  public TypeNameGeneric(String packageName, String className, List<TypeName> innerTypeArguments) {
-    super(packageName, className);
-    this.outerType = new TypeName(packageName, className);
+  public TypeNameGeneric(String packageName, String simpleName, List<TypeName> innerTypeArguments) {
+    super(packageName, simpleName);
+    this.outerType = new TypeName(packageName, simpleName);
     this.innerTypeArguments = List.copyOf(innerTypeArguments);
   }
 
@@ -119,12 +119,12 @@ public class TypeNameGeneric extends TypeName {
    * arguments.
    *
    * @param packageName the package name
-   * @param className the class name
+   * @param simpleName simple name of class, could not be null and must not contain {@code '.'}
    * @param innerTypeArguments variable number of generic type arguments
    */
-  public TypeNameGeneric(String packageName, String className, TypeName... innerTypeArguments) {
-    super(packageName, className);
-    this.outerType = new TypeName(packageName, className);
+  public TypeNameGeneric(String packageName, String simpleName, TypeName... innerTypeArguments) {
+    super(packageName, simpleName);
+    this.outerType = new TypeName(packageName, simpleName);
     this.innerTypeArguments = List.of(innerTypeArguments);
   }
 

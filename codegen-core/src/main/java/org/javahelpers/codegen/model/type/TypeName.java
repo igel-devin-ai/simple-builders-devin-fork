@@ -40,8 +40,8 @@ public class TypeName {
   /** Name of package. */
   private final String packageName;
 
-  /** Name of class. */
-  private final String className;
+  /** Simple type name without enclosing-type qualifiers. */
+  private final String simpleName;
 
   /** Annotations on this type (TYPE_USE). */
   private final java.util.List<AnnotationDto> annotations = new java.util.ArrayList<>();
@@ -56,12 +56,12 @@ public class TypeName {
    * Constructor for TypeName.
    *
    * @param packageName name of package
-   * @param className simple name of class without enclosing-type qualifiers, could not be null and
+   * @param simpleName simple name of class without enclosing-type qualifiers, could not be null and
    *     must not contain {@code '.'}; model nested types explicitly as {@link TypeNameNested}
    */
-  public TypeName(String packageName, String className) {
+  public TypeName(String packageName, String simpleName) {
     this.packageName = packageName;
-    this.className = validateSimpleName(className);
+    this.simpleName = validateSimpleName(simpleName);
   }
 
   /**
@@ -93,13 +93,12 @@ public class TypeName {
   }
 
   /**
-   * Returns name of class
+   * Returns the class name within its package, including enclosing-type qualifiers for nested
+   * types.
    *
-   * @return class name of type {@code java.lang.String}
+   * @return in-package class path, e.g. {@code String} or {@code Outer.Inner}
    */
   public String getClassName() {
-    // For a top-level type the class name is the simple name; subclasses modeling nesting or
-    // type structure override this to carry the in-package class path instead.
     return getSimpleName();
   }
 
@@ -109,10 +108,7 @@ public class TypeName {
    * @return simple type name without package or enclosing-type qualifiers
    */
   public String getSimpleName() {
-    // Most types are top-level types, so their simple name is the class name. The field is used
-    // directly instead of the virtual getClassName(): subclasses may carry the in-package class
-    // path there, while the simple name never contains enclosing-type qualifiers.
-    return className;
+    return simpleName;
   }
 
   /**
@@ -153,7 +149,7 @@ public class TypeName {
    * @return full qualified name of type {@code java.lang.String}
    */
   public String getFullQualifiedName() {
-    return packageName.isEmpty() ? className : packageName + "." + className;
+    return packageName.isEmpty() ? simpleName : packageName + "." + simpleName;
   }
 
   /**
@@ -162,7 +158,7 @@ public class TypeName {
    * @return raw qualified name, suitable for imports and element lookup
    */
   public String getRawQualifiedName() {
-    return packageName.isEmpty() ? className : packageName + "." + className;
+    return packageName.isEmpty() ? simpleName : packageName + "." + simpleName;
   }
 
   /** Returns the full qualified name of this type. */
@@ -257,7 +253,7 @@ public class TypeName {
   public boolean is(Class<?> type) {
     requireNonNull(type);
     return !(this instanceof TypeNameArray)
-        && Strings.CS.equals(className, type.getSimpleName())
+        && Strings.CS.equals(simpleName, type.getSimpleName())
         && Strings.CS.equals(packageName, type.getPackageName());
   }
 
@@ -313,13 +309,13 @@ public class TypeName {
 
     return new EqualsBuilder()
         .append(packageName, typeName.packageName)
-        .append(className, typeName.className)
+        .append(simpleName, typeName.simpleName)
         .isEquals();
   }
 
   @Override
   public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(packageName).append(className).toHashCode();
+    return new HashCodeBuilder(17, 37).append(packageName).append(simpleName).toHashCode();
   }
 
   /**
