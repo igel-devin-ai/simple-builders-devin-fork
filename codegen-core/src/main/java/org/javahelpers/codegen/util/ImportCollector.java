@@ -533,7 +533,7 @@ public class ImportCollector {
       Map<String, Set<String>> typesBySimpleName) {
     fallbackImports.forEach(
         (owner, ownerImports) -> {
-          if (typesBySimpleName.get(innermostSimpleName(owner)).size() == 1) {
+          if (typesBySimpleName.get(owner.getSimpleName()).size() == 1) {
             candidates.addAll(ownerImports);
           }
         });
@@ -565,7 +565,7 @@ public class ImportCollector {
     for (StaticImport dropped : staticImports) {
       TypeName owner = dropped.getType();
       boolean fullyQualified = result.isFullyQualified(owner);
-      String ownerName = fullyQualified ? owner.getRawQualifiedName() : innermostSimpleName(owner);
+      String ownerName = fullyQualified ? owner.getRawQualifiedName() : owner.getSimpleName();
       logger.debug(
           "Dropping import static %s: another exact owner wins member '%s' in sorted order;"
               + " rendering %s as %s.%s()",
@@ -580,7 +580,7 @@ public class ImportCollector {
           "Dropping import %s: another type wins simple name '%s' in sorted order; rendering fully"
               + " qualified as %s",
           dropped.getFullyQualifiedName(),
-          innermostSimpleName(dropped.getType()),
+          dropped.getType().getSimpleName(),
           dropped.getFullyQualifiedName());
     }
   }
@@ -620,7 +620,7 @@ public class ImportCollector {
   private static Optional<RegularImport> findRegularImportBySimpleName(
       List<RegularImport> imports, String simpleName) {
     return imports.stream()
-        .filter(value -> innermostSimpleName(value.getType()).equals(simpleName))
+        .filter(value -> value.getType().getSimpleName().equals(simpleName))
         .findFirst();
   }
 
@@ -630,8 +630,7 @@ public class ImportCollector {
       // On-demand imports name a scope, not a type called '*'; scope lookup belongs to #553.
       if (!regularImport.getFullyQualifiedName().endsWith(".*")) {
         result
-            .computeIfAbsent(
-                innermostSimpleName(regularImport.getType()), key -> new LinkedHashSet<>())
+            .computeIfAbsent(regularImport.getType().getSimpleName(), key -> new LinkedHashSet<>())
             .add(regularImport.getType().getRawQualifiedName());
       }
     }
@@ -664,11 +663,6 @@ public class ImportCollector {
     return values.stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
-
-  private static String innermostSimpleName(TypeName type) {
-    String simpleName = type.getSimpleName();
-    return StringUtils.defaultIfEmpty(StringUtils.substringAfterLast(simpleName, "."), simpleName);
   }
 
   /**
@@ -712,7 +706,7 @@ public class ImportCollector {
      * @return true when full qualification is required
      */
     boolean isFullyQualified(TypeName type) {
-      return simpleNames.contains(innermostSimpleName(type)) && !canUseSimpleName(type);
+      return simpleNames.contains(type.getSimpleName()) && !canUseSimpleName(type);
     }
 
     /**
@@ -722,7 +716,7 @@ public class ImportCollector {
      * @return true for the collision winner
      */
     private boolean canUseSimpleName(TypeName type) {
-      String winner = winningTypes.get(innermostSimpleName(type));
+      String winner = winningTypes.get(type.getSimpleName());
       return Objects.equals(winner, type.getRawQualifiedName());
     }
   }

@@ -160,6 +160,12 @@ public final class JavaSourceRenderer {
   }
 
   private static String qualifiedOwner(TypeName type, ImportResolution resolution) {
+    if (type instanceof TypeNameArray array) {
+      String dimension = prependTypeUseAnnotations("[]", array.getAnnotations(), resolution);
+      return qualifiedOwner(array.getTypeOfArray(), resolution)
+          + (array.getAnnotations().isEmpty() ? "" : " ")
+          + dimension;
+    }
     if (type instanceof TypeNameNested) {
       return mapType(type, resolution);
     }
@@ -261,7 +267,15 @@ public final class JavaSourceRenderer {
             ? JavaLiterals.quote(expression.getValue())
             : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null) {
+    if (memberType != null
+        && (expression.getKind() == ValueExpression.Kind.CLASS
+            || expression.getKind() == ValueExpression.Kind.ENUM_CONSTANT)) {
+      String member =
+          expression.getKind() == ValueExpression.Kind.CLASS
+              ? "class"
+              : value.substring(value.lastIndexOf('.') + 1);
+      value = mapType(memberType, resolution) + "." + member;
+    } else if (memberType != null) {
       value = resolution.qualifyStaticAccessIfColliding(memberType, value);
     }
     return value;

@@ -54,10 +54,13 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
-/** Unit tests for {@link RoasterMapper}'s type/annotation/code-template rendering. */
+/** Unit tests for {@link JavaSourceRenderer}'s type/annotation/code-template rendering. */
 class JavaSourceRendererTest {
 
+  @Test
   void nestedTypedValuesUseImportedOrQualifiedReferences() {
     var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
     var literal = new ValueExpression("Value.class", nested, ValueExpression.Kind.CLASS);
@@ -72,6 +75,8 @@ class JavaSourceRendererTest {
         JavaSourceRenderer.mapValueExpression(constant, resolution(collisions("Value"))));
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   void qualifiedOwnerPreservesAnnotatedArrayArguments(boolean arrayAnnotation) {
     TypeName value = new TypeName("lib", "Value");
     var array = new TypeNameArray(value);
@@ -83,6 +88,23 @@ class JavaSourceRendererTest {
             ? "lib.Outer<lib.Value @Mark []>.Inner"
             : "lib.Outer<lib.@Mark Value[]>.Inner",
         JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), RESOLUTION_NO_COLLISIONS));
+  }
+
+  @Test
+  void arrayClassLiteralUsesStructuralType() {
+    var array = new TypeNameArray(new TypeName("lib", "Value"));
+    var literal =
+        AnnotationDtoBuilder.create()
+            .annotationType("lib", "Meta")
+            .addMemberClass("value", array)
+            .build()
+            .getMembers()
+            .get("value");
+    assertEquals(
+        "Value[].class", JavaSourceRenderer.mapValueExpression(literal, RESOLUTION_NO_COLLISIONS));
+    assertEquals(
+        "lib.Value[].class",
+        JavaSourceRenderer.mapValueExpression(literal, resolution(collisions("Value"))));
   }
 
   private static final ImportResolution RESOLUTION_NO_COLLISIONS = resolution(List.of());

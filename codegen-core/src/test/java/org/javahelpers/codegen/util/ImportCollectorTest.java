@@ -468,14 +468,14 @@ class ImportCollectorTest {
   }
 
   @Test
-  void dottedClassNamesStillUseTheInnermostCollisionKey() {
+  void nestedAndTopLevelTypesCollideOnTheirLeafName() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
-    TypeName dotted = new TypeNameNested(new TypeName("alpha", "Outer"), "Inner");
+    TypeName nested = new TypeNameNested(new TypeName("alpha", "Outer"), "Inner");
     TypeName plain = new TypeName("beta", "Inner");
-    collector.addTypeImports(dotted).addTypeImports(plain);
+    collector.addTypeImports(nested).addTypeImports(plain);
 
     ImportResolution resolution = collector.generateImportResolution();
-    assertFalse(resolution.isFullyQualified(dotted));
+    assertFalse(resolution.isFullyQualified(nested));
     assertTrue(resolution.isFullyQualified(plain));
     assertEquals(
         List.of("alpha.Outer.Inner"),

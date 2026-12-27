@@ -1262,6 +1262,8 @@ class TypeDeclarationGenerationTest {
     assertContaining(generated, "import com.other.Tag;", "@Tag");
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   void annotatedArrayInNestedOwnerCompiles(boolean arrayAnnotation) throws Exception {
     TypeName value = new TypeName("lib", "Value");
     var array = new TypeNameArray(value);
@@ -1283,6 +1285,7 @@ class TypeDeclarationGenerationTest {
         "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
   }
 
+  @Test
   void nestedClassLiteralCompilesWithDirectNestedImport() throws Exception {
     var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
     var declaration =
