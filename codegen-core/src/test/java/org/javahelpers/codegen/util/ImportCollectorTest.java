@@ -442,6 +442,60 @@ class ImportCollectorTest {
   }
 
   @Test
+  void preservesRegularOnDemandImportsFromTemplatesWithoutCountingThemAsTypes() {
+    List<String> messages = new ArrayList<>();
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("return;")
+                                    .codeBlockImports(
+                                        new RegularImport(new TypeName("java.sql", "*")),
+                                        new RegularImport(new TypeName("java.util", "*")),
+                                        new RegularImport(java.util.Date.class),
+                                        new RegularImport(java.sql.Date.class))))
+            .buildTarget();
+    ImportResolution resolution =
+        new ImportCollector(
+                target.getTypeName(),
+                new SinkProcessingLogger((severity, message) -> messages.add(message), true, null))
+            .collectImports(target)
+            .generateImportResolution();
+
+    assertEquals(
+        List.of("java.sql.*", "java.sql.Date", "java.util.*"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+    assertFalse(resolution.isFullyQualified(new TypeName("java.sql", "*")));
+    assertFalse(resolution.isFullyQualified(new TypeName("java.util", "*")));
+    assertFalse(resolution.isFullyQualified(TypeName.of(java.sql.Date.class)));
+    assertTrue(resolution.isFullyQualified(TypeName.of(java.util.Date.class)));
+    assertEquals(
+        List.of(
+            "[DEBUG] Dropping import java.util.Date: another type wins simple name 'Date' in sorted order; rendering fully qualified as java.util.Date"),
+        messages);
+  }
+
+  @Test
+  void dottedClassNamesStillUseTheInnermostCollisionKey() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
+    TypeName dotted = new TypeName("alpha", "Outer.Inner");
+    TypeName plain = new TypeName("beta", "Inner");
+    collector.addTypeImports(dotted).addTypeImports(plain);
+
+    ImportResolution resolution = collector.generateImportResolution();
+    assertFalse(resolution.isFullyQualified(dotted));
+    assertTrue(resolution.isFullyQualified(plain));
+    assertEquals(
+        List.of("alpha.Outer.Inner"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+  }
+
+  @Test
   void emptyResolutionNeedsNoQualificationOrDiagnostics() {
     List<String> messages = new ArrayList<>();
     ProcessingLogger logger =
@@ -769,6 +823,7 @@ class ImportCollectorTest {
    */
   @Test
   void dropsFallbackOwnerImportWhenOwnerTypeCollides() {
+    List<String> messages = new ArrayList<>();
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -791,7 +846,9 @@ class ImportCollectorTest {
         importDescriptions(classDef),
         "no fallback owner import when the owner type itself collides");
     ImportResolution resolution =
-        new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
+        new ImportCollector(
+                new TypeName("test", "Target"),
+                new SinkProcessingLogger((severity, message) -> messages.add(message), true, null))
             .collectImports(classDef)
             .generateImportResolution();
     assertEquals(
@@ -802,5 +859,10 @@ class ImportCollectorTest {
         ImportResolution.StaticMethodRendering.FULLY_QUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("beta.Factory"), "of"),
         "loser renders fully qualified because even its owner simple name collides");
+    assertEquals(
+        List.of(
+            "[DEBUG] Dropping import static beta.Factory.of: another exact owner wins member 'of' in sorted order; rendering fully qualified as beta.Factory.of()"),
+        messages,
+        "an owner import that was never added must not be logged as dropped");
   }
 }

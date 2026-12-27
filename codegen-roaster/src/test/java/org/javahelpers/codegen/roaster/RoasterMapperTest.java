@@ -29,14 +29,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.annotation.RetentionPolicy;
 import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
@@ -53,41 +52,33 @@ import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
-import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
+import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link RoasterMapper}'s type/annotation/code-template rendering. */
 class RoasterMapperTest {
 
-  private static CollidingSimpleNames collisions(String... simpleNames) {
-    CollidingSimpleNames collisions = new CollidingSimpleNames();
-    for (String simpleName : simpleNames) {
-      collisions.addCollision(simpleName);
-    }
-    return collisions;
+  private static List<String> collisions(String... simpleNames) {
+    return List.of(simpleNames);
   }
 
-  private static ImportResolution resolution(CollidingSimpleNames collisions) {
+  private static ImportResolution resolution(List<String> collisions) {
     return resolution(collisions, List.of());
   }
 
   private static ImportResolution resolution(
-      CollidingSimpleNames collisions, Collection<? extends ImportStatement> imports) {
-    Set<ImportStatement> importSet = new LinkedHashSet<>(imports);
-    Map<String, String> exactByMember = new LinkedHashMap<>();
-    Set<String> wildcardOwners = new LinkedHashSet<>();
-    for (ImportStatement statement : importSet) {
-      if (statement instanceof StaticImport staticImport) {
-        if (staticImport.isExact()) {
-          exactByMember.put(
-              staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
-        } else {
-          wildcardOwners.add(staticImport.getType().getRawQualifiedName());
-        }
-      }
+      List<String> collisions, Collection<? extends ImportStatement> imports) {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create().packageName("test").name("Target").buildTarget();
+    imports.forEach(target::addImport);
+    for (String simpleName : collisions) {
+      target.addImport(new TypeName("collision.first", simpleName));
+      target.addImport(new TypeName("collision.second", simpleName));
     }
-    return new ImportResolution(importSet, collisions, exactByMember, wildcardOwners);
+    return new ImportCollector(target.getTypeName(), SinkProcessingLogger.noop())
+        .collectImports(target)
+        .generateImportResolution();
   }
 
   @Test
@@ -282,7 +273,7 @@ class RoasterMapperTest {
     assertEquals(
         """
         @Meta(mode = RetentionPolicy.RUNTIME)""",
-        RoasterMapper.mapAnnotation(annotation, resolution(new CollidingSimpleNames())));
+        RoasterMapper.mapAnnotation(annotation, resolution(collisions())));
     assertEquals(
         """
         @Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)""",
@@ -306,8 +297,7 @@ class RoasterMapperTest {
         """
         @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, \
         type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})""";
-    assertEquals(
-        expected, RoasterMapper.mapAnnotation(annotation, resolution(new CollidingSimpleNames())));
+    assertEquals(expected, RoasterMapper.mapAnnotation(annotation, resolution(collisions())));
   }
 
   @Test

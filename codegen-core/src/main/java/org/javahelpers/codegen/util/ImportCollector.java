@@ -31,6 +31,7 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -352,12 +353,12 @@ public class ImportCollector {
   }
 
   /**
-   * Determines if an import should be skipped (business logic).
+   * Determines if a regular import is unnecessary in the generated type's package.
    *
    * @param importStatement the import to check
    * @return true if the import should be skipped
    */
-  private boolean shouldSkipImport(ImportStatement importStatement) {
+  private boolean shouldSkipImport(RegularImport importStatement) {
     String fqn = importStatement.getFullyQualifiedName();
 
     if (StringUtils.isBlank(fqn)) {
@@ -366,10 +367,7 @@ public class ImportCollector {
 
     // For regular imports, skip if in exact same package or java.lang (per Java rules).
     // Nested types still need an import when their innermost simple name is used.
-    boolean nestedTypeImport =
-        importStatement instanceof RegularImport regularImport
-            && regularImport.getType().isNestedType();
-    if (!importStatement.isStatic() && !nestedTypeImport) {
+    if (!importStatement.getType().isNestedType()) {
       // Skip if it's in the exact same package (but not sub-packages) - Java doesn't require
       // imports for same-package classes
       if (Strings.CI.equals(importStatement.getPackageName(), currentType.getPackageName())) {
@@ -382,8 +380,6 @@ public class ImportCollector {
       }
     }
 
-    // Static imports are never skipped based on package
-    // (they're always needed to use the static member without qualification)
     return false;
   }
 
@@ -410,71 +406,103 @@ public class ImportCollector {
    * simple names.
    */
   private ImportResolution resolveImports() {
-    Set<ImportStatement> candidates = sortImports(imports);
+    ImportCandidates candidates = splitImports(imports);
 
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
-    Map<String, String> exactOwners = selectExactStaticWinners(candidates);
-    Set<StaticImport> droppedStaticImports = dropLosingExactStaticImports(candidates, exactOwners);
+    Map<String, String> exactOwners = selectExactStaticWinners(candidates.exactStaticImports());
+    Set<StaticImport> droppedStaticImports =
+        dropLosingExactStaticImports(candidates.exactStaticImports(), exactOwners);
 
-    // 2. Losing static references need owner imports when their owner names remain unambiguous.
-    Map<TypeName, Set<ImportStatement>> fallbackImports =
+    // 2. On-demand owners may supply unqualified members only when no exact import binds them.
+    Set<String> wildcardOwners = indexWildcardStaticOwners(candidates.onDemandStaticImports());
+
+    // 3. Losing static references need owner imports when their owner names remain unambiguous.
+    Map<TypeName, Set<RegularImport>> fallbackImports =
         collectFallbackOwnerImports(droppedStaticImports);
 
-    // 3. Count all fallback owners first so competing owners cannot each appear unique.
-    Map<String, Set<String>> typesBySimpleName = collectTypeUsages(candidates, fallbackImports);
-    addImportableFallbackOwners(candidates, fallbackImports, typesBySimpleName);
+    // 4. Count all fallback owners first so competing owners cannot each appear unique.
+    Map<String, Set<String>> typesBySimpleName =
+        collectTypeUsages(candidates.regularImports(), fallbackImports);
+    addImportableFallbackOwners(candidates.regularImports(), fallbackImports, typesBySimpleName);
 
-    // 4. Only eligible imports can win a type name; losing types must render fully qualified.
-    Set<ImportStatement> effectiveImports = filterEligibleImports(candidates);
+    // 5. Only eligible exact type imports can win a name; losing types must use full qualification.
+    Set<RegularImport> effectiveTypeImports = filterEligibleImports(candidates.regularImports());
     CollidingSimpleNames collisions =
-        computeCollidingSimpleNames(typesBySimpleName, effectiveImports);
-    Set<RegularImport> droppedTypeImports = dropCollidingTypeImports(effectiveImports, collisions);
+        computeCollidingSimpleNames(typesBySimpleName, effectiveTypeImports);
+    Set<RegularImport> droppedTypeImports =
+        dropCollidingTypeImports(effectiveTypeImports, collisions);
 
-    // 5. Log after all decisions so diagnostics name the actual replacement rendering.
+    // 6. Log after all decisions so diagnostics name the actual replacement rendering.
+    Set<ImportStatement> effectiveImports = new LinkedHashSet<>(candidates.exactStaticImports());
+    effectiveImports.addAll(candidates.onDemandStaticImports());
+    effectiveImports.addAll(effectiveTypeImports);
     ImportResolution result =
-        new ImportResolution(
-            effectiveImports, collisions, exactOwners, indexWildcardStaticOwners(effectiveImports));
+        new ImportResolution(effectiveImports, collisions, exactOwners, wildcardOwners);
     logDroppedImports(droppedStaticImports, droppedTypeImports, result);
     return result;
   }
 
-  private static Map<String, String> selectExactStaticWinners(Set<ImportStatement> candidates) {
-    Map<String, String> exactOwners = new LinkedHashMap<>();
-    for (ImportStatement candidate : candidates) {
-      if (candidate instanceof StaticImport staticImport && staticImport.isExact()) {
-        exactOwners.putIfAbsent(
-            staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
+  private record ImportCandidates(
+      Set<StaticImport> exactStaticImports,
+      Set<StaticImport> onDemandStaticImports,
+      Set<RegularImport> regularImports) {}
+
+  private static ImportCandidates splitImports(Set<ImportStatement> imports) {
+    ImportCandidates candidates =
+        new ImportCandidates(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>());
+    for (ImportStatement candidate : sortImports(imports)) {
+      if (candidate instanceof StaticImport staticImport) {
+        if (staticImport.isExact()) {
+          candidates.exactStaticImports().add(staticImport);
+        } else {
+          candidates.onDemandStaticImports().add(staticImport);
+        }
+      } else if (candidate instanceof RegularImport regularImport) {
+        candidates.regularImports().add(regularImport);
       }
+    }
+    return candidates;
+  }
+
+  private static Map<String, String> selectExactStaticWinners(Set<StaticImport> exactImports) {
+    Map<String, String> exactOwners = new LinkedHashMap<>();
+    for (StaticImport staticImport : exactImports) {
+      exactOwners.putIfAbsent(
+          staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
     }
     return exactOwners;
   }
 
   private static Set<StaticImport> dropLosingExactStaticImports(
-      Set<ImportStatement> candidates, Map<String, String> exactOwners) {
+      Set<StaticImport> exactImports, Map<String, String> exactOwners) {
     Set<StaticImport> droppedStaticImports = new LinkedHashSet<>();
-    for (ImportStatement candidate : candidates) {
-      if (candidate instanceof StaticImport staticImport
-          && staticImport.isExact()
-          && !staticImport
-              .getType()
-              .getRawQualifiedName()
-              .equals(exactOwners.get(staticImport.getMemberName()))) {
+    for (StaticImport staticImport : exactImports) {
+      if (!staticImport
+          .getType()
+          .getRawQualifiedName()
+          .equals(exactOwners.get(staticImport.getMemberName()))) {
         droppedStaticImports.add(staticImport);
       }
     }
-    candidates.removeAll(droppedStaticImports);
+    exactImports.removeAll(droppedStaticImports);
     return droppedStaticImports;
   }
 
-  private static Map<TypeName, Set<ImportStatement>> collectFallbackOwnerImports(
+  private static Map<TypeName, Set<RegularImport>> collectFallbackOwnerImports(
       Set<StaticImport> droppedStaticImports) {
-    Map<TypeName, Set<ImportStatement>> fallbackImports = new LinkedHashMap<>();
+    Map<TypeName, Set<RegularImport>> fallbackImports = new LinkedHashMap<>();
     for (StaticImport dropped : droppedStaticImports) {
       fallbackImports.computeIfAbsent(
           dropped.getType(),
           owner -> {
-            Set<ImportStatement> ownerImports = new LinkedHashSet<>();
-            collectTypeImports(owner, ownerImports::add);
+            Set<RegularImport> ownerImports = new LinkedHashSet<>();
+            collectTypeImports(
+                owner,
+                candidate -> {
+                  if (candidate instanceof RegularImport regularImport) {
+                    ownerImports.add(regularImport);
+                  }
+                });
             return ownerImports;
           });
     }
@@ -482,15 +510,15 @@ public class ImportCollector {
   }
 
   private static Map<String, Set<String>> collectTypeUsages(
-      Set<ImportStatement> candidates, Map<TypeName, Set<ImportStatement>> fallbackImports) {
-    Set<ImportStatement> usages = new LinkedHashSet<>(candidates);
+      Set<RegularImport> candidates, Map<TypeName, Set<RegularImport>> fallbackImports) {
+    Set<RegularImport> usages = new LinkedHashSet<>(candidates);
     fallbackImports.values().forEach(usages::addAll);
     return indexTypeUsages(usages);
   }
 
   private static void addImportableFallbackOwners(
-      Set<ImportStatement> candidates,
-      Map<TypeName, Set<ImportStatement>> fallbackImports,
+      Set<RegularImport> candidates,
+      Map<TypeName, Set<RegularImport>> fallbackImports,
       Map<String, Set<String>> typesBySimpleName) {
     fallbackImports.forEach(
         (owner, ownerImports) -> {
@@ -500,18 +528,17 @@ public class ImportCollector {
         });
   }
 
-  private Set<ImportStatement> filterEligibleImports(Set<ImportStatement> candidates) {
+  private Set<RegularImport> filterEligibleImports(Set<RegularImport> candidates) {
     return candidates.stream()
         .filter(candidate -> !shouldSkipImport(candidate))
         .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   private static Set<RegularImport> dropCollidingTypeImports(
-      Set<ImportStatement> effectiveImports, CollidingSimpleNames collisions) {
+      Set<RegularImport> effectiveImports, CollidingSimpleNames collisions) {
     Set<RegularImport> droppedTypeImports = new LinkedHashSet<>();
-    for (ImportStatement candidate : effectiveImports) {
-      if (candidate instanceof RegularImport regularImport
-          && collisions.isFullyQualified(regularImport.getType())) {
+    for (RegularImport regularImport : effectiveImports) {
+      if (collisions.isFullyQualified(regularImport.getType())) {
         droppedTypeImports.add(regularImport);
       }
     }
@@ -553,9 +580,12 @@ public class ImportCollector {
    * name and may remain unqualified; other usages must be fully qualified.
    */
   private static CollidingSimpleNames computeCollidingSimpleNames(
-      Map<String, Set<String>> typesBySimpleName, Set<ImportStatement> imports) {
+      Map<String, Set<String>> typesBySimpleName, Set<RegularImport> imports) {
     CollidingSimpleNames result = new CollidingSimpleNames();
-    Set<ImportStatement> sortedImports = sortImports(imports);
+    List<RegularImport> sortedImports =
+        imports.stream()
+            .sorted(Comparator.comparing(RegularImport::getFullyQualifiedName))
+            .toList();
     typesBySimpleName.forEach(
         (simpleName, qualifiedNames) -> {
           if (qualifiedNames.size() > 1) {
@@ -577,18 +607,17 @@ public class ImportCollector {
    * @return the matching regular import, or empty if no regular import carries that simple name
    */
   private static Optional<RegularImport> findRegularImportBySimpleName(
-      Set<ImportStatement> imports, String simpleName) {
+      List<RegularImport> imports, String simpleName) {
     return imports.stream()
-        .filter(RegularImport.class::isInstance)
-        .map(RegularImport.class::cast)
         .filter(value -> innermostSimpleName(value.getType()).equals(simpleName))
         .findFirst();
   }
 
-  private static Map<String, Set<String>> indexTypeUsages(Set<ImportStatement> imports) {
+  private static Map<String, Set<String>> indexTypeUsages(Set<RegularImport> imports) {
     Map<String, Set<String>> result = new LinkedHashMap<>();
-    for (ImportStatement importStatement : imports) {
-      if (importStatement instanceof RegularImport regularImport) {
+    for (RegularImport regularImport : imports) {
+      // On-demand imports name a scope, not a type called '*'; scope lookup belongs to #553.
+      if (!regularImport.getFullyQualifiedName().endsWith(".*")) {
         result
             .computeIfAbsent(
                 innermostSimpleName(regularImport.getType()), key -> new LinkedHashSet<>())
@@ -602,15 +631,13 @@ public class ImportCollector {
    * Indexes the owners of static-imports-on-demand: the binding metadata the resolution needs to
    * decide whether a member can only come from one owner.
    *
-   * @param imports effective imports of the compilation unit
+   * @param imports on-demand static imports of the compilation unit
    * @return owner qualified names of static-imports-on-demand
    */
-  private static Set<String> indexWildcardStaticOwners(Set<ImportStatement> imports) {
+  private static Set<String> indexWildcardStaticOwners(Set<StaticImport> imports) {
     Set<String> result = new LinkedHashSet<>();
-    for (ImportStatement importStatement : imports) {
-      if (importStatement instanceof StaticImport staticImport && staticImport.isWildcard()) {
-        result.add(staticImport.getType().getRawQualifiedName());
-      }
+    for (StaticImport staticImport : imports) {
+      result.add(staticImport.getType().getRawQualifiedName());
     }
     return result;
   }
@@ -639,14 +666,12 @@ public class ImportCollector {
    * fully qualified. The lexicographically first single-type import is the deterministic winner;
    * without an eligible import, there is no winner.
    */
-  public static final class CollidingSimpleNames {
+  static final class CollidingSimpleNames {
     private final Set<String> simpleNames = new LinkedHashSet<>();
     private final Map<String, String> winningTypes = new LinkedHashMap<>();
 
     /** Creates an empty collision result. */
-    public CollidingSimpleNames() {
-      // stateless construction — collisions are collected through add/addWinner
-    }
+    private CollidingSimpleNames() {}
 
     /**
      * Creates a copy of the given collision result, carrying the same simple names and winner
@@ -654,7 +679,7 @@ public class ImportCollector {
      *
      * @param source the collision result to copy
      */
-    public CollidingSimpleNames(CollidingSimpleNames source) {
+    CollidingSimpleNames(CollidingSimpleNames source) {
       simpleNames.addAll(source.simpleNames);
       winningTypes.putAll(source.winningTypes);
     }
@@ -664,7 +689,7 @@ public class ImportCollector {
     }
 
     /** Records a colliding simple name without assigning an imported winner. */
-    public void addCollision(String simpleName) {
+    private void addCollision(String simpleName) {
       simpleNames.add(simpleName);
     }
 
@@ -675,7 +700,7 @@ public class ImportCollector {
      * @param type type to check
      * @return true when full qualification is required
      */
-    public boolean isFullyQualified(TypeName type) {
+    boolean isFullyQualified(TypeName type) {
       return simpleNames.contains(innermostSimpleName(type)) && !canUseSimpleName(type);
     }
 
@@ -685,7 +710,7 @@ public class ImportCollector {
      * @param type type to check
      * @return true for the collision winner
      */
-    public boolean canUseSimpleName(TypeName type) {
+    private boolean canUseSimpleName(TypeName type) {
       String winner = winningTypes.get(innermostSimpleName(type));
       return Objects.equals(winner, type.getRawQualifiedName());
     }

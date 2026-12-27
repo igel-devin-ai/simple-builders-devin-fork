@@ -50,6 +50,7 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -193,6 +194,59 @@ class TypeDeclarationGenerationTest {
           java.lang.annotation.RetentionPolicy mode();
         }
         """);
+  }
+
+  @Test
+  void preservesRegularOnDemandScopesAndLetsAnExactTypeImportWin() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat(
+                                        "Date date = new Date(0); List<String> list = new ArrayList<>(); Timestamp time = new Timestamp(0);")
+                                    .codeBlockImports(
+                                        new RegularImport(new TypeName("java.util", "*")),
+                                        new RegularImport(new TypeName("java.sql", "*")),
+                                        new RegularImport(java.util.Date.class))))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import java.util.*;"), generated);
+    assertTrue(generated.contains("import java.sql.*;"), generated);
+    assertTrue(generated.contains("import java.util.Date;"), generated);
+    assertCompiles(generated);
+  }
+
+  @Test
+  void leavesAmbiguousOnDemandTemplateNamesForTheJavaCompiler() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("Date date = null;")
+                                    .codeBlockImports(
+                                        new RegularImport(new TypeName("java.util", "*")),
+                                        new RegularImport(new TypeName("java.sql", "*")))))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import java.util.*;"), generated);
+    assertTrue(generated.contains("import java.sql.*;"), generated);
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(JavaFileObjects.forSourceString("com.example.Dto", generated));
+    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorContaining("reference to Date is ambiguous");
   }
 
   @Test

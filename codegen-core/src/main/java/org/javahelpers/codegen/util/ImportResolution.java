@@ -69,7 +69,7 @@ public final class ImportResolution {
    * @param exactStaticOwnersByMember winning exact static owner indexed by member name
    * @param wildcardStaticOwners owners of static-imports-on-demand
    */
-  public ImportResolution(
+  ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
       Map<String, String> exactStaticOwnersByMember,
