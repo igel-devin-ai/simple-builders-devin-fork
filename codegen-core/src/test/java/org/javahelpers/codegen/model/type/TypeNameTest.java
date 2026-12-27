@@ -270,6 +270,15 @@ class TypeNameTest {
     assertEquals("Deep", deep.getSimpleName());
   }
 
+  /**
+   * Guards type identity checks against comparing simple names only.
+   *
+   * <p>A nested type such as {@code java.util.Outer.List} has the simple name {@code List} and the
+   * package {@code java.util}, but it is not {@code java.util.List}. Collection, map and
+   * platform-type recognition must therefore compare the raw qualified name. This test passes with
+   * the former {@code getClassName()} comparison and fails if that is replaced by a {@code
+   * getSimpleName()} comparison.
+   */
   @Test
   void qualifiedIdentityDistinguishesNestedCollectionNames() {
     TypeName element = TypeName.of(String.class);
