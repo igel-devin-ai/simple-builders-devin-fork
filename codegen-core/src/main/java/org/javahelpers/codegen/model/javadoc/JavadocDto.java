@@ -26,8 +26,9 @@ package org.javahelpers.codegen.model.javadoc;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 
 /**
@@ -321,25 +322,31 @@ public class JavadocDto implements JavadocDtoBuilder.With {
 
   @Override
   public boolean equals(Object o) {
-    if (this == o) return true;
-    if (o == null || getClass() != o.getClass()) return false;
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
     JavadocDto that = (JavadocDto) o;
-    return Objects.equals(getDescription(), that.getDescription())
-        && Objects.equals(tags, that.tags)
-        && Objects.equals(
-            descriptionTemplate.getCodeArguments(), that.descriptionTemplate.getCodeArguments())
-        && Objects.equals(
+    return new EqualsBuilder()
+        .append(getDescription(), that.getDescription())
+        .append(tags, that.tags)
+        .append(descriptionTemplate.getCodeArguments(), that.descriptionTemplate.getCodeArguments())
+        .append(
             descriptionTemplate.getCodeBlockImports(),
-            that.descriptionTemplate.getCodeBlockImports());
+            that.descriptionTemplate.getCodeBlockImports())
+        .isEquals();
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(
-        getDescription(),
-        tags,
-        descriptionTemplate.getCodeArguments(),
-        descriptionTemplate.getCodeBlockImports());
+    return new HashCodeBuilder(17, 37)
+        .append(getDescription())
+        .append(tags)
+        .append(descriptionTemplate.getCodeArguments())
+        .append(descriptionTemplate.getCodeBlockImports())
+        .toHashCode();
   }
 
   @Override
