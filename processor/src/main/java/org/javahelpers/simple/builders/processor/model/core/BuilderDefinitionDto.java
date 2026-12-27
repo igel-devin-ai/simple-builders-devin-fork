@@ -48,6 +48,7 @@ import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.processing.CodegenDefinition;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto;
@@ -217,8 +218,18 @@ public class BuilderDefinitionDto implements CodegenDefinition {
   }
 
   public void addStaticImport(TypeName type, String memberName) {
-    TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
+    TypeName typeRaw = rawImportType(type);
     addImport(new StaticImport(typeRaw, memberName));
+  }
+
+  private static TypeName rawImportType(TypeName type) {
+    if (type instanceof TypeNameGeneric generic) {
+      return rawImportType(generic.getRawType());
+    }
+    if (type instanceof TypeNameNested nested) {
+      return new TypeNameNested(rawImportType(nested.getEnclosingType()), nested.getSimpleName());
+    }
+    return type;
   }
 
   public void addGeneric(GenericParameterDto generic) {

@@ -26,6 +26,7 @@ package org.javahelpers.codegen.model.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,7 +54,7 @@ class TypeNameTest {
     TypeName result = TypeName.of(Class.forName("DefaultPackageType"));
 
     assertEquals("", result.getPackageName());
-    assertEquals("DefaultPackageType", result.getClassName());
+    assertEquals("DefaultPackageType", result.getSimpleName());
     assertEquals("DefaultPackageType", result.getFullQualifiedName());
   }
 
@@ -137,7 +138,7 @@ class TypeNameTest {
   void nestedType_exposesEnclosingTypeAndQualifiedName() {
     TypeNameNested inner = new TypeNameNested(new TypeName("test", "Outer"), "Inner");
 
-    assertEquals("Outer.Inner", inner.getClassName());
+    assertEquals("test.Outer.Inner", inner.getRawQualifiedName());
     assertEquals("test.Outer.Inner", inner.getFullQualifiedName());
     assertTrue(inner.isNestedType());
     assertFalse(new TypeName("test", "Plain").isNestedType());
@@ -174,9 +175,9 @@ class TypeNameTest {
     TypeNameNested middle = new TypeNameNested(new TypeName("test", "Outer"), "Middle");
     TypeNameNested deep = new TypeNameNested(middle, "Inner");
 
-    assertEquals("Outer.Middle.Inner", deep.getClassName());
+    assertEquals("test.Outer.Middle.Inner", deep.getRawQualifiedName());
     assertEquals("test.Outer.Middle.Inner", deep.getFullQualifiedName());
-    assertEquals("Outer.Middle", deep.getEnclosingType().getClassName());
+    assertEquals("test.Outer.Middle", deep.getEnclosingType().getRawQualifiedName());
   }
 
   @Test
@@ -184,10 +185,10 @@ class TypeNameTest {
     TypeName outer = new TypeNameGeneric(new TypeName("test", "Outer"), TypeName.of(String.class));
     TypeNameNested inner = new TypeNameNested(outer, "Inner");
     TypeName genericInner = new TypeNameGeneric(inner, TypeName.of(Integer.class));
-    assertEquals("Outer.Inner", inner.getClassName());
+    assertEquals("test.Outer.Inner", inner.getRawQualifiedName());
     assertEquals("test.Outer<java.lang.String>.Inner", inner.getFullQualifiedName());
     assertEquals("Outer<String>.Inner", inner.getSimpleNameWithGenerics());
-    assertEquals("Outer.Inner", genericInner.getClassName());
+    assertEquals("test.Outer.Inner", genericInner.getRawQualifiedName());
     assertEquals(
         "test.Outer<java.lang.String>.Inner<java.lang.Integer>",
         genericInner.getFullQualifiedName());
@@ -254,19 +255,46 @@ class TypeNameTest {
     TypeNameNested inner = new TypeNameNested(new TypeName("alpha", "Outer"), "Inner");
     assertEquals("Inner", inner.getSimpleName());
     assertFalse(inner.getSimpleName().contains("."));
-    // the in-package class path keeps enclosing qualifiers only where documented
-    assertEquals("Outer.Inner", inner.getClassName());
+    assertEquals("alpha.Outer.Inner", inner.getRawQualifiedName());
 
     TypeNameGeneric genericInner = new TypeNameGeneric(inner, TypeName.of(String.class));
     assertFalse(genericInner.getSimpleName().contains("."));
-    assertEquals("Outer.Inner", genericInner.getClassName());
+    assertEquals("alpha.Outer.Inner", genericInner.getRawQualifiedName());
 
     TypeNameArray arrayOfInner = new TypeNameArray(inner);
     assertFalse(arrayOfInner.getSimpleName().contains("."));
-    assertEquals("Outer.Inner", arrayOfInner.getClassName());
+    assertEquals("alpha.Outer.Inner[]", arrayOfInner.getRawQualifiedName());
 
     TypeNameNested deep = new TypeNameNested(genericInner, "Deep");
     assertFalse(deep.getSimpleName().contains("."));
     assertEquals("Deep", deep.getSimpleName());
+  }
+
+  @Test
+  void qualifiedIdentityDistinguishesNestedCollectionNames() {
+    TypeName element = TypeName.of(String.class);
+    TypeName nestedList = new TypeNameNested(new TypeName("java.util", "Outer"), "List");
+    TypeName nestedSet = new TypeNameNested(new TypeName("java.util", "Outer"), "Set");
+    TypeName nestedMap = new TypeNameNested(new TypeName("java.util", "Outer"), "Map");
+    assertTrue(new TypeNameList(nestedList, List.of(element), element).isConcreteImplementation());
+    assertTrue(new TypeNameSet(nestedSet, List.of(element), element).isConcreteImplementation());
+    assertTrue(
+        new TypeNameMap(nestedMap, List.of(element, element), element, element)
+            .isConcreteImplementation());
+    assertFalse(TypeNameList.of(element).isConcreteImplementation());
+    assertFalse(TypeNameSet.of(element).isConcreteImplementation());
+    assertFalse(TypeNameMap.of(element, element).isConcreteImplementation());
+    assertFalse(new TypeNameNested(new TypeName("java.lang", "Outer"), "String").is(String.class));
+  }
+
+  @Test
+  void reflectionFactoryPreservesNestedAndArrayStructure() {
+    TypeName entry = TypeName.of(java.util.Map.Entry.class);
+    assertEquals("Entry", entry.getSimpleName());
+    assertEquals("java.util.Map.Entry", entry.getRawQualifiedName());
+    assertInstanceOf(TypeNameNested.class, entry);
+    TypeName array = TypeName.of(java.util.Map.Entry[].class);
+    assertInstanceOf(TypeNameArray.class, array);
+    assertEquals("java.util.Map.Entry[]", array.getRawQualifiedName());
   }
 }

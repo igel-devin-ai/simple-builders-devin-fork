@@ -28,6 +28,7 @@ import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.a
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
 
 import com.google.testing.compile.Compilation;
+import com.google.testing.compile.CompilationSubject;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
@@ -429,5 +430,115 @@ class BuilderJavadocExampleTest {
     // Degenerate empty blocks must never appear.
     ProcessorAsserts.assertNotContaining(
         generatedCode, "<pre>{@code\n}</pre>", "<pre>{@code }</pre>", "<pre>{@code}</pre>");
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(
+      strings = {
+        "java.util.List<lib.Outer.Widget>",
+        "java.util.Set<lib.Outer.Widget>",
+        "lib.Outer.Widget"
+      })
+  void nestedBuilderConsumerExamplesUseCompilableIdentifiers(String fieldType) {
+    var library =
+        ProcessorTestUtils.forSource(
+            """
+        package lib;
+        public class Outer {
+          public static class Widget {
+            private final String name;
+            public Widget(String name) { this.name = name; }
+            public String getName() { return name; }
+            @org.javahelpers.simple.builders.core.annotations.BuilderImplementation(forClass = Widget.class)
+            public static class Builder implements org.javahelpers.simple.builders.core.interfaces.IBuilderBase<Widget> {
+              private String name;
+              public Builder() {}
+              public Builder(Widget value) { name = value.getName(); }
+              public Builder name(String value) { name = value; return this; }
+              public Widget build() { return new Widget(name); }
+            }
+          }
+        }
+        """);
+    var dto =
+        ProcessorTestUtils.forSource(
+            """
+        package test;
+        @org.javahelpers.simple.builders.core.annotations.SimpleBuilder
+        public class Dto {
+          private %s items;
+          public %s getItems() { return items; }
+          public void setItems(%s items) { this.items = items; }
+        }
+        """
+                .formatted(fieldType, fieldType, fieldType));
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions(
+                "-Asimplebuilder.builderGenerationPackages=test",
+                "-Asimplebuilder.builderUsagePackages=lib")
+            .compile(dto, library);
+    String generated = loadGeneratedSource(compilation, "DtoBuilder");
+    assertGenerationSucceeded(compilation, "DtoBuilder", generated);
+    var exampleStart =
+        java.util.regex.Pattern.compile("(?m)^\\s*\\* builder\\.items\\([^\\n]*->")
+            .matcher(generated);
+    org.junit.jupiter.api.Assertions.assertTrue(exampleStart.find(), generated);
+    String snippet =
+        generated
+            .substring(exampleStart.start(), generated.indexOf("}</pre>", exampleStart.start()))
+            .replaceAll("(?m)^\\s*\\* ?", "")
+            .strip();
+    org.junit.jupiter.api.Assertions.assertTrue(
+        snippet.replaceAll("\\s+", "").contains("elementBuilder->{}"), snippet);
+    var usage =
+        ProcessorTestUtils.forSource(
+            """
+        package test;
+        public class Usage {
+          public void example() {
+            DtoBuilder builder = DtoBuilder.create();
+            %s
+          }
+        }
+        """
+                .formatted(snippet));
+    CompilationSubject.assertThat(
+            ProcessorTestUtils.createCompiler()
+                .withOptions(
+                    "-Asimplebuilder.builderGenerationPackages=test",
+                    "-Asimplebuilder.builderUsagePackages=lib")
+                .compile(dto, library, usage))
+        .succeeded();
+  }
+
+  @Test
+  void originLinksUseImportedNestedParameterTypes() {
+    var value =
+        ProcessorTestUtils.forSource(
+            """
+        package lib;
+        public class Outer { public static class Value {} }
+        """);
+    var dto =
+        ProcessorTestUtils.forSource(
+            """
+        package test;
+        @org.javahelpers.simple.builders.core.annotations.SimpleBuilder
+        public class Dto {
+          private final lib.Outer.Value initial;
+          private lib.Outer.Value value;
+          public Dto(lib.Outer.Value initial) { this.initial = initial; }
+          public lib.Outer.Value getInitial() { return initial; }
+          public lib.Outer.Value getValue() { return value; }
+          public void setValue(lib.Outer.Value value) { this.value = value; }
+        }
+        """);
+    Compilation compilation = compile(dto, value);
+    String generated = loadGeneratedSource(compilation, "DtoBuilder");
+    assertGenerationSucceeded(compilation, "DtoBuilder", generated);
+    ProcessorAsserts.assertContaining(generated, "Dto#Dto(Value)", "Dto#setValue(Value)");
+    ProcessorAsserts.assertNotContaining(
+        generated, "Dto#Dto(Outer.Value)", "Dto#setValue(Outer.Value)");
   }
 }

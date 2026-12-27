@@ -68,7 +68,7 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
       String interfaceClassName) {
     super(outerType, innerTypeArguments);
     this.isConcreteImplementation =
-        !isCollectionInterface(getPackageName(), getClassName(), interfaceClassName);
+        !getRawQualifiedName().equals("java.util." + interfaceClassName);
     this.elementType = elementType;
   }
 
@@ -83,22 +83,9 @@ public abstract class TypeNameCollection extends TypeNameGeneric {
   public TypeName getElementType() {
     if (elementType == null) {
       throw new IllegalStateException(
-          "Cannot get element type from raw collection type: " + getClassName());
+          "Cannot get element type from raw collection type: " + getSimpleName());
     }
     return elementType;
-  }
-
-  /**
-   * Checks if the given package and class name represent the specified collection interface.
-   *
-   * @param packageName the package name
-   * @param className the class name
-   * @param interfaceClassName the simple class name of the collection interface
-   * @return {@code true} if this is the specified collection interface
-   */
-  private static boolean isCollectionInterface(
-      String packageName, String className, String interfaceClassName) {
-    return "java.util".equals(packageName) && interfaceClassName.equals(className);
   }
 
   /**

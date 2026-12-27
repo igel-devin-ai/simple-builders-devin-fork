@@ -36,10 +36,9 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  * nesting (e.g. {@code Outer.Middle.Inner}) is represented structurally instead of by a dotted
  * class name alone.
  *
- * <p>{@link #getClassName()} returns the dotted name inside the package (e.g. {@code
- * "Outer.Inner"}) and {@link #getFullQualifiedName()} the full qualified name (e.g. {@code
- * "com.example.Outer.Inner"}). Rendering retains enclosing type arguments, while {@code
- * getClassName()} stays raw.
+ * <p>{@link #getRawQualifiedName()} returns the qualified name without type arguments, e.g. {@code
+ * com.example.Outer.Inner}. {@link #getFullQualifiedName()} retains enclosing type arguments, while
+ * {@code getSimpleName()} stays raw.
  */
 public class TypeNameNested extends TypeName {
 
@@ -72,8 +71,9 @@ public class TypeNameNested extends TypeName {
   }
 
   @Override
-  public String getClassName() {
-    return enclosingType.getClassName() + "." + simpleName;
+  public TypeName getRawType() {
+    TypeName rawOwner = enclosingType.getRawType();
+    return rawOwner == enclosingType ? this : new TypeNameNested(rawOwner, simpleName);
   }
 
   @Override

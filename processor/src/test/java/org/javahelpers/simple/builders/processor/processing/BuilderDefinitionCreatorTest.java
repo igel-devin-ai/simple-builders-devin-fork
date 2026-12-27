@@ -118,7 +118,7 @@ class BuilderDefinitionCreatorTest {
     BuilderFieldDto field = field().with(b -> b.setterName("setStatic"));
 
     assertEquals(
-        "<p>Generated from setter {@link FlagDto#setStatic(Boolean) setStatic(Boolean isStatic)}",
+        "<p>Generated from setter {@link $originType:T#setStatic($originParam0:T) setStatic(Boolean isStatic)}",
         BuilderDefinitionCreator.buildSetterSourceDescription(field, "FlagDto"));
   }
 

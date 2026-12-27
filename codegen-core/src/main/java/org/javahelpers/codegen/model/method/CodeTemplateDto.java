@@ -29,6 +29,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
@@ -109,6 +110,25 @@ public class CodeTemplateDto {
   public void addArgument(String name, TypeName value) {
     codeArguments.add(new MethodCodeTypePlaceholder(name, value));
     addCodeBlockImport(value);
+  }
+
+  /**
+   * Registers a type and returns its placeholder for use in a composed expression.
+   *
+   * @param type type to render
+   * @return a type placeholder resolved by the backend
+   */
+  public String typeReference(TypeName type) {
+    java.util.Objects.requireNonNull(type, "type must not be null");
+    Set<String> labels =
+        codeArguments.stream().map(MethodCodePlaceholder::getLabel).collect(Collectors.toSet());
+    int suffix = codeArguments.size();
+    while (labels.contains("type" + suffix)) {
+      suffix++;
+    }
+    String label = "type" + suffix;
+    addArgument(label, type);
+    return "$" + label + ":T";
   }
 
   /**

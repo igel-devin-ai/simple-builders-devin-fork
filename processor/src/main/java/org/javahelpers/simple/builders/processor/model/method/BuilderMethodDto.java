@@ -35,6 +35,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -105,6 +106,8 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * kitchen-sink chain. A {@code null} value means the method should not appear in either example.
    */
   private String exampleChainFragment;
+
+  private final CodeTemplateDto exampleTemplate = new CodeTemplateDto();
 
   /** Name of the source field this method was generated for. {@code null} for enhancer methods. */
   private String sourceFieldName;
@@ -267,6 +270,10 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return exampleChainFragment;
   }
 
+  public CodeTemplateDto getExampleTemplate() {
+    return exampleTemplate;
+  }
+
   /**
    * Stores the fluent-chain fragment describing how this method is invoked in examples.
    *
@@ -287,6 +294,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
         && javadoc.getExampleUsageCodeBlock() == null) {
       JavadocCodeBlockDto methodExample = new JavadocCodeBlockDto();
       methodExample.setCodeFormat("builder.%s;".formatted(exampleChainFragment));
+      exampleTemplate.getCodeArguments().forEach(methodExample::addCodeArgument);
       javadoc.setExampleUsageCodeBlock(methodExample);
     }
   }
@@ -662,6 +670,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
         .append(genericParameters, that.genericParameters)
         .append(methodCodeDto, that.methodCodeDto)
         .append(exampleChainFragment, that.exampleChainFragment)
+        .append(exampleTemplate, that.exampleTemplate)
         .append(sourceFieldName, that.sourceFieldName)
         .append(sourceDescription, that.sourceDescription)
         .append(constructorField, that.constructorField)
@@ -684,6 +693,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
         .append(genericParameters)
         .append(methodCodeDto)
         .append(exampleChainFragment)
+        .append(exampleTemplate)
         .append(sourceFieldName)
         .append(sourceDescription)
         .append(constructorField)
@@ -721,13 +731,13 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     }
 
     // Add return type (void if not specified)
-    String returnTypeName = returnType != null ? returnType.getClassName() : "void";
+    String returnTypeName = returnType != null ? returnType.getSimpleName() : "void";
     sb.append(returnTypeName).append(" ");
 
     // Add method name and parameters
     String parameterList =
         parameters.stream()
-            .map(param -> param.getParameterType().getClassName())
+            .map(param -> param.getParameterType().getSimpleName())
             .collect(java.util.stream.Collectors.joining(", "));
 
     sb.append(methodName).append("(").append(parameterList).append(")");

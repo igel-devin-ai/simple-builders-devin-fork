@@ -34,6 +34,7 @@ import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.CodeGenerationException;
@@ -48,13 +49,17 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
+import org.javahelpers.codegen.util.JavadocExampleValues;
 import org.javahelpers.codegen.validation.GenerationTargetValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -1262,7 +1267,7 @@ class TypeDeclarationGenerationTest {
     assertNormalizedEquals(
         expected,
         generate(classDef),
-        "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
+        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
   }
 
   /** Compiles generated source and optional consumers with the shared compile-testing support. */
@@ -1310,5 +1315,76 @@ class TypeDeclarationGenerationTest {
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
     return target;
+  }
+
+  @Test
+  void nestedClassLiteralCompilesWithDirectNestedImport() throws Exception {
+    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
+    var declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .annotation(a -> a.annotationType("lib", "Meta").addMemberClass("value", nested))
+            .build();
+    String source = generate(target("com.example", declaration));
+    assertTrue(source.contains("@Meta(Value.class)"), source);
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer { public static class Value {} }",
+        "package lib;\npublic @interface Meta { Class<?> value(); }");
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  void annotatedArrayInNestedOwnerCompiles(boolean arrayAnnotation) throws Exception {
+    TypeName value = new TypeName("lib", "Value");
+    var array = new TypeNameArray(value);
+    (arrayAnnotation ? array : value)
+        .addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var owner = new TypeNameGeneric(new TypeName("lib", "Outer"), array);
+    var declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .field(f -> f.fieldName("value").fieldType(new TypeNameNested(owner, "Inner")))
+            .build();
+    String source = generate(target("com.example", declaration));
+    assertTrue(source.contains("[]") && source.contains("@Mark"), source);
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer<T> { public class Inner {} }",
+        "package lib;\npublic class Value {}",
+        "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  void nestedJavadocExampleExpressionsCompileWithCollidingTypes(boolean array) throws Exception {
+    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
+    nested.setHasEmptyConstructor(true);
+    TypeName type = array ? new TypeNameArray(nested) : nested;
+    var template = new CodeTemplateDto();
+    template.setCodeFormat(
+        JavadocExampleValues.getExampleValue(
+                type, "value", ignored -> Optional.empty(), template::typeReference)
+            .orElseThrow());
+    var declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .field(
+                f ->
+                    f.fieldName("example")
+                        .fieldType(type)
+                        .literalInitializer(ValueExpression.template(template)))
+            .field(
+                f ->
+                    f.fieldName("other")
+                        .fieldType(new TypeNameNested(new TypeName("lib", "Other"), "Value")))
+            .build();
+    assertCompiles(
+        generate(target("com.example", declaration)),
+        "package lib;\npublic class Outer { public static class Value {} }",
+        "package lib;\npublic class Other { public static class Value {} }");
   }
 }

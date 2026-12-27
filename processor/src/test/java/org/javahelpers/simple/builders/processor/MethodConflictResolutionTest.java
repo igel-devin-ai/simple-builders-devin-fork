@@ -515,4 +515,32 @@ class MethodConflictResolutionTest {
     Assertions.assertNotNull(locationMarkers.get(0).getSource());
     Assertions.assertTrue(locationMarkers.get(0).getLineNumber() > 0);
   }
+
+  @Test
+  void nestedFieldConflictSuffixesRemainLegalAndUnique() {
+    var first =
+        ProcessorTestUtils.forSource(
+            "package lib;\npublic class First { public static class Value {} }");
+    var second =
+        ProcessorTestUtils.forSource(
+            "package lib;\npublic class Second { public static class Value {} }");
+    var dto =
+        ProcessorTestUtils.forSource(
+            """
+        package test;
+        @org.javahelpers.simple.builders.core.annotations.SimpleBuilder
+        public class Dto {
+          public void setValue(String value) {}
+          public void setValue(lib.First.Value value) {}
+          public void setValue(lib.Second.Value value) {}
+        }
+        """);
+    Compilation compilation = compile(dto, first, second);
+    String generated = loadGeneratedSource(compilation, "DtoBuilder");
+    com.google.testing.compile.CompilationSubject.assertThat(compilation).succeeded();
+    com.google.testing.compile.CompilationSubject.assertThat(compilation)
+        .hadWarningContaining("Builder field conflict");
+    ProcessorAsserts.assertContaining(generated, "valueValue2");
+    ProcessorAsserts.assertNotContaining(generated, "valueFirst.Value", "valueSecond.Value");
+  }
 }

@@ -160,7 +160,7 @@ public class GeneratorRegistry {
               context.getCurrentTask().element(),
               "Failed to apply enhancer %s to builder %s: %s",
               enhancer.getClass().getName(),
-              builderDto.getBuilderTypeName().getClassName(),
+              builderDto.getBuilderTypeName().getSimpleName(),
               e.getMessage());
         }
       }

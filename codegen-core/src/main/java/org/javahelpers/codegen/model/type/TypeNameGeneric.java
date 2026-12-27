@@ -161,13 +161,9 @@ public class TypeNameGeneric extends TypeName {
    *
    * @return the raw type
    */
+  @Override
   public TypeName getRawType() {
     return outerType;
-  }
-
-  @Override
-  public String getClassName() {
-    return outerType.getClassName();
   }
 
   @Override

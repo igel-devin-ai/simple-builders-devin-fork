@@ -29,6 +29,7 @@ import static org.javahelpers.simple.builders.processor.generators.util.MethodGe
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -221,14 +222,19 @@ public class AddToCollectionGenerator implements MethodGenerator {
             .build();
     MethodGeneratorUtil.applySafeVarargsIfNeeded(methodDto, elementType);
 
-    String collectionImpl;
+    TypeName collectionImplType;
     TypeName collectionVarType;
     if (fieldType instanceof TypeNameList listType) {
-      collectionImpl = listType.isConcreteImplementation() ? listType.getClassName() : "ArrayList";
+      collectionImplType =
+          listType.isConcreteImplementation()
+              ? listType.getRawType()
+              : TypeName.of(ArrayList.class);
       collectionVarType = fieldType;
     } else if (fieldType instanceof TypeNameSet setType) {
-      collectionImpl =
-          setType.isConcreteImplementation() ? setType.getClassName() : "LinkedHashSet";
+      collectionImplType =
+          setType.isConcreteImplementation()
+              ? setType.getRawType()
+              : TypeName.of(LinkedHashSet.class);
       collectionVarType = fieldType;
     } else {
       throw new IllegalArgumentException("Unsupported field type: " + fieldType);
@@ -246,7 +252,6 @@ public class AddToCollectionGenerator implements MethodGenerator {
         this.$fieldName:N = $TrackedValue.changedValue:T(newCollection);
         return this;
         """);
-    TypeName collectionImplType = new TypeName("java.util", collectionImpl);
 
     methodDto.addArgument("collectionVarType", collectionVarType);
     methodDto.addArgument("collectionImpl", collectionImplType);

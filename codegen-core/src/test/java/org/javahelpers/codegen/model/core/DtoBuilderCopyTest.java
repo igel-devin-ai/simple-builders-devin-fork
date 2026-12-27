@@ -43,6 +43,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.*;
+import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -255,15 +256,20 @@ class DtoBuilderCopyTest {
   }
 
   private static JavadocDto javadoc() {
-    return JavadocDtoBuilder.create()
-        .description("100% literal")
-        .tag("return", "a value")
-        .exampleUsageCodeBlock(
-            b ->
-                b.codeFormat("$value:N")
-                    .codeArgument("value", "example")
-                    .codeBlockImport(String.class))
-        .build();
+    JavadocDto result =
+        JavadocDtoBuilder.create()
+            .description("100% literal")
+            .tag("return", "a value")
+            .exampleUsageCodeBlock(
+                b ->
+                    b.codeFormat("$value:N")
+                        .codeArgument("value", "example")
+                        .codeBlockImport(String.class))
+            .build();
+    result.setDescription("A $type:T value");
+    result.getDescriptionTemplate().addArgument("type", TypeName.of(String.class));
+    result.getDescriptionTemplate().getCodeBlockImports().add(new RegularImport(String.class));
+    return result;
   }
 
   private static MethodParameterDto parameter() {

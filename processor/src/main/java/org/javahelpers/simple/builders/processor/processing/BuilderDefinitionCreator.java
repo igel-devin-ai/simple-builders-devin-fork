@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.*;
@@ -143,7 +144,7 @@ public class BuilderDefinitionCreator {
     finalizeDefinition(result, context);
 
     context.debugEndOperation(
-        "Builder definition extracted: %s", result.getBuilderTypeName().getClassName());
+        "Builder definition extracted: %s", result.getBuilderTypeName().getSimpleName());
 
     return result;
   }
@@ -209,6 +210,10 @@ public class BuilderDefinitionCreator {
       for (BuilderMethodDto method : field.getMethods()) {
         method.setSourceFieldName(field.getOriginalFieldName());
         method.setSourceDescription(sourceDescription);
+        addOriginArguments(
+            method,
+            builderDto.getBuildingTargetTypeName(),
+            builderDto.getConstructorFieldsForBuilder());
         method.setConstructorField(true);
       }
     }
@@ -226,13 +231,14 @@ public class BuilderDefinitionCreator {
   private static void addSetterOriginInfo(BuilderDefinitionDto builderDto) {
     String sourceClassName =
         builderDto.getBuildingTargetTypeName() != null
-            ? builderDto.getBuildingTargetTypeName().getClassName()
+            ? builderDto.getBuildingTargetTypeName().getSimpleName()
             : null;
     for (BuilderFieldDto field : builderDto.getSetterFieldsForBuilder()) {
       String sourceDescription = buildSetterSourceDescription(field, sourceClassName);
       for (BuilderMethodDto method : field.getMethods()) {
         method.setSourceFieldName(field.getOriginalFieldName());
         method.setSourceDescription(sourceDescription);
+        addOriginArguments(method, builderDto.getBuildingTargetTypeName(), List.of(field));
         method.setConstructorField(false);
       }
     }
@@ -253,7 +259,7 @@ public class BuilderDefinitionCreator {
         || builderDto.getBuildingTargetTypeName() == null) {
       return null;
     }
-    String className = builderDto.getBuildingTargetTypeName().getClassName();
+    String className = builderDto.getBuildingTargetTypeName().getSimpleName();
     String displayParams =
         builderDto.getConstructorFieldsForBuilder().stream()
             .map(
@@ -263,11 +269,11 @@ public class BuilderDefinitionCreator {
                             f.getFieldType().getSimpleNameWithGenerics(), f.getOriginalFieldName()))
             .collect(Collectors.joining(", "));
     String linkParams =
-        builderDto.getConstructorFieldsForBuilder().stream()
-            .map(f -> f.getFieldType().getClassName())
+        IntStream.range(0, builderDto.getConstructorFieldsForBuilder().size())
+            .mapToObj(i -> "$originParam" + i + ":T")
             .collect(Collectors.joining(", "));
     return "<p>Generated from parameter in constructor {@link %s#%s(%s) %s(%s)}"
-        .formatted(className, className, linkParams, className, displayParams);
+        .formatted("$originType:T", className, linkParams, className, displayParams);
   }
 
   /**
@@ -292,12 +298,26 @@ public class BuilderDefinitionCreator {
                 setterName,
                 field.getFieldType().getSimpleNameWithGenerics(),
                 field.getOriginalFieldName());
-    String linkSignature = "%s(%s)".formatted(setterName, field.getFieldType().getClassName());
+    String linkSignature = "%s($originParam0:T)".formatted(setterName);
     if (sourceClassName != null) {
       return "<p>Generated from setter {@link %s#%s %s}"
-          .formatted(sourceClassName, linkSignature, displaySignature);
+          .formatted("$originType:T", linkSignature, displaySignature);
     } else {
       return "<p>Generated from setter <code>%s</code>".formatted(displaySignature);
+    }
+  }
+
+  private static void addOriginArguments(
+      BuilderMethodDto method, TypeName targetType, List<BuilderFieldDto> fields) {
+    if (method.getJavadoc() == null) {
+      method.setJavadoc(new JavadocDto());
+    }
+    var template = method.getJavadoc().getDescriptionTemplate();
+    if (targetType != null) {
+      template.addArgument("originType", targetType);
+    }
+    for (int i = 0; i < fields.size(); i++) {
+      template.addArgument("originParam" + i, fields.get(i).getFieldType().getRawType());
     }
   }
 
@@ -629,11 +649,7 @@ public class BuilderDefinitionCreator {
 
   /** Logs the addition of a field with its type information. */
   private static void logFieldAddition(BuilderFieldDto field, BuilderProcessingContext context) {
-    String fieldTypeName = field.getFieldType().getClassName();
-    if (field.getFieldType().getPackageName() != null
-        && !field.getFieldType().getPackageName().isEmpty()) {
-      fieldTypeName = field.getFieldType().getPackageName() + "." + fieldTypeName;
-    }
+    String fieldTypeName = field.getFieldType().getRawQualifiedName();
     context.debugEndOperation(
         "Adding field: %s (type: %s)", field.getFieldNameInBuilder(), fieldTypeName);
   }
@@ -883,9 +899,13 @@ public class BuilderDefinitionCreator {
     }
 
     TypeName newType = paramDto.getParameterType();
-    String existingTypeName = existing.getFieldType().getClassName();
-    String newTypeName = newType.getClassName();
+    String existingTypeName = existing.getFieldType().getSimpleName();
+    String newTypeName = newType.getSimpleName();
     String renamedFieldName = fieldName + newTypeName;
+    int suffix = 2;
+    while (fieldNameRegistry.containsKey(renamedFieldName)) {
+      renamedFieldName = fieldName + newTypeName + suffix++;
+    }
 
     context.warning(
         param,

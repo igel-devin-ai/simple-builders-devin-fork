@@ -33,7 +33,9 @@ import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.roaster.RoasterMapper;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
+import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -529,6 +531,47 @@ class DefaultValueTest {
   void formatDefaultExpression_producesExpectedOutput(
       TypeName fieldType, String rawValue, String expected) {
     org.junit.jupiter.api.Assertions.assertEquals(
-        expected, FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType));
+        expected,
+        RoasterMapper.mapValueExpression(
+            FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType),
+            new ImportCollector.CollidingSimpleNames()));
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  void nestedEnumDefaultsCompileWithCollidingLeafNames(boolean setter) {
+    var first =
+        ProcessorTestUtils.forSource(
+            "package lib;\npublic class Outer { public enum Mode { ON, OFF } }");
+    var second =
+        ProcessorTestUtils.forSource(
+            "package other;\npublic class Outer { public enum Mode { ON, OFF } }");
+    String body =
+        setter
+            ? """
+          public class Dto {
+            @org.javahelpers.simple.builders.core.annotations.Default("ON")
+            private lib.Outer.Mode first;
+            @org.javahelpers.simple.builders.core.annotations.Default("OFF")
+            private other.Outer.Mode second;
+            public lib.Outer.Mode getFirst() { return first; }
+            public other.Outer.Mode getSecond() { return second; }
+            public void setFirst(lib.Outer.Mode value) { first = value; }
+            public void setSecond(other.Outer.Mode value) { second = value; }
+          }
+          """
+            : """
+          public record Dto(
+            @org.javahelpers.simple.builders.core.annotations.Default("ON") lib.Outer.Mode first,
+            @org.javahelpers.simple.builders.core.annotations.Default("OFF") other.Outer.Mode second) {}
+          """;
+    var dto =
+        ProcessorTestUtils.forSource(
+            "package test;\n@org.javahelpers.simple.builders.core.annotations.SimpleBuilder\n"
+                + body);
+    Compilation compilation = compile(dto, first, second);
+    String generated = loadGeneratedSource(compilation, "DtoBuilder");
+    assertGenerationSucceeded(compilation, "DtoBuilder", generated);
+    ProcessorAsserts.assertContaining(generated, ".ON", ".OFF");
   }
 }

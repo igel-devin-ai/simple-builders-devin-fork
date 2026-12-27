@@ -27,6 +27,7 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -152,11 +153,14 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     if (baseExpression == null) {
       return null;
     }
-    String transform = MethodGeneratorUtil.wrapConcreteCollectionType(fieldType, baseExpression);
+    CodeTemplateDto constructor = new CodeTemplateDto();
+    String transform =
+        MethodGeneratorUtil.wrapConcreteCollectionType(fieldType, baseExpression, constructor);
 
     BuilderMethodDto method =
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
+    constructor.getCodeArguments().forEach(method.getMethodCodeDto()::addCodeArgument);
     MethodGeneratorUtil.applySafeVarargsIfNeeded(method, parameterType);
     configureCollectionSpecifics(method, field, fieldType, context);
     return method;
@@ -199,7 +203,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     } else if (fieldType instanceof TypeNameMap mapType) {
       method.getMethodCodeDto().addCodeBlockImport(Map.class);
       // For maps, only add example if key type is String
-      if (mapType.getKeyType().getClassName().equals("String")) {
+      if (mapType.getKeyType().getRawQualifiedName().equals("java.lang.String")) {
         MethodGeneratorUtil.addExampleChainFragmentTemplate(
             method,
             "#{methodName}(Map.entry(\"key\", #{exampleValue}))",

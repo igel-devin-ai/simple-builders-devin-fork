@@ -107,15 +107,17 @@ public class MinimalProcessor
       AnnotationProcessingContext ctx) {
     ClassDeclarationDtoBuilder builder =
         ClassDeclarationDtoBuilder.create()
-            .name(definition.builderTypeName().getClassName())
+            .name(definition.builderTypeName().getSimpleName())
             .visibility(AccessModifier.PUBLIC)
             .field(
                 f ->
                     f.fieldName("target")
                         .fieldType(definition.sourceTypeName())
                         .visibility(AccessModifier.PRIVATE)
-                        .literalInitializer(
-                            "new " + definition.sourceTypeName().getClassName() + "()"));
+                        .templateInitializer(
+                            code ->
+                                code.codeFormat("new $source:T()")
+                                    .codeArgument("source", definition.sourceTypeName())));
     for (ExecutableElement setter : definition.setters()) {
       String setterName = setter.getSimpleName().toString();
       String methodName = StringUtils.uncapitalize(Strings.CI.removeStart(setterName, "set"));

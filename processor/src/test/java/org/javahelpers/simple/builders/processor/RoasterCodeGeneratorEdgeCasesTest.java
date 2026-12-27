@@ -441,7 +441,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
           /**
            * Sets the value for <code>sqlDateTestField</code> by invoking the provided supplier.
            * <p>
-           * Generated from setter {@link DateDto#setSqlDateTestField(Date) setSqlDateTestField(Date sqlDateTestField)}
+           * Generated from setter {@link DateDto#setSqlDateTestField(java.sql.Date) setSqlDateTestField(Date sqlDateTestField)}
            *
            * @param sqlDateTestFieldSupplier supplier for sqlDateTestField
            * @return current instance of builder
@@ -454,7 +454,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
           /**
            * Sets the value for <code>sqlDateTestField</code>.
            * <p>
-           * Generated from setter {@link DateDto#setSqlDateTestField(Date) setSqlDateTestField(Date sqlDateTestField)}
+           * Generated from setter {@link DateDto#setSqlDateTestField(java.sql.Date) setSqlDateTestField(Date sqlDateTestField)}
            *
            * @param sqlDateTestField sqlDateTestField
            * @return current instance of builder
@@ -470,7 +470,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
            * trimming, upper-casing, clamping or incrementing, and in combination with the <code>With</code> copy-and-modify
            * flow. The value must have been set before (directly or via an existing instance).
            * <p>
-           * Generated from setter {@link DateDto#setSqlDateTestField(Date) setSqlDateTestField(Date sqlDateTestField)}
+           * Generated from setter {@link DateDto#setSqlDateTestField(java.sql.Date) setSqlDateTestField(Date sqlDateTestField)}
            *
            * @param sqlDateTestFieldUpdater operator applied to the current value; its result becomes the new value
            * @return current instance of builder
@@ -487,7 +487,8 @@ class RoasterCodeGeneratorEdgeCasesTest {
           /**
            * Sets the value for <code>utilDateTestField</code> by invoking the provided supplier.
            * <p>
-           * Generated from setter {@link DateDto#setUtilDateTestField(Date) setUtilDateTestField(Date utilDateTestField)}
+           * Generated from setter {@link DateDto#setUtilDateTestField(java.util.Date) setUtilDateTestField(Date
+           * utilDateTestField)}
            *
            * @param utilDateTestFieldSupplier supplier for utilDateTestField
            * @return current instance of builder
@@ -500,7 +501,8 @@ class RoasterCodeGeneratorEdgeCasesTest {
           /**
            * Sets the value for <code>utilDateTestField</code>.
            * <p>
-           * Generated from setter {@link DateDto#setUtilDateTestField(Date) setUtilDateTestField(Date utilDateTestField)}
+           * Generated from setter {@link DateDto#setUtilDateTestField(java.util.Date) setUtilDateTestField(Date
+           * utilDateTestField)}
            *
            * @param utilDateTestField utilDateTestField
            * @return current instance of builder

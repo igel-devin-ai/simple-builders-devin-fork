@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 
 /**
  * Represents structured Javadoc with description text and tags.
@@ -48,7 +49,7 @@ import org.apache.commons.lang3.StringUtils;
 public class JavadocDto implements JavadocDtoBuilder.With {
 
   /** The main description text (everything before the first tag). */
-  private String description;
+  private final CodeTemplateDto descriptionTemplate = new CodeTemplateDto();
 
   /** List of Javadoc tags in the order they appear. */
   private final List<JavadocTagDto> tags = new ArrayList<>();
@@ -67,7 +68,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    * @param description the main description text
    */
   public JavadocDto(String description) {
-    this.description = description;
+    setDescription(description);
   }
 
   /**
@@ -85,7 +86,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    * @param args the arguments referenced by the format specifiers
    */
   public JavadocDto(String format, Object... args) {
-    this.description = String.format(format, args);
+    setDescription(String.format(format, args));
   }
 
   /**
@@ -95,7 +96,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    * @param tags the list of tags
    */
   public JavadocDto(String description, List<JavadocTagDto> tags) {
-    this.description = description;
+    setDescription(description);
     if (tags != null) {
       this.tags.addAll(tags);
     }
@@ -107,7 +108,16 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    * @return the description text, e.g. {@code "Builder for a person."}
    */
   public String getDescription() {
-    return description;
+    return descriptionTemplate.getCodeFormat();
+  }
+
+  /**
+   * Returns the description and its typed references for import-aware rendering.
+   *
+   * @return description template
+   */
+  public CodeTemplateDto getDescriptionTemplate() {
+    return descriptionTemplate;
   }
 
   /**
@@ -116,7 +126,7 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    * @param description the main description text, e.g. {@code "Builder for a person."}
    */
   public void setDescription(String description) {
-    this.description = description;
+    descriptionTemplate.setCodeFormat(description);
   }
 
   /**
@@ -271,8 +281,10 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    */
   public JavadocDto appendDescription(String additionalText) {
     if (StringUtils.isNotBlank(additionalText)) {
-      this.description =
-          StringUtils.isBlank(description) ? additionalText : description + " " + additionalText;
+      setDescription(
+          StringUtils.isBlank(getDescription())
+              ? additionalText
+              : getDescription() + " " + additionalText);
     }
     return this;
   }
@@ -288,8 +300,10 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    */
   public JavadocDto appendDescriptionLine(String additionalText) {
     if (StringUtils.isNotBlank(additionalText)) {
-      this.description =
-          StringUtils.isBlank(description) ? additionalText : description + "\n" + additionalText;
+      setDescription(
+          StringUtils.isBlank(getDescription())
+              ? additionalText
+              : getDescription() + "\n" + additionalText);
     }
     return this;
   }
@@ -300,7 +314,9 @@ public class JavadocDto implements JavadocDtoBuilder.With {
    * @return true if there is description text, at least one tag, or an example code block
    */
   public boolean hasContent() {
-    return StringUtils.isNotBlank(description) || !tags.isEmpty() || exampleUsageCodeBlock != null;
+    return StringUtils.isNotBlank(getDescription())
+        || !tags.isEmpty()
+        || exampleUsageCodeBlock != null;
   }
 
   @Override
@@ -308,16 +324,26 @@ public class JavadocDto implements JavadocDtoBuilder.With {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     JavadocDto that = (JavadocDto) o;
-    return Objects.equals(description, that.description) && Objects.equals(tags, that.tags);
+    return Objects.equals(getDescription(), that.getDescription())
+        && Objects.equals(tags, that.tags)
+        && Objects.equals(
+            descriptionTemplate.getCodeArguments(), that.descriptionTemplate.getCodeArguments())
+        && Objects.equals(
+            descriptionTemplate.getCodeBlockImports(),
+            that.descriptionTemplate.getCodeBlockImports());
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(description, tags);
+    return Objects.hash(
+        getDescription(),
+        tags,
+        descriptionTemplate.getCodeArguments(),
+        descriptionTemplate.getCodeBlockImports());
   }
 
   @Override
   public String toString() {
-    return "JavadocDto{" + "description='" + description + '\'' + ", tags=" + tags + '}';
+    return "JavadocDto{" + "description='" + getDescription() + '\'' + ", tags=" + tags + '}';
   }
 }

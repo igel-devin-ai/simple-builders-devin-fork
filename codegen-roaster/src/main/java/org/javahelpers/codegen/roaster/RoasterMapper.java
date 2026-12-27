@@ -99,9 +99,9 @@ public final class RoasterMapper {
       }
     } else {
       mappedType =
-          collidingSimpleNames.contains(typeName.getClassName())
+          collidingSimpleNames.contains(typeName.getSimpleName())
               ? typeName.getFullQualifiedName()
-              : typeName.getClassName();
+              : typeName.getSimpleName();
     }
 
     return prependTypeUseAnnotations(mappedType, typeName.getAnnotations(), collidingSimpleNames);
@@ -141,10 +141,10 @@ public final class RoasterMapper {
     String baseName;
     if (genericType.isNestedType()) {
       baseName = mapType(genericType.getRawType(), collidingSimpleNames);
-    } else if (collidingSimpleNames.contains(genericType.getClassName())) {
+    } else if (collidingSimpleNames.contains(genericType.getSimpleName())) {
       baseName = genericType.getRawType().getFullQualifiedName();
     } else {
-      baseName = genericType.getClassName();
+      baseName = genericType.getSimpleName();
     }
     if (genericType.getInnerTypeArguments().isEmpty()) {
       return baseName;
@@ -167,6 +167,13 @@ public final class RoasterMapper {
   }
 
   private static String qualifiedOwner(TypeName type, CollidingSimpleNames collidingSimpleNames) {
+    if (type instanceof TypeNameArray array) {
+      String dimension =
+          prependTypeUseAnnotations("[]", array.getAnnotations(), collidingSimpleNames);
+      return qualifiedOwner(array.getTypeOfArray(), collidingSimpleNames)
+          + (array.getAnnotations().isEmpty() ? "" : " ")
+          + dimension;
+    }
     if (type instanceof TypeNameNested) {
       return mapType(type, collidingSimpleNames);
     }
@@ -185,7 +192,7 @@ public final class RoasterMapper {
     return type.getPackageName()
         + "."
         + prependTypeUseAnnotations(
-            type.getClassName(), type.getAnnotations(), collidingSimpleNames);
+            type.getSimpleName(), type.getAnnotations(), collidingSimpleNames);
   }
 
   private static String qualifiedArgument(
@@ -232,7 +239,7 @@ public final class RoasterMapper {
       throw new RoasterMapperException(
           e,
           "Failed to map annotation %s: %s",
-          annotationDto.getAnnotationType().getClassName(),
+          annotationDto.getAnnotationType().getSimpleName(),
           e.getMessage());
     }
   }
@@ -302,11 +309,14 @@ public final class RoasterMapper {
             ? JavaLiterals.quote(expression.getValue())
             : expression.getValue();
     TypeName memberType = expression.getReferencedType();
-    if (memberType != null && collidingSimpleNames.useFullQualifiedName(memberType)) {
-      String simplePrefix = memberType.getClassName() + ".";
-      if (value.startsWith(simplePrefix)) {
-        value = memberType.getFullQualifiedName() + "." + value.substring(simplePrefix.length());
-      }
+    if (memberType != null
+        && (expression.getKind() == ValueExpression.Kind.CLASS
+            || expression.getKind() == ValueExpression.Kind.ENUM_CONSTANT)) {
+      String member =
+          expression.getKind() == ValueExpression.Kind.CLASS
+              ? "class"
+              : value.substring(value.lastIndexOf('.') + 1);
+      value = mapType(memberType, collidingSimpleNames) + "." + member;
     }
     return value;
   }

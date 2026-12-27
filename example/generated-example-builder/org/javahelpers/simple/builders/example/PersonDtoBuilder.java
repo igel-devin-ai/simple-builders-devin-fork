@@ -40,7 +40,8 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .birthdateUpdate(value -> value.plusDays(1))
  *     .mannschaft(new MannschaftDto())
  *     .mannschaft(MannschaftDto::new)
- *     .mannschaft(mannschaftDtoBuilder -> mannschaftDtoBuilder)
+ *     .mannschaft(mannschaftDtoBuilder -> {
+ *     })
  *     .nickNames(List.of("example nickNames"))
  *     .nickNames(t -> t.add("example nickNames"))
  *     .nickNames("example nickNames", "example nickNames")
@@ -185,7 +186,8 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * <h4>Example:</h4>
    * 
    * <pre>{@code
-   * builder.mannschaft(mannschaftDtoBuilder -> mannschaftDtoBuilder);
+   * builder.mannschaft(mannschaftDtoBuilder -> {
+   * });
    * }</pre>
    * 
    * @param mannschaftBuilderConsumer consumer providing an instance of a builder for mannschaft
@@ -501,7 +503,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Adds a single element to <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -528,7 +530,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * Adds a single element to <code>nickNames2</code>, formatted by String.format(format, args). See
    * {@link String#format(String, Object...)} for details.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -547,7 +549,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -566,7 +568,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code> using the fluent builder consumer.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -592,7 +594,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 

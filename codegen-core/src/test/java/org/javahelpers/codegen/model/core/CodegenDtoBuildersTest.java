@@ -51,6 +51,26 @@ import org.junit.jupiter.api.TestFactory;
 
 /** Each committed builder constructs complete state, including collection properties. */
 class CodegenDtoBuildersTest {
+
+  @Test
+  void javadocDescriptionAndTemplateShareTextWithoutDiscardingReferences() {
+    JavadocDto javadoc = new JavadocDto();
+    assertNull(javadoc.getDescriptionTemplate().getCodeFormat());
+    javadoc.getDescriptionTemplate().addArgument("type", TypeName.of(String.class));
+    javadoc.getDescriptionTemplate().setCodeFormat("A $type:T value");
+    assertEquals("A $type:T value", javadoc.getDescription());
+    javadoc.appendDescription("and more").appendDescriptionLine("details");
+    assertEquals(
+        "A $type:T value and more\ndetails", javadoc.getDescriptionTemplate().getCodeFormat());
+    JavadocDto copy = new JavadocDtoBuilder(javadoc).build();
+    assertEquals(javadoc, copy);
+    copy.setDescription(null);
+    assertNull(copy.getDescriptionTemplate().getCodeFormat());
+    assertEquals(1, copy.getDescriptionTemplate().getCodeArguments().size());
+    assertFalse(copy.hasContent());
+    assertEquals("A $type:T value and more\ndetails", javadoc.getDescription());
+  }
+
   private static final AnnotationDto ANNOTATION =
       AnnotationDtoBuilder.create()
           .annotationType(Deprecated.class)
@@ -431,5 +451,13 @@ class CodegenDtoBuildersTest {
     assertEquals("return $value:S;", dto.getCodeFormat());
     assertEquals(List.of(ARGUMENT), dto.getCodeArguments());
     assertEquals(Set.of(IMPORT), dto.getCodeBlockImports());
+  }
+
+  @Test
+  void generatedTypeReferencesUseUniqueLabelsAndRequireAType() {
+    var template = new org.javahelpers.codegen.model.method.CodeTemplateDto();
+    template.addArgument("type1", TypeName.of(Number.class));
+    assertEquals("$type2:T", template.typeReference(TypeName.of(String.class)));
+    assertThrows(NullPointerException.class, () -> template.typeReference(null));
   }
 }

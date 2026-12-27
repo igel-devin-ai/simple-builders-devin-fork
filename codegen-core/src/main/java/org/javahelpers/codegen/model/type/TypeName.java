@@ -93,16 +93,6 @@ public class TypeName {
   }
 
   /**
-   * Returns the class name within its package, including enclosing-type qualifiers for nested
-   * types.
-   *
-   * @return in-package class path, e.g. {@code String} or {@code Outer.Inner}
-   */
-  public String getClassName() {
-    return getSimpleName();
-  }
-
-  /**
    * Returns the innermost simple type name.
    *
    * @return simple type name without package or enclosing-type qualifiers
@@ -133,14 +123,14 @@ public class TypeName {
   /**
    * Returns the simple name with generic type arguments (if any), without package prefixes.
    *
-   * <p>For a plain {@code TypeName} this is equivalent to {@link #getClassName()}. Subclasses like
+   * <p>For a plain {@code TypeName} this is equivalent to {@link #getSimpleName()}. Subclasses like
    * {@link TypeNameGeneric} override this to include generic parameters, e.g. {@code List<String>}
    * instead of just {@code List}.
    *
    * @return simple name with generics, e.g. {@code String} or {@code List<String>}
    */
   public String getSimpleNameWithGenerics() {
-    return getClassName();
+    return getSimpleName();
   }
 
   /**
@@ -159,6 +149,15 @@ public class TypeName {
    */
   public String getRawQualifiedName() {
     return packageName.isEmpty() ? simpleName : packageName + "." + simpleName;
+  }
+
+  /**
+   * Returns this type without type arguments.
+   *
+   * @return structural raw type
+   */
+  public TypeName getRawType() {
+    return this;
   }
 
   /** Returns the full qualified name of this type. */
@@ -253,8 +252,7 @@ public class TypeName {
   public boolean is(Class<?> type) {
     requireNonNull(type);
     return !(this instanceof TypeNameArray)
-        && Strings.CS.equals(simpleName, type.getSimpleName())
-        && Strings.CS.equals(packageName, type.getPackageName());
+        && Strings.CS.equals(getRawQualifiedName(), type.getCanonicalName());
   }
 
   /**
@@ -291,6 +289,12 @@ public class TypeName {
   public static TypeName of(Class<?> clazz) {
     if (clazz.isPrimitive()) {
       return TypeNamePrimitive.fromPrimitiveClass(clazz);
+    }
+    if (clazz.isArray()) {
+      return new TypeNameArray(of(clazz.getComponentType()));
+    }
+    if (clazz.isMemberClass()) {
+      return new TypeNameNested(of(clazz.getEnclosingClass()), clazz.getSimpleName());
     }
     return new TypeName(clazz.getPackageName(), clazz.getSimpleName());
   }

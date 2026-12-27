@@ -42,7 +42,7 @@ public class TypeNameVariable extends TypeName {
 
   @Override
   public String getFullQualifiedName() {
-    return getClassName(); // Type variables don't have packages, just the name like "T", "K", "V"
+    return getSimpleName(); // Type variables don't have packages, just the name like "T", "K", "V"
   }
 
   @Override

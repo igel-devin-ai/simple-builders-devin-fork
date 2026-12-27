@@ -98,11 +98,6 @@ public class TypeNameArray extends TypeName {
     return typeOfArray.getRawQualifiedName() + "[]";
   }
 
-  @Override
-  public String getClassName() {
-    return typeOfArray.getClassName();
-  }
-
   /**
    * Helper function to return the type of objects in array.
    *

@@ -37,11 +37,13 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
@@ -68,7 +70,7 @@ class ProcessorDtoBuilderCopyTest {
                 .originalFieldName("value")
                 .fieldNameInBuilder("trackedValue")
                 .setterName("setValue")
-                .defaultValue("\"default\"")
+                .defaultValue(ValueExpression.string("default"))
                 .fieldType(String.class)
                 .getterInfo(
                     GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build())
@@ -142,6 +144,9 @@ class ProcessorDtoBuilderCopyTest {
   @Test
   void copiedBodyCanBeChangedWithoutDiscardingArgumentsOrImports() {
     BuilderMethodDto source = method();
+    source.getExampleTemplate().addArgument("exampleType", TypeName.of(String.class));
+    source.getExampleTemplate().addCodeBlockImport(String.class);
+    source.getExampleTemplate().setCodeFormat("$exampleType:T");
     BuilderMethodDtoBuilder builder = new BuilderMethodDtoBuilder(source).code("replacement");
     BuilderMethodDto copy = builder.build();
     assertEquals("replacement", copy.getMethodCodeDto().getCodeFormat());
@@ -152,6 +157,8 @@ class ProcessorDtoBuilderCopyTest {
         source.getMethodCodeDto().getCodeBlockImports(),
         copy.getMethodCodeDto().getCodeBlockImports());
     assertNotSame(copy.getMethodCodeDto(), builder.build().getMethodCodeDto());
+    assertEquals(source.getExampleTemplate(), copy.getExampleTemplate());
+    assertNotSame(source.getExampleTemplate(), copy.getExampleTemplate());
   }
 
   private static void assertUnset(Object builder, String name) throws Exception {

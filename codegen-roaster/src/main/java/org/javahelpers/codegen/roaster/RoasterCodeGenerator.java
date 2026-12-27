@@ -148,7 +148,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   @Override
   public void generateClass(GenerationTargetDto classDef) throws CodeGenerationException {
     logger.debugStartOperation(
-        "Code generation for class: %s", classDef.getTypeName().getClassName());
+        "Code generation for class: %s", classDef.getTypeName().getSimpleName());
 
     String sourceCode;
     try {
@@ -178,7 +178,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     // The generation scope stays open — the caller's post-generation step (onTaskGenerated in the
     // task driver) closes it with its summary line (see AbstractCodegenProcessor.generateTarget).
-    logger.debug("Successfully generated class: %s", classDef.getTypeName().getClassName());
+    logger.debug("Successfully generated class: %s", classDef.getTypeName().getSimpleName());
   }
 
   private JavaSource<?> buildClassSource(GenerationTargetDto target)
@@ -998,7 +998,11 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
       // Set description text
       if (StringUtils.isNotBlank(javadoc.getDescription())) {
-        source.getJavaDoc().setText(javadoc.getDescription());
+        source
+            .getJavaDoc()
+            .setText(
+                RoasterMapper.resolveCodeTemplate(
+                    javadoc.getDescriptionTemplate(), collidingSimpleNames, imports));
       }
 
       // Remove existing tags and add new ones
@@ -1046,7 +1050,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         // Use the simple name for java.lang annotations (e.g. @SuppressWarnings, @Deprecated) so
         // Roaster renders them without the java.lang prefix. Other annotations use their FQN.
         String annotationName =
-            type.isInJavaLangPackage() ? type.getClassName() : type.getFullQualifiedName();
+            type.isInJavaLangPackage() ? type.getSimpleName() : type.getFullQualifiedName();
         AnnotationSource<?> annotation = source.addAnnotation(annotationName);
         for (Map.Entry<String, ValueExpression> member : annotationDto.getMembers().entrySet()) {
           String value = RoasterMapper.mapAnnotationMemberValue(member, collidingSimpleNames);

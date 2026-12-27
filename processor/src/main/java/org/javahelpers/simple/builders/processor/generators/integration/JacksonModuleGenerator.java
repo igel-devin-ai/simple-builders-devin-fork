@@ -25,7 +25,9 @@
 package org.javahelpers.simple.builders.processor.generators.integration;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Element;
@@ -93,7 +95,7 @@ public class JacksonModuleGenerator {
             builderDef.getBuildingTargetTypeName(), builderDef.getBuilderTypeName()));
     logger.debug(
         "Registered %s for Jackson module in package '%s'",
-        builderDef.getBuilderTypeName().getClassName(), targetPackage);
+        builderDef.getBuilderTypeName().getSimpleName(), targetPackage);
   }
 
   private String getTargetPackage(BuilderConfiguration config, BuilderDefinitionDto builderDef) {
@@ -173,22 +175,30 @@ public class JacksonModuleGenerator {
     classDef.setPackageName(packageName);
     classDef.setDeclaration(declaration);
 
-    // Each entry becomes a private nested mixin interface annotated with @JsonDeserialize.
+    Map<JacksonModuleEntryDto, String> mixinNames = new LinkedHashMap<>();
     for (JacksonModuleEntryDto entry : entries) {
-      declaration.addNestedType(createMixinInterface(entry));
+      String baseName = entry.dtoType().getSimpleName() + "Mixin";
+      String name = baseName;
+      int suffix = 2;
+      while (mixinNames.containsValue(name)) {
+        name = baseName + suffix++;
+      }
+      mixinNames.put(entry, name);
+      declaration.addNestedType(createMixinInterface(entry, name));
       // The builder type appears as a literal in the @JsonDeserialize(builder = ...) member
       // and therefore must be imported explicitly.
       classDef.addImport(entry.generatedType());
     }
 
-    declaration.addConstructor(createConstructor(entries));
+    declaration.addConstructor(createConstructor(mixinNames));
 
     return classDef;
   }
 
-  private static InterfaceDeclarationDto createMixinInterface(JacksonModuleEntryDto entry) {
+  private static InterfaceDeclarationDto createMixinInterface(
+      JacksonModuleEntryDto entry, String name) {
     return InterfaceDeclarationDtoBuilder.create()
-        .name(entry.dtoType().getClassName() + "Mixin")
+        .name(name)
         .visibility(AccessModifier.PRIVATE)
         .annotation(
             a ->
@@ -197,17 +207,17 @@ public class JacksonModuleGenerator {
         .build();
   }
 
-  private static ConstructorDto createConstructor(Set<JacksonModuleEntryDto> entries) {
+  private static ConstructorDto createConstructor(Map<JacksonModuleEntryDto, String> entries) {
     ConstructorDto constructor =
         ConstructorDtoBuilder.create().visibility(AccessModifier.PUBLIC).build();
 
     MethodCodeDto code = new MethodCodeDto();
     int index = 0;
-    for (JacksonModuleEntryDto entry : entries) {
+    for (JacksonModuleEntryDto entry : entries.keySet()) {
       String dtoLabel = "dto" + index;
       String mixinLabel = "mixin" + index;
       code.addArgument(dtoLabel, entry.dtoType());
-      code.addArgument(mixinLabel, entry.dtoType().getClassName() + "Mixin");
+      code.addArgument(mixinLabel, entries.get(entry));
       code.append("setMixInAnnotation($%s:T.class, $%s:L.class);", dtoLabel, mixinLabel);
       index++;
     }

@@ -24,8 +24,10 @@
 
 package org.javahelpers.codegen.util;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -124,18 +126,22 @@ public final class JavadocExampleValues {
    *     STRING_EXAMPLE}
    * @param exampleResolver resolves a type to a custom example snippet, used when no built-in
    *     example value applies (e.g. {@code SponsorDtoBuilder.create().build()})
+   * @param typeReference registers a type reference in the receiving code template
    * @return an Optional containing the example value, or empty if no example is available
    */
   public static Optional<String> getExampleValue(
-      TypeName typeName, String fieldName, Function<TypeName, Optional<String>> exampleResolver) {
+      TypeName typeName,
+      String fieldName,
+      Function<TypeName, Optional<String>> exampleResolver,
+      Function<TypeName, String> typeReference) {
     return resolvePrimitive(typeName)
-        .or(() -> resolveCollection(typeName, fieldName, exampleResolver))
-        .or(() -> resolveArray(typeName, fieldName, exampleResolver))
-        .or(() -> resolveOptional(typeName, fieldName, exampleResolver))
-        .or(() -> resolveCommonType(typeName))
+        .or(() -> resolveCollection(typeName, fieldName, exampleResolver, typeReference))
+        .or(() -> resolveArray(typeName, fieldName, exampleResolver, typeReference))
+        .or(() -> resolveOptional(typeName, fieldName, exampleResolver, typeReference))
+        .or(() -> resolveCommonType(typeName, typeReference))
         .or(() -> resolveString(typeName, fieldName))
-        .or(() -> resolveEmptyConstructor(typeName))
-        .or(() -> resolveCustomExample(typeName, exampleResolver));
+        .or(() -> resolveEmptyConstructor(typeName, typeReference))
+        .or(() -> exampleResolver.apply(typeName));
   }
 
   private static Optional<String> resolvePrimitive(TypeName typeName) {
@@ -146,17 +152,24 @@ public final class JavadocExampleValues {
   }
 
   private static Optional<String> resolveCollection(
-      TypeName typeName, String fieldName, Function<TypeName, Optional<String>> exampleResolver) {
+      TypeName typeName,
+      String fieldName,
+      Function<TypeName, Optional<String>> exampleResolver,
+      Function<TypeName, String> typeReference) {
     if (typeName instanceof TypeNameList listType && listType.isParameterized()) {
-      return getElementExample(listType, fieldName, exampleResolver)
-          .map(elementExample -> "List.of(" + elementExample + ")");
+      return getElementExample(listType, fieldName, exampleResolver, typeReference)
+          .map(
+              elementExample ->
+                  typeReference.apply(TypeName.of(List.class)) + ".of(" + elementExample + ")");
     }
     if (typeName instanceof TypeNameSet setType && setType.isParameterized()) {
-      return getElementExample(setType, fieldName, exampleResolver)
-          .map(elementExample -> "Set.of(" + elementExample + ")");
+      return getElementExample(setType, fieldName, exampleResolver, typeReference)
+          .map(
+              elementExample ->
+                  typeReference.apply(TypeName.of(Set.class)) + ".of(" + elementExample + ")");
     }
     if (typeName instanceof TypeNameMap mapType && mapType.isParameterized()) {
-      return resolveMap(mapType, fieldName, exampleResolver);
+      return resolveMap(mapType, fieldName, exampleResolver, typeReference);
     }
     return Optional.empty();
   }
@@ -173,49 +186,78 @@ public final class JavadocExampleValues {
   private static Optional<String> getElementExample(
       TypeNameCollection collectionType,
       String fieldName,
-      Function<TypeName, Optional<String>> exampleResolver) {
-    return getExampleValue(collectionType.getElementType(), fieldName, exampleResolver)
+      Function<TypeName, Optional<String>> exampleResolver,
+      Function<TypeName, String> typeReference) {
+    return getExampleValue(
+            collectionType.getElementType(), fieldName, exampleResolver, typeReference)
         .or(() -> exampleResolver.apply(collectionType.getElementType()));
   }
 
   private static Optional<String> resolveArray(
-      TypeName typeName, String fieldName, Function<TypeName, Optional<String>> exampleResolver) {
+      TypeName typeName,
+      String fieldName,
+      Function<TypeName, Optional<String>> exampleResolver,
+      Function<TypeName, String> typeReference) {
     if (typeName instanceof TypeNameArray arrayType) {
       TypeName elementType = arrayType.getTypeOfArray();
-      return getExampleValue(elementType, fieldName, exampleResolver)
+      return getExampleValue(elementType, fieldName, exampleResolver, typeReference)
           .map(
               elementExample ->
-                  "new " + elementType.getClassName() + "[] {" + elementExample + "}");
+                  "new " + typeReference.apply(elementType) + "[] {" + elementExample + "}");
     }
     return Optional.empty();
   }
 
   private static Optional<String> resolveMap(
-      TypeNameMap mapType, String fieldName, Function<TypeName, Optional<String>> exampleResolver) {
-    Optional<String> keyExample = getExampleValue(mapType.getKeyType(), fieldName, exampleResolver);
+      TypeNameMap mapType,
+      String fieldName,
+      Function<TypeName, Optional<String>> exampleResolver,
+      Function<TypeName, String> typeReference) {
+    Optional<String> keyExample =
+        getExampleValue(mapType.getKeyType(), fieldName, exampleResolver, typeReference);
     Optional<String> valueExample =
-        getExampleValue(mapType.getValueType(), fieldName, exampleResolver);
+        getExampleValue(mapType.getValueType(), fieldName, exampleResolver, typeReference);
     if (keyExample.isPresent() && valueExample.isPresent()) {
-      return Optional.of("Map.of(" + keyExample.get() + ", " + valueExample.get() + ")");
+      return Optional.of(
+          typeReference.apply(TypeName.of(Map.class))
+              + ".of("
+              + keyExample.get()
+              + ", "
+              + valueExample.get()
+              + ")");
     }
     return Optional.empty();
   }
 
   private static Optional<String> resolveOptional(
-      TypeName typeName, String fieldName, Function<TypeName, Optional<String>> exampleResolver) {
+      TypeName typeName,
+      String fieldName,
+      Function<TypeName, Optional<String>> exampleResolver,
+      Function<TypeName, String> typeReference) {
     if (typeName.is(Optional.class)) {
       return typeName
           .getInnerType()
-          .flatMap(innerType -> getExampleValue(innerType, fieldName, exampleResolver))
-          .map(inner -> "Optional.of(" + inner + ")");
+          .flatMap(
+              innerType -> getExampleValue(innerType, fieldName, exampleResolver, typeReference))
+          .map(inner -> typeReference.apply(TypeName.of(Optional.class)) + ".of(" + inner + ")");
     }
     return Optional.empty();
   }
 
-  private static Optional<String> resolveCommonType(TypeName typeName) {
+  private static Optional<String> resolveCommonType(
+      TypeName typeName, Function<TypeName, String> typeReference) {
     String fqn = typeName.getFullQualifiedName();
     if (fqn != null && COMMON_TYPE_EXAMPLES.containsKey(fqn)) {
-      return Optional.of(COMMON_TYPE_EXAMPLES.get(fqn));
+      String example = COMMON_TYPE_EXAMPLES.get(fqn);
+      String prefix = typeName.getSimpleName();
+      if (example.startsWith("new " + prefix + "(")) {
+        return Optional.of(
+            "new " + typeReference.apply(typeName) + example.substring(4 + prefix.length()));
+      }
+      return Optional.of(
+          example.startsWith(prefix + ".")
+              ? typeReference.apply(typeName) + example.substring(prefix.length())
+              : example);
     }
     return Optional.empty();
   }
@@ -230,15 +272,11 @@ public final class JavadocExampleValues {
     return Optional.empty();
   }
 
-  private static Optional<String> resolveEmptyConstructor(TypeName typeName) {
+  private static Optional<String> resolveEmptyConstructor(
+      TypeName typeName, Function<TypeName, String> typeReference) {
     if (typeName.hasEmptyConstructor()) {
-      return Optional.of("new " + typeName.getClassName() + "()");
+      return Optional.of("new " + typeReference.apply(typeName.getRawType()) + "()");
     }
     return Optional.empty();
-  }
-
-  private static Optional<String> resolveCustomExample(
-      TypeName typeName, Function<TypeName, Optional<String>> exampleResolver) {
-    return exampleResolver.apply(typeName);
   }
 }
