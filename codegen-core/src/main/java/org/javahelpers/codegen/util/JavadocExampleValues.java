@@ -185,7 +185,7 @@ public final class JavadocExampleValues {
       return getExampleValue(elementType, fieldName, exampleResolver)
           .map(
               elementExample ->
-                  "new " + elementType.getClassName() + "[] {" + elementExample + "}");
+                  "new " + elementType.getSimpleName() + "[] {" + elementExample + "}");
     }
     return Optional.empty();
   }
@@ -232,7 +232,7 @@ public final class JavadocExampleValues {
 
   private static Optional<String> resolveEmptyConstructor(TypeName typeName) {
     if (typeName.hasEmptyConstructor()) {
-      return Optional.of("new " + typeName.getClassName() + "()");
+      return Optional.of("new " + typeName.getSimpleName() + "()");
     }
     return Optional.empty();
   }

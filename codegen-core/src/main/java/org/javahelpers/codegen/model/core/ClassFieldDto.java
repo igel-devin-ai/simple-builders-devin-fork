@@ -26,19 +26,23 @@ package org.javahelpers.codegen.model.core;
 
 import static org.javahelpers.codegen.enums.AccessModifier.PRIVATE;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
 
 /**
  * Represents a field declaration in the generated class.
@@ -72,6 +76,9 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   /** Field javadoc. */
   private JavadocDto javadoc;
 
+  /** List of annotations on this field. */
+  private final List<AnnotationDto> annotations = new ArrayList<>();
+
   /** Types to import for this field (e.g., TrackedValue, the boxed inner type). */
   private final Set<ImportStatement> fieldTypeImports = new LinkedHashSet<>();
 
@@ -91,7 +98,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
   /**
    * Returns the field type.
    *
-   * @return the field type
+   * @return the field type, e.g. {@code new TypeName("java.util", "List")}
    */
   public TypeName getFieldType() {
     return fieldType;
@@ -147,7 +154,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
    * @param memberName the name of the static member
    */
   public void addStaticImport(TypeName type, String memberName) {
-    TypeName typeRaw = new TypeName(type.getPackageName(), type.getClassName());
+    TypeName typeRaw = type instanceof TypeNameGeneric generic ? generic.getRawType() : type;
     this.fieldTypeImports.add(new StaticImport(typeRaw, memberName));
   }
 
@@ -194,6 +201,24 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
 
   public void setJavadoc(JavadocDto javadoc) {
     this.javadoc = javadoc;
+  }
+
+  /**
+   * Returns the list of annotations on this field.
+   *
+   * @return list of annotations
+   */
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
+  }
+
+  /**
+   * Adds an annotation to this field.
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    this.annotations.add(annotation);
   }
 
   public ValueExpression getLiteralInitializer() {
@@ -245,6 +270,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
         .append(isStatic, that.isStatic)
         .append(isFinal, that.isFinal)
         .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
         .append(fieldTypeImports, that.fieldTypeImports)
         .isEquals();
   }
@@ -259,6 +285,7 @@ public class ClassFieldDto implements ClassFieldDtoBuilder.With {
         .append(isStatic)
         .append(isFinal)
         .append(javadoc)
+        .append(annotations)
         .append(fieldTypeImports)
         .toHashCode();
   }

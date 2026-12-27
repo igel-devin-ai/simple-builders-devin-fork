@@ -51,6 +51,8 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
@@ -1105,6 +1107,147 @@ class TypeDeclarationGenerationTest {
     return constant;
   }
 
+  /** A field carries a marker annotation, rendered above the field declaration. */
+  @Test
+  void rendersFieldWithMarkerAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f -> f.fieldName("value").fieldType(String.class).annotation(Deprecated.class))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          @Deprecated
+          private String value;
+        }
+        """,
+        classDef);
+    assertCompiles(generate(classDef));
+  }
+
+  /** A field annotation with members renders the member values. */
+  @Test
+  void rendersFieldAnnotationWithMembers() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Validate")
+                                        .addMemberString("since", "2.0")
+                                        .addMemberBoolean("required", true)))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Validate(since = \"2.0\", required = true)"), generated);
+  }
+
+  /** An annotation member holding another annotation renders nested. */
+  @Test
+  void rendersFieldAnnotationWithNestedAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Wrapper")
+                                        .addMemberAnnotation(
+                                            "value",
+                                            n -> n.annotationType("com.example", "Inner"))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Wrapper(@Inner)"), generated);
+  }
+
+  /** An interface constant carries annotations like class fields do. */
+  @Test
+  void rendersInterfaceConstantWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            InterfaceDeclarationDtoBuilder.create()
+                .name("Sample")
+                .visibility(AccessModifier.PUBLIC)
+                .constantField(
+                    f ->
+                        f.fieldName("COUNT")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .isStatic()
+                            .isFinal()
+                            .literalInitializer("1")
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated"), generated);
+    assertTrue(generated.contains("int COUNT = 1;"), generated);
+    assertCompilesAs("com.example.Sample", generated);
+  }
+
+  /** A record component carries annotations in the record header. */
+  @Test
+  void rendersRecordComponentWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            RecordDeclarationDtoBuilder.create()
+                .name("Point")
+                .visibility(AccessModifier.PUBLIC)
+                .component(
+                    f ->
+                        f.fieldName("x")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated int x"), generated);
+    assertCompilesAs("com.example.Point", generated);
+  }
+
+  /** The annotation type of a field annotation is import-collected and rendered by simple name. */
+  @Test
+  void collectsFieldAnnotationTypeImport() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(b -> b.annotationType("com.other", "Tag")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("import com.other.Tag;"), generated);
+    assertTrue(generated.contains("@Tag"), generated);
+  }
+
   private static String generate(GenerationTargetDto classDef) throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     new RoasterCodeGenerator(
@@ -1121,7 +1264,7 @@ class TypeDeclarationGenerationTest {
     assertNormalizedEquals(
         expected,
         generate(classDef),
-        "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
+        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
   }
 
   /** Compiles generated source and optional consumers with the shared compile-testing support. */
@@ -1169,5 +1312,45 @@ class TypeDeclarationGenerationTest {
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
     return target;
+  }
+
+  @Test
+  void nestedClassLiteralCompilesWithDirectNestedImport() throws Exception {
+    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
+    var declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .annotation(a -> a.annotationType("lib", "Meta").addMemberClass("value", nested))
+            .build();
+    String source = generate(target("com.example", declaration));
+    assertTrue(source.contains("@Meta(Value.class)"), source);
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer { public static class Value {} }",
+        "package lib;\npublic @interface Meta { Class<?> value(); }");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void annotatedArrayInNestedOwnerCompiles(boolean arrayAnnotation) throws Exception {
+    TypeName value = new TypeName("lib", "Value");
+    var array = new TypeNameArray(value);
+    (arrayAnnotation ? array : value)
+        .addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var owner = new TypeNameGeneric(new TypeName("lib", "Outer"), array);
+    var declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .field(f -> f.fieldName("value").fieldType(new TypeNameNested(owner, "Inner")))
+            .build();
+    String source = generate(target("com.example", declaration));
+    assertTrue(source.contains("[]") && source.contains("@Mark"), source);
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer<T> { public class Inner {} }",
+        "package lib;\npublic class Value {}",
+        "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
   }
 }

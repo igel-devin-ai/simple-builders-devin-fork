@@ -573,7 +573,7 @@ public final class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
-    return typedMember(key, type.getClassName() + ".class", type, ValueExpression.Kind.CLASS);
+    return typedMember(key, type.getSimpleName() + ".class", type, ValueExpression.Kind.CLASS);
   }
 
   /**
@@ -596,7 +596,10 @@ public final class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
     TypeName type = TypeName.of(constant.getDeclaringClass());
     return typedMember(
-        key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
+        key,
+        type.getSimpleName() + "." + constant.name(),
+        type,
+        ValueExpression.Kind.ENUM_CONSTANT);
   }
 
   /**

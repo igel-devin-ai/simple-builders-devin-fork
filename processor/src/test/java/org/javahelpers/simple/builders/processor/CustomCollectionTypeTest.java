@@ -618,4 +618,35 @@ class CustomCollectionTypeTest {
         generatedCode, "public UnmodifiableListDtoBuilder items(List<String> items)");
     ProcessorAsserts.assertContaining(generatedCode, "this.items = changedValue(items)");
   }
+
+  @Test
+  void nestedConcreteCollectionsCompileAllCopyOnWriteConstructors() {
+    var library =
+        ProcessorTestUtils.forSource(
+            """
+        package lib;
+        public class Outer {
+          public static class Values<T> extends java.util.ArrayList<T> {
+            public Values() {}
+            public Values(java.util.Collection<? extends T> values) { super(values); }
+          }
+        }
+        """);
+    var dto =
+        ProcessorTestUtils.forSource(
+            """
+        package test;
+        @org.javahelpers.simple.builders.core.annotations.SimpleBuilder
+        public class Dto {
+          private lib.Outer.Values<String> values;
+          public lib.Outer.Values<String> getValues() { return values; }
+          public void setValues(lib.Outer.Values<String> values) { this.values = values; }
+        }
+        """);
+    Compilation compilation = compile(dto, library);
+    String generated = loadGeneratedSource(compilation, "DtoBuilder");
+    assertGenerationSucceeded(compilation, "DtoBuilder", generated);
+    ProcessorAsserts.assertContaining(generated, "new Values<>(");
+    ProcessorAsserts.assertNotContaining(generated, "new Outer.Values", "java.util.Outer");
+  }
 }

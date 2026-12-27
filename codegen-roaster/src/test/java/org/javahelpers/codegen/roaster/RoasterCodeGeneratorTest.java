@@ -1009,7 +1009,7 @@ class RoasterCodeGeneratorTest {
     assertNormalizedEquals(
         expected,
         generate(classDef).generatedSource(),
-        "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
+        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
   }
 
   /** A builder-style DTO: private target field, one delegating setter, one build method. */
@@ -1020,7 +1020,7 @@ class RoasterCodeGeneratorTest {
     return target(
         builderType.getPackageName(),
         ClassDeclarationDtoBuilder.create()
-            .name(builderType.getClassName())
+            .name(builderType.getSimpleName())
             .visibility(AccessModifier.PUBLIC)
             .field(
                 f ->

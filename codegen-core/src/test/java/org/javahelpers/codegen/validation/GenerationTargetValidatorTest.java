@@ -122,44 +122,25 @@ class GenerationTargetValidatorTest {
   }
 
   @Test
-  void nestedArrayInAnnotationMemberFails() {
+  void duplicateFieldAnnotationsFail() {
     GenerationTargetDto target =
         target(
             ClassDeclarationDtoBuilder.create()
                 .name("Target")
-                .annotation(
-                    a ->
-                        a.annotationType("com.example", "Meta")
-                            .member(
-                                "nested",
-                                org.javahelpers.codegen.model.expression.ValueExpression.array(
-                                    org.javahelpers.codegen.model.expression.ValueExpression.array(
-                                        org.javahelpers.codegen.model.expression.ValueExpression
-                                            .string("x")))))
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(Deprecated.class)
+                            .annotation(Deprecated.class))
                 .build());
     var exception =
         assertThrows(
-            CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
-    assertTrue(exception.getMessage().contains("Nested array"), exception::getMessage);
-  }
-
-  @Test
-  void flatArrayInAnnotationMemberIsAllowed() {
-    GenerationTargetDto target =
-        target(
-            ClassDeclarationDtoBuilder.create()
-                .name("Target")
-                .annotation(
-                    a ->
-                        a.annotationType("com.example", "Meta")
-                            .addMemberArray(
-                                "names",
-                                org.javahelpers.codegen.model.expression.ValueExpression.string(
-                                    "x"),
-                                org.javahelpers.codegen.model.expression.ValueExpression.string(
-                                    "y")))
-                .build());
-    assertDoesNotThrow(() -> GenerationTargetValidator.validate(target));
+            CodeGenerationException.class,
+            () -> GenerationTargetValidator.validate(target, name -> java.util.Optional.of(false)));
+    assertTrue(
+        exception.getMessage().contains("Duplicate non-repeatable annotation"),
+        exception::getMessage);
   }
 
   @Test
@@ -1074,5 +1055,46 @@ class GenerationTargetValidatorTest {
       String expectedMessage, GenerationTargetDto target) {
     var exception = assertThrows(CodeGenerationException.class, () -> validate(target));
     assertTrue(exception.getMessage().contains(expectedMessage), exception::getMessage);
+  }
+
+  @Test
+  void nestedArrayInAnnotationMemberFails() {
+    GenerationTargetDto target =
+        target(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .annotation(
+                    a ->
+                        a.annotationType("com.example", "Meta")
+                            .member(
+                                "nested",
+                                org.javahelpers.codegen.model.expression.ValueExpression.array(
+                                    org.javahelpers.codegen.model.expression.ValueExpression.array(
+                                        org.javahelpers.codegen.model.expression.ValueExpression
+                                            .string("x")))))
+                .build());
+    var exception =
+        assertThrows(
+            CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
+    assertTrue(exception.getMessage().contains("Nested array"), exception::getMessage);
+  }
+
+  @Test
+  void flatArrayInAnnotationMemberIsAllowed() {
+    GenerationTargetDto target =
+        target(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .annotation(
+                    a ->
+                        a.annotationType("com.example", "Meta")
+                            .addMemberArray(
+                                "names",
+                                org.javahelpers.codegen.model.expression.ValueExpression.string(
+                                    "x"),
+                                org.javahelpers.codegen.model.expression.ValueExpression.string(
+                                    "y")))
+                .build());
+    assertDoesNotThrow(() -> GenerationTargetValidator.validate(target));
   }
 }

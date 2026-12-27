@@ -483,4 +483,29 @@ class AddToMapTest {
 
     ProcessorAsserts.assertNotContaining(generatedCode, "addToRatings(");
   }
+
+  @Test
+  void customStringKeyDoesNotGetStringOnlyVarargsExample() {
+    var key =
+        ProcessorTestUtils.forSource(
+            """
+        package lib;
+        public class String {}
+        """);
+    var dto =
+        ProcessorTestUtils.forSource(
+            """
+        package test;
+        @org.javahelpers.simple.builders.core.annotations.SimpleBuilder
+        public class Dto {
+          private java.util.Map<lib.String, Integer> values;
+          public java.util.Map<lib.String, Integer> getValues() { return values; }
+          public void setValues(java.util.Map<lib.String, Integer> values) { this.values = values; }
+        }
+        """);
+    Compilation compilation = compile(dto, key);
+    String generated = loadGeneratedSource(compilation, "DtoBuilder");
+    assertGenerationSucceeded(compilation, "DtoBuilder", generated);
+    ProcessorAsserts.assertNotContaining(generated, "Map.entry(\"key\"");
+  }
 }

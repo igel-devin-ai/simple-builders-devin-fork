@@ -328,8 +328,8 @@ class BuilderProcessorTest {
         "[DEBUG] simple-builders: Starting BuilderProcessor...",
         "[DEBUG] simple-builders: Loaded global configuration from compiler arguments: BuilderConfiguration[verbose=ENABLED]",
         "[DEBUG] simple-builders: Initializing generator registry",
-        "[DEBUG] simple-builders: ├─ Loaded 18 method generators and 10 builder enhancers total",
-        "[DEBUG] simple-builders: └─ Initialized GeneratorRegistry with 18 method generators and 10 builder",
+        "[DEBUG] simple-builders: ├─ Loaded 19 method generators and 10 builder enhancers total",
+        "[DEBUG] simple-builders: └─ Initialized GeneratorRegistry with 19 method generators and 10 builder",
         // Round 1 — start
         "[DEBUG] simple-builders: PROCESSING ROUND START",
         "[DEBUG] simple-builders: Found 1 annotated elements.",
@@ -2945,7 +2945,7 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertingResult(
         generatedCode,
         contains("public PrimAndArrayBuilder count(IntSupplier countSupplier)"),
-        contains("public PrimAndArrayBuilder names(Supplier"),
+        notContains("public PrimAndArrayBuilder names(Supplier"),
         notContains("public PrimAndArrayBuilder count(Consumer"),
         contains("public PrimAndArrayBuilder names(Consumer<ArrayListBuilder<String>>"));
   }
@@ -3129,12 +3129,14 @@ class BuilderProcessorTest {
         // primitive int: direct and specialized supplier
         contains("public HasMixedBuilder a(int a)"),
         contains("public HasMixedBuilder a(IntSupplier aSupplier)"),
-        // array String[]: varargs, supplier, List parameter, and ArrayListBuilder consumer
+        // array String[]: varargs, List parameter, and ArrayListBuilder consumer - no supplier
         contains("public HasMixedBuilder names(String... names)"),
-        contains("public HasMixedBuilder names(Supplier<String[]> namesSupplier)"),
+        notContains("public HasMixedBuilder names(Supplier<String[]> namesSupplier)"),
         contains("public HasMixedBuilder names(List<String> names)"),
         contains(
             "public HasMixedBuilder names(Consumer<ArrayListBuilder<String>> namesBuilderConsumer)"),
+        // array String[]: addTo helpers instead of the dropped supplier
+        contains("public HasMixedBuilder addToNames(String element)"),
         // List<String>: direct, varargs convenience and consumer with ArrayListBuilder
         contains("public HasMixedBuilder list(List<String> list)"),
         contains("public HasMixedBuilder list(String... list)"),
@@ -3171,14 +3173,15 @@ class BuilderProcessorTest {
     // Then
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
-    // Arrays should get setter, supplier, List parameter, and ArrayListBuilder consumer
+    // Arrays should get setter, List parameter, and ArrayListBuilder consumer - no supplier
     ProcessorAsserts.assertingResult(
         generatedCode,
-        contains("public HasObjectArrayBuilder names(Supplier<String[]> namesSupplier)"),
+        notContains("public HasObjectArrayBuilder names(Supplier<String[]> namesSupplier)"),
         contains("public HasObjectArrayBuilder names(String... names)"),
         notContains("public HasObjectArrayBuilder names(String[] names)"),
         contains("public HasObjectArrayBuilder names(List<String> names)"),
         contains("Consumer<ArrayListBuilder<String>> namesBuilderConsumer"),
+        contains("public HasObjectArrayBuilder addToNames(String element)"),
         notContains("Consumer<HashSetBuilder"));
   }
 
@@ -3898,7 +3901,10 @@ class BuilderProcessorTest {
         generatedCode,
         "public OverloadedNamesBuilder names(List<String> names)",
         "public OverloadedNamesBuilder names(String... names)",
-        "public OverloadedNamesBuilder names(Supplier<String[]> namesSupplier)");
+        "public OverloadedNamesBuilder addToNames(String element)");
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        notContains("public OverloadedNamesBuilder names(Supplier<String[]> namesSupplier)"));
   }
 
   @Test

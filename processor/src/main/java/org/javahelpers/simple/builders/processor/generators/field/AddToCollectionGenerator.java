@@ -29,10 +29,12 @@ import static org.javahelpers.simple.builders.processor.generators.util.MethodGe
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
@@ -106,7 +108,8 @@ public class AddToCollectionGenerator implements MethodGenerator {
     TypeName fieldType = field.getFieldType();
 
     return (fieldType instanceof TypeNameList listType && listType.isParameterized())
-        || (fieldType instanceof TypeNameSet setType && setType.isParameterized());
+        || (fieldType instanceof TypeNameSet setType && setType.isParameterized())
+        || fieldType instanceof TypeNameArray;
   }
 
   @Override
@@ -136,19 +139,21 @@ public class AddToCollectionGenerator implements MethodGenerator {
               builderType,
               context);
       methods.add(addMethod);
+    } else if (fieldType instanceof TypeNameArray arrayType) {
+      methods.add(createAddToArrayMethod(field, arrayType, builderType, context));
     }
 
     return methods;
   }
 
-  private BuilderMethodDto createAddToCollectionMethod(
-      String originalFieldName,
-      String fieldNameInBuilder,
-      TypeName fieldType,
-      TypeName elementType,
+  private BuilderMethodDto createAddToArrayMethod(
+      BuilderFieldDto field,
+      TypeNameArray arrayType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    String methodName = "addTo" + StringUtils.capitalize(originalFieldName);
+    String originalFieldName = field.getOriginalFieldName();
+    TypeName elementType = arrayType.getTypeOfArray();
+    String methodName = addToMethodName(originalFieldName);
     BuilderMethodDto methodDto =
         BuilderMethodDtoBuilder.create()
             .methodName(methodName)
@@ -158,14 +163,78 @@ public class AddToCollectionGenerator implements MethodGenerator {
             .build();
     MethodGeneratorUtil.applySafeVarargsIfNeeded(methodDto, elementType);
 
-    String collectionImpl;
+    methodDto.setCode(
+        """
+        $elementType:T[] newArray;
+        if (this.$fieldName:N.isSet()) {
+          newArray = Arrays.copyOf(this.$fieldName:N.value(), this.$fieldName:N.value().length + 1);
+        } else {
+          newArray = new $elementType:T[1];
+        }
+        newArray[newArray.length - 1] = element;
+        this.$fieldName:N = $TrackedValue.changedValue:T(newArray);
+        return this;
+        """);
+    methodDto.addArgument("elementType", elementType);
+    methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
+    methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.getMethodCodeDto().addCodeBlockImport(java.util.Arrays.class);
+    methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
+
+    methodDto.setJavadoc(
+        JavadocDtoBuilder.create()
+            .description("Adds a single element to <code>%s</code>.", originalFieldName)
+            .param("element", "the element to add")
+            .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
+            .build());
+
+    addExampleChainFragment(methodDto, elementType, originalFieldName, context::resolveBuilderType);
+
+    return methodDto;
+  }
+
+  /**
+   * Builds the method name of the single-element add helper for a field: {@code addTo} plus the
+   * capitalized original field name. Shared with other generators producing {@code addToX}
+   * overloads so all variants of the helper carry the same name.
+   *
+   * @param originalFieldName the original field name
+   * @return the capitalized add-helper method name
+   */
+  static String addToMethodName(String originalFieldName) {
+    return "addTo" + StringUtils.capitalize(originalFieldName);
+  }
+
+  private BuilderMethodDto createAddToCollectionMethod(
+      String originalFieldName,
+      String fieldNameInBuilder,
+      TypeName fieldType,
+      TypeName elementType,
+      TypeName builderType,
+      BuilderProcessingContext context) {
+    String methodName = addToMethodName(originalFieldName);
+    BuilderMethodDto methodDto =
+        BuilderMethodDtoBuilder.create()
+            .methodName(methodName)
+            .returnType(builderType)
+            .parameter(el -> el.parameterName("element").parameterTypeName(elementType))
+            .modifier(getMethodAccessModifier(context))
+            .build();
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(methodDto, elementType);
+
+    TypeName collectionImplType;
     TypeName collectionVarType;
     if (fieldType instanceof TypeNameList listType) {
-      collectionImpl = listType.isConcreteImplementation() ? listType.getClassName() : "ArrayList";
+      collectionImplType =
+          listType.isConcreteImplementation()
+              ? listType.getRawType()
+              : TypeName.of(ArrayList.class);
       collectionVarType = fieldType;
     } else if (fieldType instanceof TypeNameSet setType) {
-      collectionImpl =
-          setType.isConcreteImplementation() ? setType.getClassName() : "LinkedHashSet";
+      collectionImplType =
+          setType.isConcreteImplementation()
+              ? setType.getRawType()
+              : TypeName.of(LinkedHashSet.class);
       collectionVarType = fieldType;
     } else {
       throw new IllegalArgumentException("Unsupported field type: " + fieldType);
@@ -183,7 +252,6 @@ public class AddToCollectionGenerator implements MethodGenerator {
         this.$fieldName:N = $TrackedValue.changedValue:T(newCollection);
         return this;
         """);
-    TypeName collectionImplType = new TypeName("java.util", collectionImpl);
 
     methodDto.addArgument("collectionVarType", collectionVarType);
     methodDto.addArgument("collectionImpl", collectionImplType);

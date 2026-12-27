@@ -72,6 +72,7 @@ class DtoBuilderCopyTest {
                 .literalInitializer("\"value\"")
                 .javadoc(javadoc())
                 .fieldTypeImport(String.class)
+                .annotation(annotation())
                 .build(),
             ClassDeclarationDtoBuilder.create()
                 .name("Target")
@@ -256,15 +257,18 @@ class DtoBuilderCopyTest {
   }
 
   private static JavadocDto javadoc() {
-    return JavadocDtoBuilder.create()
-        .description("100% literal")
-        .tag("return", "a value")
-        .exampleUsageCodeBlock(
-            b ->
-                b.codeFormat("$value:N")
-                    .codeArgument("value", "example")
-                    .codeBlockImport(String.class))
-        .build();
+    JavadocDto result =
+        JavadocDtoBuilder.create()
+            .description("100% literal")
+            .tag("return", "a value")
+            .exampleUsageCodeBlock(
+                b ->
+                    b.codeFormat("$value:N")
+                        .codeArgument("value", "example")
+                        .codeBlockImport(String.class))
+            .build();
+    result.setDescription("A value");
+    return result;
   }
 
   private static MethodParameterDto parameter() {

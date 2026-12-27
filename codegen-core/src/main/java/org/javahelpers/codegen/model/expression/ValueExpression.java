@@ -172,7 +172,7 @@ public class ValueExpression {
    */
   public ValueExpression(AnnotationDto annotation) {
     this.annotation = Objects.requireNonNull(annotation, "annotation cannot be null");
-    this.value = annotation.getAnnotationType().getClassName();
+    this.value = annotation.getAnnotationType().getSimpleName();
     this.referencedType = annotation.getAnnotationType();
     this.kind = Kind.ANNOTATION;
     this.template = null;
