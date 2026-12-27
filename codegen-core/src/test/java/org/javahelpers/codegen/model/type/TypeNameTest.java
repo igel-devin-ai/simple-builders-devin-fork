@@ -245,9 +245,8 @@ class TypeNameTest {
 
   @Test
   void typeNameNested_rejectsDottedSimpleNames() {
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> new TypeNameNested(new TypeName("alpha", "Outer"), "Inner.Deep"));
+    TypeName enclosing = new TypeName("alpha", "Outer");
+    assertThrows(IllegalArgumentException.class, () -> new TypeNameNested(enclosing, "Inner.Deep"));
   }
 
   @Test

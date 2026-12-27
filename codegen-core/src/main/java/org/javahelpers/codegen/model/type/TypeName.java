@@ -98,7 +98,9 @@ public class TypeName {
    * @return class name of type {@code java.lang.String}
    */
   public String getClassName() {
-    return className;
+    // For a top-level type the class name is the simple name; subclasses modeling nesting or
+    // type structure override this to carry the in-package class path instead.
+    return getSimpleName();
   }
 
   /**
