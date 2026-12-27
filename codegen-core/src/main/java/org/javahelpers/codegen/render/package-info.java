@@ -22,10 +22,11 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.render;
-
 /**
  * Backend-independent rendering of codegen model types into Java source text: type and annotation
  * rendering with collision-aware qualification, value expressions and code template resolution.
  * Backends consume this layer and only implement their own source-text handoff.
  */
+
+package org.javahelpers.codegen.render;
+
