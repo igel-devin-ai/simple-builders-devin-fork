@@ -26,8 +26,11 @@ package org.javahelpers.codegen.util;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -176,6 +179,10 @@ public final class JavaSignatures {
    * @param method method model
    * @return method signature
    */
+  public static String methodSignature(MethodDto method) {
+    return methodSignature(method, Map.of());
+  }
+
   /**
    * Deduplicates methods by their erased signature, keeping the first occurrence. Any backend
    * emitting methods must not emit duplicate signatures, so this safety net lives next to the
@@ -186,12 +193,12 @@ public final class JavaSignatures {
    * @param duplicateWarning consumer receiving a warning for every dropped duplicate
    * @return methods without duplicate signatures, in original order
    */
-  public static java.util.List<MethodDto> deduplicateBySignature(
-      java.util.List<MethodDto> methods,
-      java.util.Map<String, TypeName> typeVariableUpperBounds,
-      java.util.function.Consumer<String> duplicateWarning) {
-    java.util.Set<String> seenSignatures = new java.util.HashSet<>();
-    java.util.List<MethodDto> deduplicated = new java.util.ArrayList<>(methods.size());
+  public static List<MethodDto> deduplicateBySignature(
+      List<MethodDto> methods,
+      Map<String, TypeName> typeVariableUpperBounds,
+      Consumer<String> duplicateWarning) {
+    Set<String> seenSignatures = new HashSet<>();
+    List<MethodDto> deduplicated = new ArrayList<>(methods.size());
     for (MethodDto method : methods) {
       String signature = methodSignature(method, typeVariableUpperBounds);
       if (seenSignatures.add(signature)) {
@@ -201,10 +208,6 @@ public final class JavaSignatures {
       }
     }
     return deduplicated;
-  }
-
-  public static String methodSignature(MethodDto method) {
-    return methodSignature(method, Map.of());
   }
 
   /**
