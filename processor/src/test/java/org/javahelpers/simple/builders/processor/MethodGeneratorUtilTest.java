@@ -39,12 +39,10 @@ import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.TypeElement;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.TypeInstantiation;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
-import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.processing.CodegenTask;
@@ -191,32 +189,16 @@ class MethodGeneratorUtilTest {
   }
 
   @Test
-  void concreteNestedCollectionConstructorsRegisterStructuralTypes() {
-    var element = TypeName.of(String.class);
-    var owner = new TypeNameNested(new TypeName("lib", "Outer"), "Values");
-    var template = new CodeTemplateDto();
-    var type = new TypeNameList(owner, List.of(element), element);
-    assertEquals(
-        "new $type0:T<>(values)",
-        MethodGeneratorUtil.wrapConcreteCollectionType(type, "values", template));
-    assertEquals(owner, template.getCodeArguments().get(0).getValue());
-  }
-
-  @Test
-  void builderBackedExamplesRegisterResolvedConstructorAndFactoryTypes() {
+  void builderBackedExamplesRenderConstructorAndFactoryTypes() {
     TypeName builder = new TypeNameNested(new TypeName("lib", "Outer"), "Builder");
     TypeName value = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
-    var constructorTemplate = new CodeTemplateDto();
     var constructor =
         new ResolvedBuilder(
             builder, new TypeInstantiation.ConstructorCall(), Optional.empty(), "finish");
     assertEquals(
-        Optional.of("new $type0:T().finish()"),
-        MethodGeneratorUtil.builderBackedExampleResolver(
-                ignored -> Optional.of(constructor), constructorTemplate::typeReference)
+        Optional.of("new Builder().finish()"),
+        MethodGeneratorUtil.builderBackedExampleResolver(ignored -> Optional.of(constructor))
             .apply(value));
-    assertEquals(builder, constructorTemplate.getCodeArguments().get(0).getValue());
-    var factoryTemplate = new CodeTemplateDto();
     var factory =
         new ResolvedBuilder(
             builder,
@@ -224,10 +206,8 @@ class MethodGeneratorUtilTest {
             Optional.empty(),
             "build");
     assertEquals(
-        Optional.of("$type0:T.builder().build()"),
-        MethodGeneratorUtil.builderBackedExampleResolver(
-                ignored -> Optional.of(factory), factoryTemplate::typeReference)
+        Optional.of("Value.builder().build()"),
+        MethodGeneratorUtil.builderBackedExampleResolver(ignored -> Optional.of(factory))
             .apply(value));
-    assertEquals(value, factoryTemplate.getCodeArguments().get(0).getValue());
   }
 }

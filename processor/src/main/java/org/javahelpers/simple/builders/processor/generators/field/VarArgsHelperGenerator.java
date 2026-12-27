@@ -27,7 +27,6 @@ package org.javahelpers.simple.builders.processor.generators.field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -153,14 +152,11 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     if (baseExpression == null) {
       return null;
     }
-    CodeTemplateDto constructor = new CodeTemplateDto();
-    String transform =
-        MethodGeneratorUtil.wrapConcreteCollectionType(fieldType, baseExpression, constructor);
+    String transform = MethodGeneratorUtil.wrapConcreteCollectionType(fieldType, baseExpression);
 
     BuilderMethodDto method =
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
-    constructor.getCodeArguments().forEach(method.getMethodCodeDto()::addCodeArgument);
     MethodGeneratorUtil.applySafeVarargsIfNeeded(method, parameterType);
     configureCollectionSpecifics(method, field, fieldType, context);
     return method;

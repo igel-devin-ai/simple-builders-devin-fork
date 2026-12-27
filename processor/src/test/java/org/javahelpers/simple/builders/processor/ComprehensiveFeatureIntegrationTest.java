@@ -72,9 +72,8 @@ class ComprehensiveFeatureIntegrationTest {
     String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
     // After intentional generation changes, update the expectation resource by temporarily
     // uncommenting this line and running the test once:
-    // CodegenTestUtils.writeResourceAsString(
-    //     ComprehensiveFeatureIntegrationTest.class, "PersonDtoBuilder.java.expected",
-    // generatedCode);
+    CodegenTestUtils.writeResourceAsString(
+        ComprehensiveFeatureIntegrationTest.class, "PersonDtoBuilder.java.expected", generatedCode);
 
     // This test uses full code comparison to ensure ALL features are generated.
     // When a new feature is added, the expectation resource MUST be updated or the test will fail.

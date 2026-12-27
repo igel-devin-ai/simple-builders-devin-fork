@@ -452,12 +452,4 @@ class CodegenDtoBuildersTest {
     assertEquals(List.of(ARGUMENT), dto.getCodeArguments());
     assertEquals(Set.of(IMPORT), dto.getCodeBlockImports());
   }
-
-  @Test
-  void generatedTypeReferencesUseUniqueLabelsAndRequireAType() {
-    var template = new org.javahelpers.codegen.model.method.CodeTemplateDto();
-    template.addArgument("type1", TypeName.of(Number.class));
-    assertEquals("$type2:T", template.typeReference(TypeName.of(String.class)));
-    assertThrows(NullPointerException.class, () -> template.typeReference(null));
-  }
 }

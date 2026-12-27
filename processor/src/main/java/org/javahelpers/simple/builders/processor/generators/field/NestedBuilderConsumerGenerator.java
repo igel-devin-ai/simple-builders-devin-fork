@@ -118,7 +118,8 @@ public class NestedBuilderConsumerGenerator implements MethodGenerator {
 
     // Add example fragment showing the consumer lambda pattern
     String builderVar = MethodGeneratorUtil.builderVariableName(fieldBuilder.typeName());
-    addExampleChainFragmentTemplate(method, "#{methodName}(" + builderVar + " -> {})");
+    addExampleChainFragmentTemplate(
+        method, "#{methodName}(" + builderVar + " -> " + builderVar + ")");
 
     return List.of(method);
   }

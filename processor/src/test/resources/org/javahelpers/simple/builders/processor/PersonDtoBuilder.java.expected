@@ -73,11 +73,9 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .addToMetadata("key", value -> value)
  *     .address(AddressDtoBuilder.create().build())
  *     .address(() -> AddressDtoBuilder.create().build())
- *     .address(addressDtoBuilder -> {
- *     })
+ *     .address(addressDtoBuilder -> addressDtoBuilder)
  *     .previousAddresses(List.of(AddressDtoBuilder.create().build()))
- *     .previousAddresses(t -> t.add(addressDtoBuilder -> {
- *     }))
+ *     .previousAddresses(t -> t.add(addressDtoBuilder -> addressDtoBuilder))
  *     .previousAddresses(AddressDtoBuilder.create().build(), AddressDtoBuilder.create().build())
  *     .previousAddressesUpdate(list -> list.stream().sorted().toList())
  *     .addToPreviousAddresses(AddressDtoBuilder.create().build())
@@ -181,8 +179,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.address(addressDtoBuilder -> {
-   * });
+   * builder.address(addressDtoBuilder -> addressDtoBuilder);
    * }</pre>
    *
    * @param addressBuilderConsumer consumer providing an instance of a builder for address
@@ -1130,8 +1127,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.previousAddresses(t -> t.add(addressDtoBuilder -> {
-   * }));
+   * builder.previousAddresses(t -> t.add(addressDtoBuilder -> addressDtoBuilder));
    * }</pre>
    *
    * @param previousAddressesBuilderConsumer consumer providing an instance of a builder for previousAddresses

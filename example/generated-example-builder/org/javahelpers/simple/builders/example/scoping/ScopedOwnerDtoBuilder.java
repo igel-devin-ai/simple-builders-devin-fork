@@ -34,8 +34,7 @@ import org.javahelpers.simple.builders.example.library.LibraryHelperDto;
  *     .sponsor(SponsorDto::new)
  *     .trusted(new TrustedHelperDto())
  *     .trusted(TrustedHelperDto::new)
- *     .trusted(trustedHelperDtoBuilder -> {
- *     })
+ *     .trusted(trustedHelperDtoBuilder -> trustedHelperDtoBuilder)
  *     .build();
  * }</pre>
  */
@@ -242,8 +241,7 @@ public final class ScopedOwnerDtoBuilder implements IBuilderBase<ScopedOwnerDto>
    * <h4>Example:</h4>
    * 
    * <pre>{@code
-   * builder.trusted(trustedHelperDtoBuilder -> {
-   * });
+   * builder.trusted(trustedHelperDtoBuilder -> trustedHelperDtoBuilder);
    * }</pre>
    * 
    * @param trustedBuilderConsumer consumer providing an instance of a builder for trusted

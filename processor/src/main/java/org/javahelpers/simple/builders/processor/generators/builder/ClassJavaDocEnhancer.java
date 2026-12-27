@@ -27,7 +27,6 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -101,31 +100,21 @@ public class ClassJavaDocEnhancer implements BuilderEnhancer {
     // Note: Methods are stored in BuilderFieldDto objects at this point (before
     // finalizeDefinition).
     JavadocCodeBlockDto classExampleBlock = new JavadocCodeBlockDto();
-    int exampleIndex = 0;
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
       for (BuilderMethodDto method : field.getMethods()) {
         String fragment = method.getExampleChainFragment();
         if (fragment == null) {
           continue;
         }
-        for (var argument : method.getExampleTemplate().getCodeArguments()) {
-          if (argument instanceof MethodCodeTypePlaceholder type) {
-            String label = "example" + exampleIndex + "_" + type.getLabel();
-            fragment = fragment.replace("$" + type.getLabel() + ":T", "$" + label + ":T");
-            classExampleBlock.addArgument(label, type.getValue());
-          }
-        }
-        exampleIndex++;
         // Class-level aggregation: indent and collect all fragments
         classExampleBlock.append("%s.%s".formatted(indentionString, fragment));
       }
     }
 
     if (classExampleBlock.hasCode()) {
-      String builderTypeName = classExampleBlock.typeReference(builderDto.getBuilderTypeName());
+      String builderTypeName = builderDto.getBuilderTypeName().getSimpleName();
       String openingLine =
-          "%s result = %s.create()"
-              .formatted(classExampleBlock.typeReference(targetType), builderTypeName);
+          "%s result = %s.create()".formatted(targetType.getSimpleName(), builderTypeName);
       classExampleBlock.setCodeFormat(openingLine + "\n" + classExampleBlock.getCodeFormat());
       classExampleBlock.append("%s.build();", indentionString);
       javadoc.setExampleUsageCodeBlock(classExampleBlock);

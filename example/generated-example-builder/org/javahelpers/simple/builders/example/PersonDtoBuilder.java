@@ -40,8 +40,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .birthdateUpdate(value -> value.plusDays(1))
  *     .mannschaft(new MannschaftDto())
  *     .mannschaft(MannschaftDto::new)
- *     .mannschaft(mannschaftDtoBuilder -> {
- *     })
+ *     .mannschaft(mannschaftDtoBuilder -> mannschaftDtoBuilder)
  *     .nickNames(List.of("example nickNames"))
  *     .nickNames(t -> t.add("example nickNames"))
  *     .nickNames("example nickNames", "example nickNames")
@@ -186,8 +185,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * <h4>Example:</h4>
    * 
    * <pre>{@code
-   * builder.mannschaft(mannschaftDtoBuilder -> {
-   * });
+   * builder.mannschaft(mannschaftDtoBuilder -> mannschaftDtoBuilder);
    * }</pre>
    * 
    * @param mannschaftBuilderConsumer consumer providing an instance of a builder for mannschaft

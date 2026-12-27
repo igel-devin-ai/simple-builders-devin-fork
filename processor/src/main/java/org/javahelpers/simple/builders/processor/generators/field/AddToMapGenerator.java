@@ -186,15 +186,12 @@ public class AddToMapGenerator implements MethodGenerator {
       TypeNameMap mapType,
       String originalFieldName,
       BuilderProcessingContext context) {
-    Optional<String> keyExample =
-        getMapKeyExample(mapType, originalFieldName, context, methodDto.getExampleTemplate());
+    Optional<String> keyExample = getMapKeyExample(mapType, originalFieldName, context);
     Optional<String> valueExample =
         JavadocExampleValues.getExampleValue(
             mapType.getValueType(),
             originalFieldName,
-            builderBackedExampleResolver(
-                context::resolveBuilderType, methodDto.getExampleTemplate()::typeReference),
-            methodDto.getExampleTemplate()::typeReference);
+            builderBackedExampleResolver(context::resolveBuilderType));
     if (keyExample.isPresent() && valueExample.isPresent()) {
       methodDto.setExampleChainFragment(
           "%s(%s, %s)".formatted(methodDto.getMethodName(), keyExample.get(), valueExample.get()));

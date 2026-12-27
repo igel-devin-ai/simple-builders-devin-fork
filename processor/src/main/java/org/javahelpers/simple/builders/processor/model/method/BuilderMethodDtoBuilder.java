@@ -44,7 +44,6 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
@@ -281,7 +280,6 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * }</pre>
  */
 public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
-  private final CodeTemplateDto exampleTemplate = new CodeTemplateDto();
 
   /** Tracked value for <code>methodName</code>: methodName. */
   private TrackedValue<String> methodName = unsetValue();
@@ -386,11 +384,6 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
    * @param instance object instance for initialisiation
    */
   public BuilderMethodDtoBuilder(BuilderMethodDto instance) {
-    exampleTemplate.setCodeFormat(instance.getExampleTemplate().getCodeFormat());
-    exampleTemplate
-        .getCodeBlockImports()
-        .addAll(instance.getExampleTemplate().getCodeBlockImports());
-    instance.getExampleTemplate().getCodeArguments().forEach(exampleTemplate::addCodeArgument);
     this.methodName = initialValue(instance.getMethodName());
     this.returnType = initialValue(instance.getReturnType());
     this.constructorField = initialValue(instance.isConstructorField());
@@ -2211,9 +2204,6 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
         });
     this.code.ifSet(result::setCode);
     this.constructorField.ifSet(result::setConstructorField);
-    exampleTemplate.getCodeArguments().forEach(result.getExampleTemplate()::addCodeArgument);
-    result.getExampleTemplate().setCodeFormat(exampleTemplate.getCodeFormat());
-    result.getExampleTemplate().getCodeBlockImports().addAll(exampleTemplate.getCodeBlockImports());
     this.exampleChainFragment.ifSet(result::setExampleChainFragment);
     this.javadoc.ifSet(result::setJavadoc);
     this.modifier.ifSet(result::setModifier);
@@ -2261,7 +2251,6 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
         .append(code, that.code)
         .append(constructorField, that.constructorField)
         .append(exampleChainFragment, that.exampleChainFragment)
-        .append(exampleTemplate, that.exampleTemplate)
         .append(javadoc, that.javadoc)
         .append(modifier, that.modifier)
         .append(ordering, that.ordering)
@@ -2286,7 +2275,6 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
         .append(code)
         .append(constructorField)
         .append(exampleChainFragment)
-        .append(exampleTemplate)
         .append(javadoc)
         .append(modifier)
         .append(ordering)

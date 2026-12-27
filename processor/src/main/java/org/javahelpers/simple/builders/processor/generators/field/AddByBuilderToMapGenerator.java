@@ -172,7 +172,7 @@ public class AddByBuilderToMapGenerator implements MethodGenerator {
       TypeNameMap mapType,
       String originalFieldName,
       BuilderProcessingContext context) {
-    getMapKeyExample(mapType, originalFieldName, context, methodDto.getExampleTemplate())
+    getMapKeyExample(mapType, originalFieldName, context)
         .ifPresent(
             keyExample ->
                 methodDto.setExampleChainFragment(

@@ -31,7 +31,6 @@ import javax.lang.model.element.Modifier;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.TypeElement;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.util.JavadocExampleValues;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
@@ -73,17 +72,13 @@ public final class MapGeneratorUtil {
    * @return example source text, empty when no suitable example is known
    */
   public static Optional<String> getMapKeyExample(
-      TypeNameMap mapType,
-      String originalFieldName,
-      BuilderProcessingContext context,
-      CodeTemplateDto template) {
+      TypeNameMap mapType, String originalFieldName, BuilderProcessingContext context) {
     if (mapType.getKeyType().is(String.class)) {
       return Optional.of("\"key\"");
     }
     return JavadocExampleValues.getExampleValue(
         mapType.getKeyType(),
         originalFieldName,
-        builderBackedExampleResolver(context::resolveBuilderType, template::typeReference),
-        template::typeReference);
+        builderBackedExampleResolver(context::resolveBuilderType));
   }
 }

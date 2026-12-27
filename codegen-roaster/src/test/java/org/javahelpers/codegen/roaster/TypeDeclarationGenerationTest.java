@@ -34,7 +34,6 @@ import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.CodeGenerationException;
@@ -49,7 +48,6 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -59,7 +57,6 @@ import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
-import org.javahelpers.codegen.util.JavadocExampleValues;
 import org.javahelpers.codegen.validation.GenerationTargetValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -1355,36 +1352,5 @@ class TypeDeclarationGenerationTest {
         "package lib;\npublic class Outer<T> { public class Inner {} }",
         "package lib;\npublic class Value {}",
         "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
-  }
-
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void nestedJavadocExampleExpressionsCompileWithCollidingTypes(boolean array) throws Exception {
-    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
-    nested.setHasEmptyConstructor(true);
-    TypeName type = array ? new TypeNameArray(nested) : nested;
-    var template = new CodeTemplateDto();
-    template.setCodeFormat(
-        JavadocExampleValues.getExampleValue(
-                type, "value", ignored -> Optional.empty(), template::typeReference)
-            .orElseThrow());
-    var declaration =
-        ClassDeclarationDtoBuilder.create()
-            .name("Dto")
-            .visibility(AccessModifier.PUBLIC)
-            .field(
-                f ->
-                    f.fieldName("example")
-                        .fieldType(type)
-                        .literalInitializer(ValueExpression.template(template)))
-            .field(
-                f ->
-                    f.fieldName("other")
-                        .fieldType(new TypeNameNested(new TypeName("lib", "Other"), "Value")))
-            .build();
-    assertCompiles(
-        generate(target("com.example", declaration)),
-        "package lib;\npublic class Outer { public static class Value {} }",
-        "package lib;\npublic class Other { public static class Value {} }");
   }
 }

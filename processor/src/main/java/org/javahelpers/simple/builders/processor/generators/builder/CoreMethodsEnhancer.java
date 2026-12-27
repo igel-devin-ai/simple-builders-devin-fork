@@ -29,7 +29,6 @@ import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
@@ -244,8 +243,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     }
 
     // Create DTO instance
-    CodeTemplateDto defaults = new CodeTemplateDto();
-    String ctorArgs = createConstructorArgsString(builderDto, defaults);
+    String ctorArgs = createConstructorArgsString(builderDto);
     if (builderDto.getGenerics().isEmpty()) {
       code.append("$buildResultType:T result = new $dtoBaseType:T(")
           .append(ctorArgs)
@@ -267,9 +265,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
           .getDefaultValue()
           .ifPresent(
               defaultValue ->
-                  code.append(".orElse(")
-                      .append(defaultExpression(defaultValue, defaults))
-                      .append(")"));
+                  code.append(".orElse(").append(defaultExpression(defaultValue)).append(")"));
       code.append(";\n");
     }
 
@@ -280,7 +276,6 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
         .methodCodeDto(
             mc ->
                 mc.codeFormat(code.toString())
-                    .codeArguments(defaults.getCodeArguments())
                     .codeArgument("dtoBaseType", builderDto.getBuildingTargetTypeName())
                     .codeArgument("buildResultType", returnType)
                     .codeBlockImport(IllegalStateException.class))
@@ -289,9 +284,10 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
                 j.description("Builds the configured DTO instance.")
                     .exampleUsageCodeBlock(
                         e ->
-                            e.codeFormat("$targetType:T result = builder.build();")
-                                .codeArgument(
-                                    "targetType", builderDto.getBuildingTargetTypeName())))
+                            e.codeFormat(
+                                "%s result = builder.build();"
+                                    .formatted(
+                                        builderDto.getBuildingTargetTypeName().getSimpleName()))))
         .build();
   }
 
@@ -331,8 +327,9 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
             .returns("builder for {@code %s}".formatted(targetFullName))
             .exampleUsageCodeBlock(
                 e ->
-                    e.codeFormat("$builderType:T builder = $builderType:T.create();")
-                        .codeArgument("builderType", builderDto.getBuilderTypeName()))
+                    e.codeFormat(
+                        "%1$s builder = %1$s.create();"
+                            .formatted(builderDto.getBuilderTypeName().getSimpleName())))
             .build());
 
     return method;
@@ -368,27 +365,24 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
   }
 
   /** Creates the constructor arguments string for the build() method. */
-  private String createConstructorArgsString(
-      BuilderDefinitionDto builderDto, CodeTemplateDto defaults) {
+  private String createConstructorArgsString(BuilderDefinitionDto builderDto) {
     return builderDto.getConstructorFieldsForBuilder().stream()
         .map(
             field -> {
               String fieldRef = "this." + field.getFieldNameInBuilder();
               return field
                   .getDefaultValue()
-                  .map(
-                      defaultExpr ->
-                          fieldRef + ".valueOr(" + defaultExpression(defaultExpr, defaults) + ")")
+                  .map(defaultExpr -> fieldRef + ".valueOr(" + defaultExpression(defaultExpr) + ")")
                   .orElseGet(() -> fieldRef + ".value()");
             })
         .reduce((a, b) -> a + ", " + b)
         .orElse("");
   }
 
-  private static String defaultExpression(ValueExpression expression, CodeTemplateDto template) {
+  private static String defaultExpression(ValueExpression expression) {
     if (expression.getKind() == ValueExpression.Kind.ENUM_CONSTANT) {
       String constant = expression.getValue().substring(expression.getValue().lastIndexOf('.') + 1);
-      return template.typeReference(expression.getReferencedType()) + "." + constant;
+      return expression.getReferencedType().getSimpleName() + "." + constant;
     } else if (expression.getKind() == ValueExpression.Kind.STRING) {
       return JavaLiterals.quote(expression.getValue());
     } else {

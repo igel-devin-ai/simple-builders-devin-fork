@@ -182,7 +182,8 @@ public class ListConsumerGenerator implements MethodGenerator {
   private void addExampleToListConsumerWithBuilder(
       BuilderMethodDto method, TypeName elementBuilderType) {
     String builderVar = MethodGeneratorUtil.builderVariableName(elementBuilderType);
-    addExampleChainFragmentTemplate(method, "#{methodName}(t -> t.add(" + builderVar + " -> {}))");
+    addExampleChainFragmentTemplate(
+        method, "#{methodName}(t -> t.add(" + builderVar + " -> " + builderVar + "))");
   }
 
   /**

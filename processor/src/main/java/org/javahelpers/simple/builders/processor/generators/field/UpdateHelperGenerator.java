@@ -279,9 +279,7 @@ public class UpdateHelperGenerator implements MethodGenerator {
         JavadocExampleValues.getExampleValue(
             field.getFieldType(),
             field.getOriginalFieldName(),
-            builderBackedExampleResolver(
-                context::resolveBuilderType, methodDto.getExampleTemplate()::typeReference),
-            methodDto.getExampleTemplate()::typeReference);
+            builderBackedExampleResolver(context::resolveBuilderType));
     if (initialValue.isEmpty()) {
       return;
     }
@@ -293,7 +291,6 @@ public class UpdateHelperGenerator implements MethodGenerator {
                 initialValue.get(),
                 methodDto.getMethodName(),
                 updateExpression.get()));
-    methodDto.getExampleTemplate().getCodeArguments().forEach(methodExample::addCodeArgument);
     methodDto.getJavadoc().setExampleUsageCodeBlock(methodExample);
   }
 
