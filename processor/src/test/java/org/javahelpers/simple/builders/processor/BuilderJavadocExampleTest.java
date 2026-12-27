@@ -26,10 +26,8 @@ package org.javahelpers.simple.builders.processor;
 
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
@@ -482,15 +480,14 @@ class BuilderJavadocExampleTest {
             .compile(dto, library);
     String generated = loadGeneratedSource(compilation, "DtoBuilder");
     assertGenerationSucceeded(compilation, "DtoBuilder", generated);
-    var exampleStart =
-        Pattern.compile("(?m)^\\s*\\* builder\\.items\\([^\\n]*->").matcher(generated);
-    assertTrue(exampleStart.find(), generated);
-    String snippet =
-        generated
-            .substring(exampleStart.start(), generated.indexOf("}</pre>", exampleStart.start()))
-            .replaceAll("(?m)^\\s*\\* ?", "")
-            .strip();
-    assertTrue(snippet.replaceAll("\\s+", "").contains("elementBuilder->elementBuilder"), snippet);
+    // the element builder type is lib.Outer.Widget.Builder: the lambda parameter must be a valid
+    // identifier derived from the simple name ("elementBuilder" since "builder" is taken)
+    if (fieldType.startsWith("java.util")) {
+      ProcessorAsserts.assertContaining(
+          generated, ".items(t -> t.add(elementBuilder -> elementBuilder))");
+    } else {
+      ProcessorAsserts.assertContaining(generated, ".items(elementBuilder -> elementBuilder)");
+    }
   }
 
   @Test

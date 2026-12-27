@@ -276,6 +276,43 @@ class MethodConflictResolutionTest {
   }
 
   @Test
+  void shouldRenameRepeatedlyConflictingFieldsWithTypeSuffixAndCounter() {
+    // Given: three setters with the same name but different parameter types.
+    // - setName(String) keeps the plain field 'name'
+    // - setName(java.util.Date) conflicts once and is renamed with the type suffix: 'nameDate'
+    // - setName(java.sql.Date) collides with that same rename (same simple type name), forcing
+    //   the loop a second round: 'nameDate2'
+    String packageName = "test";
+    String className = "RepeatedFieldConflict";
+    String builderClassName = className + "Builder";
+
+    JavaFileObject sourceFile =
+        ProcessorTestUtils.simpleBuilderClass(
+            packageName,
+            className,
+            """
+                private String name;
+
+                public String getName() { return name; }
+                public void setName(String name) { this.name = name; }
+                public void setName(java.util.Date name) { /* unrelated helper */ }
+                public void setName(java.sql.Date name) { /* unrelated helper */ }
+            """);
+
+    Compilation compilation = compile(sourceFile);
+
+    assertThat(compilation).succeeded();
+    String generatedCode = loadGeneratedSource(compilation, builderClassName);
+
+    // Then: the builder carries all three fields, renamed once resp. twice through the loop
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "private TrackedValue<String> name = unsetValue();",
+        "private TrackedValue<java.sql.Date> nameDate = unsetValue();",
+        "private TrackedValue<java.util.Date> nameDate2 = unsetValue();");
+  }
+
+  @Test
   void shouldDetectConflictWhenDtoHasMistakenSetterNames() {
     // Given: A DTO with a mistake - two different fields but same setter name
     // This is a user error, but we should handle it gracefully
