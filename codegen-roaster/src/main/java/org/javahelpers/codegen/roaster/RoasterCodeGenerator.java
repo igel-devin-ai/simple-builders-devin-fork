@@ -810,8 +810,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         return requiresQualifiedType(array.getTypeOfArray());
       } else if (type instanceof TypeNameGeneric generic) {
         return requiresQualifiedType(generic.getRawType())
-            || generic.getInnerTypeArguments().stream()
-                .anyMatch(this::requiresQualifiedType);
+            || generic.getInnerTypeArguments().stream().anyMatch(this::requiresQualifiedType);
       } else if (type instanceof TypeNameWildcard wildcard) {
         return wildcard.getBound().map(this::requiresQualifiedType).orElse(false);
       }

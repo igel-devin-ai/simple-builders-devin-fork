@@ -75,7 +75,7 @@ class ImportCollectorTest {
         java.io.File
         java.time.Instant
         other.Outer.Inner.Deep""",
-        fqnsText(collector.getSortedImports()));
+        fqnsText(collector.generateImportResolution().getImports()));
   }
 
   @Test
@@ -99,13 +99,13 @@ class ImportCollectorTest {
         java.io.File
         java.time.Instant
         other.Outer.Inner""",
-        fqnsText(collector.getSortedImports()));
-    assertEquals(Set.of(), collector.getCollidingSimpleNames());
+        fqnsText(collector.generateImportResolution().getImports()));
+    assertEquals(Set.of(), collector.generateImportResolution().getCollisions());
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(first);
     target.addImport(second);
     collector.collectImports(target);
-    assertEquals(Set.of(), collector.getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.generateImportResolution().getCollisions());
     assertEquals(
         """
         other.Outer.Inner""",
@@ -263,7 +263,7 @@ class ImportCollectorTest {
         java.io.File
         java.time.Instant
         java.util.List""",
-        fqnsText(collector.getSortedImports()));
+        fqnsText(collector.generateImportResolution().getImports()));
   }
 
   private static String fqnsText(Set<ImportStatement> imports) {
@@ -272,10 +272,15 @@ class ImportCollectorTest {
         .collect(Collectors.joining("\n"));
   }
 
+  private static Set<ImportStatement> sortedImportsOf(GenerationTargetDto classDef) {
+    return new ImportCollector(classDef.getTypeName(), NOOP_LOGGER)
+        .collectImports(classDef)
+        .generateImportResolution()
+        .getImports();
+  }
+
   private static List<String> fqns(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef, NOOP_LOGGER).stream()
-        .map(ImportStatement::getFullyQualifiedName)
-        .toList();
+    return sortedImportsOf(classDef).stream().map(ImportStatement::getFullyQualifiedName).toList();
   }
 
   @Test
@@ -343,7 +348,8 @@ class ImportCollectorTest {
     collector.addTypeImports(nested);
     collector.addTypeImports(new TypeName("other2", "Inner"));
 
-    ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
+    ImportCollector.CollidingSimpleNames collisions =
+        collector.generateImportResolution().getCollisions();
 
     assertTrue(collisions.canUseSimpleName(nested));
   }
@@ -357,7 +363,8 @@ class ImportCollectorTest {
       collector.addTypeImports(skipped);
       collector.addTypeImports(imported);
 
-      ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
+      ImportCollector.CollidingSimpleNames collisions =
+          collector.generateImportResolution().getCollisions();
 
       assertTrue(collisions.useFullQualifiedName(skipped));
       assertTrue(collisions.canUseSimpleName(imported));
@@ -373,12 +380,13 @@ class ImportCollectorTest {
     collector.addTypeImports(samePackage);
     collector.addTypeImports(javaLang);
 
-    ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
+    ImportCollector.CollidingSimpleNames collisions =
+        collector.generateImportResolution().getCollisions();
 
     assertTrue(collisions.useFullQualifiedName(samePackage));
     assertTrue(collisions.useFullQualifiedName(javaLang));
     assertEquals(Set.of("String"), collisions);
-    assertTrue(collector.getSortedImports().isEmpty());
+    assertTrue(collector.generateImportResolution().getImports().isEmpty());
   }
 
   @Test
@@ -387,7 +395,7 @@ class ImportCollectorTest {
     collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
     collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
-    assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
+    assertEquals(Set.of("Inner"), collector.generateImportResolution().getCollisions());
   }
 
   @Test
@@ -556,7 +564,7 @@ class ImportCollectorTest {
 
   /** Import descriptions prefixed with {@code "static "} for static imports. */
   private static List<String> importDescriptions(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef, NOOP_LOGGER).stream()
+    return sortedImportsOf(classDef).stream()
         .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
         .toList();
   }
@@ -610,9 +618,7 @@ class ImportCollectorTest {
                                                 .returnType(new TypeName("elements", "Element")))))
             .build();
     List<String> names =
-        ImportCollector.collectAndSortImports(target(declaration), NOOP_LOGGER).stream()
-            .map(i -> i.getFullyQualifiedName())
-            .toList();
+        sortedImportsOf(target(declaration)).stream().map(i -> i.getFullyQualifiedName()).toList();
     assertTrue(
         names.containsAll(
             List.of(
@@ -626,8 +632,7 @@ class ImportCollectorTest {
                 "elements.Element")),
         names::toString);
     assertTrue(
-        ImportCollector.collectAndSortImports(
-                target(ClassDeclarationDtoBuilder.create().name("Empty").build()), NOOP_LOGGER)
+        sortedImportsOf(target(ClassDeclarationDtoBuilder.create().name("Empty").build()))
             .isEmpty());
   }
 
