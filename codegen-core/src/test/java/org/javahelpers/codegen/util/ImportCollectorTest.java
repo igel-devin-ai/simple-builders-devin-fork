@@ -38,11 +38,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.logging.SinkProcessingLogger;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -681,6 +684,49 @@ class ImportCollectorTest {
 
   private static GenerationTargetDto classDef(String pkg, String name) {
     return ClassDeclarationDtoBuilder.create().packageName(pkg).name(name).buildTarget();
+  }
+
+  @Test
+  void importsTraverseTopLevelAndNestedInterfaceDeclarations() {
+    InterfaceName parent = new InterfaceName("contracts", "Parent");
+    parent.getTypeParameters().add(TypeName.of(File.class));
+    parent
+        .getAnnotations()
+        .add(
+            AnnotationDtoBuilder.create()
+                .annotationType("annotations", "Marker")
+                .addMemberClass("value", Instant.class)
+                .build());
+    TypeDeclarationDto contract =
+        InterfaceDeclarationDtoBuilder.create()
+            .name("Contract")
+            .extendedInterface(parent)
+            .genericParameter(g -> g.name("T").upperBound(new TypeName("bounds", "Bound")))
+            .constantField(f -> f.fieldName("VALUE").fieldType("fields", "ConstantType"))
+            .method(
+                m ->
+                    m.methodName("read")
+                        .returnType(new TypeName("results", "Result"))
+                        .parameter(new TypeName("parameters", "Argument"), "argument"))
+            .build();
+    ClassDeclarationDto host = ClassDeclarationDtoBuilder.create().name("Host").build();
+    host.getNestedTypes().add(contract);
+
+    for (TypeDeclarationDto declaration : List.of(contract, host)) {
+      assertEquals(
+          List.of(
+              "annotations.Marker",
+              "bounds.Bound",
+              "contracts.Parent",
+              "fields.ConstantType",
+              "java.io.File",
+              "java.time.Instant",
+              "parameters.Argument",
+              "results.Result"),
+          sortedImportsOf(target(declaration)).stream()
+              .map(ImportStatement::getFullyQualifiedName)
+              .toList());
+    }
   }
 
   @Test

@@ -123,8 +123,7 @@ public class ImportCollector {
     declaration.getAnnotations().forEach(this::addAnnotationImports);
     if (declaration instanceof ClassDeclarationDto clazz) {
       addTypeImports(clazz.getSuperType());
-    }
-    if (declaration instanceof EnumDeclarationDto enumeration) {
+    } else if (declaration instanceof EnumDeclarationDto enumeration) {
       enumeration.getConstants().stream()
           .flatMap(constant -> constant.getArguments().stream())
           .forEach(this::addExpressionImports);
@@ -284,32 +283,21 @@ public class ImportCollector {
     type.getAnnotations().forEach(annotation -> collectAnnotationImports(annotation, collect));
     if (type instanceof TypeNamePrimitive || type instanceof TypeNameVariable) {
       return;
-    }
-    if (type instanceof TypeNameWildcard wildcard) {
+    } else if (type instanceof TypeNameWildcard wildcard) {
       wildcard.getBound().ifPresent(bound -> collectTypeImports(bound, collect));
-      return;
-    }
-
-    if (type instanceof TypeNameArray arrayType) {
+    } else if (type instanceof TypeNameArray arrayType) {
       collectTypeImports(arrayType.getTypeOfArray(), collect);
-      return;
-    }
-
-    if (type instanceof TypeNameGeneric genericType) {
+    } else if (type instanceof TypeNameGeneric genericType) {
       collectTypeImports(genericType.getRawType(), collect);
       genericType
           .getInnerTypeArguments()
           .forEach(argument -> collectTypeImports(argument, collect));
-      return;
-    }
-
-    if (type instanceof TypeNameNested nestedType) {
+    } else if (type instanceof TypeNameNested nestedType) {
       collectEnclosingTypeArguments(nestedType.getEnclosingType(), collect);
       collect.accept(new RegularImport(rawNestedType(nestedType)));
-      return;
+    } else {
+      collect.accept(new RegularImport(type));
     }
-
-    collect.accept(new RegularImport(type));
   }
 
   /**
@@ -336,11 +324,11 @@ public class ImportCollector {
   private static TypeName rawOwnerType(TypeName type) {
     if (type instanceof TypeNameGeneric genericType) {
       return rawOwnerType(genericType.getRawType());
-    }
-    if (type instanceof TypeNameNested nestedType) {
+    } else if (type instanceof TypeNameNested nestedType) {
       return rawNestedType(nestedType);
+    } else {
+      return type;
     }
-    return type;
   }
 
   /**
@@ -414,7 +402,7 @@ public class ImportCollector {
         dropLosingExactStaticImports(candidates.exactStaticImports(), exactOwners);
 
     // 2. On-demand owners may supply unqualified members only when no exact import binds them.
-    Set<String> wildcardOwners = indexWildcardStaticOwners(candidates.onDemandStaticImports());
+    Set<String> wildcardOwners = collectWildcardStaticOwners(candidates.onDemandStaticImports());
 
     // 3. Losing static references need owner imports when their owner names remain unambiguous.
     Map<TypeName, Set<RegularImport>> fallbackImports =
@@ -628,13 +616,13 @@ public class ImportCollector {
   }
 
   /**
-   * Indexes the owners of static-imports-on-demand: the binding metadata the resolution needs to
+   * Collects the owners of static-imports-on-demand: the binding metadata the resolution needs to
    * decide whether a member can only come from one owner.
    *
    * @param imports on-demand static imports of the compilation unit
    * @return owner qualified names of static-imports-on-demand
    */
-  private static Set<String> indexWildcardStaticOwners(Set<StaticImport> imports) {
+  private static Set<String> collectWildcardStaticOwners(Set<StaticImport> imports) {
     Set<String> result = new LinkedHashSet<>();
     for (StaticImport staticImport : imports) {
       result.add(staticImport.getType().getRawQualifiedName());
