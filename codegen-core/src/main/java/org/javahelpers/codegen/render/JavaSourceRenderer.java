@@ -459,20 +459,16 @@ public final class JavaSourceRenderer {
   public static boolean hasParameterizedOwner(TypeName type) {
     if (type == null) {
       return false;
-    }
-    if (type instanceof TypeNameNested nested) {
+    } else if (type instanceof TypeNameNested nested) {
       return isParameterizedType(nested.getEnclosingType())
           || hasParameterizedOwner(nested.getEnclosingType());
-    }
-    if (type instanceof TypeNameGeneric generic) {
+    } else if (type instanceof TypeNameGeneric generic) {
       return hasParameterizedOwner(generic.getRawType())
           || generic.getInnerTypeArguments().stream()
               .anyMatch(JavaSourceRenderer::hasParameterizedOwner);
-    }
-    if (type instanceof TypeNameArray arrayType) {
+    } else if (type instanceof TypeNameArray arrayType) {
       return hasParameterizedOwner(arrayType.getTypeOfArray());
-    }
-    if (type instanceof TypeNameWildcard wildcard) {
+    } else if (type instanceof TypeNameWildcard wildcard) {
       return wildcard.getBound().map(JavaSourceRenderer::hasParameterizedOwner).orElse(false);
     }
     return false;
