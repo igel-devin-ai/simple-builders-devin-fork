@@ -60,15 +60,27 @@ public class TypeName {
    *     must not contain {@code '.'}; model nested types explicitly as {@link TypeNameNested}
    */
   public TypeName(String packageName, String className) {
-    requireNonNull(className);
-    if (className.contains(".")) {
+    this.packageName = packageName;
+    this.className = validateSimpleName(className);
+  }
+
+  /**
+   * Validates that a simple type name carries no enclosing-type qualifiers. Reusable by subclasses
+   * modeling nested types explicitly.
+   *
+   * @param simpleName the simple name to validate, could not be null
+   * @return the validated simple name
+   * @throws IllegalArgumentException if the simple name contains {@code '.'}
+   */
+  protected static String validateSimpleName(String simpleName) {
+    requireNonNull(simpleName);
+    if (simpleName.contains(".")) {
       throw new IllegalArgumentException(
-          "className must be a simple name without '.': '"
-              + className
+          "simple name must not contain '.': '"
+              + simpleName
               + "' — model nested types explicitly as TypeNameNested");
     }
-    this.packageName = packageName;
-    this.className = className;
+    return simpleName;
   }
 
   /**

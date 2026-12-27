@@ -62,17 +62,6 @@ public class TypeNameNested extends TypeName {
     this.simpleName = simpleName;
   }
 
-  private static String validateSimpleName(String simpleName) {
-    requireNonNull(simpleName);
-    if (simpleName.contains(".")) {
-      throw new IllegalArgumentException(
-          "simpleName must not contain '.': '"
-              + simpleName
-              + "' — model deeper nesting through the enclosing type");
-    }
-    return simpleName;
-  }
-
   /**
    * Returns the enclosing type of this nested class.
    *
