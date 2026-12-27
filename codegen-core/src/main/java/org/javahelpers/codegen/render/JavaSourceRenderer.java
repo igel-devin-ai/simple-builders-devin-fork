@@ -90,7 +90,8 @@ public final class JavaSourceRenderer {
       mappedType = mapGenericType(genericType, collidingSimpleNames);
     } else if (typeName instanceof TypeNameNested nested) {
       // Owner qualification is kept without the package name so that owner generics
-      // remain intact. Only a collision of the innermost simple name requires the full qualified name.
+      // remain intact. Only a collision of the innermost simple name requires the full qualified
+      // name.
       if (collidingSimpleNames.useFullQualifiedName(nested)) {
         mappedType = nested.getFullQualifiedName();
       } else if (hasParameterizedOwner(nested)) {

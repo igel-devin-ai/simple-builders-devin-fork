@@ -27,6 +27,4 @@
  * rendering with collision-aware qualification, value expressions and code template resolution.
  * Backends consume this layer and only implement their own source-text handoff.
  */
-
 package org.javahelpers.codegen.render;
-

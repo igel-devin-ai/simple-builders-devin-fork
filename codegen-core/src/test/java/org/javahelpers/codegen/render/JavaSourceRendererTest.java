@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Unit tests for {@link RoasterMapper}'s type/annotation/code-template rendering. */
+/** Unit tests for {@link JavaSourceRenderer}'s type/annotation/code-template rendering. */
 class JavaSourceRendererTest {
 
   private static CollidingSimpleNames collisions(String... simpleNames) {
@@ -640,12 +640,13 @@ class JavaSourceRendererTest {
   void nestedTypedValuesUseImportedOrQualifiedReferences() {
     var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
     var literal = new ValueExpression("Value.class", nested, ValueExpression.Kind.CLASS);
-    assertEquals("Value.class", RoasterMapper.mapValueExpression(literal, collisions()));
+    assertEquals("Value.class", JavaSourceRenderer.mapValueExpression(literal, collisions()));
     assertEquals(
-        "lib.Outer.Value.class", RoasterMapper.mapValueExpression(literal, collisions("Value")));
+        "lib.Outer.Value.class",
+        JavaSourceRenderer.mapValueExpression(literal, collisions("Value")));
     var constant = new ValueExpression("Value.ON", nested, ValueExpression.Kind.ENUM_CONSTANT);
     assertEquals(
-        "lib.Outer.Value.ON", RoasterMapper.mapValueExpression(constant, collisions("Value")));
+        "lib.Outer.Value.ON", JavaSourceRenderer.mapValueExpression(constant, collisions("Value")));
   }
 
   @ParameterizedTest
@@ -660,6 +661,6 @@ class JavaSourceRendererTest {
         arrayAnnotation
             ? "lib.Outer<lib.Value @Mark []>.Inner"
             : "lib.Outer<lib.@Mark Value[]>.Inner",
-        RoasterMapper.mapType(new TypeNameNested(owner, "Inner"), collisions()));
+        JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), collisions()));
   }
 }
