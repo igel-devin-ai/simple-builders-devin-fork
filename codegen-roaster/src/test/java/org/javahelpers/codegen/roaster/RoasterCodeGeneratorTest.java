@@ -94,29 +94,6 @@ class RoasterCodeGeneratorTest {
     assertStaticMethodImportAndRendering(code);
   }
 
-  private void assertStaticMethodImportAndRendering(MethodCodeDto code) throws Exception {
-    GenerationTargetDto target =
-        ClassDeclarationDtoBuilder.create()
-            .packageName("test")
-            .name("StaticMethodTarget")
-            .method(
-                method ->
-                    method
-                        .methodName("values")
-                        .returnType(TypeNameList.of(TypeName.of(String.class)))
-                        .methodCodeDto(code))
-            .buildTarget();
-
-    String source = generate(target).generatedSource();
-    assertContaining(
-        source, "import static java.util.Collections.emptyList;", "return emptyList();");
-    assertFalse(source.contains("import java.util.Collections;"), source);
-    Compilation compilation =
-        CodegenTestUtils.createCompiler()
-            .compile(JavaFileObjects.forSourceString("test.StaticMethodTarget", source));
-    assertThat(compilation).succeededWithoutWarnings();
-  }
-
   @Test
   void staticMethodTemplateRendersAsTextBlock() throws Exception {
     GenerationTargetDto classDef =
@@ -185,26 +162,6 @@ class RoasterCodeGeneratorTest {
             """,
             classDef);
     assertCompilesWithFactory("TemplateStaticMethodTarget", source);
-  }
-
-  private static void assertCompilesWithFactory(String className, String source) {
-    Compilation compilation =
-        CodegenTestUtils.createCompiler()
-            .compile(
-                JavaFileObjects.forSourceString("test." + className, source),
-                JavaFileObjects.forSourceString(
-                    "alpha.Factory",
-                    """
-                    package alpha;
-                    public final class Factory {
-                      private Factory() {
-                      }
-                      public static String of() {
-                        return "x";
-                      }
-                    }
-                    """));
-    assertThat(compilation).succeededWithoutWarnings();
   }
 
   @ParameterizedTest
@@ -1565,5 +1522,48 @@ class RoasterCodeGeneratorTest {
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
     return target;
+  }
+
+  private void assertStaticMethodImportAndRendering(MethodCodeDto code) throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("StaticMethodTarget")
+            .method(
+                method ->
+                    method
+                        .methodName("values")
+                        .returnType(TypeNameList.of(TypeName.of(String.class)))
+                        .methodCodeDto(code))
+            .buildTarget();
+
+    String source = generate(target).generatedSource();
+    assertContaining(
+        source, "import static java.util.Collections.emptyList;", "return emptyList();");
+    assertFalse(source.contains("import java.util.Collections;"), source);
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(JavaFileObjects.forSourceString("test.StaticMethodTarget", source));
+    assertThat(compilation).succeededWithoutWarnings();
+  }
+
+  private static void assertCompilesWithFactory(String className, String source) {
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test." + className, source),
+                JavaFileObjects.forSourceString(
+                    "alpha.Factory",
+                    """
+                    package alpha;
+                    public final class Factory {
+                      private Factory() {
+                      }
+                      public static String of() {
+                        return "x";
+                      }
+                    }
+                    """));
+    assertThat(compilation).succeededWithoutWarnings();
   }
 }

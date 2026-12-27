@@ -274,23 +274,6 @@ class ImportCollectorTest {
         fqnsText(collector.generateImportResolution().getImports()));
   }
 
-  private static String fqnsText(Set<ImportStatement> imports) {
-    return imports.stream()
-        .map(ImportStatement::getFullyQualifiedName)
-        .collect(Collectors.joining("\n"));
-  }
-
-  private static Set<ImportStatement> sortedImportsOf(GenerationTargetDto classDef) {
-    return new ImportCollector(classDef.getTypeName(), NOOP_LOGGER)
-        .collectImports(classDef)
-        .generateImportResolution()
-        .getImports();
-  }
-
-  private static List<String> fqns(GenerationTargetDto classDef) {
-    return sortedImportsOf(classDef).stream().map(ImportStatement::getFullyQualifiedName).toList();
-  }
-
   @Test
   void skipsJavaLangAndSamePackageTypes() {
     GenerationTargetDto classDef =
@@ -676,16 +659,6 @@ class ImportCollectorTest {
   }
 
   /** Import descriptions prefixed with {@code "static "} for static imports. */
-  private static List<String> importDescriptions(GenerationTargetDto classDef) {
-    return sortedImportsOf(classDef).stream()
-        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
-        .toList();
-  }
-
-  private static GenerationTargetDto classDef(String pkg, String name) {
-    return ClassDeclarationDtoBuilder.create().packageName(pkg).name(name).buildTarget();
-  }
-
   @Test
   void importsTraverseTopLevelAndNestedInterfaceDeclarations() {
     InterfaceName parent = new InterfaceName("contracts", "Parent");
@@ -790,13 +763,6 @@ class ImportCollectorTest {
     assertTrue(
         sortedImportsOf(target(ClassDeclarationDtoBuilder.create().name("Empty").build()))
             .isEmpty());
-  }
-
-  private static GenerationTargetDto target(TypeDeclarationDto declaration) {
-    GenerationTargetDto target = new GenerationTargetDto();
-    target.setPackageName("example");
-    target.setDeclaration(declaration);
-    return target;
   }
 
   /** A member only provided through a single static-import-on-demand binds the simple name. */
@@ -910,5 +876,39 @@ class ImportCollectorTest {
             "[DEBUG] Dropping import static beta.Factory.of: another exact owner wins member 'of' in sorted order; rendering fully qualified as beta.Factory.of()"),
         messages,
         "an owner import that was never added must not be logged as dropped");
+  }
+
+  private static String fqnsText(Set<ImportStatement> imports) {
+    return imports.stream()
+        .map(ImportStatement::getFullyQualifiedName)
+        .collect(Collectors.joining("\n"));
+  }
+
+  private static Set<ImportStatement> sortedImportsOf(GenerationTargetDto classDef) {
+    return new ImportCollector(classDef.getTypeName(), NOOP_LOGGER)
+        .collectImports(classDef)
+        .generateImportResolution()
+        .getImports();
+  }
+
+  private static List<String> fqns(GenerationTargetDto classDef) {
+    return sortedImportsOf(classDef).stream().map(ImportStatement::getFullyQualifiedName).toList();
+  }
+
+  private static List<String> importDescriptions(GenerationTargetDto classDef) {
+    return sortedImportsOf(classDef).stream()
+        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
+        .toList();
+  }
+
+  private static GenerationTargetDto classDef(String pkg, String name) {
+    return ClassDeclarationDtoBuilder.create().packageName(pkg).name(name).buildTarget();
+  }
+
+  private static GenerationTargetDto target(TypeDeclarationDto declaration) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName("example");
+    target.setDeclaration(declaration);
+    return target;
   }
 }

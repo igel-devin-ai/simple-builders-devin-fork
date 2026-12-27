@@ -123,6 +123,44 @@ public final class ImportResolution {
   }
 
   /**
+   * Renders a structured static-method reference as it must appear in generated source, applying
+   * the decision of {@link #resolveStaticMethod(TypeName, String)}: the bare member name when it is
+   * bound by a unique import, the owner-qualified form when the owner type keeps its simple name,
+   * or the fully qualified form when the owner type collides.
+   *
+   * @param owner type declaring the static method
+   * @param memberName simple name of the static method
+   * @return source representation of the reference
+   */
+  public String renderStaticMethodReference(TypeName owner, String memberName) {
+    return switch (resolveStaticMethod(owner, memberName)) {
+      case UNQUALIFIED -> memberName;
+      case OWNER_QUALIFIED -> owner.getSimpleNameWithGenerics() + "." + memberName;
+      case FULLY_QUALIFIED -> owner.getRawQualifiedName() + "." + memberName;
+    };
+  }
+
+  /**
+   * Rewrites an owner-qualified reference string like {@code "Collections.emptyList()"} when the
+   * owner type collides and must be fully qualified, otherwise returns it unchanged. Used for the
+   * legacy form of static references that is stored as a plain string and does not participate in
+   * static imports.
+   *
+   * @param owner type declaring the static member
+   * @param ownerQualifiedAccess reference string starting with the owner's simple name
+   * @return the reference, fully qualified on owner collision
+   */
+  public String qualifyStaticAccessIfColliding(TypeName owner, String ownerQualifiedAccess) {
+    String simplePrefix = owner.getClassName() + ".";
+    if (!ownerQualifiedAccess.startsWith(simplePrefix) || !isFullyQualified(owner)) {
+      return ownerQualifiedAccess;
+    }
+    return owner.getRawQualifiedName()
+        + "."
+        + ownerQualifiedAccess.substring(simplePrefix.length());
+  }
+
+  /**
    * Whether a type reference must be fully qualified instead of using its imported simple name.
    *
    * @param type referenced type
