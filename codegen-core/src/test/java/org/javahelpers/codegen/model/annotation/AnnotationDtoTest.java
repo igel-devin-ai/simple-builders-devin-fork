@@ -28,10 +28,12 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
@@ -87,5 +89,19 @@ class AnnotationDtoTest {
     // guards the copy path the With-pattern relies on
     AnnotationDto copy = new AnnotationDtoBuilder(original).build();
     assertEquals(original, copy);
+  }
+
+  @Test
+  void nestedClassLiteralUsesLeafNameAndRetainsStructuralType() {
+    TypeName nested = new TypeNameNested(new TypeName("lib", "Outer"), "Inner");
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test", "Meta")
+            .addMemberClass("value", nested)
+            .build();
+    var expression = annotation.getMembers().get("value");
+    assertEquals("Inner.class", expression.getValue());
+    assertEquals(nested, expression.getReferencedType());
+    assertEquals(ValueExpression.Kind.CLASS, expression.getKind());
   }
 }

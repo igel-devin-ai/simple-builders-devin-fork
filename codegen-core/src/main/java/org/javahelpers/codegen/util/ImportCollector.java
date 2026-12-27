@@ -52,6 +52,7 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -117,6 +118,7 @@ public class ImportCollector {
     if (!visited.add(declaration)) {
       return;
     }
+    addJavadocImports(declaration.getJavadoc());
     JavaSignatures.generics(declaration)
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
     JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
@@ -186,6 +188,7 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
+    addJavadocImports(method.getJavadoc());
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
     }
@@ -207,6 +210,7 @@ public class ImportCollector {
    * @param field the field to analyze
    */
   private void addFieldImports(ClassFieldDto field) {
+    addJavadocImports(field.getJavadoc());
     field.getAnnotations().forEach(this::addAnnotationImports);
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
@@ -219,6 +223,7 @@ public class ImportCollector {
    * @param constructor the constructor to analyze
    */
   private void addConstructorImports(ConstructorDto constructor) {
+    addJavadocImports(constructor.getJavadoc());
     constructor.getParameters().forEach(this::addParameterImports);
     constructor.getAnnotations().forEach(this::addAnnotationImports);
     addCodeImports(constructor.getMethodCodeDto());
@@ -244,6 +249,24 @@ public class ImportCollector {
         .filter(MethodCodeTypePlaceholder.class::isInstance)
         .map(MethodCodeTypePlaceholder.class::cast)
         .forEach(placeholder -> collectTypeImports(placeholder.getValue(), collect));
+  }
+
+  private void addJavadocImports(JavadocDto javadoc) {
+    if (javadoc == null) {
+      return;
+    }
+    addTemplateImports(javadoc.getExampleUsageCodeBlock());
+  }
+
+  private void addTemplateImports(CodeTemplateDto template) {
+    if (template == null) {
+      return;
+    }
+    template.getCodeBlockImports().forEach(this::addImport);
+    template.getCodeArguments().stream()
+        .filter(MethodCodeTypePlaceholder.class::isInstance)
+        .map(MethodCodeTypePlaceholder.class::cast)
+        .forEach(type -> addTypeImports(type.getValue()));
   }
 
   private void addExpressionImports(ValueExpression expression) {

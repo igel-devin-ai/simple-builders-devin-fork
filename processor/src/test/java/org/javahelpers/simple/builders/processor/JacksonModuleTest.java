@@ -25,10 +25,28 @@
 package org.javahelpers.simple.builders.processor;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import javax.tools.JavaFileObject;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.processing.logging.MessagerProcessingLogger;
+import org.javahelpers.codegen.roaster.RoasterCodeGenerator;
+import org.javahelpers.codegen.roaster.RoasterFormattingMode;
+import org.javahelpers.codegen.roaster.RoasterOptions;
+import org.javahelpers.codegen.roaster.RoasterSourceFormatter;
+import org.javahelpers.codegen.testing.CodegenTestUtils;
+import org.javahelpers.codegen.testing.ProbeProcessor;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
+import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
+import org.javahelpers.simple.builders.processor.generators.integration.JacksonModuleGenerator;
+import org.javahelpers.simple.builders.processor.model.core.BuilderConfiguration;
+import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 
@@ -112,5 +130,61 @@ class JacksonModuleTest {
     } catch (AssertionError e) {
       // Expected
     }
+  }
+
+  @Test
+  void nestedDtoMixinNamesAreLegalAndUnique() throws Exception {
+    var library =
+        ProcessorTestUtils.forSource(
+            """
+        package lib;
+        public class Outer {
+          public static class First { public static class Value {} }
+          public static class Second { public static class Value {} }
+        }
+        """);
+    var target =
+        ProbeProcessor.probe(
+            (round, environment) -> {
+              var logger = MessagerProcessingLogger.create(environment);
+              var generator = new JacksonModuleGenerator(environment, logger);
+              var config =
+                  BuilderConfiguration.builder()
+                      .generateJacksonModule(true)
+                      .usingJacksonDeserializerAnnotation(true)
+                      .build();
+              for (String owner : List.of("First", "Second")) {
+                var definition = new BuilderDefinitionDto();
+                definition.setConfiguration(config);
+                definition.setBuilderTypeName(new TypeName("test", owner + "Builder"));
+                definition.setBuildingTargetTypeName(
+                    new TypeNameNested(
+                        new TypeNameNested(new TypeName("lib", "Outer"), owner), "Value"));
+                generator.addEntry(
+                    definition, environment.getElementUtils().getTypeElement("lib.Outer"));
+              }
+              return generator.getModuleDefinitions().get(0);
+            },
+            library);
+    var declaration = (ClassDeclarationDto) target.getDeclaration();
+    var names =
+        declaration.getNestedTypes().stream().map(t -> t.getName()).collect(Collectors.toSet());
+    assertEquals(Set.of("ValueMixin", "ValueMixin2"), names);
+    var environment = TestingGenerationEnvironment.create();
+    new RoasterCodeGenerator(
+            environment,
+            new RoasterSourceFormatter(
+                environment.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
+        .generateClass(target);
+    String generated = environment.generatedSource();
+    assertThat(
+            CodegenTestUtils.createCompiler()
+                .compile(
+                    library,
+                    com.google.testing.compile.JavaFileObjects.forSourceString(
+                        "test.SimpleBuildersJacksonModule", generated),
+                    ProcessorTestUtils.forSource("package test;\npublic class FirstBuilder {}"),
+                    ProcessorTestUtils.forSource("package test;\npublic class SecondBuilder {}")))
+        .succeeded();
   }
 }

@@ -76,6 +76,15 @@ public class RegularImport implements ImportStatement {
     return type;
   }
 
+  /**
+   * Returns the simple name of the imported type — the name it binds in the compilation unit.
+   *
+   * @return simple type name without package or enclosing-type qualifiers
+   */
+  public String getSimpleTypeName() {
+    return type.getSimpleName();
+  }
+
   @Override
   public String getFullyQualifiedName() {
     return type.getRawQualifiedName();

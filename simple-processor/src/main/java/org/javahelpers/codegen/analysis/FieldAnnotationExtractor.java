@@ -40,6 +40,7 @@ import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 
@@ -328,19 +329,22 @@ public final class FieldAnnotationExtractor {
    *
    * @param rawValue the raw string from the annotation's {@code value()} member
    * @param fieldType the {@link TypeName} of the target field
-   * @return a formatted Java expression string suitable for code generation
+   * @return a typed expression suitable for import-aware code generation
    */
-  public static String formatDefaultExpression(String rawValue, TypeName fieldType) {
+  public static ValueExpression formatDefaultExpression(String rawValue, TypeName fieldType) {
     if (fieldType.equals(TypeName.of(String.class))) {
-      return "\"%s\"".formatted(rawValue);
+      return ValueExpression.string(rawValue);
     }
     if (fieldType.equals(TypeNamePrimitive.CHAR)) {
-      return "'%s'".formatted(rawValue);
+      return new ValueExpression("'%s'".formatted(rawValue));
     }
     if (fieldType.isEnumType() && isSimpleIdentifier(rawValue)) {
-      return fieldType.getClassName() + "." + rawValue;
+      return new ValueExpression(
+          fieldType.getSimpleName() + "." + rawValue,
+          fieldType,
+          ValueExpression.Kind.ENUM_CONSTANT);
     }
-    return rawValue;
+    return new ValueExpression(rawValue);
   }
 
   /**

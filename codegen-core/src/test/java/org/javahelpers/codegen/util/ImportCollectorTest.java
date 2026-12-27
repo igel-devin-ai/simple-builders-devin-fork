@@ -52,6 +52,7 @@ import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
@@ -469,7 +470,7 @@ class ImportCollectorTest {
   @Test
   void dottedClassNamesStillUseTheInnermostCollisionKey() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
-    TypeName dotted = new TypeName("alpha", "Outer.Inner");
+    TypeName dotted = new TypeNameNested(new TypeName("alpha", "Outer"), "Inner");
     TypeName plain = new TypeName("beta", "Inner");
     collector.addTypeImports(dotted).addTypeImports(plain);
 
@@ -910,5 +911,36 @@ class ImportCollectorTest {
     target.setPackageName("example");
     target.setDeclaration(declaration);
     return target;
+  }
+
+  @Test
+  void arrayComponentAnnotationsAreCollectedInsideNestedOwners() {
+    var value = new TypeName("lib", "Value");
+    value.addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var type =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), new TypeNameArray(value)), "Inner");
+    var collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
+    collector.addTypeImports(type);
+    assertEquals(
+        "lib.Mark\nlib.Outer.Inner\nlib.Value",
+        fqnsText(collector.generateImportResolution().getImports()));
+  }
+
+  @Test
+  void javadocExampleReferencesParticipateInImports() {
+    var doc = new JavadocDto("See the example");
+    doc.setExampleUsageCodeBlock(
+        JavadocCodeBlockDtoBuilder.create()
+            .codeFormat("$other:T example = null;")
+            .codeArgument("other", new TypeName("other", "Example"))
+            .build());
+    var declaration = ClassDeclarationDtoBuilder.create().name("Target").javadoc(doc).build();
+    var target = new GenerationTargetDto();
+    target.setPackageName("test");
+    target.setDeclaration(declaration);
+    var collector = new ImportCollector(target.getTypeName(), NOOP_LOGGER);
+    collector.collectImports(target);
+    assertEquals("other.Example", fqnsText(collector.generateImportResolution().getImports()));
   }
 }

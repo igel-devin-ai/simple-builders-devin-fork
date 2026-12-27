@@ -151,7 +151,7 @@ public final class ImportResolution {
    * @return the reference, fully qualified on owner collision
    */
   public String qualifyStaticAccessIfColliding(TypeName owner, String ownerQualifiedAccess) {
-    String simplePrefix = owner.getClassName() + ".";
+    String simplePrefix = owner.getSimpleName() + ".";
     if (!ownerQualifiedAccess.startsWith(simplePrefix) || !isFullyQualified(owner)) {
       return ownerQualifiedAccess;
     }

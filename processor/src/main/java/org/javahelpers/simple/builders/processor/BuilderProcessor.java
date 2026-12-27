@@ -501,7 +501,7 @@ public class BuilderProcessor
         "Generated builder with %d fields and %d methods for %s",
         definition.getAllFieldsForBuilder().size(),
         renderingDto.getDeclaration().getMethods().size(),
-        definition.getBuilderTypeName().getClassName());
+        definition.getBuilderTypeName().getSimpleName());
   }
 
   /**

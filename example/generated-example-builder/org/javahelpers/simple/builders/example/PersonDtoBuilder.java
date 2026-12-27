@@ -501,7 +501,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Adds a single element to <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -528,7 +528,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * Adds a single element to <code>nickNames2</code>, formatted by String.format(format, args). See
    * {@link String#format(String, Object...)} for details.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -547,7 +547,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -566,7 +566,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code> using the fluent builder consumer.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -592,7 +592,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
