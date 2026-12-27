@@ -44,6 +44,8 @@ import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.enums.OptionState;
 import org.javahelpers.codegen.model.type.TypeInstantiation;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.processing.CodegenTask;
 import org.javahelpers.codegen.processing.logging.MessagerProcessingLogger;
 import org.javahelpers.simple.builders.processor.analysis.BuilderScopeResolver;
@@ -77,9 +79,8 @@ class BuilderScopeResolverTest {
                       BuilderConfiguration.DEFAULT,
                       environment);
               var outer =
-                  new org.javahelpers.codegen.model.type.TypeNameGeneric(
-                      new TypeName("lib", "Outer"), TypeName.of(String.class));
-              var member = new org.javahelpers.codegen.model.type.TypeNameNested(outer, "Inner");
+                  new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class));
+              var member = new TypeNameNested(outer, "Inner");
               var element = context.getTypeElement(member);
               context.setCurrentTask(
                   new CodegenTask<>(
@@ -90,8 +91,7 @@ class BuilderScopeResolverTest {
               context
                   .getBuilderScopeResolver()
                   .registerGeneratedBuilder(
-                      new org.javahelpers.codegen.model.type.TypeNameNested(
-                          new TypeName("lib", "Outer"), "Inner"),
+                      new TypeNameNested(new TypeName("lib", "Outer"), "Inner"),
                       new TypeName("lib", "InnerBuilder"));
               return context.resolveBuilderType(member).isPresent();
             },

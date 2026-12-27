@@ -428,7 +428,7 @@ public class ImportCollector {
             sortedImports.stream()
                 .filter(RegularImport.class::isInstance)
                 .map(RegularImport.class::cast)
-                .filter(value -> value.getType().getSimpleName().equals(simpleName))
+                .filter(value -> value.getSimpleTypeName().equals(simpleName))
                 .map(ImportStatement::getFullyQualifiedName)
                 .findFirst()
                 .ifPresent(winner -> result.addWinner(simpleName, winner));
