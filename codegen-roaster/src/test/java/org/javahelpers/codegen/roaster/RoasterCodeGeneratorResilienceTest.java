@@ -36,7 +36,7 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
-import org.javahelpers.codegen.roaster.exceptions.RoasterMapperException;
+import org.javahelpers.codegen.render.RendererException;
 import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Regression tests for {@link RoasterCodeGenerator} error-handling robustness.
  *
- * <p>Rendering failures surface as {@link RoasterMapperException}, which extends {@link
+ * <p>Rendering failures surface as {@link RendererException}, which extends {@link
  * RuntimeException}. These must be converted into the checked {@link CodeGenerationException} so
  * that the per-builder resilience loops in {@code BuilderProcessor} can isolate the failure to the
  * offending class and continue generating the remaining builders instead of aborting the whole
@@ -85,7 +85,7 @@ class RoasterCodeGeneratorResilienceTest {
                 logger, new RoasterOptions(RoasterFormattingMode.NONE, null)));
     CodeGenerationException thrown =
         assertThrows(CodeGenerationException.class, () -> generator.generateClass(classDef));
-    assertInstanceOf(RoasterMapperException.class, thrown.getCause());
+    assertInstanceOf(RendererException.class, thrown.getCause());
   }
 
   /**

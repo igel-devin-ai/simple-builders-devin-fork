@@ -29,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.junit.jupiter.api.Test;
 
 /** Tests for {@link ValueExpression} construction invariants and equality. */
@@ -90,5 +92,14 @@ class ValueExpressionTest {
             .build();
     assertEquals(new ValueExpression(first), new ValueExpression(second));
     assertEquals(new ValueExpression(first).hashCode(), new ValueExpression(second).hashCode());
+  }
+
+  @Test
+  void nestedAnnotationStoresItsUndottedSimpleName() {
+    var type = new TypeNameNested(new TypeName("lib", "Outer"), "Meta");
+    var annotation = AnnotationDtoBuilder.create().annotationType(type).build();
+    var expression = new ValueExpression(annotation);
+    assertEquals("Meta", expression.getValue());
+    assertEquals(type, expression.getReferencedType());
   }
 }

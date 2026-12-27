@@ -39,7 +39,6 @@ import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.TypeVariable;
 import javax.lang.model.type.WildcardType;
 import javax.lang.model.util.SimpleTypeVisitor14;
-import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
@@ -157,9 +156,7 @@ public final class JavaLangMapper {
       return null;
     }
     String packageName = context.getPackageName(typeElement);
-    String qualifiedName = typeElement.getQualifiedName().toString();
-    String className = Strings.CS.removeStart(qualifiedName, packageName + ".");
-    return new TypeName(packageName, className);
+    return toTypeName(typeElement, packageName);
   }
 
   /**

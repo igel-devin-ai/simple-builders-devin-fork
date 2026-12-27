@@ -79,7 +79,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
 
     String generatedCode = loadGeneratedSource(compilation, "SimpleDtoBuilder");
     assertGenerationSucceeded(compilation, "SimpleDtoBuilder", generatedCode);
-    assertContaining(generatedCode, "public class SimpleDtoBuilder");
+    assertContaining(generatedCode, "public final class SimpleDtoBuilder");
     assertNotContaining("package");
   }
 
@@ -112,7 +112,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
 
     String generatedCode = loadGeneratedSource(compilation, "NoAnnotationsDtoBuilder");
     assertGenerationSucceeded(compilation, "NoAnnotationsDtoBuilder", generatedCode);
-    assertContaining(generatedCode, "public class NoAnnotationsDtoBuilder");
+    assertContaining(generatedCode, "public final class NoAnnotationsDtoBuilder");
     // Verify no class-level annotations are present
     // (check for annotations before the class declaration)
     assertNotContaining(generatedCode, "@Generated", "@BuilderImplementation");
@@ -145,7 +145,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
 
     String generatedCode = loadGeneratedSource(compilation, "NoNestedTypesDtoBuilder");
     assertGenerationSucceeded(compilation, "NoNestedTypesDtoBuilder", generatedCode);
-    assertContaining(generatedCode, "public class NoNestedTypesDtoBuilder");
+    assertContaining(generatedCode, "public final class NoNestedTypesDtoBuilder");
     // Verify no With interface is generated
     assertNotContaining(generatedCode, "public interface With");
   }
@@ -181,7 +181,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
             """
             package test;
 
-            public class PersonDtoBuilder {
+            public final class PersonDtoBuilder {
               // Manually written or previously generated builder
             }
             """);
@@ -214,7 +214,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
         stale,
         """
         package test;
-        public class RegenDtoBuilder {
+        public final class RegenDtoBuilder {
           // leftover of a previous compilation
         }
         """);
@@ -264,7 +264,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
     String regenerated = Files.readString(stale);
     assertContaining(
         regenerated,
-        "public class RegenDtoBuilder",
+        "public final class RegenDtoBuilder",
         "public static RegenDtoBuilder create()",
         "public RegenDto build()");
   }
@@ -357,7 +357,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
     String generatedCode = loadGeneratedSource(compilation, "GenericDtoBuilder");
     assertContaining(
         generatedCode,
-        "public class GenericDtoBuilder<T>",
+        "public final class GenericDtoBuilder<T>",
         "TrackedValue<T> value",
         "public GenericDto<T> build()",
         "public static <T> GenericDtoBuilder<T> create()");

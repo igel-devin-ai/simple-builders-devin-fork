@@ -231,7 +231,7 @@ class PersonDtoBuilderTest {
     SponsorDto first = sponsor("First");
 
     assertNullOrder(MannschaftDtoBuilder.create().sponsoren(first, null, first).build());
-    assertNullOrder(MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren(null).addToSponsoren(first).build());
+    assertNullOrder(MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren((SponsorDto) null).addToSponsoren(first).build());
     assertNullOrder(
         MannschaftDtoBuilder.create()
             .sponsoren(s -> s.add(first).add((SponsorDto) null).add(first))

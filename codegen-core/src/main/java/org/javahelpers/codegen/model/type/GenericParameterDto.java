@@ -61,7 +61,7 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
   /**
    * Returns all upper bounds (possibly empty).
    *
-   * @return the list of upper bound types
+   * @return the list of upper bound types, e.g. {@code List.of(TypeName.of(Number.class))}
    */
   public List<TypeName> getUpperBounds() {
     return upperBounds;

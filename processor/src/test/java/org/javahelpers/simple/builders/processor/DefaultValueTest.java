@@ -33,7 +33,9 @@ import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.render.JavaSourceRenderer;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
+import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,12 +70,8 @@ class DefaultValueTest {
             """,
             """
         public ProductRecord build() {
-          if (!this.price.isSet()) {
-            throw new IllegalStateException("Required field 'price' must be set before calling build()");
-          }
-          if (this.price.value() == null) {
-            throw new IllegalStateException("Field 'price' is marked as non-null but null value was provided");
-          }
+          assertRequiredFieldIsSet("price", this.price);
+          assertNonNullIfSet("price", this.price);
           ProductRecord result = new ProductRecord(this.name.value(), this.price.value(), this.category.valueOr("GENERAL"));
           return result;
         }
@@ -456,12 +454,8 @@ class DefaultValueTest {
         generatedCode,
         """
         public RequiredRecord build() {
-          if (!this.required.isSet()) {
-            throw new IllegalStateException("Required field 'required' must be set before calling build()");
-          }
-          if (this.required.value() == null) {
-            throw new IllegalStateException("Field 'required' is marked as non-null but null value was provided");
-          }
+          assertRequiredFieldIsSet("required", this.required);
+          assertNonNullIfSet("required", this.required);
           RequiredRecord result = new RequiredRecord(this.name.valueOr("UNKNOWN"), this.required.value());
           return result;
         }
@@ -537,6 +531,9 @@ class DefaultValueTest {
   void formatDefaultExpression_producesExpectedOutput(
       TypeName fieldType, String rawValue, String expected) {
     org.junit.jupiter.api.Assertions.assertEquals(
-        expected, FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType));
+        expected,
+        JavaSourceRenderer.mapValueExpression(
+            FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType),
+            new ImportCollector.CollidingSimpleNames()));
   }
 }

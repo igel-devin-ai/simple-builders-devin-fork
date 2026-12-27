@@ -36,10 +36,9 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  * nesting (e.g. {@code Outer.Middle.Inner}) is represented structurally instead of by a dotted
  * class name alone.
  *
- * <p>{@link #getClassName()} returns the dotted name inside the package (e.g. {@code
- * "Outer.Inner"}) and {@link #getFullQualifiedName()} the full qualified name (e.g. {@code
- * "com.example.Outer.Inner"}). Rendering retains enclosing type arguments, while {@code
- * getClassName()} stays raw.
+ * <p>{@link #getRawQualifiedName()} returns the qualified name without type arguments, e.g. {@code
+ * com.example.Outer.Inner}. {@link #getFullQualifiedName()} retains enclosing type arguments, while
+ * {@code getSimpleName()} stays raw.
  */
 public class TypeNameNested extends TypeName {
 
@@ -53,12 +52,11 @@ public class TypeNameNested extends TypeName {
    * Constructor for TypeNameNested.
    *
    * @param enclosingType the type declaring this nested class, could not be null
-   * @param simpleName the nested class's own name, could not be null
+   * @param simpleName the nested class's own simple name, could not be null and must not contain
+   *     {@code '.'}; deeper nesting is modeled by a {@link TypeNameNested} enclosing type
    */
   public TypeNameNested(TypeName enclosingType, String simpleName) {
-    super(
-        requireNonNull(enclosingType).getPackageName(),
-        enclosingType.getClassName() + "." + requireNonNull(simpleName));
+    super(requireNonNull(enclosingType).getPackageName(), validateSimpleName(simpleName));
     this.enclosingType = enclosingType;
     this.simpleName = simpleName;
   }
@@ -70,6 +68,17 @@ public class TypeNameNested extends TypeName {
    */
   public TypeName getEnclosingType() {
     return enclosingType;
+  }
+
+  @Override
+  public TypeName getRawType() {
+    TypeName rawOwner = enclosingType.getRawType();
+    return rawOwner == enclosingType ? this : new TypeNameNested(rawOwner, simpleName);
+  }
+
+  @Override
+  public String getRawQualifiedName() {
+    return enclosingType.getRawQualifiedName() + "." + simpleName;
   }
 
   @Override

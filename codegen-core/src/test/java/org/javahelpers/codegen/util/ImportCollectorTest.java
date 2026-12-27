@@ -33,6 +33,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -43,6 +44,7 @@ import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
@@ -506,5 +508,34 @@ class ImportCollectorTest {
     target.setPackageName("example");
     target.setDeclaration(declaration);
     return target;
+  }
+
+  @Test
+  void arrayComponentAnnotationsAreCollectedInsideNestedOwners() {
+    var value = new TypeName("lib", "Value");
+    value.addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var type =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), new TypeNameArray(value)), "Inner");
+    var collector = new ImportCollector(new TypeName("test", "Target"));
+    collector.addTypeImports(type);
+    assertEquals("lib.Mark\nlib.Outer.Inner\nlib.Value", fqnsText(collector.getSortedImports()));
+  }
+
+  @Test
+  void javadocExampleReferencesParticipateInImports() {
+    var doc = new JavadocDto("See the example");
+    doc.setExampleUsageCodeBlock(
+        JavadocCodeBlockDtoBuilder.create()
+            .codeFormat("$other:T example = null;")
+            .codeArgument("other", new TypeName("other", "Example"))
+            .build());
+    var declaration = ClassDeclarationDtoBuilder.create().name("Target").javadoc(doc).build();
+    var target = new GenerationTargetDto();
+    target.setPackageName("test");
+    target.setDeclaration(declaration);
+    var collector = new ImportCollector(target.getTypeName());
+    collector.collectImports(target);
+    assertEquals("other.Example", fqnsText(collector.getSortedImports()));
   }
 }

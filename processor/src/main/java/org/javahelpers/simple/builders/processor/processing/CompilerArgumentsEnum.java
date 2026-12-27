@@ -75,6 +75,9 @@ public enum CompilerArgumentsEnum implements CompilerOption {
   /** Option for method access level. */
   METHOD_ACCESS("methodAccess", accessModifier(Builder::methodAccess)),
 
+  /** Option for generating the builder class as final. */
+  GENERATE_FINAL_BUILDER("generateFinalBuilder", optionState(Builder::generateFinalBuilder)),
+
   // === Collection Options ===
   /** Option for varargs helper generation. */
   GENERATE_VAR_ARGS_HELPERS("generateVarArgsHelpers", optionState(Builder::generateVarArgsHelpers)),
@@ -89,6 +92,19 @@ public enum CompilerArgumentsEnum implements CompilerOption {
   /** Option for add to collection helper generation. */
   GENERATE_ADD_TO_COLLECTION_HELPERS(
       "generateAddToCollectionHelpers", optionState(Builder::generateAddToCollectionHelpers)),
+
+  /** Option for add-to-map helper generation. */
+  GENERATE_ADD_TO_MAP_HELPERS(
+      "generateAddToMapHelpers", optionState(Builder::generateAddToMapHelpers)),
+
+  /** Option for add-to-map helper overloads accepting value builder consumers. */
+  GENERATE_ADD_BY_BUILDER_TO_MAP_HELPERS(
+      "generateAddByBuilderToMapHelpers", optionState(Builder::generateAddByBuilderToMapHelpers)),
+
+  /** Option for add-to-collection helper overloads accepting element builder consumers. */
+  GENERATE_ADD_BY_BUILDER_TO_COLLECTION_HELPERS(
+      "generateAddByBuilderToCollectionHelpers",
+      optionState(Builder::generateAddByBuilderToCollectionHelpers)),
 
   /** Option for unboxed optional generation. */
   GENERATE_UNBOXED_OPTIONAL(
