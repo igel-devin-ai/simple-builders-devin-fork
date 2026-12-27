@@ -39,7 +39,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.*;
@@ -60,6 +59,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
@@ -210,10 +210,6 @@ public class BuilderDefinitionCreator {
       for (BuilderMethodDto method : field.getMethods()) {
         method.setSourceFieldName(field.getOriginalFieldName());
         method.setSourceDescription(sourceDescription);
-        addOriginArguments(
-            method,
-            builderDto.getBuildingTargetTypeName(),
-            builderDto.getConstructorFieldsForBuilder());
         method.setConstructorField(true);
       }
     }
@@ -238,10 +234,24 @@ public class BuilderDefinitionCreator {
       for (BuilderMethodDto method : field.getMethods()) {
         method.setSourceFieldName(field.getOriginalFieldName());
         method.setSourceDescription(sourceDescription);
-        addOriginArguments(method, builderDto.getBuildingTargetTypeName(), List.of(field));
         method.setConstructorField(false);
       }
     }
+  }
+
+  /**
+   * Renders a type for use inside a {@code {@link}} method signature: simple name of the erasure,
+   * with array dimensions. Types in origin links are the builder's own field types, which the
+   * generated builder imports anyway.
+   *
+   * @param type the parameter type to render
+   * @return link signature rendering, e.g. {@code SponsorDto[]} or {@code List}
+   */
+  private static String linkTypeName(TypeName type) {
+    if (type instanceof TypeNameArray arrayType) {
+      return linkTypeName(arrayType.getTypeOfArray()) + "[]";
+    }
+    return type.getRawType().getSimpleName();
   }
 
   /**
@@ -269,11 +279,11 @@ public class BuilderDefinitionCreator {
                             f.getFieldType().getSimpleNameWithGenerics(), f.getOriginalFieldName()))
             .collect(Collectors.joining(", "));
     String linkParams =
-        IntStream.range(0, builderDto.getConstructorFieldsForBuilder().size())
-            .mapToObj(i -> "$originParam" + i + ":T")
+        builderDto.getConstructorFieldsForBuilder().stream()
+            .map(f -> linkTypeName(f.getFieldType()))
             .collect(Collectors.joining(", "));
     return "<p>Generated from parameter in constructor {@link %s#%s(%s) %s(%s)}"
-        .formatted("$originType:T", className, linkParams, className, displayParams);
+        .formatted(className, className, linkParams, className, displayParams);
   }
 
   /**
@@ -298,26 +308,12 @@ public class BuilderDefinitionCreator {
                 setterName,
                 field.getFieldType().getSimpleNameWithGenerics(),
                 field.getOriginalFieldName());
-    String linkSignature = "%s($originParam0:T)".formatted(setterName);
+    String linkSignature = "%s(%s)".formatted(setterName, linkTypeName(field.getFieldType()));
     if (sourceClassName != null) {
       return "<p>Generated from setter {@link %s#%s %s}"
-          .formatted("$originType:T", linkSignature, displaySignature);
+          .formatted(sourceClassName, linkSignature, displaySignature);
     } else {
       return "<p>Generated from setter <code>%s</code>".formatted(displaySignature);
-    }
-  }
-
-  private static void addOriginArguments(
-      BuilderMethodDto method, TypeName targetType, List<BuilderFieldDto> fields) {
-    if (method.getJavadoc() == null) {
-      method.setJavadoc(new JavadocDto());
-    }
-    var template = method.getJavadoc().getDescriptionTemplate();
-    if (targetType != null) {
-      template.addArgument("originType", targetType);
-    }
-    for (int i = 0; i < fields.size(); i++) {
-      template.addArgument("originParam" + i, fields.get(i).getFieldType().getRawType());
     }
   }
 

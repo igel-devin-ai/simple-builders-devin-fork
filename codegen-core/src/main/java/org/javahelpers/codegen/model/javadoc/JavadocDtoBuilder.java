@@ -40,7 +40,6 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 
 /**
  * Builder for {@code org.javahelpers.codegen.model.javadoc.JavadocDto}.
@@ -112,7 +111,6 @@ import org.javahelpers.codegen.model.method.CodeTemplateDto;
  * }</pre>
  */
 public final class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
-  private final CodeTemplateDto descriptionTemplate = new CodeTemplateDto();
 
   /** Tracked value for <code>description</code>: the main description text. */
   private TrackedValue<String> description = unsetValue();
@@ -177,13 +175,6 @@ public final class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
    * @param instance object instance for initialisiation
    */
   public JavadocDtoBuilder(JavadocDto instance) {
-    instance
-        .getDescriptionTemplate()
-        .getCodeArguments()
-        .forEach(descriptionTemplate::addCodeArgument);
-    descriptionTemplate
-        .getCodeBlockImports()
-        .addAll(instance.getDescriptionTemplate().getCodeBlockImports());
     this.description = initialValue(instance.getDescription());
     this.exampleUsageCodeBlock = initialValue(instance.getExampleUsageCodeBlock());
     this.tags = initialValue(instance.getTags());
@@ -677,13 +668,6 @@ public final class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   public JavadocDto build() {
     JavadocDto result = new JavadocDto();
     this.description.ifSet(result::setDescription);
-    descriptionTemplate
-        .getCodeArguments()
-        .forEach(result.getDescriptionTemplate()::addCodeArgument);
-    result
-        .getDescriptionTemplate()
-        .getCodeBlockImports()
-        .addAll(descriptionTemplate.getCodeBlockImports());
     this.exampleUsageCodeBlock.ifSet(
         body ->
             result.setExampleUsageCodeBlock(
@@ -704,10 +688,6 @@ public final class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
     JavadocDtoBuilder that = (JavadocDtoBuilder) o;
     return new EqualsBuilder()
         .append(description, that.description)
-        .append(descriptionTemplate.getCodeArguments(), that.descriptionTemplate.getCodeArguments())
-        .append(
-            descriptionTemplate.getCodeBlockImports(),
-            that.descriptionTemplate.getCodeBlockImports())
         .append(exampleUsageCodeBlock, that.exampleUsageCodeBlock)
         .append(tags, that.tags)
         .isEquals();
@@ -718,8 +698,6 @@ public final class JavadocDtoBuilder implements IBuilderBase<JavadocDto> {
   public int hashCode() {
     return new HashCodeBuilder(17, 37)
         .append(description)
-        .append(descriptionTemplate.getCodeArguments())
-        .append(descriptionTemplate.getCodeBlockImports())
         .append(exampleUsageCodeBlock)
         .append(tags)
         .toHashCode();

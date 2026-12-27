@@ -277,7 +277,6 @@ public class ImportCollector {
     if (javadoc == null) {
       return;
     }
-    addTemplateImports(javadoc.getDescriptionTemplate());
     addTemplateImports(javadoc.getExampleUsageCodeBlock());
   }
 

@@ -43,7 +43,6 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.*;
-import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -266,9 +265,7 @@ class DtoBuilderCopyTest {
                         .codeArgument("value", "example")
                         .codeBlockImport(String.class))
             .build();
-    result.setDescription("A $type:T value");
-    result.getDescriptionTemplate().addArgument("type", TypeName.of(String.class));
-    result.getDescriptionTemplate().getCodeBlockImports().add(new RegularImport(String.class));
+    result.setDescription("A value");
     return result;
   }
 

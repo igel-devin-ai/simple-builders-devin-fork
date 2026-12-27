@@ -523,10 +523,8 @@ class ImportCollectorTest {
   }
 
   @Test
-  void javadocDescriptionAndExampleReferencesParticipateInImports() {
-    var doc = new JavadocDto("See $value:T");
-    doc.getDescriptionTemplate()
-        .addArgument("value", new TypeNameNested(new TypeName("lib", "Outer"), "Value"));
+  void javadocExampleReferencesParticipateInImports() {
+    var doc = new JavadocDto("See the example");
     doc.setExampleUsageCodeBlock(
         JavadocCodeBlockDtoBuilder.create()
             .codeFormat("$other:T example = null;")
@@ -538,6 +536,6 @@ class ImportCollectorTest {
     target.setDeclaration(declaration);
     var collector = new ImportCollector(target.getTypeName());
     collector.collectImports(target);
-    assertEquals("lib.Outer.Value\nother.Example", fqnsText(collector.getSortedImports()));
+    assertEquals("other.Example", fqnsText(collector.getSortedImports()));
   }
 }

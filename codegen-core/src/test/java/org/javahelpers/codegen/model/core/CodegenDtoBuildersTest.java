@@ -53,22 +53,18 @@ import org.junit.jupiter.api.TestFactory;
 class CodegenDtoBuildersTest {
 
   @Test
-  void javadocDescriptionAndTemplateShareTextWithoutDiscardingReferences() {
+  void javadocDescriptionAppendAndCopyBehaveConsistently() {
     JavadocDto javadoc = new JavadocDto();
-    assertNull(javadoc.getDescriptionTemplate().getCodeFormat());
-    javadoc.getDescriptionTemplate().addArgument("type", TypeName.of(String.class));
-    javadoc.getDescriptionTemplate().setCodeFormat("A $type:T value");
-    assertEquals("A $type:T value", javadoc.getDescription());
+    assertNull(javadoc.getDescription());
+    javadoc.setDescription("A value");
     javadoc.appendDescription("and more").appendDescriptionLine("details");
-    assertEquals(
-        "A $type:T value and more\ndetails", javadoc.getDescriptionTemplate().getCodeFormat());
+    assertEquals("A value and more\ndetails", javadoc.getDescription());
     JavadocDto copy = new JavadocDtoBuilder(javadoc).build();
     assertEquals(javadoc, copy);
     copy.setDescription(null);
-    assertNull(copy.getDescriptionTemplate().getCodeFormat());
-    assertEquals(1, copy.getDescriptionTemplate().getCodeArguments().size());
+    assertNull(copy.getDescription());
     assertFalse(copy.hasContent());
-    assertEquals("A $type:T value and more\ndetails", javadoc.getDescription());
+    assertEquals("A value and more\ndetails", javadoc.getDescription());
   }
 
   private static final AnnotationDto ANNOTATION =

@@ -998,11 +998,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
       // Set description text
       if (StringUtils.isNotBlank(javadoc.getDescription())) {
-        source
-            .getJavaDoc()
-            .setText(
-                RoasterMapper.resolveCodeTemplate(
-                    javadoc.getDescriptionTemplate(), collidingSimpleNames, imports));
+        source.getJavaDoc().setText(javadoc.getDescription());
       }
 
       // Remove existing tags and add new ones
