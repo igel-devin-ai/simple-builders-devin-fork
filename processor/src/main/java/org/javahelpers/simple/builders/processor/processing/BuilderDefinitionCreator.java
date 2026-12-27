@@ -59,6 +59,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
@@ -143,7 +144,7 @@ public class BuilderDefinitionCreator {
     finalizeDefinition(result, context);
 
     context.debugEndOperation(
-        "Builder definition extracted: %s", result.getBuilderTypeName().getClassName());
+        "Builder definition extracted: %s", result.getBuilderTypeName().getSimpleName());
 
     return result;
   }
@@ -226,7 +227,7 @@ public class BuilderDefinitionCreator {
   private static void addSetterOriginInfo(BuilderDefinitionDto builderDto) {
     String sourceClassName =
         builderDto.getBuildingTargetTypeName() != null
-            ? builderDto.getBuildingTargetTypeName().getClassName()
+            ? builderDto.getBuildingTargetTypeName().getSimpleName()
             : null;
     for (BuilderFieldDto field : builderDto.getSetterFieldsForBuilder()) {
       String sourceDescription = buildSetterSourceDescription(field, sourceClassName);
@@ -236,6 +237,21 @@ public class BuilderDefinitionCreator {
         method.setConstructorField(false);
       }
     }
+  }
+
+  /**
+   * Renders a type for use inside a {@code {@link}} method signature: simple name of the erasure,
+   * with array dimensions. Types in origin links are the builder's own field types, which the
+   * generated builder imports anyway.
+   *
+   * @param type the parameter type to render
+   * @return link signature rendering, e.g. {@code SponsorDto[]} or {@code List}
+   */
+  private static String linkTypeName(TypeName type) {
+    if (type instanceof TypeNameArray arrayType) {
+      return linkTypeName(arrayType.getTypeOfArray()) + "[]";
+    }
+    return type.getRawType().getSimpleName();
   }
 
   /**
@@ -253,7 +269,7 @@ public class BuilderDefinitionCreator {
         || builderDto.getBuildingTargetTypeName() == null) {
       return null;
     }
-    String className = builderDto.getBuildingTargetTypeName().getClassName();
+    String className = builderDto.getBuildingTargetTypeName().getSimpleName();
     String displayParams =
         builderDto.getConstructorFieldsForBuilder().stream()
             .map(
@@ -264,7 +280,7 @@ public class BuilderDefinitionCreator {
             .collect(Collectors.joining(", "));
     String linkParams =
         builderDto.getConstructorFieldsForBuilder().stream()
-            .map(f -> f.getFieldType().getClassName())
+            .map(f -> linkTypeName(f.getFieldType()))
             .collect(Collectors.joining(", "));
     return "<p>Generated from parameter in constructor {@link %s#%s(%s) %s(%s)}"
         .formatted(className, className, linkParams, className, displayParams);
@@ -292,7 +308,7 @@ public class BuilderDefinitionCreator {
                 setterName,
                 field.getFieldType().getSimpleNameWithGenerics(),
                 field.getOriginalFieldName());
-    String linkSignature = "%s(%s)".formatted(setterName, field.getFieldType().getClassName());
+    String linkSignature = "%s(%s)".formatted(setterName, linkTypeName(field.getFieldType()));
     if (sourceClassName != null) {
       return "<p>Generated from setter {@link %s#%s %s}"
           .formatted(sourceClassName, linkSignature, displaySignature);
@@ -629,11 +645,7 @@ public class BuilderDefinitionCreator {
 
   /** Logs the addition of a field with its type information. */
   private static void logFieldAddition(BuilderFieldDto field, BuilderProcessingContext context) {
-    String fieldTypeName = field.getFieldType().getClassName();
-    if (field.getFieldType().getPackageName() != null
-        && !field.getFieldType().getPackageName().isEmpty()) {
-      fieldTypeName = field.getFieldType().getPackageName() + "." + fieldTypeName;
-    }
+    String fieldTypeName = field.getFieldType().getRawQualifiedName();
     context.debugEndOperation(
         "Adding field: %s (type: %s)", field.getFieldNameInBuilder(), fieldTypeName);
   }
@@ -883,9 +895,13 @@ public class BuilderDefinitionCreator {
     }
 
     TypeName newType = paramDto.getParameterType();
-    String existingTypeName = existing.getFieldType().getClassName();
-    String newTypeName = newType.getClassName();
+    String existingTypeName = existing.getFieldType().getSimpleName();
+    String newTypeName = newType.getSimpleName();
     String renamedFieldName = fieldName + newTypeName;
+    int suffix = 2;
+    while (fieldNameRegistry.containsKey(renamedFieldName)) {
+      renamedFieldName = fieldName + newTypeName + suffix++;
+    }
 
     context.warning(
         param,

@@ -22,38 +22,38 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.roaster.exceptions;
+package org.javahelpers.codegen.render;
 
-/** Special exception for errors in mapping to Roaster classes. */
-public class RoasterMapperException extends RuntimeException {
+/** Failure to render a codegen model element into Java source text. */
+public class RendererException extends RuntimeException {
 
   /**
-   * Creating an exception with message and parameters.
+   * Creates an exception wrapping the causing exception.
    *
-   * @param cause root cause of current exception, containing stacktrace
+   * @param cause causing exception
    */
-  public RoasterMapperException(Throwable cause) {
+  public RendererException(Throwable cause) {
     super(cause.getMessage(), cause);
   }
 
   /**
-   * Creating an exception with message and parameters.
+   * Creates an exception with a formatted message.
    *
-   * @param message A specific message, supports String.format arguments
-   * @param args Arguments for String.format on message
+   * @param message message format
+   * @param args message arguments
    */
-  public RoasterMapperException(String message, Object... args) {
+  public RendererException(String message, Object... args) {
     super(String.format(message, args));
   }
 
   /**
-   * Creating an exception with message and parameters.
+   * Creates an exception with a formatted message and cause.
    *
-   * @param cause root cause of current exception, containing stacktrace
-   * @param message A specific message, supports String.format arguments
-   * @param args Arguments for String.format on message
+   * @param cause causing exception
+   * @param message message format
+   * @param args message arguments
    */
-  public RoasterMapperException(Throwable cause, String message, Object... args) {
+  public RendererException(Throwable cause, String message, Object... args) {
     super(String.format(message, args), cause);
   }
 }

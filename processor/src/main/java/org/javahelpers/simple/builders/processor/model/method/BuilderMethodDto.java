@@ -721,13 +721,13 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     }
 
     // Add return type (void if not specified)
-    String returnTypeName = returnType != null ? returnType.getClassName() : "void";
+    String returnTypeName = returnType != null ? returnType.getSimpleName() : "void";
     sb.append(returnTypeName).append(" ");
 
     // Add method name and parameters
     String parameterList =
         parameters.stream()
-            .map(param -> param.getParameterType().getClassName())
+            .map(param -> param.getParameterType().getSimpleName())
             .collect(java.util.stream.Collectors.joining(", "));
 
     sb.append(methodName).append("(").append(parameterList).append(")");

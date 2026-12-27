@@ -26,8 +26,9 @@ package org.javahelpers.codegen.model.javadoc;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 /**
  * Represents structured Javadoc with description text and tags.
@@ -305,15 +306,22 @@ public class JavadocDto implements JavadocDtoBuilder.With {
 
   @Override
   public boolean equals(Object o) {
-    if (this == o) return true;
-    if (o == null || getClass() != o.getClass()) return false;
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
     JavadocDto that = (JavadocDto) o;
-    return Objects.equals(description, that.description) && Objects.equals(tags, that.tags);
+    return new EqualsBuilder()
+        .append(description, that.description)
+        .append(tags, that.tags)
+        .isEquals();
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(description, tags);
+    return new HashCodeBuilder(17, 37).append(description).append(tags).toHashCode();
   }
 
   @Override

@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import javax.lang.model.SourceVersion;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -37,6 +38,7 @@ import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
+import org.javahelpers.codegen.model.type.TypeInstantiation;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -381,11 +383,11 @@ public final class MethodGeneratorUtil {
    */
   public static String wrapConcreteCollectionType(TypeName fieldType, String baseExpression) {
     if (fieldType instanceof TypeNameList listType && listType.isConcreteImplementation()) {
-      return "new " + listType.getClassName() + "<>(" + baseExpression + ")";
+      return "new " + listType.getRawType().getSimpleName() + "<>(" + baseExpression + ")";
     } else if (fieldType instanceof TypeNameSet setType && setType.isConcreteImplementation()) {
-      return "new " + setType.getClassName() + "<>(" + baseExpression + ")";
+      return "new " + setType.getRawType().getSimpleName() + "<>(" + baseExpression + ")";
     } else if (fieldType instanceof TypeNameMap mapType && mapType.isConcreteImplementation()) {
-      return "new " + mapType.getClassName() + "<>(" + baseExpression + ")";
+      return "new " + mapType.getRawType().getSimpleName() + "<>(" + baseExpression + ")";
     }
     return baseExpression;
   }
@@ -556,7 +558,7 @@ public final class MethodGeneratorUtil {
       Function<TypeName, Optional<ResolvedBuilder>> builderResolver) {
     if (fieldType.hasEmptyConstructor()) {
       addExampleChainFragmentTemplate(
-          methodDto, "#{methodName}(" + fieldType.getClassName() + "::new)");
+          methodDto, "#{methodName}(" + fieldType.getRawType().getSimpleName() + "::new)");
     } else {
       addExampleChainFragmentTemplate(
           methodDto, "#{methodName}(() -> #{exampleValue})", fieldType, fieldName, builderResolver);
@@ -564,8 +566,7 @@ public final class MethodGeneratorUtil {
   }
 
   /**
-   * Returns an example resolver that yields a builder-backed snippet ({@code
-   * <Builder>.create().build()}) for types with a resolved builder.
+   * Returns an example resolver using the resolved builder's instantiation and terminal method.
    *
    * @param builderResolver resolves a type to its builder, e.g. {@code context::resolveBuilderType}
    * @return a resolver yielding the builder-backed example snippet, or empty when no builder exists
@@ -576,7 +577,19 @@ public final class MethodGeneratorUtil {
         builderResolver
             .apply(t)
             .map(
-                resolvedBuilder -> resolvedBuilder.typeName().getClassName() + ".create().build()");
+                resolvedBuilder -> {
+                  TypeInstantiation instantiation = resolvedBuilder.funcForEmptyBuilder();
+                  String expression;
+                  if (instantiation instanceof TypeInstantiation.NestedFactoryCall factory) {
+                    expression =
+                        factory.anchor().getSimpleName() + "." + factory.methodName() + "()";
+                  } else {
+                    expression =
+                        instantiation.instantiationCode(
+                            resolvedBuilder.typeName().getRawType().getSimpleName(), "");
+                  }
+                  return resolvedBuilder.buildCall(expression);
+                });
   }
 
   /**
@@ -640,6 +653,20 @@ public final class MethodGeneratorUtil {
   public static void addExampleChainFragmentTemplate(BuilderMethodDto methodDto, String template) {
     String fragment = template.replace("#{methodName}", methodDto.getMethodName());
     methodDto.setExampleChainFragment(fragment);
+  }
+
+  /**
+   * Returns a legal lambda parameter derived from a builder's simple name.
+   *
+   * @param type builder type
+   * @return local variable name
+   */
+  public static String builderVariableName(TypeName type) {
+    String name = StringUtils.uncapitalize(type.getSimpleName());
+    if (name.equals("builder")) {
+      return "elementBuilder";
+    }
+    return SourceVersion.isKeyword(name) || name.equals("t") ? name + "Value" : name;
   }
 
   /**

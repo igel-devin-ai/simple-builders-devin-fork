@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.logging.SinkProcessingLogger;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -49,6 +50,7 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.imports.TypeImportOnDemand;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
@@ -78,7 +80,7 @@ class ImportCollectorTest {
         java.io.File
         java.time.Instant
         other.Outer.Inner.Deep""",
-        fqnsText(collector.getSortedImports()));
+        fqnsText(collector.generateImportResolution().getImports()));
   }
 
   @Test
@@ -102,7 +104,7 @@ class ImportCollectorTest {
         java.io.File
         java.time.Instant
         other.Outer.Inner""",
-        fqnsText(collector.getSortedImports()));
+        fqnsText(collector.generateImportResolution().getImports()));
     assertEquals(Set.of(), collector.getCollidingSimpleNames());
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(first);
@@ -266,7 +268,7 @@ class ImportCollectorTest {
         java.io.File
         java.time.Instant
         java.util.List""",
-        fqnsText(collector.getSortedImports()));
+        fqnsText(collector.generateImportResolution().getImports()));
   }
 
   private static String fqnsText(Set<ImportStatement> imports) {
@@ -530,7 +532,8 @@ class ImportCollectorTest {
   void elidesExactTypeImportCoveredByTypeImportOnDemand() {
     GenerationTargetDto classDef = targetWithTypeImportOnDemand(new TypeImportOnDemand("alpha"));
 
-    ImportCollector collector = new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER);
+    ImportCollector collector =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER);
     List<String> descriptions = describeImports(collector.collectImports(classDef));
 
     assertEquals(
@@ -546,7 +549,8 @@ class ImportCollectorTest {
         targetWithTypeImportOnDemand(
             new TypeImportOnDemand("alpha"), new TypeImportOnDemand("beta"));
 
-    ImportCollector collector = new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER);
+    ImportCollector collector =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER);
     List<String> descriptions = describeImports(collector.collectImports(classDef));
 
     assertEquals(
@@ -881,5 +885,36 @@ class ImportCollectorTest {
         ImportResolution.StaticMethodRendering.FULLY_QUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("beta.Factory"), "of"),
         "loser renders fully qualified because even its owner simple name collides");
+  }
+
+  @Test
+  void javadocExampleReferencesParticipateInImports() {
+    var doc = new JavadocDto("See the example");
+    doc.setExampleUsageCodeBlock(
+        JavadocCodeBlockDtoBuilder.create()
+            .codeFormat("$other:T example = null;")
+            .codeArgument("other", new TypeName("other", "Example"))
+            .build());
+    var declaration = ClassDeclarationDtoBuilder.create().name("Target").javadoc(doc).build();
+    var target = new GenerationTargetDto();
+    target.setPackageName("test");
+    target.setDeclaration(declaration);
+    var collector = new ImportCollector(target.getTypeName(), NOOP_LOGGER);
+    collector.collectImports(target);
+    assertEquals("other.Example", fqnsText(collector.generateImportResolution().getImports()));
+  }
+
+  @Test
+  void arrayComponentAnnotationsAreCollectedInsideNestedOwners() {
+    var value = new TypeName("lib", "Value");
+    value.addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var type =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), new TypeNameArray(value)), "Inner");
+    var collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
+    collector.addTypeImports(type);
+    assertEquals(
+        "lib.Mark\nlib.Outer.Inner\nlib.Value",
+        fqnsText(collector.generateImportResolution().getImports()));
   }
 }

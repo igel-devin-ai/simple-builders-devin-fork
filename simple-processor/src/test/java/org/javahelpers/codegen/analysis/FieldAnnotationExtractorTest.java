@@ -37,7 +37,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link FieldAnnotationExtractor} against elements captured from a compilation. */
@@ -140,7 +142,7 @@ class FieldAnnotationExtractorTest {
         DTO_SOURCES);
     assertEquals(1, result.get().size());
     AnnotationDto annotation = result.get().get(0);
-    assertEquals("Default", annotation.getAnnotationType().getClassName());
+    assertEquals("Default", annotation.getAnnotationType().getSimpleName());
     assertEquals("\"GENERAL\"", annotation.getMembers().get("value").getValue());
   }
 
@@ -174,8 +176,9 @@ class FieldAnnotationExtractorTest {
   @Test
   void formatDefaultExpression_quotesStringValues() {
     assertEquals(
-        "\"GENERAL\"",
-        FieldAnnotationExtractor.formatDefaultExpression("GENERAL", TypeName.of(String.class)));
+        "GENERAL",
+        FieldAnnotationExtractor.formatDefaultExpression("GENERAL", TypeName.of(String.class))
+            .getValue());
   }
 
   @Test
@@ -183,7 +186,8 @@ class FieldAnnotationExtractorTest {
     assertEquals(
         "'A'",
         FieldAnnotationExtractor.formatDefaultExpression(
-            "A", org.javahelpers.codegen.model.type.TypeNamePrimitive.CHAR));
+                "A", org.javahelpers.codegen.model.type.TypeNamePrimitive.CHAR)
+            .getValue());
   }
 
   @Test
@@ -191,7 +195,8 @@ class FieldAnnotationExtractorTest {
     TypeName enumType = new TypeName("test", "ItemCondition");
     enumType.setEnumType(true);
     assertEquals(
-        "ItemCondition.GOOD", FieldAnnotationExtractor.formatDefaultExpression("GOOD", enumType));
+        "ItemCondition.GOOD",
+        FieldAnnotationExtractor.formatDefaultExpression("GOOD", enumType).getValue());
   }
 
   @Test
@@ -200,10 +205,12 @@ class FieldAnnotationExtractorTest {
     enumType.setEnumType(true);
     assertEquals(
         "ItemCondition.GOOD",
-        FieldAnnotationExtractor.formatDefaultExpression("ItemCondition.GOOD", enumType));
+        FieldAnnotationExtractor.formatDefaultExpression("ItemCondition.GOOD", enumType)
+            .getValue());
     assertEquals(
         "List.of()",
-        FieldAnnotationExtractor.formatDefaultExpression("List.of()", TypeName.of(List.class)));
+        FieldAnnotationExtractor.formatDefaultExpression("List.of()", TypeName.of(List.class))
+            .getValue());
   }
 
   @Test
@@ -239,7 +246,7 @@ class FieldAnnotationExtractorTest {
                     context(processingEnv))),
         DTO_SOURCES);
     assertEquals(1, result.get().size());
-    assertEquals("NonNull", result.get().get(0).getAnnotationType().getClassName());
+    assertEquals("NonNull", result.get().get(0).getAnnotationType().getSimpleName());
   }
 
   /**
@@ -301,5 +308,21 @@ class FieldAnnotationExtractorTest {
                     field(typeElement(processingEnv, "test.Dto"), "required"), Set.of("Other"))),
         DTO_SOURCES);
     assertTrue(result.get().isEmpty());
+  }
+
+  @Test
+  void nestedEnumDefaultRetainsItsReferencedType() {
+    var type = new TypeNameNested(new TypeName("lib", "Outer"), "Mode");
+    type.setEnumType(true);
+    var expression = FieldAnnotationExtractor.formatDefaultExpression("ON", type);
+    assertEquals("Mode.ON", expression.getValue());
+    assertEquals(type, expression.getReferencedType());
+    assertEquals(ValueExpression.Kind.ENUM_CONSTANT, expression.getKind());
+    assertEquals(
+        "",
+        FieldAnnotationExtractor.formatDefaultExpression("", TypeName.of(String.class)).getValue());
+    assertEquals(
+        ValueExpression.Kind.RAW,
+        FieldAnnotationExtractor.formatDefaultExpression("factory()", type).getKind());
   }
 }

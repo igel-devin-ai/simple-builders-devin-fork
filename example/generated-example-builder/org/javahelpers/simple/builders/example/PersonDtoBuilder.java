@@ -46,10 +46,12 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .nickNames("example nickNames", "example nickNames")
  *     .nickNamesUpdate(list -> list.stream().sorted().toList())
  *     .addToNickNames("example nickNames")
+ *     .addToNickNames("Hello %s", "World")
  *     .nickNames2(new String[]{"example nickNames2"})
  *     .nickNames2(t -> t.add("example nickNames2"))
  *     .nickNames2("example nickNames2")
  *     .addToNickNames2("example nickNames2")
+ *     .addToNickNames2("Hello %s", "World")
  *     .build();
  * }</pre>
  */
@@ -390,6 +392,26 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   }
 
   /**
+   * Adds a single element to <code>nickNames</code>, formatted by String.format(format, args). See
+   * {@link String#format(String, Object...)} for details.
+   * <p>
+   * Generated from setter {@link PersonDto#setNickNames(List) setNickNames(List<String> nickNames)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.addToNickNames("Hello %s", "World");
+   * }</pre>
+   * 
+   * @param format A format string
+   * @param args Arguments referenced by the format specifiers in the format string.
+   * @return current instance of builder
+   */
+  public PersonDtoBuilder addToNickNames(String format, Object... args) {
+    return addToNickNames(String.format(format, args));
+  }
+
+  /**
    * Sets the value for <code>nickNames</code>.
    * <p>
    * Generated from setter {@link PersonDto#setNickNames(List) setNickNames(List<String> nickNames)}
@@ -479,7 +501,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Adds a single element to <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -503,9 +525,29 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   }
 
   /**
+   * Adds a single element to <code>nickNames2</code>, formatted by String.format(format, args). See
+   * {@link String#format(String, Object...)} for details.
+   * <p>
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.addToNickNames2("Hello %s", "World");
+   * }</pre>
+   * 
+   * @param format A format string
+   * @param args Arguments referenced by the format specifiers in the format string.
+   * @return current instance of builder
+   */
+  public PersonDtoBuilder addToNickNames2(String format, Object... args) {
+    return addToNickNames2(String.format(format, args));
+  }
+
+  /**
    * Sets the value for <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -524,7 +566,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code> using the fluent builder consumer.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 
@@ -550,7 +592,7 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   /**
    * Sets the value for <code>nickNames2</code>.
    * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * Generated from setter {@link PersonDto#setNickNames2(String[]) setNickNames2(String nickNames2)}
    * 
    * <h4>Example:</h4>
    * 

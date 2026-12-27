@@ -76,6 +76,7 @@ import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
+import org.javahelpers.codegen.render.JavaSourceRenderer;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.javahelpers.codegen.util.JavaSignatures;
@@ -148,7 +149,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   @Override
   public void generateClass(GenerationTargetDto classDef) throws CodeGenerationException {
     logger.debugStartOperation(
-        "Code generation for class: %s", classDef.getTypeName().getClassName());
+        "Code generation for class: %s", classDef.getTypeName().getSimpleName());
 
     String sourceCode;
     try {
@@ -167,7 +168,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       performanceTracker.endPhase(PHASE_FORMATTING);
       performanceTracker.endPhase(PHASE_SOURCE_CONSTRUCTION);
     } catch (RuntimeException ex) {
-      // Rendering failures (e.g. RoasterMapperException) are RuntimeExceptions. Convert them
+      // Rendering failures (e.g. RendererException) are RuntimeExceptions. Convert them
       // into a CodeGenerationException so callers can isolate the failure to this single class and
       // keep generating the remaining classes instead of aborting the whole processing round.
       throw new CodeGenerationException(ex);
@@ -178,7 +179,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     // The generation scope stays open — the caller's post-generation step (onTaskGenerated in the
     // task driver) closes it with its summary line (see AbstractCodegenProcessor.generateTarget).
-    logger.debug("Successfully generated class: %s", classDef.getTypeName().getClassName());
+    logger.debug("Successfully generated class: %s", classDef.getTypeName().getSimpleName());
   }
 
   private JavaSource<?> buildClassSource(GenerationTargetDto target)
@@ -212,7 +213,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       GeneratedSourceFile file = environment.createSourceFile(qualifiedName);
       logger.debug("Writing class to file: %s", file.toUri().getPath());
       try (Writer writer = file.openWriter()) {
-        writer.write(sourceCode);
+        // java source files end with exactly one newline, as usual for text files
+        writer.write(sourceCode.endsWith("\n") ? sourceCode : sourceCode + "\n");
       }
     } catch (IOException ex) {
       String message = ex.getMessage();
@@ -301,7 +303,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private void appendInterfaces(
         InterfaceCapableSource<?> source, List<InterfaceName> interfaces) {
       for (InterfaceName value : interfaces) {
-        source.addInterface(RoasterMapper.mapInterfaceToTypeName(value, resolution));
+        source.addInterface(JavaSourceRenderer.mapInterfaceToTypeName(value, resolution));
       }
     }
 
@@ -583,13 +585,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         element.setType(
             methodDto.getReturnType() == null
                 ? "void"
-                : RoasterMapper.mapType(methodDto.getReturnType(), resolution));
+                : JavaSourceRenderer.mapType(methodDto.getReturnType(), resolution));
         if (methodDto instanceof AnnotationElementDto annotationElement
             && annotationElement.getDefaultValue() != null) {
           element
               .getDefaultValue()
               .setLiteral(
-                  RoasterMapper.mapValueExpression(
+                  JavaSourceRenderer.mapValueExpression(
                       annotationElement.getDefaultValue(), resolution));
         }
         applyJavadoc(element, methodDto.getJavadoc());
@@ -614,7 +616,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         if (!constant.getArguments().isEmpty()) {
           constantSource.setConstructorArguments(
               constant.getArguments().stream()
-                  .map(argument -> RoasterMapper.mapValueExpression(argument, resolution))
+                  .map(argument -> JavaSourceRenderer.mapValueExpression(argument, resolution))
                   .toArray(String[]::new));
         }
         for (ClassFieldDto field : constant.getFields()) {
@@ -635,7 +637,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       applyVisibility(method, constructor.getVisibility());
       for (MethodParameterDto param : parameters) {
         method.addParameter(
-            RoasterMapper.mapType(param.getParameterType(), resolution), param.getParameterName());
+            JavaSourceRenderer.mapType(param.getParameterType(), resolution),
+            param.getParameterName());
       }
       applyJavadoc(method, constructor.getJavadoc());
       applyAnnotations(method, constructor.getAnnotations());
@@ -687,7 +690,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         applyCodeBlock(method, methodDto.getMethodCodeDto());
       } else if (methodDto.getMethodCodeDto() != null
           && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
-        method.setBody(RoasterMapper.resolveCodeTemplate(methodDto.getMethodCodeDto(), resolution));
+        method.setBody(
+            JavaSourceRenderer.resolveCodeTemplate(methodDto.getMethodCodeDto(), resolution));
       } else {
         method.setAbstract(true);
       }
@@ -695,7 +699,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     private void applySuperType(JavaClassSource source, TypeName superType) {
       if (superType != null) {
-        source.setSuperType(RoasterMapper.mapType(superType, resolution));
+        source.setSuperType(JavaSourceRenderer.mapType(superType, resolution));
       }
     }
 
@@ -709,7 +713,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         if (CollectionUtils.isNotEmpty(generic.getUpperBounds())) {
           typeVariable.setBounds(
               generic.getUpperBounds().stream()
-                  .map(type -> RoasterMapper.mapType(type, resolution))
+                  .map(type -> JavaSourceRenderer.mapType(type, resolution))
                   .toArray(String[]::new));
         }
       }
@@ -728,7 +732,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       for (ClassFieldDto component : nestedType.getComponents()) {
         JavaRecordComponentSource componentSource =
             recordSource.addRecordComponent(
-                RoasterMapper.mapType(component.getFieldType(), resolution),
+                JavaSourceRenderer.mapType(component.getFieldType(), resolution),
                 component.getFieldName());
         applyAnnotations(componentSource, component.getAnnotations());
       }
@@ -754,7 +758,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           header.append(" extends ");
           header.append(
               generic.getUpperBounds().stream()
-                  .map(bound -> RoasterMapper.mapType(bound, resolution))
+                  .map(bound -> JavaSourceRenderer.mapType(bound, resolution))
                   .collect(Collectors.joining(" & ")));
         }
       }
@@ -840,7 +844,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
 
     private FieldSource<?> appendFieldContent(FieldHolderSource<?> source, ClassFieldDto fieldDto) {
-      String typeSource = RoasterMapper.mapType(fieldDto.getFieldType(), resolution);
+      String typeSource = JavaSourceRenderer.mapType(fieldDto.getFieldType(), resolution);
       FieldSource<?> field;
       if (hasTypeUseAnnotations(fieldDto.getFieldType())
           || requiresQualifiedType(fieldDto.getFieldType())) {
@@ -865,14 +869,14 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         method.setBody("");
         return;
       }
-      method.setBody(RoasterMapper.resolveCodeTemplate(codeDto, resolution));
+      method.setBody(JavaSourceRenderer.resolveCodeTemplate(codeDto, resolution));
     }
 
     private MethodSource<?> createMethod(MethodHolderSource<?> source, MethodDto methodDto) {
       String returnTypeSource =
           methodDto.getReturnType() == null
               ? "void"
-              : RoasterMapper.mapType(methodDto.getReturnType(), resolution);
+              : JavaSourceRenderer.mapType(methodDto.getReturnType(), resolution);
       if (hasTypeUseAnnotations(methodDto.getReturnType())
           || requiresQualifiedType(methodDto.getReturnType())) {
         // Signature form preserves type-use annotations and required qualification.
@@ -944,7 +948,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private void applyLiteralInitializer(FieldSource<?> field, ValueExpression literalInitializer) {
       if (literalInitializer != null) {
         field.setLiteralInitializer(
-            RoasterMapper.mapValueExpression(literalInitializer, resolution));
+            JavaSourceRenderer.mapValueExpression(literalInitializer, resolution));
       }
     }
 
@@ -976,7 +980,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       JavadocCodeBlockDto codeBlock = javadoc.getExampleUsageCodeBlock();
       if (codeBlock != null && codeBlock.hasCode()) {
         // Resolve placeholders in the code block
-        String resolvedCode = RoasterMapper.resolveCodeTemplate(codeBlock, resolution);
+        String resolvedCode = JavaSourceRenderer.resolveCodeTemplate(codeBlock, resolution);
         // Pre-prefix every line of the code body with " * " so it survives Roaster's
         // preformatted-block handling (Roaster does not auto-add asterisk prefix inside <pre>).
         String prefixedCode =
@@ -1004,10 +1008,10 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         // Use the simple name for java.lang annotations (e.g. @SuppressWarnings, @Deprecated) so
         // Roaster renders them without the java.lang prefix. Other annotations use their FQN.
         String annotationName =
-            type.isInJavaLangPackage() ? type.getClassName() : type.getFullQualifiedName();
+            type.isInJavaLangPackage() ? type.getSimpleName() : type.getFullQualifiedName();
         AnnotationSource<?> annotation = source.addAnnotation(annotationName);
         for (Map.Entry<String, ValueExpression> member : annotationDto.getMembers().entrySet()) {
-          String value = RoasterMapper.mapAnnotationMemberValue(member, resolution);
+          String value = JavaSourceRenderer.mapAnnotationMemberValue(member, resolution);
           if ("value".equals(member.getKey())) {
             annotation.setLiteralValue(value);
           } else {
@@ -1024,7 +1028,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           varArgs
               ? ((TypeNameArray) paramDto.getParameterType()).getTypeOfArray()
               : paramDto.getParameterType();
-      String typeSource = RoasterMapper.mapType(parameterType, resolution);
+      String typeSource = JavaSourceRenderer.mapType(parameterType, resolution);
       ParameterSource<?> parameter;
       if (hasGenericOwner(parameterType)) {
         parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);

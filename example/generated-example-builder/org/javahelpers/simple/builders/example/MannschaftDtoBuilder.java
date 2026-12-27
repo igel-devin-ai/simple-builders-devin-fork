@@ -103,7 +103,7 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
   /**
    * Adds a single element to <code>hauptsponsoren</code>.
    * <p>
-   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto[]) setHauptsponsoren(SponsorDto
    * hauptsponsoren)}
    * 
    * <h4>Example:</h4>
@@ -130,7 +130,7 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
   /**
    * Adds a single element to <code>hauptsponsoren</code>, built by the provided element builder consumer.
    * <p>
-   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto[]) setHauptsponsoren(SponsorDto
    * hauptsponsoren)}
    * 
    * <h4>Example:</h4>
@@ -151,7 +151,7 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
   /**
    * Sets the value for <code>hauptsponsoren</code>.
    * <p>
-   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto[]) setHauptsponsoren(SponsorDto
    * hauptsponsoren)}
    * 
    * <h4>Example:</h4>
@@ -171,7 +171,7 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
   /**
    * Sets the value for <code>hauptsponsoren</code> using the fluent builder consumer.
    * <p>
-   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto[]) setHauptsponsoren(SponsorDto
    * hauptsponsoren)}
    * 
    * <h4>Example:</h4>
@@ -198,7 +198,7 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
   /**
    * Sets the value for <code>hauptsponsoren</code>.
    * <p>
-   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto[]) setHauptsponsoren(SponsorDto
    * hauptsponsoren)}
    * 
    * <h4>Example:</h4>

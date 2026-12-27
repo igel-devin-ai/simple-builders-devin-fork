@@ -32,13 +32,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
-import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.core.builders.HashSetBuilder;
 import org.javahelpers.simple.builders.core.builders.HashSetBuilderWithElementBuilders;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.type.ResolvedBuilder;
@@ -171,7 +171,7 @@ public class SetConsumerGenerator implements MethodGenerator {
    */
   private void addExampleToSetConsumerWithBuilder(
       BuilderMethodDto method, TypeName elementBuilderType) {
-    String builderVar = StringUtils.uncapitalize(elementBuilderType.getClassName());
+    String builderVar = MethodGeneratorUtil.builderVariableName(elementBuilderType);
     addExampleChainFragmentTemplate(
         method, "#{methodName}(t -> t.add(" + builderVar + " -> " + builderVar + "))");
   }

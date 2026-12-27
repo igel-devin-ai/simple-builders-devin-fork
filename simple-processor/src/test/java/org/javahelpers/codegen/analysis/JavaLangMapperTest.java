@@ -85,7 +85,7 @@ class JavaLangMapperTest {
   void map2TypeName_mapsJavaClass() {
     TypeName typeName = JavaLangMapper.map2TypeName(String.class);
     assertEquals("java.lang", typeName.getPackageName());
-    assertEquals("String", typeName.getClassName());
+    assertEquals("String", typeName.getSimpleName());
   }
 
   @Test
@@ -106,7 +106,7 @@ class JavaLangMapperTest {
             public class Dto {}
             """);
     assertEquals("test", result.get().getPackageName());
-    assertEquals("Dto", result.get().getClassName());
+    assertEquals("Dto", result.get().getSimpleName());
   }
 
   @Test
@@ -130,8 +130,8 @@ class JavaLangMapperTest {
     MethodParameterDto param = result.get();
     assertEquals("tags", param.getParameterName());
     TypeNameList typeName = assertInstanceOf(TypeNameList.class, param.getParameterType());
-    assertEquals("java.util.List", typeName.getPackageName() + "." + typeName.getClassName());
-    assertEquals("String", typeName.getElementType().getClassName());
+    assertEquals("java.util.List", typeName.getPackageName() + "." + typeName.getSimpleName());
+    assertEquals("String", typeName.getElementType().getSimpleName());
   }
 
   @Test
@@ -150,7 +150,7 @@ class JavaLangMapperTest {
             }
             """);
     assertInstanceOf(TypeNameSet.class, result.get());
-    assertEquals("Integer", ((TypeNameSet) result.get()).getElementType().getClassName());
+    assertEquals("Integer", ((TypeNameSet) result.get()).getElementType().getSimpleName());
   }
 
   @Test
@@ -169,8 +169,8 @@ class JavaLangMapperTest {
             }
             """);
     TypeNameMap typeName = assertInstanceOf(TypeNameMap.class, result.get());
-    assertEquals("String", typeName.getKeyType().getClassName());
-    assertEquals("Integer", typeName.getValueType().getClassName());
+    assertEquals("String", typeName.getKeyType().getSimpleName());
+    assertEquals("Integer", typeName.getValueType().getSimpleName());
   }
 
   @Test
@@ -203,7 +203,7 @@ class JavaLangMapperTest {
             public class Dto {}
             """);
     assertEquals("test", result.get().getPackageName());
-    assertEquals("DtoBuilder", result.get().getClassName());
+    assertEquals("DtoBuilder", result.get().getSimpleName());
   }
 
   @Test
@@ -225,7 +225,7 @@ class JavaLangMapperTest {
             public class CustomList<X, Y> extends ArrayList<Y> {}
             """);
     assertEquals(1, result.get().size());
-    assertEquals("Y", result.get().get(0).getClassName());
+    assertEquals("Y", result.get().get(0).getSimpleName());
   }
 
   @Test
@@ -254,9 +254,9 @@ class JavaLangMapperTest {
             }
             """);
     assertInstanceOf(TypeNameList.class, result.get().get(0));
-    assertEquals("String", ((TypeNameList) result.get().get(0)).getElementType().getClassName());
+    assertEquals("String", ((TypeNameList) result.get().get(0)).getElementType().getSimpleName());
     assertInstanceOf(TypeNameMap.class, result.get().get(1));
-    assertEquals("Integer", ((TypeNameMap) result.get().get(1)).getValueType().getClassName());
+    assertEquals("Integer", ((TypeNameMap) result.get().get(1)).getValueType().getSimpleName());
     assertInstanceOf(TypeNameMap.class, result.get().get(2));
   }
 
@@ -276,7 +276,7 @@ class JavaLangMapperTest {
             }
             """);
     assertInstanceOf(TypeNameList.class, result.get());
-    assertEquals("Double", ((TypeNameList) result.get()).getElementType().getClassName());
+    assertEquals("Double", ((TypeNameList) result.get()).getElementType().getSimpleName());
   }
 
   @Test
@@ -293,7 +293,7 @@ class JavaLangMapperTest {
             """);
     assertEquals(2, result.get().size());
     assertEquals("T", result.get().get(0).getName());
-    assertEquals("Number", result.get().get(0).getUpperBounds().get(0).getClassName());
+    assertEquals("Number", result.get().get(0).getUpperBounds().get(0).getSimpleName());
     assertEquals("U", result.get().get(1).getName());
   }
 
@@ -314,7 +314,7 @@ class JavaLangMapperTest {
             }
             """);
     assertEquals("TypeNameArray", result.get().get(0).getClass().getSimpleName());
-    assertEquals("T", result.get().get(1).getClassName());
+    assertEquals("T", result.get().get(1).getSimpleName());
   }
 
   @Test
@@ -421,7 +421,7 @@ class JavaLangMapperTest {
             }
             """);
     assertInstanceOf(TypeNameNested.class, result.get());
-    assertEquals("Outer.Inner", result.get().getClassName());
+    assertEquals("test.Outer.Inner", result.get().getRawQualifiedName());
   }
 
   @ParameterizedTest
