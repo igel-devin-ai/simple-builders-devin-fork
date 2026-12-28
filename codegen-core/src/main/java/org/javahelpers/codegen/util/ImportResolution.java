@@ -46,7 +46,7 @@ import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 public final class ImportResolution {
 
   /** Rendering decision for one static-method reference. */
-  public enum StaticMethodRendering {
+  enum StaticMethodRendering {
     /** The simple member name is bound to the intended owner: render {@code of()}. */
     UNQUALIFIED,
     /** The owner simple name is unambiguous: render {@code Factory.of()}. */
@@ -102,7 +102,7 @@ public final class ImportResolution {
    * @param memberName simple name of the static method
    * @return rendering decision for the reference
    */
-  public StaticMethodRendering resolveStaticMethod(TypeName owner, String memberName) {
+  StaticMethodRendering resolveStaticMethod(TypeName owner, String memberName) {
     String ownerName = owner.getRawQualifiedName();
     String exactOwner = exactStaticOwnersByMember.get(memberName);
     if (ownerName.equals(exactOwner)) {

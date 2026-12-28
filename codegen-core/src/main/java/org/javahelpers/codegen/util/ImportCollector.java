@@ -399,18 +399,20 @@ public class ImportCollector {
   private static ImportCandidates splitImports(Set<ImportStatement> imports) {
     ImportCandidates candidates =
         new ImportCandidates(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>());
-    for (ImportStatement candidate : sortImports(imports)) {
-      if (candidate instanceof StaticImport staticImport) {
-        if (staticImport.isExact()) {
-          candidates.exactStaticImports().add(staticImport);
-        } else {
-          candidates.onDemandStaticImports().add(staticImport);
-        }
-      } else if (candidate instanceof RegularImport regularImport) {
-        candidates.regularImports().add(regularImport);
-      }
-    }
+    sortImports(imports).forEach(candidate -> addToCandidates(candidates, candidate));
     return candidates;
+  }
+
+  private static void addToCandidates(ImportCandidates candidates, ImportStatement candidate) {
+    if (candidate instanceof StaticImport staticImport) {
+      if (staticImport.isExact()) {
+        candidates.exactStaticImports().add(staticImport);
+      } else {
+        candidates.onDemandStaticImports().add(staticImport);
+      }
+    } else if (candidate instanceof RegularImport regularImport) {
+      candidates.regularImports().add(regularImport);
+    }
   }
 
   private static Map<String, String> selectExactStaticWinners(Set<StaticImport> exactImports) {
@@ -559,6 +561,13 @@ public class ImportCollector {
         .findFirst();
   }
 
+  /**
+   * Indexes the exact (non-wildcard) type imports by their simple type name, so collision detection
+   * can find all distinct qualified types competing for the same simple name.
+   *
+   * @param imports regular imports of the compilation unit
+   * @return simple type name to the set of distinct qualified names using it, in encounter order
+   */
   private static Map<String, Set<String>> indexTypeUsages(Set<RegularImport> imports) {
     return imports.stream()
         .filter(value -> !value.isWildcard())
@@ -645,7 +654,7 @@ public class ImportCollector {
       return isFullyQualified(type.getSimpleName(), type.getRawQualifiedName());
     }
 
-    boolean isFullyQualified(String simpleName, String qualifiedName) {
+    public boolean isFullyQualified(String simpleName, String qualifiedName) {
       return simpleNames.contains(simpleName)
           && !Objects.equals(winningTypes.get(simpleName), qualifiedName);
     }

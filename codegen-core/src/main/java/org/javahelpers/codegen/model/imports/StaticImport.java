@@ -81,6 +81,10 @@ public class StaticImport implements ImportStatement {
           "memberName cannot be the wildcard '*': use StaticImport.starImport(type) for a star"
               + " import");
     }
+    if (memberName.contains(".")) {
+      throw new IllegalArgumentException(
+          "memberName must be a simple member name without dots: '" + memberName + "'");
+    }
     this.memberName = memberName;
   }
 
