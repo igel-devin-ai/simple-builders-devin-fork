@@ -30,9 +30,11 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.*;
 import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.*;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.*;
@@ -402,6 +404,27 @@ class SealedDeclarationsTest {
         JavaSignatures.enumValueExpressions(
                 EnumDeclarationDtoBuilder.create().name("Empty").constant("ONE").build())
             .isEmpty());
+  }
+
+  @Test
+  void signatureAccessorsExposeOptionalJavadocAndOrderedAnnotationsForAllKinds() {
+    var javadoc = new JavadocDto("Declaration documentation");
+    var first = AnnotationDtoBuilder.create().annotationType("lib", "First").build();
+    var second = AnnotationDtoBuilder.create().annotationType("lib", "Second").build();
+    builders()
+        .forEach(
+            builder -> {
+              TypeDeclarationDto declaration = builder.name("Declaration").build();
+              assertTrue(JavaSignatures.javadoc(declaration).isEmpty());
+              assertTrue(JavaSignatures.annotations(declaration).isEmpty());
+              declaration.setJavadoc(javadoc);
+              declaration.addAnnotation(first);
+              declaration.addAnnotation(second);
+              assertSame(javadoc, JavaSignatures.javadoc(declaration).orElseThrow());
+              assertEquals(List.of(first, second), JavaSignatures.annotations(declaration));
+              declaration.setJavadoc(null);
+              assertTrue(JavaSignatures.javadoc(declaration).isEmpty());
+            });
   }
 
   private static Stream<AbstractTypeDeclarationDtoBuilder<?, ?>> builders() {

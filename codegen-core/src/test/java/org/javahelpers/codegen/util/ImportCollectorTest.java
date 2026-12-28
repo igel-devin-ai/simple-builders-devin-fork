@@ -973,13 +973,31 @@ class ImportCollectorTest {
 
   @Test
   void regularOnDemandDetectionUsesTheStructuralLeafName() {
-    assertTrue(new RegularImport(new TypeName("java.util", "*")).isOnDemand());
+    assertTrue(new RegularImport(new TypeName("java.util", "*")).isWildcard());
     assertTrue(
-        new RegularImport(new TypeNameNested(new TypeName("lib", "Outer"), "*")).isOnDemand());
-    assertFalse(new RegularImport(new TypeName("java.util", "List")).isOnDemand());
+        new RegularImport(new TypeNameNested(new TypeName("lib", "Outer"), "*")).isWildcard());
+    assertFalse(new RegularImport(new TypeName("java.util", "List")).isWildcard());
     assertFalse(
         new RegularImport(new TypeNameGeneric(TypeName.of(List.class), new TypeNameWildcard()))
-            .isOnDemand());
+            .isWildcard());
+  }
+
+  @Test
+  void wildcardDetectionIsSharedByRegularAndStaticImports() {
+    TypeName owner = new TypeNameNested(new TypeName("lib", "Outer"), "Factory");
+    for (ImportStatement statement :
+        List.of(
+            new RegularImport(new TypeName("java.util", "*")),
+            new RegularImport(new TypeNameNested(owner, "*")),
+            StaticImport.starImport(owner))) {
+      assertTrue(statement.isWildcard(), statement::getFullyQualifiedName);
+    }
+    for (ImportStatement statement :
+        List.of(new RegularImport(owner), new StaticImport(owner, "of"))) {
+      assertFalse(statement.isWildcard(), statement::getFullyQualifiedName);
+    }
+    assertFalse(StaticImport.starImport(owner).isExact());
+    assertTrue(new StaticImport(owner, "of").isExact());
   }
 
   private static ImportCollector collectTypes(ImportCollector collector, TypeName... types) {

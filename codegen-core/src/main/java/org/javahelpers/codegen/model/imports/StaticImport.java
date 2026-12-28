@@ -124,6 +124,7 @@ public class StaticImport implements ImportStatement {
    *
    * @return true when no single member is imported
    */
+  @Override
   public boolean isWildcard() {
     return memberName == null;
   }

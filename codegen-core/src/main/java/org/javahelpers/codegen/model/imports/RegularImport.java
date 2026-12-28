@@ -81,7 +81,8 @@ public class RegularImport implements ImportStatement {
    *
    * @return true for a wildcard leaf name
    */
-  public boolean isOnDemand() {
+  @Override
+  public boolean isWildcard() {
     return "*".equals(type.getSimpleName());
   }
 

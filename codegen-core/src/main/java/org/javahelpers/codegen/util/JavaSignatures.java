@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -42,6 +43,7 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDto;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
@@ -63,6 +65,26 @@ import org.javahelpers.codegen.model.type.TypeNameVariable;
 public final class JavaSignatures {
 
   private JavaSignatures() {}
+
+  /**
+   * Returns the Javadoc of a declaration, if present.
+   *
+   * @param declaration type declaration
+   * @return declared Javadoc, if any
+   */
+  public static Optional<JavadocDto> javadoc(TypeDeclarationDto declaration) {
+    return Optional.ofNullable(declaration.getJavadoc());
+  }
+
+  /**
+   * Returns the annotations of a declaration in source order.
+   *
+   * @param declaration type declaration
+   * @return declared annotations
+   */
+  public static List<AnnotationDto> annotations(TypeDeclarationDto declaration) {
+    return declaration.getAnnotations();
+  }
 
   /**
    * Returns the superclass of a class declaration, empty for all other kinds.

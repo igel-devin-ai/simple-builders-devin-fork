@@ -115,11 +115,11 @@ public class ImportCollector {
     if (!visited.add(declaration)) {
       return;
     }
-    addJavadocImports(declaration.getJavadoc());
+    JavaSignatures.javadoc(declaration).ifPresent(this::addJavadocImports);
     JavaSignatures.generics(declaration)
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
     JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
-    declaration.getAnnotations().forEach(this::addAnnotationImports);
+    JavaSignatures.annotations(declaration).forEach(this::addAnnotationImports);
     JavaSignatures.superType(declaration).ifPresent(this::addTypeImports);
     JavaSignatures.enumValueExpressions(declaration).forEach(this::addExpressionImports);
 
@@ -563,7 +563,7 @@ public class ImportCollector {
 
   private static Map<String, Set<String>> indexTypeUsages(Set<RegularImport> imports) {
     return imports.stream()
-        .filter(value -> !value.isOnDemand())
+        .filter(value -> !value.isWildcard())
         .collect(
             Collectors.groupingBy(
                 RegularImport::getSimpleTypeName,
