@@ -31,6 +31,7 @@ import com.google.testing.compile.Compilation;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
+import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.render.JavaSourceRenderer;
@@ -534,6 +535,7 @@ class DefaultValueTest {
         expected,
         JavaSourceRenderer.mapValueExpression(
             FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType),
-            new ImportCollector.CollidingSimpleNames()));
+            new ImportCollector(new TypeName("test", "Target"), SinkProcessingLogger.noop())
+                .generateImportResolution()));
   }
 }

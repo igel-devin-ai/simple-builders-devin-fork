@@ -161,7 +161,9 @@ class RoasterCodeGeneratorTest {
         "private List<" + packageName + ".String> items;",
         "private " + packageName + ".String[] array;",
         packageName + ".String echo(" + packageName + ".String value)",
-        "String externalEcho(z.String value)",
+        // winner semantics are uniform across every rendering position: with the import of
+        // z.String present, the simple name binds it in parameters exactly like in return types
+        "String externalEcho(String value)",
         "List<" + packageName + ".String> echoList(List<" + packageName + ".String> values)");
     Compilation compilation =
         CodegenTestUtils.createCompiler()
@@ -1003,12 +1005,14 @@ class RoasterCodeGeneratorTest {
   }
 
   /** Generates {@code classDef} and compares the emitted source against {@code expected}. */
-  static void assertGeneratedSource(String expected, GenerationTargetDto classDef)
+  static String assertGeneratedSource(String expected, GenerationTargetDto classDef)
       throws Exception {
+    String source = generate(classDef).generatedSource();
     assertNormalizedEquals(
         expected,
-        generate(classDef).generatedSource(),
+        source,
         "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
+    return source;
   }
 
   /** A builder-style DTO: private target field, one delegating setter, one build method. */
@@ -1471,5 +1475,95 @@ class RoasterCodeGeneratorTest {
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
     return target;
+  }
+
+  @Test
+  void staticMethodTemplateRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("StaticMethodTemplateTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .method(
+                    method ->
+                        method
+                            .methodName("use")
+                            .modifier(AccessModifier.PUBLIC)
+                            .methodCodeDto(
+                                code ->
+                                    code.codeFormat("$factory.of:T();")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class StaticMethodTemplateTarget {
+              public void use() {
+                of();
+              }
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("StaticMethodTemplateTarget", source);
+  }
+
+  @Test
+  void templateStaticMethodInitializerRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateStaticMethodTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    field ->
+                        field
+                            .fieldName("value")
+                            .fieldType(String.class)
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("$factory.of:T()")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class TemplateStaticMethodTarget {
+              private String value = of();
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("TemplateStaticMethodTarget", source);
+  }
+
+  private static void assertCompilesWithFactory(String className, String source) {
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test." + className, source),
+                JavaFileObjects.forSourceString(
+                    "alpha.Factory",
+                    """
+                    package alpha;
+                    public final class Factory {
+                      private Factory() {
+                      }
+                      public static String of() {
+                        return "x";
+                      }
+                    }
+                    """));
+    assertThat(compilation).succeededWithoutWarnings();
   }
 }

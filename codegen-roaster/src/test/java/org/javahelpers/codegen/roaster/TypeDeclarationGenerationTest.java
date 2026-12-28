@@ -25,13 +25,16 @@
 package org.javahelpers.codegen.roaster;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.javahelpers.codegen.testing.ProcessorAsserts.assertContaining;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
+import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNotContaining;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -48,13 +51,18 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.method.MethodCodeDto;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
+import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.javahelpers.codegen.validation.GenerationTargetValidator;
@@ -1352,5 +1360,278 @@ class TypeDeclarationGenerationTest {
         "package lib;\npublic class Outer<T> { public class Inner {} }",
         "package lib;\npublic class Value {}",
         "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void staticReferencesWithParameterizedEnclosingOwnerCompile(boolean collision) throws Exception {
+    TypeName owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var code = new MethodCodeDto();
+    code.setCodeFormat("$winner:T(); return $factory:T();");
+    code.addStaticMethodArgument(
+        new MethodCodeStaticMethodReference("winner", new TypeName("alpha", "OtherFactory"), "of"));
+    code.addStaticMethodArgument(new MethodCodeStaticMethodReference("factory", owner, "of"));
+    var builder =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .method(m -> m.methodName("value").returnType(String.class).methodCodeDto(code));
+    if (collision) {
+      builder.field(f -> f.fieldName("other").fieldType(new TypeName("alpha", "Factory")));
+    }
+    String source = generate(builder.buildTarget());
+    assertContaining(source, collision ? "return lib.Outer.Factory.of();" : "return Factory.of();");
+    assertNotContaining(source, "Outer<String>.Factory.of", "Outer<java.lang.String>.Factory.of");
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer<T> { public static class Factory { public static String of() { return \"ok\"; } } }",
+        "package alpha;\npublic class OtherFactory { public static String of() { return \"other\"; } }",
+        "package alpha;\npublic class Factory {}");
+  }
+
+  @Test
+  void qualifiesStaticMethodsWhenMemberNamesCollideAcrossOwners() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")))
+                .build());
+
+    String generated = generate(target);
+
+    // like a colliding type import, the first exact static import in sorted order survives and
+    // keeps binding the simple member name; only the loser is dropped and renders owner-qualified
+    assertContaining(
+        generated,
+        "import static alpha.FirstFactory.of;",
+        "import beta.SecondFactory;",
+        "Object first = of();",
+        "Object second = SecondFactory.of();");
+    assertNotContaining(
+        generated, "import static beta.SecondFactory.of;", "import alpha.FirstFactory;");
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  @Test
+  void importsAnnotationMemberValuesOnTypeArguments() throws Exception {
+    assertAnnotationMemberImportsCompile(annotatedString());
+  }
+
+  @Test
+  void importsAnnotationMemberValuesOnWildcardBounds() throws Exception {
+    assertAnnotationMemberImportsCompile(TypeNameWildcard.extendsBound(annotatedString()));
+  }
+
+  @Test
+  void preservesRegularStarScopesAndLetsAnExactTypeImportWin() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat(
+                                        "Date date = new Date(0); List<String> list = new ArrayList<>(); Timestamp time = new Timestamp(0);")
+                                    .codeBlockImports(
+                                        new RegularImport(new TypeName("java.util", "*")),
+                                        new RegularImport(new TypeName("java.sql", "*")),
+                                        new RegularImport(java.util.Date.class))))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertContaining(
+        generated, "import java.util.*;", "import java.sql.*;", "import java.util.Date;");
+    assertCompiles(generated);
+  }
+
+  @Test
+  void leavesAmbiguousStarTemplateNamesForTheJavaCompiler() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("Date date = null;")
+                                    .codeBlockImports(
+                                        new RegularImport(new TypeName("java.util", "*")),
+                                        new RegularImport(new TypeName("java.sql", "*")))))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertContaining(generated, "import java.util.*;", "import java.sql.*;");
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(JavaFileObjects.forSourceString("com.example.Dto", generated));
+    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorContaining("reference to Date is ambiguous");
+  }
+
+  @Test
+  void collidingFallbackOwnersRequireFullyQualifiedReferencesWithoutImports() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first:T(); $second:T(); $third:T();")
+                                    .codeArgumentStaticMethod("first", "alpha.Source.of")
+                                    .codeArgumentStaticMethod("second", "beta.Factory.of")
+                                    .codeArgumentStaticMethod("third", "gamma.Factory.of")))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertContaining(generated, "beta.Factory.of();", "gamma.Factory.of();");
+    assertNotContaining(generated, "import beta.Factory;", "import gamma.Factory;");
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Source { public static void of() {} }
+        """,
+        """
+        package beta;
+        public class Factory { public static void of() {} }
+        """,
+        """
+        package gamma;
+        public class Factory { public static void of() {} }
+        """);
+  }
+
+  @Test
+  void qualifiesStaticFallbackTypesWhenOwnerTypesCollide() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .field(f -> f.fieldName("text").fieldType(TypeName.parse("alpha.Text")))
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod("first.of", "alpha.Text.of")
+                                        .codeArgumentStaticMethod("second.of", "beta.Text.of")))
+                .build());
+
+    String generated = generate(target);
+
+    // the surviving exact static import binds the simple member name for the first owner; the
+    // losing owner collides as a type with the first owner's type usage, so it cannot be imported
+    // and renders fully qualified
+    assertContaining(
+        generated,
+        "import static alpha.Text.of;",
+        "import alpha.Text;",
+        "Object first = of();",
+        "Object second = beta.Text.of();");
+    assertNotContaining(generated, "import beta.Text;");
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  private static TypeName annotatedString() {
+    TypeName type = TypeName.of(String.class);
+    type.addAnnotation(
+        AnnotationDtoBuilder.create()
+            .annotationType("sample", "Meta")
+            .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+            .build());
+    return type;
+  }
+
+  private static void assertAnnotationMemberImportsCompile(TypeName argument) throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("values").fieldType(TypeNameList.of(argument)))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertContaining(
+        generated,
+        "import java.lang.annotation.RetentionPolicy;",
+        "@Meta(mode = RetentionPolicy.RUNTIME)");
+    assertCompiles(
+        generated,
+        """
+        package sample;
+        @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
+        public @interface Meta {
+          java.lang.annotation.RetentionPolicy mode();
+        }
+        """);
   }
 }
