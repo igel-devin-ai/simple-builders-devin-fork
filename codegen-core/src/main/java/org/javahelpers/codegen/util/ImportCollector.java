@@ -632,6 +632,10 @@ public class ImportCollector {
       simpleNames.add(simpleName);
     }
 
+    Set<String> getSimpleNames() {
+      return Set.copyOf(simpleNames);
+    }
+
     /**
      * Whether the given type must be referenced by its full qualified name because its simple name
      * collides and the type does not win the collision.

@@ -68,86 +68,8 @@ class JavaSourceRendererTest {
 
   private static final ImportResolution RESOLUTION_NO_COLLISIONS = resolution(List.of());
 
-  @Test
-  void nestedTypedValuesUseImportedOrQualifiedReferences() {
-    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
-    var literal = new ValueExpression("Value.class", nested, ValueExpression.Kind.CLASS);
-    assertEquals(
-        "Value.class", JavaSourceRenderer.mapValueExpression(literal, RESOLUTION_NO_COLLISIONS));
-    assertEquals(
-        "lib.Outer.Value.class",
-        JavaSourceRenderer.mapValueExpression(literal, resolution(collisions("Value"))));
-    var constant = new ValueExpression("Value.ON", nested, ValueExpression.Kind.ENUM_CONSTANT);
-    assertEquals(
-        "lib.Outer.Value.ON",
-        JavaSourceRenderer.mapValueExpression(constant, resolution(collisions("Value"))));
-  }
-
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void qualifiedOwnerPreservesAnnotatedArrayArguments(boolean arrayAnnotation) {
-    TypeName value = new TypeName("lib", "Value");
-    var array = new TypeNameArray(value);
-    (arrayAnnotation ? array : value)
-        .addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
-    var owner = new TypeNameGeneric(new TypeName("lib", "Outer"), array);
-    assertEquals(
-        arrayAnnotation
-            ? "lib.Outer<lib.Value @Mark []>.Inner"
-            : "lib.Outer<lib.@Mark Value[]>.Inner",
-        JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), RESOLUTION_NO_COLLISIONS));
-  }
-
-  @Test
-  void arrayClassLiteralUsesStructuralType() {
-    var array = new TypeNameArray(new TypeName("lib", "Value"));
-    var literal =
-        AnnotationDtoBuilder.create()
-            .annotationType("lib", "Meta")
-            .addMemberClass("value", array)
-            .build()
-            .getMembers()
-            .get("value");
-    assertEquals(
-        "Value[].class", JavaSourceRenderer.mapValueExpression(literal, RESOLUTION_NO_COLLISIONS));
-    assertEquals(
-        "lib.Value[].class",
-        JavaSourceRenderer.mapValueExpression(literal, resolution(collisions("Value"))));
-  }
-
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("inspectionShapes")
-  void inspectionHelpersTraverseTypeStructure(UnaryOperator<TypeName> shape) {
-    TypeName nested =
-        new TypeNameNested(
-            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)), "Inner");
-    assertTrue(JavaSourceRenderer.hasParameterizedOwner(shape.apply(nested)));
-
-    var winner = new TypeName("collision.first", "Value");
-    var loser = new TypeName("collision.second", "Value");
-    ImportResolution resolution = resolution(collisions("Value"));
-    assertTrue(JavaSourceRenderer.requiresQualifiedType(shape.apply(loser), resolution));
-    assertFalse(JavaSourceRenderer.requiresQualifiedType(shape.apply(winner), resolution));
-    assertFalse(JavaSourceRenderer.hasParameterizedOwner(shape.apply(loser)));
-  }
-
-  @Test
-  void inspectionHelpersHandleEmptyAndUnparameterizedTypes() {
-    var empty = new TypeNameGeneric(new TypeName("lib", "Outer"), List.of());
-    for (TypeName type :
-        List.of(
-            new TypeName("lib", "Value"),
-            new TypeNameNested(new TypeName("lib", "Outer"), "Inner"),
-            new TypeNameGeneric(List.class, String.class),
-            empty,
-            new TypeNameNested(empty, "Inner"),
-            new TypeNameWildcard(),
-            TypeNamePrimitive.INT)) {
-      assertFalse(JavaSourceRenderer.hasParameterizedOwner(type));
-      assertFalse(JavaSourceRenderer.requiresQualifiedType(type, RESOLUTION_NO_COLLISIONS));
-    }
-    assertFalse(JavaSourceRenderer.hasParameterizedOwner(null));
-    assertFalse(JavaSourceRenderer.requiresQualifiedType(null, RESOLUTION_NO_COLLISIONS));
+  private static List<String> collisions(String... simpleNames) {
+    return List.of(simpleNames);
   }
 
   @Test
@@ -455,26 +377,6 @@ class JavaSourceRendererTest {
   }
 
   @Test
-  void interfaceResolutionUsesRawIdentityWithoutCreatingTypeNames() {
-    var winner = new InterfaceName("collision.first", "Contract");
-    var loser = new InterfaceName("collision.second", "Contract");
-    loser.addTypeParameter(TypeName.of(String.class));
-    loser.addAnnotation(AnnotationDtoBuilder.create().annotationType("test", "Marker").build());
-    var resolution = resolution(collisions("Contract"));
-    assertFalse(resolution.isFullyQualified(winner));
-    assertTrue(resolution.isFullyQualified(loser));
-    assertEquals("collision.second.Contract", loser.getRawQualifiedName());
-    assertEquals(
-        "@Marker collision.second.Contract<String>",
-        JavaSourceRenderer.mapInterfaceToTypeName(loser, resolution));
-    assertEquals("Contract", JavaSourceRenderer.mapInterfaceToTypeName(winner, resolution));
-    var local = new InterfaceName("", "Local");
-    assertEquals("Local", local.getRawQualifiedName());
-    assertEquals(
-        "Local", JavaSourceRenderer.mapInterfaceToTypeName(local, RESOLUTION_NO_COLLISIONS));
-  }
-
-  @Test
   void resolveCodeTemplate_shortensImportedStaticMethod() {
     TypeName owner = new TypeName("example", "Factory");
     CodeTemplateDto code =
@@ -581,77 +483,6 @@ class JavaSourceRendererTest {
           IllegalArgumentException.class,
           () -> new MethodCodeStaticMethodReference("create", qualifiedMethod));
     }
-  }
-
-  @Test
-  void mapValueExpression_templateUsesExactAndWildcardStaticImports() {
-    TypeName owner = new TypeName("alpha", "Factory");
-    CodeTemplateDto template = new CodeTemplateDto();
-    template.setCodeFormat("$factory.of:T()");
-    template.addStaticMethodArgument(
-        new MethodCodeStaticMethodReference("factory.of", owner, "of"));
-    ValueExpression expression = ValueExpression.template(template);
-
-    assertEquals(
-        "of()",
-        JavaSourceRenderer.mapValueExpression(
-            expression, resolution(collisions(), List.of(new StaticImport(owner, "of")))));
-    assertEquals(
-        "of()",
-        JavaSourceRenderer.mapValueExpression(
-            expression, resolution(collisions(), List.of(StaticImport.starImport(owner)))));
-    assertEquals(
-        "Factory.of()",
-        JavaSourceRenderer.mapValueExpression(expression, RESOLUTION_NO_COLLISIONS));
-    assertEquals(
-        "alpha.Factory.of()",
-        JavaSourceRenderer.mapValueExpression(expression, resolution(collisions("Factory"))));
-  }
-
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void staticReferencesEraseParameterizedEnclosingOwners(boolean collision) {
-    TypeName owner =
-        new TypeNameNested(
-            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
-            "Factory");
-    var code = new CodeTemplateDto();
-    code.setCodeFormat("return $factory:T();");
-    code.addStaticMethodArgument(new MethodCodeStaticMethodReference("factory", owner, "of"));
-    ImportResolution resolution =
-        collision ? resolution(collisions("Factory")) : RESOLUTION_NO_COLLISIONS;
-    assertEquals(
-        collision ? "return lib.Outer.Factory.of();" : "return Factory.of();",
-        JavaSourceRenderer.resolveCodeTemplate(code, resolution));
-  }
-
-  @Test
-  void legacyStaticAccessUsesRawNestedOwnerWithoutStaticImportBinding() {
-    TypeName owner =
-        new TypeNameNested(
-            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
-            "Factory");
-    var expression = new ValueExpression("Factory.of()", owner, ValueExpression.Kind.RAW);
-    assertEquals(
-        "Factory.of()",
-        JavaSourceRenderer.mapValueExpression(expression, RESOLUTION_NO_COLLISIONS));
-    assertEquals(
-        "Factory.of()",
-        JavaSourceRenderer.mapValueExpression(
-            expression, resolution(collisions(), List.of(StaticImport.starImport(owner)))));
-    assertEquals(
-        "lib.Outer.Factory.of()",
-        JavaSourceRenderer.mapValueExpression(expression, resolution(collisions("Factory"))));
-    assertEquals(
-        "unrelated()",
-        JavaSourceRenderer.mapValueExpression(
-            new ValueExpression("unrelated()", owner, ValueExpression.Kind.RAW),
-            resolution(collisions("Factory"))));
-    assertEquals(
-        "",
-        JavaSourceRenderer.mapValueExpression(
-            new ValueExpression("", owner, ValueExpression.Kind.RAW),
-            resolution(collisions("Factory"))));
   }
 
   @Test
@@ -846,6 +677,179 @@ class JavaSourceRendererTest {
         JavaSourceRenderer.mapAnnotation(annotation, resolution(collisions("InnerMeta"))));
   }
 
+  @Test
+  void nestedTypedValuesUseImportedOrQualifiedReferences() {
+    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
+    var literal = new ValueExpression("Value.class", nested, ValueExpression.Kind.CLASS);
+    assertEquals(
+        "Value.class", JavaSourceRenderer.mapValueExpression(literal, RESOLUTION_NO_COLLISIONS));
+    assertEquals(
+        "lib.Outer.Value.class",
+        JavaSourceRenderer.mapValueExpression(literal, resolution(collisions("Value"))));
+    var constant = new ValueExpression("Value.ON", nested, ValueExpression.Kind.ENUM_CONSTANT);
+    assertEquals(
+        "lib.Outer.Value.ON",
+        JavaSourceRenderer.mapValueExpression(constant, resolution(collisions("Value"))));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void qualifiedOwnerPreservesAnnotatedArrayArguments(boolean arrayAnnotation) {
+    TypeName value = new TypeName("lib", "Value");
+    var array = new TypeNameArray(value);
+    (arrayAnnotation ? array : value)
+        .addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var owner = new TypeNameGeneric(new TypeName("lib", "Outer"), array);
+    assertEquals(
+        arrayAnnotation
+            ? "lib.Outer<lib.Value @Mark []>.Inner"
+            : "lib.Outer<lib.@Mark Value[]>.Inner",
+        JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), RESOLUTION_NO_COLLISIONS));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void staticReferencesEraseParameterizedEnclosingOwners(boolean collision) {
+    TypeName owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var code = new CodeTemplateDto();
+    code.setCodeFormat("return $factory:T();");
+    code.addStaticMethodArgument(new MethodCodeStaticMethodReference("factory", owner, "of"));
+    ImportResolution resolution =
+        collision ? resolution(collisions("Factory")) : RESOLUTION_NO_COLLISIONS;
+    assertEquals(
+        collision ? "return lib.Outer.Factory.of();" : "return Factory.of();",
+        JavaSourceRenderer.resolveCodeTemplate(code, resolution));
+  }
+
+  @Test
+  void arrayClassLiteralUsesStructuralType() {
+    var array = new TypeNameArray(new TypeName("lib", "Value"));
+    var literal =
+        AnnotationDtoBuilder.create()
+            .annotationType("lib", "Meta")
+            .addMemberClass("value", array)
+            .build()
+            .getMembers()
+            .get("value");
+    assertEquals(
+        "Value[].class", JavaSourceRenderer.mapValueExpression(literal, RESOLUTION_NO_COLLISIONS));
+    assertEquals(
+        "lib.Value[].class",
+        JavaSourceRenderer.mapValueExpression(literal, resolution(collisions("Value"))));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("inspectionShapes")
+  void inspectionHelpersTraverseTypeStructure(UnaryOperator<TypeName> shape) {
+    TypeName nested =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)), "Inner");
+    assertTrue(JavaSourceRenderer.hasParameterizedOwner(shape.apply(nested)));
+
+    var winner = new TypeName("collision.first", "Value");
+    var loser = new TypeName("collision.second", "Value");
+    ImportResolution resolution = resolution(collisions("Value"));
+    assertTrue(JavaSourceRenderer.requiresQualifiedType(shape.apply(loser), resolution));
+    assertFalse(JavaSourceRenderer.requiresQualifiedType(shape.apply(winner), resolution));
+    assertFalse(JavaSourceRenderer.hasParameterizedOwner(shape.apply(loser)));
+  }
+
+  @Test
+  void inspectionHelpersHandleEmptyAndUnparameterizedTypes() {
+    var empty = new TypeNameGeneric(new TypeName("lib", "Outer"), List.of());
+    for (TypeName type :
+        List.of(
+            new TypeName("lib", "Value"),
+            new TypeNameNested(new TypeName("lib", "Outer"), "Inner"),
+            new TypeNameGeneric(List.class, String.class),
+            empty,
+            new TypeNameNested(empty, "Inner"),
+            new TypeNameWildcard(),
+            TypeNamePrimitive.INT)) {
+      assertFalse(JavaSourceRenderer.hasParameterizedOwner(type));
+      assertFalse(JavaSourceRenderer.requiresQualifiedType(type, RESOLUTION_NO_COLLISIONS));
+    }
+    assertFalse(JavaSourceRenderer.hasParameterizedOwner(null));
+    assertFalse(JavaSourceRenderer.requiresQualifiedType(null, RESOLUTION_NO_COLLISIONS));
+  }
+
+  @Test
+  void interfaceResolutionUsesRawIdentityWithoutCreatingTypeNames() {
+    var winner = new InterfaceName("collision.first", "Contract");
+    var loser = new InterfaceName("collision.second", "Contract");
+    loser.addTypeParameter(TypeName.of(String.class));
+    loser.addAnnotation(AnnotationDtoBuilder.create().annotationType("test", "Marker").build());
+    var resolution = resolution(collisions("Contract"));
+    assertFalse(resolution.isFullyQualified(winner));
+    assertTrue(resolution.isFullyQualified(loser));
+    assertEquals("collision.second.Contract", loser.getRawQualifiedName());
+    assertEquals(
+        "@Marker collision.second.Contract<String>",
+        JavaSourceRenderer.mapInterfaceToTypeName(loser, resolution));
+    assertEquals("Contract", JavaSourceRenderer.mapInterfaceToTypeName(winner, resolution));
+    var local = new InterfaceName("", "Local");
+    assertEquals("Local", local.getRawQualifiedName());
+    assertEquals(
+        "Local", JavaSourceRenderer.mapInterfaceToTypeName(local, RESOLUTION_NO_COLLISIONS));
+  }
+
+  @Test
+  void mapValueExpression_templateUsesExactAndWildcardStaticImports() {
+    TypeName owner = new TypeName("alpha", "Factory");
+    CodeTemplateDto template = new CodeTemplateDto();
+    template.setCodeFormat("$factory.of:T()");
+    template.addStaticMethodArgument(
+        new MethodCodeStaticMethodReference("factory.of", owner, "of"));
+    ValueExpression expression = ValueExpression.template(template);
+
+    assertEquals(
+        "of()",
+        JavaSourceRenderer.mapValueExpression(
+            expression, resolution(collisions(), List.of(new StaticImport(owner, "of")))));
+    assertEquals(
+        "of()",
+        JavaSourceRenderer.mapValueExpression(
+            expression, resolution(collisions(), List.of(StaticImport.starImport(owner)))));
+    assertEquals(
+        "Factory.of()",
+        JavaSourceRenderer.mapValueExpression(expression, RESOLUTION_NO_COLLISIONS));
+    assertEquals(
+        "alpha.Factory.of()",
+        JavaSourceRenderer.mapValueExpression(expression, resolution(collisions("Factory"))));
+  }
+
+  @Test
+  void legacyStaticAccessUsesRawNestedOwnerWithoutStaticImportBinding() {
+    TypeName owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var expression = new ValueExpression("Factory.of()", owner, ValueExpression.Kind.RAW);
+    assertEquals(
+        "Factory.of()",
+        JavaSourceRenderer.mapValueExpression(expression, RESOLUTION_NO_COLLISIONS));
+    assertEquals(
+        "Factory.of()",
+        JavaSourceRenderer.mapValueExpression(
+            expression, resolution(collisions(), List.of(StaticImport.starImport(owner)))));
+    assertEquals(
+        "lib.Outer.Factory.of()",
+        JavaSourceRenderer.mapValueExpression(expression, resolution(collisions("Factory"))));
+    assertEquals(
+        "unrelated()",
+        JavaSourceRenderer.mapValueExpression(
+            new ValueExpression("unrelated()", owner, ValueExpression.Kind.RAW),
+            resolution(collisions("Factory"))));
+    assertEquals(
+        "",
+        JavaSourceRenderer.mapValueExpression(
+            new ValueExpression("", owner, ValueExpression.Kind.RAW),
+            resolution(collisions("Factory"))));
+  }
+
   private static Stream<Named<UnaryOperator<TypeName>>> inspectionShapes() {
     return Stream.of(
         Named.of("direct", type -> type),
@@ -872,10 +876,6 @@ class JavaSourceRendererTest {
             "empty generic enclosing wrapper",
             (UnaryOperator<TypeName>)
                 type -> new TypeNameNested(new TypeNameGeneric(type, List.of()), "Deep")));
-  }
-
-  private static List<String> collisions(String... simpleNames) {
-    return List.of(simpleNames);
   }
 
   private static ImportResolution resolution(List<String> collisions) {

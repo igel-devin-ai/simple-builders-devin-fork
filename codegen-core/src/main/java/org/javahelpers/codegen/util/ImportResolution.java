@@ -168,6 +168,10 @@ public final class ImportResolution {
     return collisions.isFullyQualified(type);
   }
 
+  Set<String> getCollidingSimpleNames() {
+    return collisions.getSimpleNames();
+  }
+
   /**
    * Whether an interface reference must use its qualified name.
    *
