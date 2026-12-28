@@ -28,14 +28,11 @@ import static org.javahelpers.codegen.GenerationPhases.*;
 
 import java.io.IOException;
 import java.io.Writer;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -75,7 +72,6 @@ import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameMap;
 import org.javahelpers.codegen.model.type.TypeNameNested;
-import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.render.JavaSourceRenderer;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportResolution;
@@ -640,19 +636,14 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
      */
     private List<MethodDto> resolveMethodConflicts(
         List<MethodDto> methods, Map<String, TypeName> typeVariableUpperBounds) {
-      Set<String> seenSignatures = new HashSet<>();
-      List<MethodDto> deduplicated = new ArrayList<>(methods.size());
-      for (MethodDto method : methods) {
-        String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
-        if (seenSignatures.add(signature)) {
-          deduplicated.add(method);
-        } else {
-          issueReporter.report(
-              "Unexpected duplicate method signature: '%s' — keeping first occurrence (safety net)",
-              signature);
-        }
-      }
-      return deduplicated;
+      return JavaSignatures.deduplicateBySignature(
+          methods,
+          typeVariableUpperBounds,
+          signature ->
+              issueReporter.report(
+                  "Unexpected duplicate method signature: '%s' — keeping first occurrence (safety"
+                      + " net)",
+                  signature));
     }
 
     /**
@@ -719,7 +710,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     /**
      * Renders a generic type-parameter header like {@code <T extends Comparable<T>, R>} for the
      * parsed record declaration. This text is needed only because {@link JavaRecordSource} does not
-     * expose a type-variable mutation API; bounds are still mapped through {@link RoasterMapper}.
+     * expose a type-variable mutation API; bounds are still mapped through {@link
+     * org.javahelpers.codegen.render.JavaSourceRenderer}.
      */
     private String renderGenericHeader(List<GenericParameterDto> genericParameters) {
       if (genericParameters.isEmpty()) {
@@ -773,51 +765,31 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
      * arguments (like {@code Outer<String>.Inner}), which Roaster's parameter parser cannot split.
      */
     private boolean hasGenericOwner(TypeName type) {
-      if (type instanceof TypeNameNested nested) {
-        return nested.getEnclosingType() instanceof TypeNameGeneric
-            || hasGenericOwner(nested.getEnclosingType());
-      } else if (type instanceof TypeNameGeneric generic) {
-        return hasGenericOwner(generic.getRawType())
-            || generic.getInnerTypeArguments().stream().anyMatch(this::hasGenericOwner);
-      }
-      return false;
+      return JavaSourceRenderer.hasParameterizedOwner(type);
     }
 
     /**
      * Structured check whether a type, or any type nested inside it, must stay fully qualified
      * because its simple name collides with another type of the generated class.
      *
-     * <p>Background: {@link RoasterMapper#mapType} already renders such types fully qualified. But
-     * Roaster's {@code setType}/{@code setReturnType} normalize qualified names on their own: they
-     * shorten {@code java.lang} types and imported types to the simple name. Next to an imported
-     * {@code z.String}, a field declared as {@code java.lang.String} would then be written as
-     * {@code String} and silently refer to {@code z.String}; the code still compiles, so the error
-     * only shows at runtime. When this method returns {@code true}, the caller uses the declaration
-     * form ({@code addField("type name;")} or {@code addMethod("type name();")}), which keeps the
-     * qualification exactly as mapped.
+     * <p>Background: {@link org.javahelpers.codegen.render.JavaSourceRenderer#mapType} already
+     * renders such types fully qualified. But Roaster's {@code setType}/{@code setReturnType}
+     * normalize qualified names on their own: they shorten {@code java.lang} types and imported
+     * types to the simple name. Next to an imported {@code z.String}, a field declared as {@code
+     * java.lang.String} would then be written as {@code String} and silently refer to {@code
+     * z.String}; the code still compiles, so the error only shows at runtime. When this method
+     * returns {@code true}, the caller uses the declaration form ({@code addField("type name;")} or
+     * {@code addMethod("type name();")}), which keeps the qualification exactly as mapped.
      *
      * <p>The check recurses into array component types, generic raw types and type arguments,
      * wildcard bounds and the enclosing types of nested types, because a collision anywhere in the
      * type is enough to need the declaration form.
      *
      * @param type the type to check, may be {@code null} (e.g. a {@code void} return type)
-     * @param collisions colliding simple names with the type that may keep the simple name
      * @return {@code true} if at least one part of the type has to be rendered fully qualified
      */
     private boolean requiresQualifiedType(TypeName type) {
-      if (type == null) {
-        return false;
-      } else if (type instanceof TypeNameArray array) {
-        return requiresQualifiedType(array.getTypeOfArray());
-      } else if (type instanceof TypeNameGeneric generic) {
-        return requiresQualifiedType(generic.getRawType())
-            || generic.getInnerTypeArguments().stream().anyMatch(this::requiresQualifiedType);
-      } else if (type instanceof TypeNameWildcard wildcard) {
-        return wildcard.getBound().map(this::requiresQualifiedType).orElse(false);
-      }
-      return resolution.isFullyQualified(type)
-          || (type instanceof TypeNameNested nested
-              && requiresQualifiedType(nested.getEnclosingType()));
+      return JavaSourceRenderer.requiresQualifiedType(type, resolution);
     }
 
     private FieldSource<?> appendFieldContent(FieldHolderSource<?> source, ClassFieldDto fieldDto) {

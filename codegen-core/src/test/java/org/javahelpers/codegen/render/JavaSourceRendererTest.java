@@ -25,11 +25,15 @@
 package org.javahelpers.codegen.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.annotation.RetentionPolicy;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -55,6 +59,8 @@ import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Unit tests for {@link JavaSourceRenderer}'s type/annotation/code-template rendering. */
@@ -108,6 +114,71 @@ class JavaSourceRendererTest {
   }
 
   private static final ImportResolution RESOLUTION_NO_COLLISIONS = resolution(List.of());
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("inspectionShapes")
+  void inspectionHelpersTraverseTypeStructure(String name, UnaryOperator<TypeName> shape) {
+    TypeName nested =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)), "Inner");
+    assertTrue(JavaSourceRenderer.hasParameterizedOwner(shape.apply(nested)));
+
+    var winner = new TypeName("collision.first", "Value");
+    var loser = new TypeName("collision.second", "Value");
+    ImportResolution resolution = resolution(collisions("Value"));
+    assertTrue(JavaSourceRenderer.requiresQualifiedType(shape.apply(loser), resolution));
+    assertFalse(JavaSourceRenderer.requiresQualifiedType(shape.apply(winner), resolution));
+    assertFalse(JavaSourceRenderer.hasParameterizedOwner(shape.apply(loser)));
+  }
+
+  @Test
+  void inspectionHelpersHandleEmptyAndUnparameterizedTypes() {
+    var empty = new TypeNameGeneric(new TypeName("lib", "Outer"), List.of());
+    for (TypeName type :
+        List.of(
+            new TypeName("lib", "Value"),
+            new TypeNameNested(new TypeName("lib", "Outer"), "Inner"),
+            new TypeNameGeneric(List.class, String.class),
+            empty,
+            new TypeNameNested(empty, "Inner"),
+            new TypeNameWildcard(),
+            TypeNamePrimitive.INT)) {
+      assertFalse(JavaSourceRenderer.hasParameterizedOwner(type));
+      assertFalse(JavaSourceRenderer.requiresQualifiedType(type, RESOLUTION_NO_COLLISIONS));
+    }
+    assertFalse(JavaSourceRenderer.hasParameterizedOwner(null));
+    assertFalse(JavaSourceRenderer.requiresQualifiedType(null, RESOLUTION_NO_COLLISIONS));
+  }
+
+  private static Stream<Arguments> inspectionShapes() {
+    return Stream.of(
+        Arguments.of("direct", (UnaryOperator<TypeName>) type -> type),
+        Arguments.of("array", (UnaryOperator<TypeName>) TypeNameArray::new),
+        Arguments.of(
+            "multidimensional array",
+            (UnaryOperator<TypeName>) type -> new TypeNameArray(new TypeNameArray(type))),
+        Arguments.of(
+            "upper wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::extendsBound),
+        Arguments.of(
+            "lower wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::superBound),
+        Arguments.of(
+            "generic argument",
+            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(TypeName.of(List.class), type)),
+        Arguments.of(
+            "generic raw type",
+            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, TypeName.of(String.class))),
+        Arguments.of(
+            "enclosing chain",
+            (UnaryOperator<TypeName>)
+                type -> new TypeNameNested(new TypeNameNested(type, "Middle"), "Deep")),
+        Arguments.of(
+            "empty generic wrapper",
+            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, List.of())),
+        Arguments.of(
+            "empty generic enclosing wrapper",
+            (UnaryOperator<TypeName>)
+                type -> new TypeNameNested(new TypeNameGeneric(type, List.of()), "Deep")));
+  }
 
   @Test
   void mapType_preservesAnnotationsOnOwnerArguments() {

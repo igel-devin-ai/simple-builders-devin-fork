@@ -48,7 +48,8 @@ import org.javahelpers.codegen.util.JavaLiterals;
 /**
  * Backend-independent renderer from codegen model types to Java source text.
  *
- * <p>None of this logic depends on a specific code generation backend, because Java syntax and the
+ * <p>Extracted from the Roaster backend ({@code RoasterMapper}) where it lived historically: none
+ * of this logic depends on a specific code generation backend, because Java syntax and the
  * collision/qualification semantics are properties of the language, not of the backend. Every
  * backend consumes this renderer and only implements its own source-text handoff.
  */
@@ -80,11 +81,12 @@ public final class JavaSourceRenderer {
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, resolution);
     } else if (typeName instanceof TypeNameNested nested) {
-      // Keep owner qualification without the package name so owner generics remain intact;
-      // only a collision of the innermost simple name requires the full qualified name.
+      // Owner qualification is kept without the package name so that owner generics
+      // remain intact. Only a collision of the innermost simple name requires the full qualified
+      // name.
       if (resolution.isFullyQualified(nested)) {
         mappedType = nested.getFullQualifiedName();
-      } else if (hasGenericOwner(nested.getEnclosingType())) {
+      } else if (hasParameterizedOwner(nested)) {
         // generic owner arguments cannot come from imports, so owner qualification is kept
         // even when the nested declaration wins its simple-name collision
         mappedType =
@@ -150,40 +152,29 @@ public final class JavaSourceRenderer {
     return baseName + "<" + innerTypes + ">";
   }
 
-  private static boolean hasGenericOwner(TypeName type) {
-    // only a parameterized owner forces owner qualification; raw or non-generic owners
-    // carry no arguments that imports could not express
-    if (type instanceof TypeNameGeneric generic && !generic.getInnerTypeArguments().isEmpty()) {
-      return true;
-    }
-    return type instanceof TypeNameNested nested && hasGenericOwner(nested.getEnclosingType());
-  }
-
   private static String qualifiedOwner(TypeName type, ImportResolution resolution) {
     if (type instanceof TypeNameArray array) {
       String dimension = prependTypeUseAnnotations("[]", array.getAnnotations(), resolution);
       return qualifiedOwner(array.getTypeOfArray(), resolution)
           + (array.getAnnotations().isEmpty() ? "" : " ")
           + dimension;
-    }
-    if (type instanceof TypeNameNested) {
+    } else if (type instanceof TypeNameNested) {
       return mapType(type, resolution);
-    }
-    if (type instanceof TypeNameGeneric generic) {
+    } else if (type instanceof TypeNameGeneric generic) {
       String arguments =
           generic.getInnerTypeArguments().stream()
               .map(argument -> qualifiedArgument(argument, resolution))
               .collect(Collectors.joining(", "));
       return qualifiedOwner(generic.getRawType(), resolution)
           + (arguments.isEmpty() ? "" : "<" + arguments + ">");
-    }
-    if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
+    } else if (type.getAnnotations().isEmpty() || type.getPackageName().isEmpty()) {
       return prependTypeUseAnnotations(
           type.getFullQualifiedName(), type.getAnnotations(), resolution);
+    } else {
+      return type.getPackageName()
+          + "."
+          + prependTypeUseAnnotations(type.getSimpleName(), type.getAnnotations(), resolution);
     }
-    return type.getPackageName()
-        + "."
-        + prependTypeUseAnnotations(type.getSimpleName(), type.getAnnotations(), resolution);
   }
 
   private static String qualifiedArgument(TypeName type, ImportResolution resolution) {
@@ -255,10 +246,19 @@ public final class JavaSourceRenderer {
     return mapValueExpression(member.getValue(), resolution);
   }
 
+  /**
+   * Maps a value expression to its Java source representation, resolving code templates through the
+   * given imports of the compilation unit.
+   *
+   * @param expression value expression
+   * @param resolution import bindings and qualification decisions for this compilation unit
+   * @return Java source representation of the value
+   */
   public static String mapValueExpression(ValueExpression expression, ImportResolution resolution) {
     if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
       return resolveCodeTemplate(expression.getTemplate(), resolution);
-    } else if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
+    }
+    if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), resolution);
     }
@@ -275,8 +275,6 @@ public final class JavaSourceRenderer {
               ? "class"
               : value.substring(value.lastIndexOf('.') + 1);
       value = mapType(memberType, resolution) + "." + member;
-    } else if (memberType != null) {
-      value = resolution.qualifyStaticAccessIfColliding(memberType, value);
     }
     return value;
   }
@@ -332,6 +330,14 @@ public final class JavaSourceRenderer {
     }
   }
 
+  /**
+   * Resolves the JavaPoet-style named template used in CodeTemplateDto to plain Java source code,
+   * qualifying ambiguous simple names.
+   *
+   * @param codeDto code template DTO
+   * @param resolution import bindings and qualification decisions for this compilation unit
+   * @return resolved Java source code
+   */
   public static String resolveCodeTemplate(CodeTemplateDto codeDto, ImportResolution resolution) {
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
@@ -388,6 +394,78 @@ public final class JavaSourceRenderer {
   public static String packageNameOf(String fqn) {
     int idx = fqn.lastIndexOf('.');
     return idx < 0 ? "" : fqn.substring(0, idx);
+  }
+
+  /**
+   * Whether the type structure contains a nested type whose owner is parameterized (carries
+   * non-empty type arguments), anywhere in the structure — in enclosing-type chains, type
+   * arguments, array element types or wildcard bounds. Generic owner arguments cannot come from
+   * imports, so such types require owner qualification in rendering and string-form handoff in
+   * backends that cannot parse parameterized owner syntax.
+   *
+   * @param type type to inspect, may be null (e.g. the return type of a void method)
+   * @return true if a parameterized owner appears in the type structure
+   */
+  public static boolean hasParameterizedOwner(TypeName type) {
+    if (type == null) {
+      return false;
+    } else if (type instanceof TypeNameNested nested) {
+      return isParameterizedType(nested.getEnclosingType())
+          || hasParameterizedOwner(nested.getEnclosingType());
+    } else if (type instanceof TypeNameGeneric generic) {
+      return hasParameterizedOwner(generic.getRawType())
+          || generic.getInnerTypeArguments().stream()
+              .anyMatch(JavaSourceRenderer::hasParameterizedOwner);
+    } else if (type instanceof TypeNameArray arrayType) {
+      return hasParameterizedOwner(arrayType.getTypeOfArray());
+    } else if (type instanceof TypeNameWildcard wildcard) {
+      return wildcard.getBound().map(JavaSourceRenderer::hasParameterizedOwner).orElse(false);
+    }
+    return false;
+  }
+
+  /**
+   * Whether the type itself is parameterized — a generic with non-empty type arguments, or a nested
+   * type whose enclosing chain is parameterized.
+   */
+  private static boolean isParameterizedType(TypeName type) {
+    if (type instanceof TypeNameGeneric generic) {
+      return !generic.getInnerTypeArguments().isEmpty()
+          || isParameterizedType(generic.getRawType());
+    } else if (type instanceof TypeNameNested nested) {
+      return isParameterizedType(nested.getEnclosingType());
+    }
+    return false;
+  }
+
+  /**
+   * Whether rendering the type requires full qualification anywhere in its structure: the type
+   * itself or any nested part loses its simple name to a collision, or an enclosing type of a
+   * nested type is affected. Backends use this to decide whether a reference must bypass
+   * normalizing APIs.
+   *
+   * @param type type to inspect, may be null (e.g. the return type of a void method)
+   * @param resolution import bindings and qualification decisions for this compilation unit
+   * @return true if any part of the type must render fully qualified
+   */
+  public static boolean requiresQualifiedType(TypeName type, ImportResolution resolution) {
+    if (type == null) {
+      return false;
+    } else if (type instanceof TypeNameArray array) {
+      return requiresQualifiedType(array.getTypeOfArray(), resolution);
+    } else if (type instanceof TypeNameGeneric generic) {
+      return requiresQualifiedType(generic.getRawType(), resolution)
+          || generic.getInnerTypeArguments().stream()
+              .anyMatch(argument -> requiresQualifiedType(argument, resolution));
+    } else if (type instanceof TypeNameWildcard wildcard) {
+      return wildcard
+          .getBound()
+          .map(bound -> requiresQualifiedType(bound, resolution))
+          .orElse(false);
+    }
+    return resolution.isFullyQualified(type)
+        || (type instanceof TypeNameNested nested
+            && requiresQualifiedType(nested.getEnclosingType(), resolution));
   }
 
   private static String prependTypeUseAnnotations(
