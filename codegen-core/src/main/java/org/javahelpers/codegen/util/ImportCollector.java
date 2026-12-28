@@ -389,7 +389,7 @@ public class ImportCollector {
 
     // 6. Log after all decisions so diagnostics name the actual replacement rendering.
     Set<ImportStatement> effectiveImports = new LinkedHashSet<>(candidates.exactStaticImports());
-    effectiveImports.addAll(candidates.onDemandStaticImports());
+    effectiveImports.addAll(candidates.starStaticImports());
     effectiveImports.addAll(effectiveTypeImports);
     ImportResolution result =
         new ImportResolution(effectiveImports, collisions, exactOwners, wildcardOwners);
@@ -413,11 +413,11 @@ public class ImportCollector {
       if (staticImport.isExact()) {
         candidates.exactStaticImports().add(staticImport);
       } else {
-        candidates.onDemandStaticImports().add(staticImport);
+        candidates.starStaticImports().add(staticImport);
       }
     } else if (candidate instanceof RegularImport regularImport) {
       if (regularImport.isWildcard()) {
-        candidates.onDemandRegularImports().add(regularImport);
+        candidates.starRegularImports().add(regularImport);
       } else {
         candidates.exactRegularImports().add(regularImport);
       }
@@ -589,14 +589,14 @@ public class ImportCollector {
   }
 
   /**
-   * Collects the owners of static-imports-on-demand: the binding metadata the resolution needs to
-   * decide whether a member can only come from one owner.
+   * Collects the owners of star static imports: the binding metadata the resolution needs to decide
+   * whether a member can only come from one owner.
    *
    * @param candidates categorized imports of the compilation unit
-   * @return owner qualified names of static-imports-on-demand
+   * @return owner qualified names of star static imports
    */
   private static Set<String> collectWildcardStaticOwners(ImportCandidates candidates) {
-    return candidates.onDemandStaticImports().stream()
+    return candidates.starStaticImports().stream()
         .map(value -> value.getType().getRawQualifiedName())
         .collect(Collectors.toCollection(LinkedHashSet::new));
   }
@@ -670,13 +670,13 @@ public class ImportCollector {
 
   private record ImportCandidates(
       Set<StaticImport> exactStaticImports,
-      Set<StaticImport> onDemandStaticImports,
+      Set<StaticImport> starStaticImports,
       Set<RegularImport> exactRegularImports,
-      Set<RegularImport> onDemandRegularImports) {
+      Set<RegularImport> starRegularImports) {
 
     Set<RegularImport> allRegularImports() {
       Set<RegularImport> all = new LinkedHashSet<>(exactRegularImports);
-      all.addAll(onDemandRegularImports);
+      all.addAll(starRegularImports);
       return all;
     }
   }

@@ -1460,7 +1460,7 @@ class TypeDeclarationGenerationTest {
   }
 
   @Test
-  void preservesRegularOnDemandScopesAndLetsAnExactTypeImportWin() throws Exception {
+  void preservesRegularStarScopesAndLetsAnExactTypeImportWin() throws Exception {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -1485,7 +1485,7 @@ class TypeDeclarationGenerationTest {
   }
 
   @Test
-  void leavesAmbiguousOnDemandTemplateNamesForTheJavaCompiler() throws Exception {
+  void leavesAmbiguousStarTemplateNamesForTheJavaCompiler() throws Exception {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")

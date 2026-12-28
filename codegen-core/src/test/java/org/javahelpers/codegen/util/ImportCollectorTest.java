@@ -593,7 +593,7 @@ class ImportCollectorTest {
   }
 
   @Test
-  void preservesRegularOnDemandImportsFromTemplatesWithoutCountingThemAsTypes() {
+  void preservesRegularStarImportsFromTemplatesWithoutCountingThemAsTypes() {
     List<String> messages = new ArrayList<>();
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
@@ -823,7 +823,7 @@ class ImportCollectorTest {
     }
   }
 
-  /** A member only provided through a single static-import-on-demand binds the simple name. */
+  /** A member only provided through a single star static import binds the simple name. */
   @Test
   void resolvesSingleWildcardOwnerUnqualified() {
     GenerationTargetDto classDef =
@@ -848,10 +848,10 @@ class ImportCollectorTest {
     assertEquals(
         ImportResolution.StaticMethodRendering.UNQUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
-        "a single static-import-on-demand owner is the only possible provider of the member");
+        "a single star static import owner is the only possible provider of the member");
   }
 
-  /** Multiple static-imports-on-demand make the simple member name ambiguous. */
+  /** Multiple star static imports make the simple member name ambiguous. */
   @Test
   void resolvesMultipleWildcardOwnersOwnerQualified() {
     GenerationTargetDto classDef =
@@ -878,7 +878,7 @@ class ImportCollectorTest {
     assertEquals(
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
-        "two static-imports-on-demand can both provide a member without exact import,"
+        "two star static imports can both provide a member without exact import,"
             + " so the owner qualifies it");
     assertEquals(
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
@@ -971,7 +971,7 @@ class ImportCollectorTest {
   }
 
   @Test
-  void regularOnDemandDetectionUsesTheStructuralLeafName() {
+  void regularStarDetectionUsesTheStructuralLeafName() {
     assertTrue(new RegularImport(new TypeName("java.util", "*")).isWildcard());
     assertTrue(
         new RegularImport(new TypeNameNested(new TypeName("lib", "Outer"), "*")).isWildcard());

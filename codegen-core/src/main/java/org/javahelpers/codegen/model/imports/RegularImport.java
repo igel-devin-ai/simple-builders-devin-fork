@@ -77,7 +77,7 @@ public class RegularImport implements ImportStatement {
   }
 
   /**
-   * Whether this import names an on-demand scope rather than a single type.
+   * Whether this import names a star-import scope rather than a single type.
    *
    * @return true for a wildcard leaf name
    */

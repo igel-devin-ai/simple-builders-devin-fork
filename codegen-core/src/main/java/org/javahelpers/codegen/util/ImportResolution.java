@@ -68,7 +68,7 @@ public final class ImportResolution {
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
    * @param exactStaticOwnersByMember winning exact static owner indexed by member name
-   * @param wildcardStaticOwners owners of static-imports-on-demand
+   * @param wildcardStaticOwners owners of star static imports
    */
   ImportResolution(
       Set<ImportStatement> imports,
@@ -94,9 +94,9 @@ public final class ImportResolution {
    * Resolves how a structured static-method reference must be rendered.
    *
    * <p>The collector has already dropped losing exact imports. The winning owner may use the
-   * unqualified member, taking precedence over static-imports-on-demand. References to losing
-   * owners use owner qualification, or full qualification when the owner simple name collides.
-   * Without an exact import, a single wildcard owner may supply the unqualified member.
+   * unqualified member, taking precedence over star static imports. References to losing owners use
+   * owner qualification, or full qualification when the owner simple name collides. Without an
+   * exact import, a single wildcard owner may supply the unqualified member.
    *
    * @param owner type declaring the static method
    * @param memberName simple name of the static method
