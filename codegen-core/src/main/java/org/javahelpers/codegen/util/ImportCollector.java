@@ -142,7 +142,7 @@ public class ImportCollector {
    *
    * @param type the type to add imports for
    */
-  public ImportCollector addTypeImports(TypeName type) {
+  private ImportCollector addTypeImports(TypeName type) {
     collectTypeImports(type, this::addImport);
     return this;
   }
@@ -152,7 +152,7 @@ public class ImportCollector {
    *
    * @param annotation the annotation to add imports for
    */
-  public ImportCollector addAnnotationImports(AnnotationDto annotation) {
+  private ImportCollector addAnnotationImports(AnnotationDto annotation) {
     collectAnnotationImports(annotation, this::addImport);
     return this;
   }

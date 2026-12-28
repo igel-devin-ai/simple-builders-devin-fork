@@ -123,6 +123,21 @@ public final class ImportResolution {
   }
 
   /**
+   * Renders a structured static-method reference using the resolved import bindings.
+   *
+   * @param owner type declaring the static method
+   * @param memberName simple name of the static method
+   * @return source representation without owner type arguments
+   */
+  public String renderStaticMethodReference(TypeName owner, String memberName) {
+    return switch (resolveStaticMethod(owner, memberName)) {
+      case UNQUALIFIED -> memberName;
+      case OWNER_QUALIFIED -> owner.getSimpleName() + "." + memberName;
+      case FULLY_QUALIFIED -> owner.getRawQualifiedName() + "." + memberName;
+    };
+  }
+
+  /**
    * Rewrites an owner-qualified reference string like {@code "Collections.emptyList()"} when the
    * owner type collides and must be fully qualified, otherwise returns it unchanged. Used for the
    * legacy form of static references that is stored as a plain string and does not participate in

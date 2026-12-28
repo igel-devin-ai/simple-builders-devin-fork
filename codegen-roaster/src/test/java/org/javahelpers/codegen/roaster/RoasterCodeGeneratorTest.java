@@ -1037,99 +1037,6 @@ class RoasterCodeGeneratorTest {
         classDef);
   }
 
-  /**
-   * Generates {@code classDef} into a fresh {@link TestingGenerationEnvironment} and returns it.
-   */
-  private static TestingGenerationEnvironment generate(GenerationTargetDto classDef)
-      throws Exception {
-    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    new RoasterCodeGenerator(
-            env,
-            new RoasterSourceFormatter(
-                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
-        .generateClass(classDef);
-    return env;
-  }
-
-  /** Generates {@code classDef} and compares the emitted source against {@code expected}. */
-  static String assertGeneratedSource(String expected, GenerationTargetDto classDef)
-      throws Exception {
-    String source = generate(classDef).generatedSource();
-    assertNormalizedEquals(
-        expected,
-        source,
-        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
-    return source;
-  }
-
-  /** A builder-style DTO: private target field, one delegating setter, one build method. */
-  private static GenerationTargetDto personBuilderDefinition() {
-    TypeName builderType = new TypeName("test", "PersonBuilder");
-    TypeName personType = new TypeName("test", "Person");
-
-    return target(
-        builderType.getPackageName(),
-        ClassDeclarationDtoBuilder.create()
-            .name(builderType.getSimpleName())
-            .visibility(AccessModifier.PUBLIC)
-            .field(
-                f ->
-                    f.fieldName("target")
-                        .fieldType(personType)
-                        .visibility(AccessModifier.PRIVATE)
-                        .literalInitializer("new Person()"))
-            .methods(
-                m ->
-                    m.methodName("name")
-                        .returnType(builderType)
-                        .modifier(AccessModifier.PUBLIC)
-                        .code(
-                            """
-                        target.setName(name);
-                        return this;""")
-                        .parameter(String.class, "name"),
-                m ->
-                    m.methodName("build")
-                        .returnType(personType)
-                        .modifier(AccessModifier.PUBLIC)
-                        .code("return target;"))
-            .build());
-  }
-
-  private static ClassDeclarationDtoBuilder annotatedClassDefinition() {
-    return ClassDeclarationDtoBuilder.create()
-        .name("AnnotatedTypes")
-        .visibility(AccessModifier.PUBLIC);
-  }
-
-  private static TypeName stringTypeNullableAnnotated() {
-    TypeName type = TypeName.of(String.class);
-    type.addAnnotation(
-        AnnotationDtoBuilder.create().annotationType("test.anno", "Nullable").build());
-    return type;
-  }
-
-  private static void assertAnnotatedSource(String expected, GenerationTargetDto classDef)
-      throws Exception {
-    String source = generate(classDef).generatedSource();
-    assertNormalizedEquals(expected, source, "annotated declarations must be preserved");
-    Compilation compilation =
-        CodegenTestUtils.createCompiler()
-            .compile(
-                JavaFileObjects.forSourceString("test.AnnotatedTypes", source),
-                JavaFileObjects.forSourceString(
-                    "test.anno.Nullable",
-                    """
-                    package test.anno;
-                    import java.lang.annotation.ElementType;
-                    import java.lang.annotation.Target;
-                    @Target(ElementType.TYPE_USE)
-                    public @interface Nullable {
-                    }
-                    """));
-    assertThat(compilation).succeeded();
-  }
-
   @Test
   void rendersWildcardTypesInFieldTypes() throws Exception {
     GenerationTargetDto classDef =
@@ -1517,13 +1424,6 @@ class RoasterCodeGeneratorTest {
     assertThat(compilation).succeeded();
   }
 
-  private static GenerationTargetDto target(String packageName, TypeDeclarationDto declaration) {
-    GenerationTargetDto target = new GenerationTargetDto();
-    target.setPackageName(packageName);
-    target.setDeclaration(declaration);
-    return target;
-  }
-
   private void assertStaticMethodImportAndRendering(MethodCodeDto code) throws Exception {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
@@ -1545,6 +1445,106 @@ class RoasterCodeGeneratorTest {
         CodegenTestUtils.createCompiler()
             .compile(JavaFileObjects.forSourceString("test.StaticMethodTarget", source));
     assertThat(compilation).succeededWithoutWarnings();
+  }
+
+  /**
+   * Generates {@code classDef} into a fresh {@link TestingGenerationEnvironment} and returns it.
+   */
+  private static TestingGenerationEnvironment generate(GenerationTargetDto classDef)
+      throws Exception {
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+    new RoasterCodeGenerator(
+            env,
+            new RoasterSourceFormatter(
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
+        .generateClass(classDef);
+    return env;
+  }
+
+  /** Generates {@code classDef} and compares the emitted source against {@code expected}. */
+  static String assertGeneratedSource(String expected, GenerationTargetDto classDef)
+      throws Exception {
+    String source = generate(classDef).generatedSource();
+    assertNormalizedEquals(
+        expected,
+        source,
+        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
+    return source;
+  }
+
+  /** A builder-style DTO: private target field, one delegating setter, one build method. */
+  private static GenerationTargetDto personBuilderDefinition() {
+    TypeName builderType = new TypeName("test", "PersonBuilder");
+    TypeName personType = new TypeName("test", "Person");
+
+    return target(
+        builderType.getPackageName(),
+        ClassDeclarationDtoBuilder.create()
+            .name(builderType.getSimpleName())
+            .visibility(AccessModifier.PUBLIC)
+            .field(
+                f ->
+                    f.fieldName("target")
+                        .fieldType(personType)
+                        .visibility(AccessModifier.PRIVATE)
+                        .literalInitializer("new Person()"))
+            .methods(
+                m ->
+                    m.methodName("name")
+                        .returnType(builderType)
+                        .modifier(AccessModifier.PUBLIC)
+                        .code(
+                            """
+                        target.setName(name);
+                        return this;""")
+                        .parameter(String.class, "name"),
+                m ->
+                    m.methodName("build")
+                        .returnType(personType)
+                        .modifier(AccessModifier.PUBLIC)
+                        .code("return target;"))
+            .build());
+  }
+
+  private static ClassDeclarationDtoBuilder annotatedClassDefinition() {
+    return ClassDeclarationDtoBuilder.create()
+        .name("AnnotatedTypes")
+        .visibility(AccessModifier.PUBLIC);
+  }
+
+  private static TypeName stringTypeNullableAnnotated() {
+    TypeName type = TypeName.of(String.class);
+    type.addAnnotation(
+        AnnotationDtoBuilder.create().annotationType("test.anno", "Nullable").build());
+    return type;
+  }
+
+  private static void assertAnnotatedSource(String expected, GenerationTargetDto classDef)
+      throws Exception {
+    String source = generate(classDef).generatedSource();
+    assertNormalizedEquals(expected, source, "annotated declarations must be preserved");
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.AnnotatedTypes", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Nullable",
+                    """
+                    package test.anno;
+                    import java.lang.annotation.ElementType;
+                    import java.lang.annotation.Target;
+                    @Target(ElementType.TYPE_USE)
+                    public @interface Nullable {
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
+  private static GenerationTargetDto target(String packageName, TypeDeclarationDto declaration) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName(packageName);
+    target.setDeclaration(declaration);
+    return target;
   }
 
   private static void assertCompilesWithFactory(String className, String source) {

@@ -30,7 +30,6 @@ import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedE
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNotContaining;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
@@ -52,6 +51,8 @@ import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.method.MethodCodeDto;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -1277,7 +1278,7 @@ class TypeDeclarationGenerationTest {
             .field(f -> f.fieldName("value").fieldType(new TypeNameNested(owner, "Inner")))
             .build();
     String source = generate(target("com.example", declaration));
-    assertTrue(source.contains("[]") && source.contains("@Mark"), source);
+    assertContaining(source, "[]", "@Mark");
     assertCompiles(
         source,
         "package lib;\npublic class Outer<T> { public class Inner {} }",
@@ -1295,11 +1296,42 @@ class TypeDeclarationGenerationTest {
             .annotation(a -> a.annotationType("lib", "Meta").addMemberClass("value", nested))
             .build();
     String source = generate(target("com.example", declaration));
-    assertTrue(source.contains("@Meta(Value.class)"), source);
+    assertContaining(source, "@Meta(Value.class)");
     assertCompiles(
         source,
         "package lib;\npublic class Outer { public static class Value {} }",
         "package lib;\npublic @interface Meta { Class<?> value(); }");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void staticReferencesWithParameterizedEnclosingOwnerCompile(boolean collision) throws Exception {
+    TypeName owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var code = new MethodCodeDto();
+    code.setCodeFormat("$winner:T(); return $factory:T();");
+    code.addStaticMethodArgument(
+        new MethodCodeStaticMethodReference("winner", new TypeName("alpha", "OtherFactory"), "of"));
+    code.addStaticMethodArgument(new MethodCodeStaticMethodReference("factory", owner, "of"));
+    var builder =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .method(m -> m.methodName("value").returnType(String.class).methodCodeDto(code));
+    if (collision) {
+      builder.field(f -> f.fieldName("other").fieldType(new TypeName("alpha", "Factory")));
+    }
+    String source = generate(builder.buildTarget());
+    assertContaining(source, collision ? "return lib.Outer.Factory.of();" : "return Factory.of();");
+    assertNotContaining(source, "Outer<String>.Factory.of", "Outer<java.lang.String>.Factory.of");
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer<T> { public static class Factory { public static String of() { return \"ok\"; } } }",
+        "package alpha;\npublic class OtherFactory { public static String of() { return \"other\"; } }",
+        "package alpha;\npublic class Factory {}");
   }
 
   private static String generate(GenerationTargetDto classDef) throws Exception {

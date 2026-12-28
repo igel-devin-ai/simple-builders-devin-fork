@@ -76,7 +76,7 @@ class ImportCollectorTest {
   @Test
   void nestedImportsEraseOwnersAndCollectTheirArguments() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
-    collector.addTypeImports(TypeName.parse("other.Outer<Instant>.Inner<File>.Deep"));
+    collectTypes(collector, TypeName.parse("other.Outer<Instant>.Inner<File>.Deep"));
     assertEquals(
         """
         java.io.File
@@ -100,7 +100,7 @@ class ImportCollectorTest {
                 TypeNameWildcard.superBound(TypeName.of(File.class))),
             "Inner");
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
-    collector.addTypeImports(first).addTypeImports(second);
+    collectTypes(collector, first, second);
     assertEquals(
         """
         java.io.File
@@ -263,10 +263,10 @@ class ImportCollectorTest {
   @Test
   void collectsWildcardBoundImportsInsteadOfWildcardTokens() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
-    collector.addTypeImports(new TypeNameWildcard());
-    collector.addTypeImports(TypeNameWildcard.extendsBound(TypeName.of(Instant.class)));
-    collector.addTypeImports(
-        TypeNameWildcard.superBound(new TypeNameGeneric(List.class, File.class)));
+    collectTypes(collector, new TypeNameWildcard());
+    collectTypes(collector, TypeNameWildcard.extendsBound(TypeName.of(Instant.class)));
+    collectTypes(
+        collector, TypeNameWildcard.superBound(new TypeNameGeneric(List.class, File.class)));
     assertEquals(
         """
         java.io.File
@@ -337,8 +337,7 @@ class ImportCollectorTest {
   void selectsLexicographicallyFirstCollisionWinner() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     TypeNameNested nested = new TypeNameNested(new TypeName("other", "Outer"), "Inner");
-    collector.addTypeImports(nested);
-    collector.addTypeImports(new TypeName("other2", "Inner"));
+    collectTypes(collector, nested, new TypeName("other2", "Inner"));
 
     ImportResolution resolution = collector.generateImportResolution();
     assertFalse(resolution.isFullyQualified(nested));
@@ -351,8 +350,7 @@ class ImportCollectorTest {
       ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
       TypeName skipped = new TypeName(packageName, "String");
       TypeName imported = new TypeName("z", "String");
-      collector.addTypeImports(skipped);
-      collector.addTypeImports(imported);
+      collectTypes(collector, skipped, imported);
 
       ImportResolution resolution = collector.generateImportResolution();
       assertTrue(resolution.isFullyQualified(skipped));
@@ -365,8 +363,7 @@ class ImportCollectorTest {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     TypeName samePackage = new TypeName("test", "String");
     TypeName javaLang = TypeName.of(String.class);
-    collector.addTypeImports(samePackage);
-    collector.addTypeImports(javaLang);
+    collectTypes(collector, samePackage, javaLang);
 
     ImportResolution resolution = collector.generateImportResolution();
     assertTrue(resolution.isFullyQualified(samePackage));
@@ -377,8 +374,10 @@ class ImportCollectorTest {
   @Test
   void detectsNestedSimpleNameCollisions() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
-    collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
-    collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
+    collectTypes(
+        collector,
+        new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"),
+        new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
     ImportResolution resolution = collector.generateImportResolution();
     assertFalse(
@@ -472,7 +471,7 @@ class ImportCollectorTest {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     TypeName nested = new TypeNameNested(new TypeName("alpha", "Outer"), "Inner");
     TypeName plain = new TypeName("beta", "Inner");
-    collector.addTypeImports(nested).addTypeImports(plain);
+    collectTypes(collector, nested, plain);
 
     ImportResolution resolution = collector.generateImportResolution();
     assertFalse(resolution.isFullyQualified(nested));
@@ -879,6 +878,81 @@ class ImportCollectorTest {
         "an owner import that was never added must not be logged as dropped");
   }
 
+  @Test
+  void rendersStaticMethodReferencesFromResolvedBindings() {
+    TypeName owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
+    ImportResolution empty = collector.generateImportResolution();
+    assertEquals("Factory.of", empty.renderStaticMethodReference(owner, "of"));
+    assertEquals("Factory.", empty.renderStaticMethodReference(owner, ""));
+    var target = classDef("test", "Target");
+    target.addImport(new StaticImport(owner, "of"));
+    ImportResolution exact =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+    assertEquals("of", exact.renderStaticMethodReference(owner, "of"));
+    assertEquals("Factory.other", exact.renderStaticMethodReference(owner, "other"));
+
+    var wildcardTarget = classDef("test", "Target");
+    wildcardTarget.addImport(StaticImport.starImport(owner));
+    ImportResolution wildcard =
+        new ImportCollector(wildcardTarget.getTypeName(), NOOP_LOGGER)
+            .collectImports(wildcardTarget)
+            .generateImportResolution();
+    assertEquals("of", wildcard.renderStaticMethodReference(owner, "of"));
+
+    var colliding = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
+    collectTypes(colliding, new TypeName("alpha", "Factory"), owner);
+    assertEquals(
+        "lib.Outer.Factory.of",
+        colliding.generateImportResolution().renderStaticMethodReference(owner, "of"));
+  }
+
+  @Test
+  void arrayComponentAnnotationsAreCollectedInsideNestedOwners() {
+    var value = new TypeName("lib", "Value");
+    value.addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var type =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), new TypeNameArray(value)), "Inner");
+    var collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
+    collectTypes(collector, type);
+    assertEquals(
+        "lib.Mark\nlib.Outer.Inner\nlib.Value",
+        fqnsText(collector.generateImportResolution().getImports()));
+  }
+
+  @Test
+  void javadocExampleReferencesParticipateInImports() {
+    var doc = new JavadocDto("See the example");
+    doc.setExampleUsageCodeBlock(
+        JavadocCodeBlockDtoBuilder.create()
+            .codeFormat("$other:T example = null;")
+            .codeArgument("other", new TypeName("other", "Example"))
+            .build());
+    var declaration = ClassDeclarationDtoBuilder.create().name("Target").javadoc(doc).build();
+    var target = new GenerationTargetDto();
+    target.setPackageName("test");
+    target.setDeclaration(declaration);
+    var collector = new ImportCollector(target.getTypeName(), NOOP_LOGGER);
+    collector.collectImports(target);
+    assertEquals("other.Example", fqnsText(collector.generateImportResolution().getImports()));
+  }
+
+  private static ImportCollector collectTypes(ImportCollector collector, TypeName... types) {
+    var builder = ClassDeclarationDtoBuilder.create().packageName("test").name("Target");
+    for (int i = 0; i < types.length; i++) {
+      int index = i;
+      TypeName type = types[i];
+      builder.field(field -> field.fieldName("value" + index).fieldType(type));
+    }
+    return collector.collectImports(builder.buildTarget());
+  }
+
   private static String fqnsText(Set<ImportStatement> imports) {
     return imports.stream()
         .map(ImportStatement::getFullyQualifiedName)
@@ -911,36 +985,5 @@ class ImportCollectorTest {
     target.setPackageName("example");
     target.setDeclaration(declaration);
     return target;
-  }
-
-  @Test
-  void arrayComponentAnnotationsAreCollectedInsideNestedOwners() {
-    var value = new TypeName("lib", "Value");
-    value.addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
-    var type =
-        new TypeNameNested(
-            new TypeNameGeneric(new TypeName("lib", "Outer"), new TypeNameArray(value)), "Inner");
-    var collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
-    collector.addTypeImports(type);
-    assertEquals(
-        "lib.Mark\nlib.Outer.Inner\nlib.Value",
-        fqnsText(collector.generateImportResolution().getImports()));
-  }
-
-  @Test
-  void javadocExampleReferencesParticipateInImports() {
-    var doc = new JavadocDto("See the example");
-    doc.setExampleUsageCodeBlock(
-        JavadocCodeBlockDtoBuilder.create()
-            .codeFormat("$other:T example = null;")
-            .codeArgument("other", new TypeName("other", "Example"))
-            .build());
-    var declaration = ClassDeclarationDtoBuilder.create().name("Target").javadoc(doc).build();
-    var target = new GenerationTargetDto();
-    target.setPackageName("test");
-    target.setDeclaration(declaration);
-    var collector = new ImportCollector(target.getTypeName(), NOOP_LOGGER);
-    collector.collectImports(target);
-    assertEquals("other.Example", fqnsText(collector.generateImportResolution().getImports()));
   }
 }

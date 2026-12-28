@@ -275,16 +275,10 @@ public final class JavaSourceRenderer {
               ? "class"
               : value.substring(value.lastIndexOf('.') + 1);
       value = mapType(memberType, resolution) + "." + member;
+    } else if (memberType != null) {
+      value = resolution.qualifyStaticAccessIfColliding(memberType, value);
     }
     return value;
-  }
-
-  /** Returns the raw fully qualified owner type name usable as a static-access qualifier. */
-  static String fullyQualifiedOwner(TypeName owner) {
-    if (owner instanceof TypeNameGeneric genericType) {
-      return fullyQualifiedOwner(genericType.getRawType());
-    }
-    return owner.getFullQualifiedName();
   }
 
   /**
@@ -349,12 +343,7 @@ public final class JavaSourceRenderer {
       } else if (placeHolderValue instanceof MethodCodeStaticMethodReference methodReference) {
         TypeName owner = methodReference.getValue();
         String methodName = methodReference.getMethodName();
-        String reference =
-            switch (resolution.resolveStaticMethod(owner, methodName)) {
-              case UNQUALIFIED -> methodName;
-              case OWNER_QUALIFIED -> mapType(owner, resolution) + "." + methodName;
-              case FULLY_QUALIFIED -> fullyQualifiedOwner(owner) + "." + methodName;
-            };
+        String reference = resolution.renderStaticMethodReference(owner, methodName);
         code = code.replace("$" + label + ":T", reference);
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
         code = code.replace("$" + label + ":T", mapType(typePlaceholder.getValue(), resolution));

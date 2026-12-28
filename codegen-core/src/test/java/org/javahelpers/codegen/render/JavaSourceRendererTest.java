@@ -66,6 +66,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Unit tests for {@link JavaSourceRenderer}'s type/annotation/code-template rendering. */
 class JavaSourceRendererTest {
 
+  private static final ImportResolution RESOLUTION_NO_COLLISIONS = resolution(List.of());
+
   @Test
   void nestedTypedValuesUseImportedOrQualifiedReferences() {
     var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
@@ -113,8 +115,6 @@ class JavaSourceRendererTest {
         JavaSourceRenderer.mapValueExpression(literal, resolution(collisions("Value"))));
   }
 
-  private static final ImportResolution RESOLUTION_NO_COLLISIONS = resolution(List.of());
-
   @ParameterizedTest(name = "{0}")
   @MethodSource("inspectionShapes")
   void inspectionHelpersTraverseTypeStructure(String name, UnaryOperator<TypeName> shape) {
@@ -148,36 +148,6 @@ class JavaSourceRendererTest {
     }
     assertFalse(JavaSourceRenderer.hasParameterizedOwner(null));
     assertFalse(JavaSourceRenderer.requiresQualifiedType(null, RESOLUTION_NO_COLLISIONS));
-  }
-
-  private static Stream<Arguments> inspectionShapes() {
-    return Stream.of(
-        Arguments.of("direct", (UnaryOperator<TypeName>) type -> type),
-        Arguments.of("array", (UnaryOperator<TypeName>) TypeNameArray::new),
-        Arguments.of(
-            "multidimensional array",
-            (UnaryOperator<TypeName>) type -> new TypeNameArray(new TypeNameArray(type))),
-        Arguments.of(
-            "upper wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::extendsBound),
-        Arguments.of(
-            "lower wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::superBound),
-        Arguments.of(
-            "generic argument",
-            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(TypeName.of(List.class), type)),
-        Arguments.of(
-            "generic raw type",
-            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, TypeName.of(String.class))),
-        Arguments.of(
-            "enclosing chain",
-            (UnaryOperator<TypeName>)
-                type -> new TypeNameNested(new TypeNameNested(type, "Middle"), "Deep")),
-        Arguments.of(
-            "empty generic wrapper",
-            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, List.of())),
-        Arguments.of(
-            "empty generic enclosing wrapper",
-            (UnaryOperator<TypeName>)
-                type -> new TypeNameNested(new TypeNameGeneric(type, List.of()), "Deep")));
   }
 
   @Test
@@ -618,6 +588,52 @@ class JavaSourceRendererTest {
         JavaSourceRenderer.mapValueExpression(expression, resolution(collisions("Factory"))));
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void staticReferencesEraseParameterizedEnclosingOwners(boolean collision) {
+    TypeName owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var code = new CodeTemplateDto();
+    code.setCodeFormat("return $factory:T();");
+    code.addStaticMethodArgument(new MethodCodeStaticMethodReference("factory", owner, "of"));
+    ImportResolution resolution =
+        collision ? resolution(collisions("Factory")) : RESOLUTION_NO_COLLISIONS;
+    assertEquals(
+        collision ? "return lib.Outer.Factory.of();" : "return Factory.of();",
+        JavaSourceRenderer.resolveCodeTemplate(code, resolution));
+  }
+
+  @Test
+  void legacyStaticAccessUsesRawNestedOwnerWithoutStaticImportBinding() {
+    TypeName owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var expression = new ValueExpression("Factory.of()", owner, ValueExpression.Kind.RAW);
+    assertEquals(
+        "Factory.of()",
+        JavaSourceRenderer.mapValueExpression(expression, RESOLUTION_NO_COLLISIONS));
+    assertEquals(
+        "Factory.of()",
+        JavaSourceRenderer.mapValueExpression(
+            expression, resolution(collisions(), List.of(StaticImport.starImport(owner)))));
+    assertEquals(
+        "lib.Outer.Factory.of()",
+        JavaSourceRenderer.mapValueExpression(expression, resolution(collisions("Factory"))));
+    assertEquals(
+        "unrelated()",
+        JavaSourceRenderer.mapValueExpression(
+            new ValueExpression("unrelated()", owner, ValueExpression.Kind.RAW),
+            resolution(collisions("Factory"))));
+    assertEquals(
+        "",
+        JavaSourceRenderer.mapValueExpression(
+            new ValueExpression("", owner, ValueExpression.Kind.RAW),
+            resolution(collisions("Factory"))));
+  }
+
   @Test
   void resolveCodeTemplate_resolvesExplicitDottedStaticMethodLabel() {
     MethodCodeStaticMethodReference reference =
@@ -808,6 +824,36 @@ class JavaSourceRendererTest {
         """
         @OuterMeta(inner = @test.anno.InnerMeta)""",
         JavaSourceRenderer.mapAnnotation(annotation, resolution(collisions("InnerMeta"))));
+  }
+
+  private static Stream<Arguments> inspectionShapes() {
+    return Stream.of(
+        Arguments.of("direct", (UnaryOperator<TypeName>) type -> type),
+        Arguments.of("array", (UnaryOperator<TypeName>) TypeNameArray::new),
+        Arguments.of(
+            "multidimensional array",
+            (UnaryOperator<TypeName>) type -> new TypeNameArray(new TypeNameArray(type))),
+        Arguments.of(
+            "upper wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::extendsBound),
+        Arguments.of(
+            "lower wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::superBound),
+        Arguments.of(
+            "generic argument",
+            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(TypeName.of(List.class), type)),
+        Arguments.of(
+            "generic raw type",
+            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, TypeName.of(String.class))),
+        Arguments.of(
+            "enclosing chain",
+            (UnaryOperator<TypeName>)
+                type -> new TypeNameNested(new TypeNameNested(type, "Middle"), "Deep")),
+        Arguments.of(
+            "empty generic wrapper",
+            (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, List.of())),
+        Arguments.of(
+            "empty generic enclosing wrapper",
+            (UnaryOperator<TypeName>)
+                type -> new TypeNameNested(new TypeNameGeneric(type, List.of()), "Deep")));
   }
 
   private static List<String> collisions(String... simpleNames) {
