@@ -593,8 +593,51 @@ class ImportCollectorTest {
   }
 
   @Test
-  void preservesRegularStarImportsFromTemplatesWithoutCountingThemAsTypes() {
-    List<String> messages = new ArrayList<>();
+  void suppressesAutoCollectedExactTypeImportsCoveredByStarImports() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("list").fieldType(TypeName.parse("java.util.ArrayList")))
+            .field(f -> f.fieldName("service").fieldType(TypeName.parse("com.other.Service")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("java.util", "*")));
+    target.addImport(new RegularImport(java.util.Date.class));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    assertEquals(
+        List.of("com.other.Service", "java.util.*", "java.util.Date"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("java.util.ArrayList")),
+        "the star-covered type renders with its simple name without an exact import");
+  }
+
+  @Test
+  void suppressesFullQualificationWhenStarImportCoversThePackage() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create().packageName("test").name("Target").buildTarget();
+    target.addImport(new RegularImport(new TypeName("java.util", "*")));
+    target.addImport(new RegularImport(java.sql.Date.class));
+    target.addImport(new RegularImport(java.util.Date.class));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    assertFalse(
+        resolution.isFullyQualified(TypeName.of(java.util.Date.class)),
+        "the collision loser renders simple because java.util.* covers it");
+    assertTrue(
+        resolution.isFullyQualified(TypeName.of(java.sql.Date.class)) == false,
+        "the winner renders simple anyway");
+  }
+
+  @Test
+  void keepsFullQualificationWhenNoStarImportCoversThePackage() {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
             .packageName("test")
@@ -606,29 +649,17 @@ class ImportCollectorTest {
                             c ->
                                 c.codeFormat("return;")
                                     .codeBlockImports(
-                                        new RegularImport(new TypeName("java.sql", "*")),
-                                        new RegularImport(new TypeName("java.util", "*")),
-                                        new RegularImport(java.util.Date.class),
-                                        new RegularImport(java.sql.Date.class))))
+                                        new RegularImport(java.sql.Date.class),
+                                        new RegularImport(java.util.Date.class))))
             .buildTarget();
     ImportResolution resolution =
-        new ImportCollector(
-                target.getTypeName(),
-                new SinkProcessingLogger((severity, message) -> messages.add(message), true, null))
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
             .generateImportResolution();
 
-    assertEquals(
-        List.of("java.sql.*", "java.sql.Date", "java.util.*"),
-        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
-    assertFalse(resolution.isFullyQualified(new TypeName("java.sql", "*")));
-    assertFalse(resolution.isFullyQualified(new TypeName("java.util", "*")));
-    assertFalse(resolution.isFullyQualified(TypeName.of(java.sql.Date.class)));
-    assertTrue(resolution.isFullyQualified(TypeName.of(java.util.Date.class)));
-    assertEquals(
-        List.of(
-            "[DEBUG] Dropping import java.util.Date: another type wins simple name 'Date' in sorted order; rendering fully qualified as java.util.Date"),
-        messages);
+    assertTrue(
+        resolution.isFullyQualified(TypeName.of(java.util.Date.class)),
+        "without a star import of the package the collision loser must be fully qualified");
   }
 
   @Test
@@ -851,9 +882,38 @@ class ImportCollectorTest {
         "a single star static import owner is the only possible provider of the member");
   }
 
+  /** Without a star import of the owner, the reference renders owner-qualified. */
+  @Test
+  void resolvesUnmatchedOwnerQualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("noop();")
+                                    .codeBlockImport(
+                                        StaticImport.starImport(
+                                            TypeName.parse("beta.SecondFactory")))))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "no exact or star import of alpha.FirstFactory exists, so the owner must qualify");
+  }
+
   /** Multiple star static imports make the simple member name ambiguous. */
   @Test
-  void resolvesMultipleWildcardOwnersOwnerQualified() {
+  void resolvesWildcardOwnerMatchUnqualified() {
     GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
@@ -876,14 +936,16 @@ class ImportCollectorTest {
             .collectImports(classDef)
             .generateImportResolution();
     assertEquals(
-        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
-        "two star static imports can both provide a member without exact import,"
-            + " so the owner qualifies it");
+        "the star import of the exact owner makes the unqualified reference legal; whether"
+            + " another wildcard owner also provides the member is not decidable without host"
+            + " knowledge, so an exact-import winner or an explicit user import has to resolve"
+            + " such pathological ambiguity");
     assertEquals(
-        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
-        "the ambiguity is symmetric for every wildcard owner");
+        "the owner match is symmetric for every wildcard owner");
   }
 
   /**

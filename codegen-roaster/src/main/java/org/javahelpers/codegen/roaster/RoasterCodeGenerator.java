@@ -33,6 +33,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -192,6 +193,29 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
   // Roaster's addParameter cannot split generics on both an owner and its member.
 
+  // Roaster drops a regular type import when a static-import-on-demand of the same owner already
+  // exists, but accepts both when the regular import is added first. Emit regular imports before
+  // static ones only when a star static import is present, keeping the conventional static-first
+  // order otherwise.
+  private static void emitImports(JavaSource<?> source, ImportResolution resolution) {
+    Set<ImportStatement> imports = resolution.getImports();
+    boolean hasStaticWildcard =
+        imports.stream().filter(ImportStatement::isStatic).anyMatch(ImportStatement::isWildcard);
+    java.util.stream.Stream<ImportStatement> emissionOrder =
+        hasStaticWildcard
+            ? java.util.stream.Stream.concat(
+                imports.stream().filter(value -> !value.isStatic()),
+                imports.stream().filter(ImportStatement::isStatic))
+            : imports.stream();
+    emissionOrder.forEach(
+        value -> {
+          var imported = source.addImport(value.getFullyQualifiedName());
+          if (value.isStatic()) {
+            imported.setStatic(true);
+          }
+        });
+  }
+
   private String formatSource(String rawSource) {
     return formatter.format(rawSource);
   }
@@ -261,12 +285,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         } else {
           source.setPackage(target.getPackageName());
         }
-        for (ImportStatement value : resolution.getImports()) {
-          var imported = source.addImport(value.getFullyQualifiedName());
-          if (value.isStatic()) {
-            imported.setStatic(true);
-          }
-        }
+        emitImports(source, resolution);
       }
       return source;
     }
@@ -509,12 +528,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           } else {
             source.setPackage(target.getPackageName());
           }
-          for (ImportStatement value : resolution.getImports()) {
-            var imported = source.addImport(value.getFullyQualifiedName());
-            if (value.isStatic()) {
-              imported.setStatic(true);
-            }
-          }
+          emitImports(source, resolution);
         } else {
           source = parent.addNestedType(parsed);
         }
