@@ -254,9 +254,7 @@ public class ImportCollector {
       return;
     }
     type.getAnnotations().forEach(this::addAnnotationImports);
-    if (type instanceof TypeNamePrimitive || type instanceof TypeNameVariable) {
-      return;
-    } else if (type instanceof TypeNameWildcard wildcard) {
+    if (type instanceof TypeNameWildcard wildcard) {
       wildcard.getBound().ifPresent(this::addTypeImports);
     } else if (type instanceof TypeNameArray arrayType) {
       addTypeImports(arrayType.getTypeOfArray());
@@ -266,7 +264,7 @@ public class ImportCollector {
     } else if (type instanceof TypeNameNested nestedType) {
       collectEnclosingTypeArguments(nestedType.getEnclosingType());
       addImport(new RegularImport(rawNestedType(nestedType)));
-    } else {
+    } else if (!(type instanceof TypeNamePrimitive || type instanceof TypeNameVariable)) {
       addImport(new RegularImport(type));
     }
   }

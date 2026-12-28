@@ -656,9 +656,8 @@ class ImportCollectorTest {
 
     assertTrue(resolution.getImports().isEmpty());
     assertTrue(resolution.getCollidingSimpleNames().isEmpty());
-    assertThrows(
-        UnsupportedOperationException.class,
-        () -> resolution.getCollidingSimpleNames().add("String"));
+    Set<String> collidingSimpleNames = resolution.getCollidingSimpleNames();
+    assertThrows(UnsupportedOperationException.class, () -> collidingSimpleNames.add("String"));
     assertFalse(resolution.isFullyQualified(TypeName.of(String.class)));
     assertTrue(messages.isEmpty());
   }
