@@ -262,18 +262,6 @@ class ImportCollectorTest {
         fqnsText(collector.getSortedImports()));
   }
 
-  private static String fqnsText(Set<ImportStatement> imports) {
-    return imports.stream()
-        .map(ImportStatement::getFullyQualifiedName)
-        .collect(Collectors.joining("\n"));
-  }
-
-  private static List<String> fqns(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef).stream()
-        .map(ImportStatement::getFullyQualifiedName)
-        .toList();
-  }
-
   @Test
   void skipsJavaLangAndSamePackageTypes() {
     GenerationTargetDto classDef =
@@ -433,10 +421,6 @@ class ImportCollectorTest {
     assertTrue(fqns(classDef).contains("com.other.KeyDto"));
   }
 
-  private static GenerationTargetDto classDef(String pkg, String name) {
-    return ClassDeclarationDtoBuilder.create().packageName(pkg).name(name).buildTarget();
-  }
-
   @Test
   void importsTraverseAllKindsAndMultipleNestingLevels() {
     ValueExpression argument =
@@ -503,13 +487,6 @@ class ImportCollectorTest {
             .isEmpty());
   }
 
-  private static GenerationTargetDto target(TypeDeclarationDto declaration) {
-    GenerationTargetDto target = new GenerationTargetDto();
-    target.setPackageName("example");
-    target.setDeclaration(declaration);
-    return target;
-  }
-
   @Test
   void arrayComponentAnnotationsAreCollectedInsideNestedOwners() {
     var value = new TypeName("lib", "Value");
@@ -537,5 +514,28 @@ class ImportCollectorTest {
     var collector = new ImportCollector(target.getTypeName());
     collector.collectImports(target);
     assertEquals("other.Example", fqnsText(collector.getSortedImports()));
+  }
+
+  private static String fqnsText(Set<ImportStatement> imports) {
+    return imports.stream()
+        .map(ImportStatement::getFullyQualifiedName)
+        .collect(Collectors.joining("\n"));
+  }
+
+  private static List<String> fqns(GenerationTargetDto classDef) {
+    return ImportCollector.collectAndSortImports(classDef).stream()
+        .map(ImportStatement::getFullyQualifiedName)
+        .toList();
+  }
+
+  private static GenerationTargetDto classDef(String pkg, String name) {
+    return ClassDeclarationDtoBuilder.create().packageName(pkg).name(name).buildTarget();
+  }
+
+  private static GenerationTargetDto target(TypeDeclarationDto declaration) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName("example");
+    target.setDeclaration(declaration);
+    return target;
   }
 }

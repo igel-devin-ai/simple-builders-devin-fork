@@ -805,6 +805,293 @@ class TypeDeclarationGenerationTest {
         .succeeded();
   }
 
+  @Test
+  void rendersStringKindInitializerQuotedAndEscaped() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("label")
+                            .fieldType(String.class)
+                            .literalInitializer(ValueExpression.string("hello world")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("= \"hello world\""), generated);
+    assertCompiles(generated);
+  }
+
+  @Test
+  void rendersTopLevelEnumConstantBodyAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            EnumDeclarationDtoBuilder.create()
+                .name("Speed")
+                .visibility(AccessModifier.PUBLIC)
+                .constant(
+                    c ->
+                        c.name("FAST")
+                            .argument("100")
+                            .field(f -> f.fieldName("cache").fieldType(TypeNamePrimitive.INT))
+                            .method(
+                                m ->
+                                    m.methodName("speed")
+                                        .modifier(AccessModifier.PUBLIC)
+                                        .returnType(TypeNamePrimitive.INT)
+                                        .code("return 100;")))
+                .constant(c -> c.name("SLOW").argument("10"))
+                .constructor(
+                    cn ->
+                        cn.visibility(AccessModifier.PRIVATE)
+                            .parameter(
+                                p ->
+                                    p.parameterName("velocity")
+                                        .parameterTypeName(TypeNamePrimitive.INT)))
+                .build());
+
+    String generated = generate(classDef);
+    assertNormalizedEquals(
+        """
+        package com.example;
+        public enum Speed {
+          FAST(100) {
+            private int cache;
+            public int speed() {
+              return 100;
+            }
+          },
+          SLOW(10);
+
+          private Speed(int velocity) {
+          }
+        }
+        """,
+        generated,
+        "generated enum must match the expected source");
+    assertCompilesAs("com.example.Speed", generated);
+  }
+
+  @Test
+  void rendersDeeplyNestedTypesAtDepthThree() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .nestedClass(
+                    n ->
+                        n.name("Middle")
+                            .visibility(AccessModifier.PUBLIC)
+                            .isStatic(true)
+                            .nestedEnum(
+                                e ->
+                                    e.name("Inner")
+                                        .visibility(AccessModifier.PUBLIC)
+                                        .constant("ONE")
+                                        .constant("TWO"))
+                            .nestedRecord(
+                                r ->
+                                    r.name("Point")
+                                        .visibility(AccessModifier.PUBLIC)
+                                        .component(
+                                            c ->
+                                                c.fieldName("x").fieldType(TypeNamePrimitive.INT))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("class Middle"), generated);
+    assertTrue(generated.contains("enum Inner"), generated);
+    assertTrue(generated.contains("record Point"), generated);
+    assertCompiles(generated);
+  }
+
+  /** A field carries a marker annotation, rendered above the field declaration. */
+  @Test
+  void rendersFieldWithMarkerAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f -> f.fieldName("value").fieldType(String.class).annotation(Deprecated.class))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package com.example;
+        public class Dto {
+          @Deprecated
+          private String value;
+        }
+        """,
+        classDef);
+    assertCompiles(generate(classDef));
+  }
+
+  /** A field annotation with members renders the member values. */
+  @Test
+  void rendersFieldAnnotationWithMembers() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Validate")
+                                        .addMemberString("since", "2.0")
+                                        .addMemberBoolean("required", true)))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Validate(since = \"2.0\", required = true)"), generated);
+  }
+
+  /** An annotation member holding another annotation renders nested. */
+  @Test
+  void rendersFieldAnnotationWithNestedAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(
+                                b ->
+                                    b.annotationType("com.example", "Wrapper")
+                                        .addMemberAnnotation(
+                                            "value",
+                                            n -> n.annotationType("com.example", "Inner"))))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Wrapper(@Inner)"), generated);
+  }
+
+  /** An interface constant carries annotations like class fields do. */
+  @Test
+  void rendersInterfaceConstantWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            InterfaceDeclarationDtoBuilder.create()
+                .name("Sample")
+                .visibility(AccessModifier.PUBLIC)
+                .constantField(
+                    f ->
+                        f.fieldName("COUNT")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .isStatic()
+                            .isFinal()
+                            .literalInitializer("1")
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated"), generated);
+    assertTrue(generated.contains("int COUNT = 1;"), generated);
+    assertCompilesAs("com.example.Sample", generated);
+  }
+
+  /** A record component carries annotations in the record header. */
+  @Test
+  void rendersRecordComponentWithAnnotation() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            RecordDeclarationDtoBuilder.create()
+                .name("Point")
+                .visibility(AccessModifier.PUBLIC)
+                .component(
+                    f ->
+                        f.fieldName("x")
+                            .fieldType(TypeNamePrimitive.INT)
+                            .annotation(Deprecated.class))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("@Deprecated int x"), generated);
+    assertCompilesAs("com.example.Point", generated);
+  }
+
+  /** The annotation type of a field annotation is import-collected and rendered by simple name. */
+  @Test
+  void collectsFieldAnnotationTypeImport() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("value")
+                            .fieldType(String.class)
+                            .annotation(b -> b.annotationType("com.other", "Tag")))
+                .build());
+
+    String generated = generate(classDef);
+    assertTrue(generated.contains("import com.other.Tag;"), generated);
+    assertTrue(generated.contains("@Tag"), generated);
+  }
+
+  @Test
+  void nestedClassLiteralCompilesWithDirectNestedImport() throws Exception {
+    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
+    var declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .annotation(a -> a.annotationType("lib", "Meta").addMemberClass("value", nested))
+            .build();
+    String source = generate(target("com.example", declaration));
+    assertTrue(source.contains("@Meta(Value.class)"), source);
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer { public static class Value {} }",
+        "package lib;\npublic @interface Meta { Class<?> value(); }");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void annotatedArrayInNestedOwnerCompiles(boolean arrayAnnotation) throws Exception {
+    TypeName value = new TypeName("lib", "Value");
+    var array = new TypeNameArray(value);
+    (arrayAnnotation ? array : value)
+        .addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
+    var owner = new TypeNameGeneric(new TypeName("lib", "Outer"), array);
+    var declaration =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .visibility(AccessModifier.PUBLIC)
+            .field(f -> f.fieldName("value").fieldType(new TypeNameNested(owner, "Inner")))
+            .build();
+    String source = generate(target("com.example", declaration));
+    assertTrue(source.contains("[]") && source.contains("@Mark"), source);
+    assertCompiles(
+        source,
+        "package lib;\npublic class Outer<T> { public class Inner {} }",
+        "package lib;\npublic class Value {}",
+        "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
+  }
+
   private static GenerationTargetDto target(TypeDeclarationDto declaration, boolean nested) {
     return target(
         "com.example",
@@ -988,112 +1275,6 @@ class TypeDeclarationGenerationTest {
     return cases.stream();
   }
 
-  @Test
-  void rendersStringKindInitializerQuotedAndEscaped() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .visibility(AccessModifier.PUBLIC)
-                .field(
-                    f ->
-                        f.fieldName("label")
-                            .fieldType(String.class)
-                            .literalInitializer(ValueExpression.string("hello world")))
-                .build());
-
-    String generated = generate(classDef);
-    assertTrue(generated.contains("= \"hello world\""), generated);
-    assertCompiles(generated);
-  }
-
-  @Test
-  void rendersTopLevelEnumConstantBodyAsTextBlock() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            EnumDeclarationDtoBuilder.create()
-                .name("Speed")
-                .visibility(AccessModifier.PUBLIC)
-                .constant(
-                    c ->
-                        c.name("FAST")
-                            .argument("100")
-                            .field(f -> f.fieldName("cache").fieldType(TypeNamePrimitive.INT))
-                            .method(
-                                m ->
-                                    m.methodName("speed")
-                                        .modifier(AccessModifier.PUBLIC)
-                                        .returnType(TypeNamePrimitive.INT)
-                                        .code("return 100;")))
-                .constant(c -> c.name("SLOW").argument("10"))
-                .constructor(
-                    cn ->
-                        cn.visibility(AccessModifier.PRIVATE)
-                            .parameter(
-                                p ->
-                                    p.parameterName("velocity")
-                                        .parameterTypeName(TypeNamePrimitive.INT)))
-                .build());
-
-    String generated = generate(classDef);
-    assertNormalizedEquals(
-        """
-        package com.example;
-        public enum Speed {
-          FAST(100) {
-            private int cache;
-            public int speed() {
-              return 100;
-            }
-          },
-          SLOW(10);
-
-          private Speed(int velocity) {
-          }
-        }
-        """,
-        generated,
-        "generated enum must match the expected source");
-    assertCompilesAs("com.example.Speed", generated);
-  }
-
-  @Test
-  void rendersDeeplyNestedTypesAtDepthThree() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .visibility(AccessModifier.PUBLIC)
-                .nestedClass(
-                    n ->
-                        n.name("Middle")
-                            .visibility(AccessModifier.PUBLIC)
-                            .isStatic(true)
-                            .nestedEnum(
-                                e ->
-                                    e.name("Inner")
-                                        .visibility(AccessModifier.PUBLIC)
-                                        .constant("ONE")
-                                        .constant("TWO"))
-                            .nestedRecord(
-                                r ->
-                                    r.name("Point")
-                                        .visibility(AccessModifier.PUBLIC)
-                                        .component(
-                                            c ->
-                                                c.fieldName("x").fieldType(TypeNamePrimitive.INT))))
-                .build());
-
-    String generated = generate(classDef);
-    assertTrue(generated.contains("class Middle"), generated);
-    assertTrue(generated.contains("enum Inner"), generated);
-    assertTrue(generated.contains("record Point"), generated);
-    assertCompiles(generated);
-  }
-
   private static EnumConstantDto enumConstant(String name, Object... arguments) {
     EnumConstantDto constant = new EnumConstantDto();
     constant.setName(name);
@@ -1105,147 +1286,6 @@ class TypeDeclarationGenerationTest {
       }
     }
     return constant;
-  }
-
-  /** A field carries a marker annotation, rendered above the field declaration. */
-  @Test
-  void rendersFieldWithMarkerAnnotation() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .visibility(AccessModifier.PUBLIC)
-                .field(
-                    f -> f.fieldName("value").fieldType(String.class).annotation(Deprecated.class))
-                .build());
-
-    assertGeneratedSource(
-        """
-        package com.example;
-        public class Dto {
-          @Deprecated
-          private String value;
-        }
-        """,
-        classDef);
-    assertCompiles(generate(classDef));
-  }
-
-  /** A field annotation with members renders the member values. */
-  @Test
-  void rendersFieldAnnotationWithMembers() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .visibility(AccessModifier.PUBLIC)
-                .field(
-                    f ->
-                        f.fieldName("value")
-                            .fieldType(String.class)
-                            .annotation(
-                                b ->
-                                    b.annotationType("com.example", "Validate")
-                                        .addMemberString("since", "2.0")
-                                        .addMemberBoolean("required", true)))
-                .build());
-
-    String generated = generate(classDef);
-    assertTrue(generated.contains("@Validate(since = \"2.0\", required = true)"), generated);
-  }
-
-  /** An annotation member holding another annotation renders nested. */
-  @Test
-  void rendersFieldAnnotationWithNestedAnnotation() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .visibility(AccessModifier.PUBLIC)
-                .field(
-                    f ->
-                        f.fieldName("value")
-                            .fieldType(String.class)
-                            .annotation(
-                                b ->
-                                    b.annotationType("com.example", "Wrapper")
-                                        .addMemberAnnotation(
-                                            "value",
-                                            n -> n.annotationType("com.example", "Inner"))))
-                .build());
-
-    String generated = generate(classDef);
-    assertTrue(generated.contains("@Wrapper(@Inner)"), generated);
-  }
-
-  /** An interface constant carries annotations like class fields do. */
-  @Test
-  void rendersInterfaceConstantWithAnnotation() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            InterfaceDeclarationDtoBuilder.create()
-                .name("Sample")
-                .visibility(AccessModifier.PUBLIC)
-                .constantField(
-                    f ->
-                        f.fieldName("COUNT")
-                            .fieldType(TypeNamePrimitive.INT)
-                            .isStatic()
-                            .isFinal()
-                            .literalInitializer("1")
-                            .annotation(Deprecated.class))
-                .build());
-
-    String generated = generate(classDef);
-    assertTrue(generated.contains("@Deprecated"), generated);
-    assertTrue(generated.contains("int COUNT = 1;"), generated);
-    assertCompilesAs("com.example.Sample", generated);
-  }
-
-  /** A record component carries annotations in the record header. */
-  @Test
-  void rendersRecordComponentWithAnnotation() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            RecordDeclarationDtoBuilder.create()
-                .name("Point")
-                .visibility(AccessModifier.PUBLIC)
-                .component(
-                    f ->
-                        f.fieldName("x")
-                            .fieldType(TypeNamePrimitive.INT)
-                            .annotation(Deprecated.class))
-                .build());
-
-    String generated = generate(classDef);
-    assertTrue(generated.contains("@Deprecated int x"), generated);
-    assertCompilesAs("com.example.Point", generated);
-  }
-
-  /** The annotation type of a field annotation is import-collected and rendered by simple name. */
-  @Test
-  void collectsFieldAnnotationTypeImport() throws Exception {
-    GenerationTargetDto classDef =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .visibility(AccessModifier.PUBLIC)
-                .field(
-                    f ->
-                        f.fieldName("value")
-                            .fieldType(String.class)
-                            .annotation(b -> b.annotationType("com.other", "Tag")))
-                .build());
-
-    String generated = generate(classDef);
-    assertTrue(generated.contains("import com.other.Tag;"), generated);
-    assertTrue(generated.contains("@Tag"), generated);
   }
 
   private static String generate(GenerationTargetDto classDef) throws Exception {
@@ -1312,45 +1352,5 @@ class TypeDeclarationGenerationTest {
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
     return target;
-  }
-
-  @Test
-  void nestedClassLiteralCompilesWithDirectNestedImport() throws Exception {
-    var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
-    var declaration =
-        ClassDeclarationDtoBuilder.create()
-            .name("Dto")
-            .visibility(AccessModifier.PUBLIC)
-            .annotation(a -> a.annotationType("lib", "Meta").addMemberClass("value", nested))
-            .build();
-    String source = generate(target("com.example", declaration));
-    assertTrue(source.contains("@Meta(Value.class)"), source);
-    assertCompiles(
-        source,
-        "package lib;\npublic class Outer { public static class Value {} }",
-        "package lib;\npublic @interface Meta { Class<?> value(); }");
-  }
-
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void annotatedArrayInNestedOwnerCompiles(boolean arrayAnnotation) throws Exception {
-    TypeName value = new TypeName("lib", "Value");
-    var array = new TypeNameArray(value);
-    (arrayAnnotation ? array : value)
-        .addAnnotation(AnnotationDtoBuilder.create().annotationType("lib", "Mark").build());
-    var owner = new TypeNameGeneric(new TypeName("lib", "Outer"), array);
-    var declaration =
-        ClassDeclarationDtoBuilder.create()
-            .name("Dto")
-            .visibility(AccessModifier.PUBLIC)
-            .field(f -> f.fieldName("value").fieldType(new TypeNameNested(owner, "Inner")))
-            .build();
-    String source = generate(target("com.example", declaration));
-    assertTrue(source.contains("[]") && source.contains("@Mark"), source);
-    assertCompiles(
-        source,
-        "package lib;\npublic class Outer<T> { public class Inner {} }",
-        "package lib;\npublic class Value {}",
-        "package lib;\n@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) public @interface Mark {}");
   }
 }

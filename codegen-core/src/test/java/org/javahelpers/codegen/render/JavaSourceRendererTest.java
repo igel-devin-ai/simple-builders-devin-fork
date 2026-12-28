@@ -54,14 +54,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Unit tests for {@link JavaSourceRenderer}'s type/annotation/code-template rendering. */
 class JavaSourceRendererTest {
 
-  private static CollidingSimpleNames collisions(String... simpleNames) {
-    CollidingSimpleNames collisions = new CollidingSimpleNames();
-    for (String simpleName : simpleNames) {
-      collisions.add(simpleName);
-    }
-    return collisions;
-  }
-
   @Test
   void mapType_preservesAnnotationsOnOwnerArguments() {
     TypeName argument = TypeName.of(String.class);
@@ -662,5 +654,13 @@ class JavaSourceRendererTest {
             ? "lib.Outer<lib.Value @Mark []>.Inner"
             : "lib.Outer<lib.@Mark Value[]>.Inner",
         JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), collisions()));
+  }
+
+  private static CollidingSimpleNames collisions(String... simpleNames) {
+    CollidingSimpleNames collisions = new CollidingSimpleNames();
+    for (String simpleName : simpleNames) {
+      collisions.add(simpleName);
+    }
+    return collisions;
   }
 }

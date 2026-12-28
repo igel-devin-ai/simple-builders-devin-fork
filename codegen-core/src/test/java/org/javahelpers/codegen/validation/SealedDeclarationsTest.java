@@ -236,13 +236,6 @@ class SealedDeclarationsTest {
     fails("Duplicate constructor signature", recordDeclaration);
   }
 
-  private static AnnotationElementDto element() {
-    return AnnotationElementDtoBuilder.create()
-        .methodName("value")
-        .returnType(String.class)
-        .build();
-  }
-
   @TestFactory
   Stream<DynamicTest> annotationElementRestrictionsApplyAtBothLevels() {
     // the element builder exposes only legal element configuration, so the illegal variants are
@@ -354,6 +347,13 @@ class SealedDeclarationsTest {
     ClassDeclarationDto declaration = ClassDeclarationDtoBuilder.create().name("Host").build();
     declaration.addNestedType(declaration);
     fails("Cyclic nested declaration", declaration);
+  }
+
+  private static AnnotationElementDto element() {
+    return AnnotationElementDtoBuilder.create()
+        .methodName("value")
+        .returnType(String.class)
+        .build();
   }
 
   private static Stream<AbstractTypeDeclarationDtoBuilder<?, ?>> builders() {
