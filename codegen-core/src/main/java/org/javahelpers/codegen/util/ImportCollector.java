@@ -36,7 +36,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -45,8 +44,6 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
-import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
-import org.javahelpers.codegen.model.declaration.EnumDeclarationDto;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -123,38 +120,14 @@ public class ImportCollector {
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
     JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
     declaration.getAnnotations().forEach(this::addAnnotationImports);
-    if (declaration instanceof ClassDeclarationDto clazz) {
-      addTypeImports(clazz.getSuperType());
-    } else if (declaration instanceof EnumDeclarationDto enumeration) {
-      enumeration.getConstants().stream()
-          .flatMap(constant -> constant.getArguments().stream())
-          .forEach(this::addExpressionImports);
-    }
+    JavaSignatures.superType(declaration).ifPresent(this::addTypeImports);
+    JavaSignatures.enumValueExpressions(declaration).forEach(this::addExpressionImports);
 
     JavaSignatures.fields(declaration).forEach(this::addFieldImports);
     JavaSignatures.constructors(declaration).forEach(this::addConstructorImports);
-    declaration.getMethods().forEach(this::addMethodImports);
-    declaration.getNestedTypes().forEach(child -> collectDeclarationImports(child, visited));
-  }
-
-  /**
-   * Adds imports for a type.
-   *
-   * @param type the type to add imports for
-   */
-  private ImportCollector addTypeImports(TypeName type) {
-    collectTypeImports(type, this::addImport);
-    return this;
-  }
-
-  /**
-   * Adds imports for an annotation.
-   *
-   * @param annotation the annotation to add imports for
-   */
-  private ImportCollector addAnnotationImports(AnnotationDto annotation) {
-    collectAnnotationImports(annotation, this::addImport);
-    return this;
+    JavaSignatures.methods(declaration).forEach(this::addMethodImports);
+    JavaSignatures.nestedTypes(declaration)
+        .forEach(child -> collectDeclarationImports(child, visited));
   }
 
   /**
@@ -237,89 +210,64 @@ public class ImportCollector {
    * @param code the code template to analyze, may be null
    */
   private void addCodeImports(CodeTemplateDto code) {
-    collectCodeImports(code, this::addImport);
-  }
-
-  private static void collectCodeImports(CodeTemplateDto code, Consumer<ImportStatement> collect) {
     if (code == null) {
       return;
     }
-    code.getCodeBlockImports().forEach(collect);
+    code.getCodeBlockImports().forEach(this::addImport);
     code.getCodeArguments().stream()
         .filter(MethodCodeTypePlaceholder.class::isInstance)
         .map(MethodCodeTypePlaceholder.class::cast)
-        .forEach(placeholder -> collectTypeImports(placeholder.getValue(), collect));
+        .forEach(placeholder -> addTypeImports(placeholder.getValue()));
   }
 
   private void addJavadocImports(JavadocDto javadoc) {
     if (javadoc == null) {
       return;
     }
-    addTemplateImports(javadoc.getExampleUsageCodeBlock());
-  }
-
-  private void addTemplateImports(CodeTemplateDto template) {
-    if (template == null) {
-      return;
-    }
-    template.getCodeBlockImports().forEach(this::addImport);
-    template.getCodeArguments().stream()
-        .filter(MethodCodeTypePlaceholder.class::isInstance)
-        .map(MethodCodeTypePlaceholder.class::cast)
-        .forEach(type -> addTypeImports(type.getValue()));
+    addCodeImports(javadoc.getExampleUsageCodeBlock());
   }
 
   private void addExpressionImports(ValueExpression expression) {
-    collectExpressionImports(expression, this::addImport);
-  }
-
-  private static void collectExpressionImports(
-      ValueExpression expression, Consumer<ImportStatement> collect) {
     if (expression == null) {
       return;
     }
-    collectTypeImports(expression.getReferencedType(), collect);
+    addTypeImports(expression.getReferencedType());
     if (expression.getAnnotation() != null) {
-      collectAnnotationImports(expression.getAnnotation(), collect);
+      addAnnotationImports(expression.getAnnotation());
     }
-    collectCodeImports(expression.getTemplate(), collect);
+    addCodeImports(expression.getTemplate());
   }
 
-  private static void collectAnnotationImports(
-      AnnotationDto annotation, Consumer<ImportStatement> collect) {
-    collectTypeImports(annotation.getAnnotationType(), collect);
-    annotation.getMembers().values().forEach(member -> collectExpressionImports(member, collect));
+  private void addAnnotationImports(AnnotationDto annotation) {
+    addTypeImports(annotation.getAnnotationType());
+    annotation.getMembers().values().forEach(this::addExpressionImports);
   }
 
   /**
    * Collects import candidates from a type's structure, annotations and annotation member values.
-   * The same traversal handles declared types, code arguments and fallback owners; filtering and
-   * collision analysis happen only during resolution.
+   * Filtering and collision analysis happen only during resolution.
    *
    * @param type the type to visit, may be null
-   * @param collect receives each candidate import, including imports required by annotation values
    */
-  private static void collectTypeImports(TypeName type, Consumer<ImportStatement> collect) {
+  private void addTypeImports(TypeName type) {
     if (type == null) {
       return;
     }
-    type.getAnnotations().forEach(annotation -> collectAnnotationImports(annotation, collect));
+    type.getAnnotations().forEach(this::addAnnotationImports);
     if (type instanceof TypeNamePrimitive || type instanceof TypeNameVariable) {
       return;
     } else if (type instanceof TypeNameWildcard wildcard) {
-      wildcard.getBound().ifPresent(bound -> collectTypeImports(bound, collect));
+      wildcard.getBound().ifPresent(this::addTypeImports);
     } else if (type instanceof TypeNameArray arrayType) {
-      collectTypeImports(arrayType.getTypeOfArray(), collect);
+      addTypeImports(arrayType.getTypeOfArray());
     } else if (type instanceof TypeNameGeneric genericType) {
-      collectTypeImports(genericType.getRawType(), collect);
-      genericType
-          .getInnerTypeArguments()
-          .forEach(argument -> collectTypeImports(argument, collect));
+      addTypeImports(genericType.getRawType());
+      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
     } else if (type instanceof TypeNameNested nestedType) {
-      collectEnclosingTypeArguments(nestedType.getEnclosingType(), collect);
-      collect.accept(new RegularImport(rawNestedType(nestedType)));
+      collectEnclosingTypeArguments(nestedType.getEnclosingType());
+      addImport(new RegularImport(rawNestedType(nestedType)));
     } else {
-      collect.accept(new RegularImport(type));
+      addImport(new RegularImport(type));
     }
   }
 
@@ -328,15 +276,12 @@ public class ImportCollector {
    * Outer<File>.Inner} imports {@code File} even though only the raw nested type is imported
    * itself.
    */
-  private static void collectEnclosingTypeArguments(
-      TypeName type, Consumer<ImportStatement> collect) {
+  private void collectEnclosingTypeArguments(TypeName type) {
     if (type instanceof TypeNameGeneric genericType) {
-      genericType
-          .getInnerTypeArguments()
-          .forEach(argument -> collectTypeImports(argument, collect));
-      collectEnclosingTypeArguments(genericType.getRawType(), collect);
+      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
+      collectEnclosingTypeArguments(genericType.getRawType());
     } else if (type instanceof TypeNameNested nestedType) {
-      collectEnclosingTypeArguments(nestedType.getEnclosingType(), collect);
+      collectEnclosingTypeArguments(nestedType.getEnclosingType());
     }
   }
 
@@ -425,7 +370,7 @@ public class ImportCollector {
         dropLosingExactStaticImports(candidates.exactStaticImports(), exactOwners);
 
     // 2. On-demand owners may supply unqualified members only when no exact import binds them.
-    Set<String> wildcardOwners = collectWildcardStaticOwners(candidates.onDemandStaticImports());
+    Set<String> wildcardOwners = collectWildcardStaticOwners(candidates);
 
     // 3. Losing static references need owner imports when their owner names remain unambiguous.
     Map<TypeName, Set<RegularImport>> fallbackImports =
@@ -452,11 +397,6 @@ public class ImportCollector {
     logDroppedImports(droppedStaticImports, droppedTypeImports, result);
     return result;
   }
-
-  private record ImportCandidates(
-      Set<StaticImport> exactStaticImports,
-      Set<StaticImport> onDemandStaticImports,
-      Set<RegularImport> regularImports) {}
 
   private static ImportCandidates splitImports(Set<ImportStatement> imports) {
     ImportCandidates candidates =
@@ -499,22 +439,19 @@ public class ImportCollector {
     return droppedStaticImports;
   }
 
-  private static Map<TypeName, Set<RegularImport>> collectFallbackOwnerImports(
+  private Map<TypeName, Set<RegularImport>> collectFallbackOwnerImports(
       Set<StaticImport> droppedStaticImports) {
     Map<TypeName, Set<RegularImport>> fallbackImports = new LinkedHashMap<>();
     for (StaticImport dropped : droppedStaticImports) {
       fallbackImports.computeIfAbsent(
           dropped.getType(),
           owner -> {
-            Set<RegularImport> ownerImports = new LinkedHashSet<>();
-            collectTypeImports(
-                owner,
-                candidate -> {
-                  if (candidate instanceof RegularImport regularImport) {
-                    ownerImports.add(regularImport);
-                  }
-                });
-            return ownerImports;
+            ImportCollector ownerCollector = new ImportCollector(currentType, logger);
+            ownerCollector.addTypeImports(owner);
+            return ownerCollector.imports.stream()
+                .filter(RegularImport.class::isInstance)
+                .map(RegularImport.class::cast)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
           });
     }
     return fallbackImports;
@@ -625,31 +562,28 @@ public class ImportCollector {
   }
 
   private static Map<String, Set<String>> indexTypeUsages(Set<RegularImport> imports) {
-    Map<String, Set<String>> result = new LinkedHashMap<>();
-    for (RegularImport regularImport : imports) {
-      // On-demand imports name a scope, not a type called '*'; scope lookup belongs to #553.
-      if (!regularImport.getFullyQualifiedName().endsWith(".*")) {
-        result
-            .computeIfAbsent(regularImport.getType().getSimpleName(), key -> new LinkedHashSet<>())
-            .add(regularImport.getType().getRawQualifiedName());
-      }
-    }
-    return result;
+    return imports.stream()
+        .filter(value -> !value.isOnDemand())
+        .collect(
+            Collectors.groupingBy(
+                RegularImport::getSimpleTypeName,
+                LinkedHashMap::new,
+                Collectors.mapping(
+                    value -> value.getType().getRawQualifiedName(),
+                    Collectors.toCollection(LinkedHashSet::new))));
   }
 
   /**
    * Collects the owners of static-imports-on-demand: the binding metadata the resolution needs to
    * decide whether a member can only come from one owner.
    *
-   * @param imports on-demand static imports of the compilation unit
+   * @param candidates categorized imports of the compilation unit
    * @return owner qualified names of static-imports-on-demand
    */
-  private static Set<String> collectWildcardStaticOwners(Set<StaticImport> imports) {
-    Set<String> result = new LinkedHashSet<>();
-    for (StaticImport staticImport : imports) {
-      result.add(staticImport.getType().getRawQualifiedName());
-    }
-    return result;
+  private static Set<String> collectWildcardStaticOwners(ImportCandidates candidates) {
+    return candidates.onDemandStaticImports().stream()
+        .map(value -> value.getType().getRawQualifiedName())
+        .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   // ===== shared helpers =====
@@ -671,7 +605,7 @@ public class ImportCollector {
    * fully qualified. The lexicographically first single-type import is the deterministic winner;
    * without an eligible import, there is no winner.
    */
-  static final class CollidingSimpleNames {
+  public static final class CollidingSimpleNames {
     private final Set<String> simpleNames = new LinkedHashSet<>();
     private final Map<String, String> winningTypes = new LinkedHashMap<>();
 
@@ -705,19 +639,18 @@ public class ImportCollector {
      * @param type type to check
      * @return true when full qualification is required
      */
-    boolean isFullyQualified(TypeName type) {
-      return simpleNames.contains(type.getSimpleName()) && !canUseSimpleName(type);
+    public boolean isFullyQualified(TypeName type) {
+      return isFullyQualified(type.getSimpleName(), type.getRawQualifiedName());
     }
 
-    /**
-     * Returns whether the type may use its simple name despite the collision.
-     *
-     * @param type type to check
-     * @return true for the collision winner
-     */
-    private boolean canUseSimpleName(TypeName type) {
-      String winner = winningTypes.get(type.getSimpleName());
-      return Objects.equals(winner, type.getRawQualifiedName());
+    boolean isFullyQualified(String simpleName, String qualifiedName) {
+      return simpleNames.contains(simpleName)
+          && !Objects.equals(winningTypes.get(simpleName), qualifiedName);
     }
   }
+
+  private record ImportCandidates(
+      Set<StaticImport> exactStaticImports,
+      Set<StaticImport> onDemandStaticImports,
+      Set<RegularImport> regularImports) {}
 }

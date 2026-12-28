@@ -305,9 +305,8 @@ public final class JavaSourceRenderer {
       InterfaceName interfaceName, ImportResolution resolution) {
     try {
       String qualifiedName =
-          resolution.isFullyQualified(
-                  new TypeName(interfaceName.getPackageName(), interfaceName.getSimpleName()))
-              ? interfaceName.getPackageName() + "." + interfaceName.getSimpleName()
+          resolution.isFullyQualified(interfaceName)
+              ? interfaceName.getRawQualifiedName()
               : interfaceName.getSimpleName();
       if (interfaceName.hasTypeParameters()) {
         String typeParameters =

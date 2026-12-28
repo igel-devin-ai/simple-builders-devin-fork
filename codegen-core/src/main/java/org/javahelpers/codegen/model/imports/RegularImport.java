@@ -77,6 +77,15 @@ public class RegularImport implements ImportStatement {
   }
 
   /**
+   * Whether this import names an on-demand scope rather than a single type.
+   *
+   * @return true for a wildcard leaf name
+   */
+  public boolean isOnDemand() {
+    return "*".equals(type.getSimpleName());
+  }
+
+  /**
    * Returns the simple name of the imported type — the name it binds in the compilation unit.
    *
    * @return simple type name without package or enclosing-type qualifiers

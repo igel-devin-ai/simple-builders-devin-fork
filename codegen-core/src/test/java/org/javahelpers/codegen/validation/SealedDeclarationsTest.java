@@ -26,6 +26,7 @@ package org.javahelpers.codegen.validation;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -354,6 +355,53 @@ class SealedDeclarationsTest {
     ClassDeclarationDto declaration = ClassDeclarationDtoBuilder.create().name("Host").build();
     declaration.addNestedType(declaration);
     fails("Cyclic nested declaration", declaration);
+  }
+
+  @Test
+  void signatureAccessorsExposeCommonMembersAndKindSpecificValues() {
+    TypeName parent = TypeName.of(Number.class);
+    var expression = new ValueExpression("1", ValueExpression.Kind.NUMBER);
+    var secondExpression = new ValueExpression("2", ValueExpression.Kind.NUMBER);
+    var method = MethodDtoBuilder.create().methodName("value").build();
+    var nested = ClassDeclarationDtoBuilder.create().name("Nested").build();
+    var clazz = ClassDeclarationDtoBuilder.create().name("C").build();
+    clazz.setSuperType(parent);
+    var enumeration = EnumDeclarationDtoBuilder.create().name("E").build();
+    var first = new EnumConstantDto();
+    first.setName("FIRST");
+    first.addArgument(expression);
+    var second = new EnumConstantDto();
+    second.setName("SECOND");
+    second.addArgument(secondExpression);
+    enumeration.addConstant(first);
+    enumeration.addConstant(second);
+    for (TypeDeclarationDto declaration :
+        List.of(
+            clazz,
+            enumeration,
+            InterfaceDeclarationDtoBuilder.create().name("I").build(),
+            RecordDeclarationDtoBuilder.create().name("R").build(),
+            AnnotationTypeDeclarationDtoBuilder.create().name("A").build())) {
+      assertTrue(JavaSignatures.methods(declaration).isEmpty());
+      assertTrue(JavaSignatures.nestedTypes(declaration).isEmpty());
+      declaration.addMethod(method);
+      declaration.addNestedType(nested);
+      assertEquals(List.of(method), JavaSignatures.methods(declaration));
+      assertEquals(List.of(nested), JavaSignatures.nestedTypes(declaration));
+      assertEquals(
+          declaration == clazz ? Optional.of(parent) : Optional.empty(),
+          JavaSignatures.superType(declaration));
+      assertEquals(
+          declaration == enumeration ? List.of(expression, secondExpression) : List.of(),
+          JavaSignatures.enumValueExpressions(declaration));
+    }
+    assertTrue(
+        JavaSignatures.superType(ClassDeclarationDtoBuilder.create().name("Empty").build())
+            .isEmpty());
+    assertTrue(
+        JavaSignatures.enumValueExpressions(
+                EnumDeclarationDtoBuilder.create().name("Empty").constant("ONE").build())
+            .isEmpty());
   }
 
   private static Stream<AbstractTypeDeclarationDtoBuilder<?, ?>> builders() {

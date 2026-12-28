@@ -943,6 +943,17 @@ class ImportCollectorTest {
     assertEquals("other.Example", fqnsText(collector.generateImportResolution().getImports()));
   }
 
+  @Test
+  void regularOnDemandDetectionUsesTheStructuralLeafName() {
+    assertTrue(new RegularImport(new TypeName("java.util", "*")).isOnDemand());
+    assertTrue(
+        new RegularImport(new TypeNameNested(new TypeName("lib", "Outer"), "*")).isOnDemand());
+    assertFalse(new RegularImport(new TypeName("java.util", "List")).isOnDemand());
+    assertFalse(
+        new RegularImport(new TypeNameGeneric(TypeName.of(List.class), new TypeNameWildcard()))
+            .isOnDemand());
+  }
+
   private static ImportCollector collectTypes(ImportCollector collector, TypeName... types) {
     var builder = ClassDeclarationDtoBuilder.create().packageName("test").name("Target");
     for (int i = 0; i < types.length; i++) {

@@ -57,9 +57,9 @@ import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportResolution;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -117,7 +117,7 @@ class JavaSourceRendererTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("inspectionShapes")
-  void inspectionHelpersTraverseTypeStructure(String name, UnaryOperator<TypeName> shape) {
+  void inspectionHelpersTraverseTypeStructure(UnaryOperator<TypeName> shape) {
     TypeName nested =
         new TypeNameNested(
             new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)), "Inner");
@@ -452,6 +452,26 @@ class JavaSourceRendererTest {
     assertEquals(
         "return \"val\", int, Integer, literal;",
         JavaSourceRenderer.resolveCodeTemplate(code, RESOLUTION_NO_COLLISIONS));
+  }
+
+  @Test
+  void interfaceResolutionUsesRawIdentityWithoutCreatingTypeNames() {
+    var winner = new InterfaceName("collision.first", "Contract");
+    var loser = new InterfaceName("collision.second", "Contract");
+    loser.addTypeParameter(TypeName.of(String.class));
+    loser.addAnnotation(AnnotationDtoBuilder.create().annotationType("test", "Marker").build());
+    var resolution = resolution(collisions("Contract"));
+    assertFalse(resolution.isFullyQualified(winner));
+    assertTrue(resolution.isFullyQualified(loser));
+    assertEquals("collision.second.Contract", loser.getRawQualifiedName());
+    assertEquals(
+        "@Marker collision.second.Contract<String>",
+        JavaSourceRenderer.mapInterfaceToTypeName(loser, resolution));
+    assertEquals("Contract", JavaSourceRenderer.mapInterfaceToTypeName(winner, resolution));
+    var local = new InterfaceName("", "Local");
+    assertEquals("Local", local.getRawQualifiedName());
+    assertEquals(
+        "Local", JavaSourceRenderer.mapInterfaceToTypeName(local, RESOLUTION_NO_COLLISIONS));
   }
 
   @Test
@@ -826,31 +846,29 @@ class JavaSourceRendererTest {
         JavaSourceRenderer.mapAnnotation(annotation, resolution(collisions("InnerMeta"))));
   }
 
-  private static Stream<Arguments> inspectionShapes() {
+  private static Stream<Named<UnaryOperator<TypeName>>> inspectionShapes() {
     return Stream.of(
-        Arguments.of("direct", (UnaryOperator<TypeName>) type -> type),
-        Arguments.of("array", (UnaryOperator<TypeName>) TypeNameArray::new),
-        Arguments.of(
+        Named.of("direct", type -> type),
+        Named.of("array", TypeNameArray::new),
+        Named.of(
             "multidimensional array",
             (UnaryOperator<TypeName>) type -> new TypeNameArray(new TypeNameArray(type))),
-        Arguments.of(
-            "upper wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::extendsBound),
-        Arguments.of(
-            "lower wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::superBound),
-        Arguments.of(
+        Named.of("upper wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::extendsBound),
+        Named.of("lower wildcard bound", (UnaryOperator<TypeName>) TypeNameWildcard::superBound),
+        Named.of(
             "generic argument",
             (UnaryOperator<TypeName>) type -> new TypeNameGeneric(TypeName.of(List.class), type)),
-        Arguments.of(
+        Named.of(
             "generic raw type",
             (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, TypeName.of(String.class))),
-        Arguments.of(
+        Named.of(
             "enclosing chain",
             (UnaryOperator<TypeName>)
                 type -> new TypeNameNested(new TypeNameNested(type, "Middle"), "Deep")),
-        Arguments.of(
+        Named.of(
             "empty generic wrapper",
             (UnaryOperator<TypeName>) type -> new TypeNameGeneric(type, List.of())),
-        Arguments.of(
+        Named.of(
             "empty generic enclosing wrapper",
             (UnaryOperator<TypeName>)
                 type -> new TypeNameNested(new TypeNameGeneric(type, List.of()), "Deep")));

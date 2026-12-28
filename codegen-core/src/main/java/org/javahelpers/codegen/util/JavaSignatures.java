@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -40,6 +41,7 @@ import org.javahelpers.codegen.model.declaration.EnumDeclarationDto;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDto;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDto;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
@@ -61,6 +63,52 @@ import org.javahelpers.codegen.model.type.TypeNameVariable;
 public final class JavaSignatures {
 
   private JavaSignatures() {}
+
+  /**
+   * Returns the superclass of a class declaration, empty for all other kinds.
+   *
+   * @param declaration type declaration
+   * @return declared superclass, if any
+   */
+  public static Optional<TypeName> superType(TypeDeclarationDto declaration) {
+    return declaration instanceof ClassDeclarationDto value
+        ? Optional.ofNullable(value.getSuperType())
+        : Optional.empty();
+  }
+
+  /**
+   * Returns enum constant argument expressions in declaration order.
+   *
+   * @param declaration type declaration
+   * @return expressions, empty for non-enum declarations
+   */
+  public static List<ValueExpression> enumValueExpressions(TypeDeclarationDto declaration) {
+    return declaration instanceof EnumDeclarationDto value
+        ? value.getConstants().stream()
+            .flatMap(constant -> constant.getArguments().stream())
+            .toList()
+        : List.of();
+  }
+
+  /**
+   * Returns the methods of a declaration.
+   *
+   * @param declaration type declaration
+   * @return declared methods
+   */
+  public static List<MethodDto> methods(TypeDeclarationDto declaration) {
+    return declaration.getMethods();
+  }
+
+  /**
+   * Returns the nested declarations in source order.
+   *
+   * @param declaration type declaration
+   * @return nested declarations
+   */
+  public static List<TypeDeclarationDto> nestedTypes(TypeDeclarationDto declaration) {
+    return declaration.getNestedTypes();
+  }
 
   /**
    * Returns the constructors a declaration kind supports: classes, enums and records may declare

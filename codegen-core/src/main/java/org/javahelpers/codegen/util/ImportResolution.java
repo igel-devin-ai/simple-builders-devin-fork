@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
@@ -165,5 +166,15 @@ public final class ImportResolution {
    */
   public boolean isFullyQualified(TypeName type) {
     return collisions.isFullyQualified(type);
+  }
+
+  /**
+   * Whether an interface reference must use its qualified name.
+   *
+   * @param type interface reference
+   * @return true when its simple name does not win the collision
+   */
+  public boolean isFullyQualified(InterfaceName type) {
+    return collisions.isFullyQualified(type.getSimpleName(), type.getRawQualifiedName());
   }
 }
