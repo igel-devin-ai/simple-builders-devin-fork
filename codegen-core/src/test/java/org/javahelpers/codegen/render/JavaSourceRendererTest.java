@@ -66,6 +66,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Unit tests for {@link JavaSourceRenderer}'s type/annotation/code-template rendering. */
 class JavaSourceRendererTest {
 
+  private static final ImportResolution NO_COLLISIONS = resolution(List.of());
+
   @Test
   void mapType_preservesAnnotationsOnOwnerArguments() {
     TypeName argument = TypeName.of(String.class);
@@ -818,8 +820,6 @@ class JavaSourceRendererTest {
             (UnaryOperator<TypeName>)
                 type -> new TypeNameNested(new TypeNameGeneric(type, List.of()), "Deep")));
   }
-
-  private static final ImportResolution NO_COLLISIONS = resolution(List.of());
 
   private static ImportResolution collisions(String... simpleNames) {
     return resolution(List.of(simpleNames));

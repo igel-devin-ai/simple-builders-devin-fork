@@ -363,7 +363,7 @@ public class ImportCollector {
     ImportCandidates candidates = splitImports(imports);
 
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
-    Map<String, String> exactOwners = selectExactStaticWinners(candidates.exactStaticImports());
+    Map<String, String> exactOwners = selectExactStaticWinners(candidates);
     Set<StaticImport> droppedStaticImports =
         dropLosingExactStaticImports(candidates.exactStaticImports(), exactOwners);
 
@@ -376,11 +376,12 @@ public class ImportCollector {
 
     // 4. Count all fallback owners first so competing owners cannot each appear unique.
     Map<String, Set<String>> typesBySimpleName =
-        collectTypeUsages(candidates.regularImports(), fallbackImports);
-    addImportableFallbackOwners(candidates.regularImports(), fallbackImports, typesBySimpleName);
+        collectTypeUsages(candidates.exactRegularImports(), fallbackImports);
+    addImportableFallbackOwners(
+        candidates.exactRegularImports(), fallbackImports, typesBySimpleName);
 
     // 5. Only eligible exact type imports can win a name; losing types must use full qualification.
-    Set<RegularImport> effectiveTypeImports = filterEligibleImports(candidates.regularImports());
+    Set<RegularImport> effectiveTypeImports = filterEligibleImports(candidates);
     CollidingSimpleNames collisions =
         computeCollidingSimpleNames(typesBySimpleName, effectiveTypeImports);
     Set<RegularImport> droppedTypeImports =
@@ -398,7 +399,11 @@ public class ImportCollector {
 
   private static ImportCandidates splitImports(Set<ImportStatement> imports) {
     ImportCandidates candidates =
-        new ImportCandidates(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>());
+        new ImportCandidates(
+            new LinkedHashSet<>(),
+            new LinkedHashSet<>(),
+            new LinkedHashSet<>(),
+            new LinkedHashSet<>());
     sortImports(imports).forEach(candidate -> addToCandidates(candidates, candidate));
     return candidates;
   }
@@ -411,13 +416,17 @@ public class ImportCollector {
         candidates.onDemandStaticImports().add(staticImport);
       }
     } else if (candidate instanceof RegularImport regularImport) {
-      candidates.regularImports().add(regularImport);
+      if (regularImport.isWildcard()) {
+        candidates.onDemandRegularImports().add(regularImport);
+      } else {
+        candidates.exactRegularImports().add(regularImport);
+      }
     }
   }
 
-  private static Map<String, String> selectExactStaticWinners(Set<StaticImport> exactImports) {
+  private static Map<String, String> selectExactStaticWinners(ImportCandidates candidates) {
     Map<String, String> exactOwners = new LinkedHashMap<>();
-    for (StaticImport staticImport : exactImports) {
+    for (StaticImport staticImport : candidates.exactStaticImports()) {
       exactOwners.putIfAbsent(
           staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
     }
@@ -476,8 +485,8 @@ public class ImportCollector {
         });
   }
 
-  private Set<RegularImport> filterEligibleImports(Set<RegularImport> candidates) {
-    return candidates.stream()
+  private Set<RegularImport> filterEligibleImports(ImportCandidates candidates) {
+    return candidates.allRegularImports().stream()
         .filter(candidate -> !shouldSkipImport(candidate))
         .collect(Collectors.toCollection(LinkedHashSet::new));
   }
@@ -570,7 +579,6 @@ public class ImportCollector {
    */
   private static Map<String, Set<String>> indexTypeUsages(Set<RegularImport> imports) {
     return imports.stream()
-        .filter(value -> !value.isWildcard())
         .collect(
             Collectors.groupingBy(
                 RegularImport::getSimpleTypeName,
@@ -639,7 +647,7 @@ public class ImportCollector {
       simpleNames.add(simpleName);
     }
 
-    Set<String> getSimpleNames() {
+    public Set<String> getSimpleNames() {
       return Set.copyOf(simpleNames);
     }
 
@@ -663,5 +671,13 @@ public class ImportCollector {
   private record ImportCandidates(
       Set<StaticImport> exactStaticImports,
       Set<StaticImport> onDemandStaticImports,
-      Set<RegularImport> regularImports) {}
+      Set<RegularImport> exactRegularImports,
+      Set<RegularImport> onDemandRegularImports) {
+
+    Set<RegularImport> allRegularImports() {
+      Set<RegularImport> all = new LinkedHashSet<>(exactRegularImports);
+      all.addAll(onDemandRegularImports);
+      return all;
+    }
+  }
 }
