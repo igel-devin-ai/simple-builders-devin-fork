@@ -34,8 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -119,7 +121,7 @@ class RoasterCodeGeneratorTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"java.lang", "a"})
-  void skippedImportCannotWinClassLiteralCollision(String packageName) throws Exception {
+  void implicitTypeWinsClassLiteralCollision(String packageName) throws Exception {
     TypeName skipped = new TypeName(packageName, "String");
     TypeName imported = new TypeName("z", "String");
     GenerationTargetDto target =
@@ -154,20 +156,18 @@ class RoasterCodeGeneratorTest {
     String source = generate(target).generatedSource();
     assertContaining(
         source,
-        "import z.String;",
-        "@Marker(" + packageName + ".String.class)",
-        "private " + packageName + ".String local;",
-        "private String external;",
-        "private List<" + packageName + ".String> items;",
-        "private " + packageName + ".String[] array;",
-        packageName + ".String echo(" + packageName + ".String value)",
-        // winner semantics are uniform across every rendering position: with the import of
-        // z.String present, the simple name binds it in parameters exactly like in return types
-        "String externalEcho(String value)",
-        "List<" + packageName + ".String> echoList(List<" + packageName + ".String> values)");
-    Compilation compilation =
-        CodegenTestUtils.createCompiler()
-            .compile(
+        "@Marker(String.class)",
+        "private String local;",
+        "private z.String external;",
+        "private List<String> items;",
+        "private String[] array;",
+        "String echo(String value)",
+        "z.String externalEcho(z.String value)",
+        "List<String> echoList(List<String> values)");
+    assertFalse(source.contains("import z.String;"), source);
+    List<JavaFileObject> files =
+        new ArrayList<>(
+            List.of(
                 JavaFileObjects.forSourceString("a.Target", source),
                 JavaFileObjects.forSourceString(
                     "meta.Marker",
@@ -175,8 +175,11 @@ class RoasterCodeGeneratorTest {
                     package meta;
                     public @interface Marker { Class<?> value(); }
                     """),
-                JavaFileObjects.forSourceString("a.String", "package a; public class String {}"),
-                JavaFileObjects.forSourceString("z.String", "package z; public class String {}"));
+                JavaFileObjects.forSourceString("z.String", "package z; public class String {}")));
+    if (packageName.equals("a")) {
+      files.add(JavaFileObjects.forSourceString("a.String", "package a; public class String {}"));
+    }
+    Compilation compilation = CodegenTestUtils.createCompiler().compile(files);
     assertThat(compilation).succeededWithoutWarnings();
   }
 

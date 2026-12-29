@@ -654,9 +654,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       method.setConstructor(true);
       applyVisibility(method, constructor.getVisibility());
       for (MethodParameterDto param : parameters) {
-        method.addParameter(
-            JavaSourceRenderer.mapType(param.getParameterType(), resolution),
-            param.getParameterName());
+        String typeSource = JavaSourceRenderer.mapType(param.getParameterType(), resolution);
+        if (requiresQualifiedType(param.getParameterType())) {
+          addParameterFromDeclaration(method, typeSource, param);
+        } else {
+          method.addParameter(typeSource, param.getParameterName());
+        }
       }
       applyJavadoc(method, constructor.getJavadoc());
       applyAnnotations(method, constructor.getAnnotations());
@@ -1022,8 +1025,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               : paramDto.getParameterType();
       String typeSource = JavaSourceRenderer.mapType(parameterType, resolution);
       ParameterSource<?> parameter;
-      if (hasGenericOwner(parameterType)) {
-        parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);
+      if (hasGenericOwner(parameterType) || requiresQualifiedType(parameterType)) {
+        parameter = addParameterFromDeclaration(method, typeSource, paramDto);
       } else {
         parameter = method.addParameter(typeSource, paramDto.getParameterName());
       }
@@ -1033,7 +1036,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       applyAnnotations(parameter, paramDto.getAnnotations());
     }
 
-    private ParameterSource<?> addParameterWithNestedGenerics(
+    private ParameterSource<?> addParameterFromDeclaration(
         MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
       String existing =
           method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
