@@ -1363,21 +1363,19 @@ class ImportCollectorTest {
                                 c.codeFormat("$factory.of:T();")
                                     .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
             .build();
-    ClassDeclarationDtoBuilder builder =
+    GenerationTargetDto classDef =
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Dto")
+            .nestedType(nested)
             .method(
                 m ->
                     m.methodName("outer")
                         .methodCodeDto(
                             c ->
                                 c.codeFormat("$factory.of:T();")
-                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")));
-    GenerationTargetDto classDef = builder.buildTarget();
-    ((org.javahelpers.codegen.model.declaration.ClassDeclarationDto) classDef.getDeclaration())
-        .getNestedTypes()
-        .add(nested);
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
 
     ImportResolution resolution =
         new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER)
@@ -1415,10 +1413,11 @@ class ImportCollectorTest {
                                     .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
             .build();
     GenerationTargetDto classDef =
-        ClassDeclarationDtoBuilder.create().packageName("com.example").name("Dto").buildTarget();
-    ((org.javahelpers.codegen.model.declaration.ClassDeclarationDto) classDef.getDeclaration())
-        .getNestedTypes()
-        .add(nested);
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .nestedType(nested)
+            .buildTarget();
 
     // the usage inside the hidden scope renders owner-qualified, so the owner type must be
     // importable even though the static import itself survives for outer scopes

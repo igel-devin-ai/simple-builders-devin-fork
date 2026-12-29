@@ -1679,8 +1679,25 @@ class TypeDeclarationGenerationTest {
 
     // the declared method 'of' hides the static-imported member at the root scope in every scope,
     // so the ineffective exact import is dropped and the reference renders owner-qualified
-    assertNotContaining(generated, "import static alpha.Factory.of;");
-    assertContaining(generated, "import alpha.Factory;", "Object value = Factory.of();");
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        import alpha.Factory;
+
+        class Dto {
+
+          String of() {
+            return "x";
+          }
+
+          void use() {
+            Object value = Factory.of();
+          }
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
     assertCompiles(
         generated,
         """
@@ -1711,6 +1728,7 @@ class TypeDeclarationGenerationTest {
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Dto")
+            .nestedType(nested)
             .method(
                 m ->
                     m.methodName("outer")
@@ -1719,29 +1737,44 @@ class TypeDeclarationGenerationTest {
                                 c.codeFormat("Object value = $factory.of:T();")
                                     .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
             .buildTarget();
-    ((org.javahelpers.codegen.model.declaration.ClassDeclarationDto) target.getDeclaration())
-        .getNestedTypes()
-        .add(nested);
     String generated = generate(target);
 
-    // the exact static import stays for the outer scope: outer() renders unqualified, the nested
-    // usage inside the hidden scope renders owner-qualified, and compile verification proves the
-    // owner-qualified reference inside Nested binds alpha.Factory while unqualified of() in the
-    // root type binds the factory — not the hidden declared member of Nested
-    assertContaining(generated, "import static alpha.Factory.of;", "import alpha.Factory;");
+    // the exact static import stays for the outer scope: outer() renders unqualified while the
+    // usage inside the hidden nested scope renders owner-qualified
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        import static alpha.Factory.of;
+
+        import alpha.Factory;
+
+        class Dto {
+
+          void outer() {
+            Object value = of();
+          }
+
+          class Nested {
+
+            public String of() {
+              return "x";
+            }
+
+            public void inner() {
+              Object value = Factory.of();
+            }
+          }
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
     assertCompiles(
         generated,
         """
         package alpha;
         public class Factory { public static Object of() { return null; } }
         """);
-    int outerIdx = generated.indexOf("outer()");
-    int nestedIdx = generated.indexOf("class Nested");
-    assertTrue(outerIdx > 0 && nestedIdx > 0, "both methods rendered");
-    String outerBody = generated.substring(outerIdx, nestedIdx);
-    String nestedBody = generated.substring(nestedIdx);
-    assertContaining(outerBody, "Object value = of();");
-    assertContaining(nestedBody, "Object value = Factory.of();");
   }
 
   @Test
@@ -1782,16 +1815,36 @@ class TypeDeclarationGenerationTest {
                                         "commons.format", "alpha.Strings.format")
                                     .codeArgument("format", "format")
                                     .codeArgument("argument", "argument")))
+            .nestedType(nested)
             .buildTarget();
-    ((org.javahelpers.codegen.model.declaration.ClassDeclarationDto) target.getDeclaration())
-        .getNestedTypes()
-        .add(nested);
     String generated = generate(target);
 
-    // alpha.Strings.format is used unqualified in the root scope where nothing hides it; the
-    // nested type Strings declares its own format, so the java.util.Formatter.format usage inside
-    // the nested scope must not rely on any unqualified binding either — both compile-verify
-    // against the fixtures
+    // the root method cannot use the member unqualified: its own declaration hides the static
+    // import in every scope, and the nested type Strings shadows the owner type alpha.Strings, so
+    // the only correct rendering there is the fully qualified reference; the usage inside the
+    // nested scope renders owner-qualified because beta.Util is uncontested
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        import beta.Util;
+
+        class Dto {
+
+          String format(String format, String argument) {
+            return alpha.Strings.format(format, argument);
+          }
+
+          class Strings {
+
+            public String format(String format, String argument) {
+              return Util.format(format, argument);
+            }
+          }
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
     assertCompiles(
         generated,
         """
@@ -1806,15 +1859,6 @@ class TypeDeclarationGenerationTest {
           public static String format(String format, String argument) { return format; }
         }
         """);
-    // the root method cannot use the member unqualified: its own declaration hides the static
-    // import in every scope, and the nested type Strings shadows the owner type alpha.Strings, so
-    // the only correct rendering is the fully qualified reference; the usage inside the nested
-    // scope renders owner-qualified because beta.Util is uncontested
-    assertContaining(
-        generated,
-        "return alpha.Strings.format(format, argument);",
-        "return Util.format(format, argument);");
-    assertNotContaining(generated, "import static alpha.Strings.format;", "import alpha.Strings;");
   }
 
   @Test
