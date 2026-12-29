@@ -96,8 +96,8 @@ public class ImportCollector {
 
   private final TypeName currentType;
   private final Set<String> starTypePackages = new LinkedHashSet<>();
-  // Star-covered usages occupy their simple name in collisions even without an emitted exact
-  // import.
+  // Used star-import types must be remembered for collision detection: they occupy their simple
+  // name although no exact import is emitted for them.
   private final Set<TypeName> starCoveredTypeUsages = new LinkedHashSet<>();
 
   private final ProcessingLogger logger;
@@ -411,12 +411,13 @@ public class ImportCollector {
    */
   private ImportResolution resolveImports() {
     ImportCategories userImports = splitImports(declaredImports);
-    ImportCategories candidates = splitImports(autoDetectedImports);
+    Set<ImportStatement> undeclaredImports = new LinkedHashSet<>(autoDetectedImports);
+    undeclaredImports.removeAll(declaredImports);
+    ImportCategories candidates = splitImports(undeclaredImports);
 
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
     Map<String, String> exactOwners = selectExactStaticWinners(candidates, userImports);
-    Set<StaticImport> droppedStaticImports =
-        dropLosingExactStaticImports(candidates, userImports, exactOwners);
+    Set<StaticImport> droppedStaticImports = dropLosingExactStaticImports(candidates, exactOwners);
 
     // 2. On-demand owners may supply unqualified members only when no exact import binds them.
     Set<String> wildcardOwners = collectWildcardStaticOwners(candidates, userImports);
@@ -433,26 +434,23 @@ public class ImportCollector {
     addImportableFallbackOwners(candidates, userImports, fallbackImports, typesBySimpleName);
 
     // 5. Only eligible exact type imports can win a name; losing types must use full qualification.
-    Set<RegularImport> effectiveTypeImports = filterEligibleImports(candidates, userImports);
+    Set<RegularImport> eligibleCandidates = filterEligibleImports(candidates);
     CollidingSimpleNames collisions =
         computeCollidingSimpleNames(
-            candidates,
-            userImports,
-            typesBySimpleName,
-            effectiveTypeImports,
-            starCoveredTypeUsages);
+            candidates, userImports, typesBySimpleName, starCoveredTypeUsages);
     Set<RegularImport> droppedTypeImports =
-        dropCollidingTypeImports(candidates, userImports, effectiveTypeImports, collisions);
+        dropCollidingTypeImports(eligibleCandidates, collisions);
 
     // 6. Log after all decisions so diagnostics name the actual replacement rendering.
-    Set<ImportStatement> effectiveImports = new LinkedHashSet<>(candidates.exactStaticImports());
-    effectiveImports.addAll(userImports.exactStaticImports());
-    effectiveImports.addAll(candidates.starStaticImports());
+    Set<ImportStatement> effectiveImports = new LinkedHashSet<>(userImports.exactStaticImports());
     effectiveImports.addAll(userImports.starStaticImports());
-    effectiveImports.addAll(effectiveTypeImports);
+    effectiveImports.addAll(filterEligibleImports(userImports));
+    effectiveImports.addAll(candidates.exactStaticImports());
+    effectiveImports.addAll(candidates.starStaticImports());
+    effectiveImports.addAll(eligibleCandidates);
     ImportResolution result =
         new ImportResolution(
-            effectiveImports,
+            sortImports(effectiveImports),
             collisions,
             exactOwners,
             wildcardOwners,
@@ -506,9 +504,7 @@ public class ImportCollector {
   }
 
   private static Set<StaticImport> dropLosingExactStaticImports(
-      ImportCategories candidates, ImportCategories userImports, Map<String, String> exactOwners) {
-    candidates.exactStaticImports().removeAll(userImports.exactStaticImports());
-    candidates.starStaticImports().removeAll(userImports.starStaticImports());
+      ImportCategories candidates, Map<String, String> exactOwners) {
     Set<StaticImport> droppedStaticImports = new LinkedHashSet<>();
     for (StaticImport staticImport : candidates.exactStaticImports()) {
       if (!staticImport
@@ -544,8 +540,8 @@ public class ImportCollector {
       ImportCategories candidates,
       ImportCategories userImports,
       Map<TypeName, Set<RegularImport>> fallbackImports) {
-    Set<RegularImport> usages =
-        mergeImports(candidates.exactRegularImports(), userImports.exactRegularImports());
+    Set<RegularImport> usages = new LinkedHashSet<>(userImports.exactRegularImports());
+    usages.addAll(candidates.exactRegularImports());
     starCoveredTypeUsages.stream().map(RegularImport::new).forEach(usages::add);
     fallbackImports.values().forEach(usages::addAll);
     return indexTypeUsages(usages);
@@ -566,28 +562,21 @@ public class ImportCollector {
         });
   }
 
-  private Set<RegularImport> filterEligibleImports(
-      ImportCategories candidates, ImportCategories userImports) {
-    return mergeImports(candidates.allRegularImports(), userImports.allRegularImports()).stream()
+  private Set<RegularImport> filterEligibleImports(ImportCategories imports) {
+    return imports.allRegularImports().stream()
         .filter(candidate -> !shouldSkipImport(candidate))
         .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   private static Set<RegularImport> dropCollidingTypeImports(
-      ImportCategories candidates,
-      ImportCategories userImports,
-      Set<RegularImport> effectiveImports,
-      CollidingSimpleNames collisions) {
-    candidates.exactRegularImports().removeAll(userImports.exactRegularImports());
-    candidates.starRegularImports().removeAll(userImports.starRegularImports());
+      Set<RegularImport> eligibleCandidates, CollidingSimpleNames collisions) {
     Set<RegularImport> droppedTypeImports = new LinkedHashSet<>();
-    for (RegularImport regularImport : candidates.allRegularImports()) {
-      if (effectiveImports.contains(regularImport)
-          && collisions.isFullyQualified(regularImport.getType())) {
+    for (RegularImport regularImport : eligibleCandidates) {
+      if (collisions.isFullyQualified(regularImport.getType())) {
         droppedTypeImports.add(regularImport);
       }
     }
-    effectiveImports.removeAll(droppedTypeImports);
+    eligibleCandidates.removeAll(droppedTypeImports);
     return droppedTypeImports;
   }
 
@@ -624,16 +613,16 @@ public class ImportCollector {
    * the winner metadata: the first single-type import in sorted order wins each colliding simple
    * name and may remain unqualified; other usages must be fully qualified.
    */
-  private static CollidingSimpleNames computeCollidingSimpleNames(
+  private CollidingSimpleNames computeCollidingSimpleNames(
       ImportCategories candidates,
       ImportCategories userImports,
       Map<String, Set<String>> typesBySimpleName,
-      Set<RegularImport> imports,
       Set<TypeName> starCoveredUsages) {
     CollidingSimpleNames result = new CollidingSimpleNames();
     List<RegularImport> sortedImports =
-        mergeImports(candidates.allRegularImports(), userImports.allRegularImports()).stream()
-            .filter(imports::contains)
+        candidates.exactRegularImports().stream()
+            .filter(candidate -> !shouldSkipImport(candidate))
+            .sorted(Comparator.comparing(ImportStatement::getFullyQualifiedName))
             .toList();
     typesBySimpleName.forEach(
         (simpleName, qualifiedNames) -> {
@@ -707,21 +696,14 @@ public class ImportCollector {
    */
   private static Set<String> collectWildcardStaticOwners(
       ImportCategories candidates, ImportCategories userImports) {
-    return mergeImports(candidates.starStaticImports(), userImports.starStaticImports()).stream()
+    Set<StaticImport> imports = new LinkedHashSet<>(userImports.starStaticImports());
+    imports.addAll(candidates.starStaticImports());
+    return imports.stream()
         .map(value -> value.getType().getRawQualifiedName())
         .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   // ===== shared helpers =====
-
-  private static <T extends ImportStatement> Set<T> mergeImports(
-      Set<T> candidates, Set<T> userImports) {
-    Set<T> imports = new LinkedHashSet<>(userImports);
-    imports.addAll(candidates);
-    return imports.stream()
-        .sorted(Comparator.comparing(ImportStatement::getFullyQualifiedName))
-        .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
 
   static Set<ImportStatement> sortImports(Set<ImportStatement> values) {
     Comparator<ImportStatement> staticFirstComparator =
