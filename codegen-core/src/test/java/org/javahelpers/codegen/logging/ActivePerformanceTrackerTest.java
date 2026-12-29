@@ -138,35 +138,6 @@ class ActivePerformanceTrackerTest {
     return new ObjectMapper().readTree(jsonContent);
   }
 
-  /** Asserts the metric entries are ordered by {@code elapsedNanos} descending. */
-  private static void assertSortedByElapsedDesc(JsonNode metrics) {
-    for (int i = 1; i < metrics.size(); i++) {
-      assertTrue(
-          metrics.get(i - 1).get("elapsedNanos").asLong()
-              >= metrics.get(i).get("elapsedNanos").asLong(),
-          "metrics not sorted by elapsedNanos descending at index " + i);
-    }
-  }
-
-  /** Asserts the class-metric entries carry exactly the given class names. */
-  private static void assertClassNames(JsonNode classMetrics, Set<String> expected) {
-    Set<String> names = new HashSet<>();
-    for (JsonNode cm : classMetrics) {
-      names.add(cm.get("className").asText());
-    }
-    assertEquals(expected, names);
-  }
-
-  /** The class-metric entry for the given class name — fails the test when absent. */
-  private static JsonNode classMetricByName(JsonNode root, String className) {
-    for (JsonNode cm : root.get("classMetrics")) {
-      if (className.equals(cm.get("className").asText())) {
-        return cm;
-      }
-    }
-    return fail("No classMetric entry for " + className);
-  }
-
   /**
    * Pins the complete tagged report layout: every line carries the logger's diagnostic prefix and
    * the tree connectors sit after it. Timing values are normalized to {@code <n>} — the structure,
@@ -636,5 +607,34 @@ class ActivePerformanceTrackerTest {
 
     JsonNode enhStats = root.get("enhancerStats");
     assertSortedByElapsedDesc(enhStats);
+  }
+
+  /** Asserts the metric entries are ordered by {@code elapsedNanos} descending. */
+  private static void assertSortedByElapsedDesc(JsonNode metrics) {
+    for (int i = 1; i < metrics.size(); i++) {
+      assertTrue(
+          metrics.get(i - 1).get("elapsedNanos").asLong()
+              >= metrics.get(i).get("elapsedNanos").asLong(),
+          "metrics not sorted by elapsedNanos descending at index " + i);
+    }
+  }
+
+  /** Asserts the class-metric entries carry exactly the given class names. */
+  private static void assertClassNames(JsonNode classMetrics, Set<String> expected) {
+    Set<String> names = new HashSet<>();
+    for (JsonNode cm : classMetrics) {
+      names.add(cm.get("className").asText());
+    }
+    assertEquals(expected, names);
+  }
+
+  /** The class-metric entry for the given class name — fails the test when absent. */
+  private static JsonNode classMetricByName(JsonNode root, String className) {
+    for (JsonNode cm : root.get("classMetrics")) {
+      if (className.equals(cm.get("className").asText())) {
+        return cm;
+      }
+    }
+    return fail("No classMetric entry for " + className);
   }
 }

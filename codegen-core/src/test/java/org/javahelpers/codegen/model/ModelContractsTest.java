@@ -47,6 +47,22 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class ModelContractsTest {
 
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("modelClasses")
+  void equalsHashCodeToStringContractsHold(Class<?> type) throws Exception {
+    if (Modifier.isAbstract(type.getModifiers())) {
+      return;
+    }
+    Object first = instantiate(type);
+    Object second = instantiate(type);
+
+    assertEquals(second, first, "same-state instances must be equal");
+    assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
+    assertEquals(first, first);
+    String rendered = first.toString();
+    assertTrue(rendered != null && !rendered.isBlank(), "toString renders content");
+  }
+
   /**
    * Scans the classpath for all model DTOs and builders below {@code
    * org.javahelpers.codegen.model}, so newly added types are covered automatically instead of
@@ -122,21 +138,5 @@ class ModelContractsTest {
               .toArray();
       return constructor.newInstance(args);
     }
-  }
-
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("modelClasses")
-  void equalsHashCodeToStringContractsHold(Class<?> type) throws Exception {
-    if (Modifier.isAbstract(type.getModifiers())) {
-      return;
-    }
-    Object first = instantiate(type);
-    Object second = instantiate(type);
-
-    assertEquals(second, first, "same-state instances must be equal");
-    assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
-    assertEquals(first, first);
-    String rendered = first.toString();
-    assertTrue(rendered != null && !rendered.isBlank(), "toString renders content");
   }
 }

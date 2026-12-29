@@ -59,17 +59,6 @@ class SimpleBuildersSpiIntegrationTest {
   private static final PublishedBuilder PERSON =
       new PublishedBuilder(PERSON_BEAN, PERSON_RESOLVED.typeName(), "create", "build", "");
 
-  /** A stand-in {@link Elements}; javac identity is what matters, never its methods. */
-  private static Elements fakeElements() {
-    return (Elements)
-        Proxy.newProxyInstance(
-            SimpleBuildersSpiIntegrationTest.class.getClassLoader(),
-            new Class<?>[] {Elements.class},
-            (proxy, method, args) -> {
-              throw new UnsupportedOperationException();
-            });
-  }
-
   @AfterEach
   void reset() {
     SimpleBuildersSpiIntegration.initCompilation(null);
@@ -136,5 +125,16 @@ class SimpleBuildersSpiIntegrationTest {
     assertTrue(
         SimpleBuildersSpiIntegration.builderFor("test.PersonDto", nextCompilation).isEmpty());
     assertTrue(SimpleBuildersSpiIntegration.builderFor("test.PersonDto", ELEMENTS).isEmpty());
+  }
+
+  /** A stand-in {@link Elements}; javac identity is what matters, never its methods. */
+  private static Elements fakeElements() {
+    return (Elements)
+        Proxy.newProxyInstance(
+            SimpleBuildersSpiIntegrationTest.class.getClassLoader(),
+            new Class<?>[] {Elements.class},
+            (proxy, method, args) -> {
+              throw new UnsupportedOperationException();
+            });
   }
 }
