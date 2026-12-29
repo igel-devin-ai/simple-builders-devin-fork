@@ -187,6 +187,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     ImportResolution resolution = collector.generateImportResolution();
     JavaSource<?> source =
         target.getDeclaration().accept(new DeclarationRenderer(target, null, resolution)).render();
+    removeStarShadowedExactImports(source, resolution);
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);
     return source;
   }
@@ -214,6 +215,34 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             imported.setStatic(true);
           }
         });
+  }
+
+  // Roaster synthesizes exact imports on its own when a type is referenced in a star-covered
+  // package (setType/setSuperType resolve simple names against wildcard imports). Such a
+  // synthesized import would steal the simple-name binding the resolution assigns to the star
+  // import, so every exact import of a star-covered package that the resolution did not elect is
+  // removed again.
+  private static void removeStarShadowedExactImports(
+      JavaSource<?> source, ImportResolution resolution) {
+    Set<String> starPackages =
+        resolution.getImports().stream()
+            .filter(value -> !value.isStatic() && value.isWildcard())
+            .map(ImportStatement::getPackageName)
+            .collect(java.util.stream.Collectors.toSet());
+    if (starPackages.isEmpty()) {
+      return;
+    }
+    Set<String> elected =
+        resolution.getImports().stream()
+            .map(ImportStatement::getFullyQualifiedName)
+            .collect(java.util.stream.Collectors.toSet());
+    source.getImports().stream()
+        .filter(value -> !value.isStatic() && !value.isWildcard())
+        .filter(value -> starPackages.contains(value.getPackage()))
+        .filter(value -> !elected.contains(value.getQualifiedName()))
+        .map(org.jboss.forge.roaster.model.source.Import::getQualifiedName)
+        .toList()
+        .forEach(source::removeImport);
   }
 
   private String formatSource(String rawSource) {
@@ -625,9 +654,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       method.setConstructor(true);
       applyVisibility(method, constructor.getVisibility());
       for (MethodParameterDto param : parameters) {
-        method.addParameter(
-            JavaSourceRenderer.mapType(param.getParameterType(), resolution),
-            param.getParameterName());
+        String typeSource = JavaSourceRenderer.mapType(param.getParameterType(), resolution);
+        if (requiresQualifiedType(param.getParameterType())) {
+          addParameterFromDeclaration(method, typeSource, param);
+        } else {
+          method.addParameter(typeSource, param.getParameterName());
+        }
       }
       applyJavadoc(method, constructor.getJavadoc());
       applyAnnotations(method, constructor.getAnnotations());
@@ -993,8 +1025,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               : paramDto.getParameterType();
       String typeSource = JavaSourceRenderer.mapType(parameterType, resolution);
       ParameterSource<?> parameter;
-      if (hasGenericOwner(parameterType)) {
-        parameter = addParameterWithNestedGenerics(method, typeSource, paramDto);
+      if (hasGenericOwner(parameterType) || requiresQualifiedType(parameterType)) {
+        parameter = addParameterFromDeclaration(method, typeSource, paramDto);
       } else {
         parameter = method.addParameter(typeSource, paramDto.getParameterName());
       }
@@ -1004,7 +1036,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       applyAnnotations(parameter, paramDto.getAnnotations());
     }
 
-    private ParameterSource<?> addParameterWithNestedGenerics(
+    private ParameterSource<?> addParameterFromDeclaration(
         MethodSource<?> method, String typeSource, MethodParameterDto paramDto) {
       String existing =
           method.getParameters().stream().map(Object::toString).collect(Collectors.joining(", "));
