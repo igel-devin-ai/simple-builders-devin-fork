@@ -294,11 +294,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private final List<String> typePath;
 
     private DeclarationRenderer(
-        GenerationTargetDto target, TypeHolderSource<?> parent, ImportResolution resolution) {
-      this(target, parent, resolution, List.of());
-    }
-
-    private DeclarationRenderer(
         GenerationTargetDto target,
         TypeHolderSource<?> parent,
         ImportResolution resolution,

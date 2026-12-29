@@ -102,8 +102,8 @@ final class DeclaredMemberCollisionAnalyzer {
     String qualifiedName =
         (packageName.isEmpty() ? "" : packageName + ".") + String.join(".", typePath);
     declaredTypes.add(new DeclaredType(declaration.getName(), qualifiedName));
-    if (declaration instanceof RecordDeclarationDto record) {
-      record.getComponents().stream()
+    if (declaration instanceof RecordDeclarationDto recordDeclaration) {
+      recordDeclaration.getComponents().stream()
           .map(ClassFieldDto::getFieldName)
           .forEach(component -> declaredMethods.add(new DeclaredMethod(component, typePath)));
     }
