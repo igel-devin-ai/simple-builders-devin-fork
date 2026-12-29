@@ -321,10 +321,8 @@ public class ImportCollector {
     if (importStatement == null) {
       return;
     }
-    if (importStatement instanceof RegularImport regularImport) {
-      if (regularImport.isWildcard()) {
-        starTypePackages.add(regularImport.getType().getPackageName());
-      }
+    if (importStatement instanceof RegularImport regularImport && regularImport.isWildcard()) {
+      starTypePackages.add(regularImport.getType().getPackageName());
     }
     declaredImports.add(importStatement);
   }
@@ -493,7 +491,8 @@ public class ImportCollector {
     Map<String, String> exactOwners = new LinkedHashMap<>();
     // Same two levels as for types: a user-declared exact static import binds its member name
     // before any auto-detected import of the same member can.
-    userImports.exactStaticImports().stream()
+    userImports
+        .exactStaticImports()
         .forEach(
             staticImport ->
                 exactOwners.putIfAbsent(
