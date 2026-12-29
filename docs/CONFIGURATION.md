@@ -1394,6 +1394,24 @@ switch is meant for modules without builders or for troubleshooting.
 
 ### Reliability
 
+#### `autoImports`
+
+**Default**: `true` | **Compiler Option**: `-Asimplebuilder.autoImports=true|false` | **System Property**: `-Dsimplebuilder.autoImports=false`
+
+Controls automatic import creation in generated sources. When enabled (the default), the processor
+collects imports for types and static members used in generated code and resolves collisions
+deterministically. When `false`, only imports declared explicitly on the compilation unit are
+emitted and every other type or static member reference renders qualified (fully qualified unless
+a user-declared import makes the simple name referenceable) — matching hand-written Java.
+
+This is an **escape hatch**, not a primary configuration: automatic import creation is heuristic
+by nature, and if a bug in it produces wrong imports for a specific scenario, disabling it turns
+that bug from a blocker into something with a workaround until the fix lands. If you need it,
+please report the scenario as an issue.
+
+This is a processor-level switch per compilation; it cannot be set per type via
+`@SimpleBuilder.Options`.
+
 #### `strict`
 
 **Default**: `DISABLED` | **Compiler Option**: `-Asimplebuilder.strict=ENABLED|DISABLED`

@@ -1498,4 +1498,60 @@ class ImportCollectorTest {
         .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
         .toList();
   }
+
+  @Test
+  void autoImportsDisabledSuppressesAutoDetectedImports() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("widget").fieldType(TypeName.parse("alpha.Widget")))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER, false)
+            .collectImports(classDef)
+            .generateImportResolution();
+
+    assertTrue(
+        resolution.getImports().isEmpty(),
+        "no import is emitted when automatic import creation is disabled");
+    assertTrue(
+        resolution.isFullyQualified(TypeName.parse("alpha.Widget")),
+        "unimported type renders fully qualified");
+  }
+
+  @Test
+  void autoImportsDisabledKeepsUserImportedTypesSimple() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("widget").fieldType(TypeName.parse("alpha.Widget")))
+            .field(f -> f.fieldName("gadget").fieldType(TypeName.parse("beta.Gadget")))
+            .buildTarget();
+    classDef.addImport(new RegularImport(TypeName.parse("alpha.Widget")));
+    classDef.addImport(RegularImport.starImport("beta"));
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER, false)
+            .collectImports(classDef)
+            .generateImportResolution();
+
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("alpha.Widget")),
+        "user exact import keeps the simple name");
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("beta.Gadget")),
+        "user wildcard import keeps the simple name");
+    assertTrue(
+        resolution.isFullyQualified(TypeName.parse("gamma.Tool")),
+        "unimported type renders fully qualified");
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("java.lang.Object")),
+        "java.lang stays simple without any import");
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("com.example.Other")),
+        "same-package types stay simple without any import");
+  }
 }

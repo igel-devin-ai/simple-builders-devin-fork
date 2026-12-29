@@ -105,6 +105,7 @@ public class ImportCollector {
   private final Set<TypeName> starCoveredTypeUsages = new LinkedHashSet<>();
 
   private final ProcessingLogger logger;
+  private final boolean autoImportsEnabled;
 
   // Usage sites are load-bearing for import minimality: whether a hidden member's owner type
   // needs a fallback import depends on whether a usage is actually located inside a hidden
@@ -123,8 +124,23 @@ public class ImportCollector {
    * @param logger logger receiving debug output for removed or ineffective imports (not null)
    */
   public ImportCollector(TypeName currentType, ProcessingLogger logger) {
+    this(currentType, logger, true);
+  }
+
+  /**
+   * Creates a new ImportCollector for the specified type with debug diagnostics.
+   *
+   * @param currentType the type of the class being generated
+   * @param logger the logger for debug diagnostics
+   * @param autoImports whether type usages become import candidates automatically; when false, only
+   *     user-declared imports of the compilation unit are emitted and every other type or static
+   *     member reference renders qualified — the escape hatch when automatic import creation
+   *     misbehaves
+   */
+  public ImportCollector(TypeName currentType, ProcessingLogger logger, boolean autoImports) {
     this.currentType = requireNonNull(currentType, "currentType cannot be null");
     this.logger = requireNonNull(logger, "logger cannot be null");
+    this.autoImportsEnabled = autoImports;
   }
 
   // ===== stage 1: collection — declarations, code and types to import candidates =====
@@ -366,7 +382,7 @@ public class ImportCollector {
    * Keeps candidates, including same-package and java.lang usages needed for collision analysis.
    */
   private void addImport(ImportStatement importStatement) {
-    if (importStatement == null) {
+    if (importStatement == null || !autoImportsEnabled) {
       return;
     }
     autoDetectedImports.add(importStatement);
@@ -533,7 +549,11 @@ public class ImportCollector {
             collisions,
             exactOwners,
             wildcardOwners,
-            declaredMembers.methods());
+            declaredMembers.methods(),
+            autoImportsEnabled
+                ? ImportResolution.ExplicitImportMode.DISABLED
+                : new ImportResolution.ExplicitImportMode(
+                    currentType.getPackageName(), declaredMembers.typesBySimpleName().values()));
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
   }

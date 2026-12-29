@@ -86,6 +86,7 @@ public final class ImportResolution {
   private final Map<String, String> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
   private final Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods;
+  private final ExplicitImportMode explicitImportMode;
 
   /**
    * Creates a resolution from the effective imports and the binding metadata computed by {@link
@@ -111,11 +112,47 @@ public final class ImportResolution {
       Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners,
       Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods) {
+    this(
+        imports,
+        collisions,
+        exactStaticOwnersByMember,
+        wildcardStaticOwners,
+        declaredMethods,
+        ExplicitImportMode.DISABLED);
+  }
+
+  ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      Map<String, String> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners,
+      Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods,
+      ExplicitImportMode explicitImportMode) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
     this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
     this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
     this.declaredMethods = declaredMethods;
+    this.explicitImportMode = explicitImportMode;
+  }
+
+  /**
+   * Facts needed when automatic import creation is disabled: only user-declared imports exist, so a
+   * type may render by simple name only when one of them makes it referenceable — an exact import
+   * of it, a wildcard import of its package, its presence in the compilation unit's own package or
+   * {@code java.lang}, or its declaration inside the unit itself.
+   *
+   * @param unitPackage package of the generated compilation unit
+   * @param declaredUnitTypes types declared inside the generated compilation unit
+   */
+  record ExplicitImportMode(String unitPackage, java.util.Collection<TypeName> declaredUnitTypes) {
+
+    /** Disabled mode: automatic import creation is active, no blanket qualification applies. */
+    static final ExplicitImportMode DISABLED = new ExplicitImportMode(null, java.util.List.of());
+
+    boolean isEnabled() {
+      return unitPackage != null;
+    }
   }
 
   /**
@@ -238,7 +275,39 @@ public final class ImportResolution {
    * @return true when another type wins the simple name or no import can disambiguate it
    */
   public boolean isFullyQualified(TypeName type) {
-    return collisions.isFullyQualified(type);
+    if (collisions.isFullyQualified(type)) {
+      return true;
+    }
+    return explicitImportMode.isEnabled() && !isSimpleNameReferenceable(type);
+  }
+
+  // With automatic import creation disabled, a type renders by simple name only when the user
+  // made it referenceable or Java provides it: exact user import, user wildcard import of its
+  // package, same package as the unit, java.lang, or declared inside the unit itself.
+  private boolean isSimpleNameReferenceable(TypeName type) {
+    if ("java.lang".equals(type.getPackageName())
+        || java.util.Objects.equals(type.getPackageName(), explicitImportMode.unitPackage())) {
+      return true;
+    }
+    String qualifiedName = type.getRawQualifiedName();
+    for (TypeName declared : explicitImportMode.declaredUnitTypes()) {
+      if (declared.getRawQualifiedName().equals(qualifiedName)) {
+        return true;
+      }
+    }
+    for (ImportStatement statement : imports) {
+      if (statement.isStatic()) {
+        continue;
+      }
+      if (statement.isWildcard()) {
+        if (statement.getPackageName().equals(type.getPackageName())) {
+          return true;
+        }
+      } else if (statement.getFullyQualifiedName().equals(qualifiedName)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Set<String> getCollidingSimpleNames() {

@@ -1373,12 +1373,101 @@ class TypeDeclarationGenerationTest {
     assertTrue(generated.contains("@Tag"), generated);
   }
 
+  @Test
+  void autoImportsDisabledRendersUnimportedTypesAndStaticsFullyQualified() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("widget").fieldType(TypeName.parse("alpha.Widget")))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("Object value = $factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+    String generated = generate(target, false);
+
+    // nothing is imported at all: every reference renders fully qualified like hand-written java
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        class Dto {
+          private alpha.Widget widget;
+          void use() {
+            Object value = alpha.Factory.of();
+          }
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Widget {}
+        """,
+        """
+        package alpha;
+        public class Factory { public static Object of() { return null; } }
+        """);
+  }
+
+  @Test
+  void autoImportsDisabledKeepsUserDeclaredImportsEffective() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("widget").fieldType(TypeName.parse("alpha.Widget")))
+            .field(f -> f.fieldName("gadget").fieldType(TypeName.parse("beta.Gadget")))
+            .buildTarget();
+    target.addImport(new RegularImport(TypeName.parse("alpha.Widget")));
+    target.addImport(RegularImport.starImport("beta"));
+    String generated = generate(target, false);
+
+    // user-declared imports survive and bind: alpha.Widget exact, beta star — both render simple
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        import alpha.Widget;
+        import beta.*;
+
+        class Dto {
+          private Widget widget;
+          private Gadget gadget;
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Widget {}
+        """,
+        """
+        package beta;
+        public class Gadget {}
+        """);
+  }
+
   private static String generate(GenerationTargetDto classDef) throws Exception {
+    return generate(classDef, true);
+  }
+
+  private static String generate(GenerationTargetDto classDef, boolean autoImports)
+      throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
     new RoasterCodeGenerator(
             env,
             new RoasterSourceFormatter(
-                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)),
+            autoImports)
         .generateClass(classDef);
     return env.generatedSource();
   }

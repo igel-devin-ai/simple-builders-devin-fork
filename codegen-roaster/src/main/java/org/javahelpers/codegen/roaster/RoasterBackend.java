@@ -48,7 +48,11 @@ public final class RoasterBackend implements CodegenBackend {
   public RoasterBackend(GenerationEnvironment environment, BackendOptions backendOptions) {
     RoasterOptions options = RoasterOptions.parse(backendOptions);
     SourceFormatter formatter = new RoasterSourceFormatter(environment.getLogger(), options);
-    this.generator = new RoasterCodeGenerator(environment, formatter);
+    this.generator =
+        new RoasterCodeGenerator(
+            environment,
+            formatter,
+            org.javahelpers.codegen.CodegenOptions.autoImportsEnabled(backendOptions));
   }
 
   @Override
