@@ -109,6 +109,9 @@ public class ImportCollector {
   /** A static method usage with the lexical type path of its usage site, outermost type first. */
   private record StaticMethodUsage(TypeName owner, String memberName, List<String> usageTypePath) {}
 
+  // Usage sites are load-bearing for import minimality: whether a hidden member's owner type
+  // needs a fallback import depends on whether a usage is actually located inside a hidden
+  // scope — usages in outer scopes keep binding the unqualified member and need no owner import.
   private final List<StaticMethodUsage> staticMethodUsages = new ArrayList<>();
   // Everything the compilation unit declares itself: the base of hiding and shadowing
   // processing. The type index is derived once because resolution looks it up per simple name.
