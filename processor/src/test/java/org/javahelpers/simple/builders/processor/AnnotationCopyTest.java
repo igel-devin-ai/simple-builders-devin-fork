@@ -83,12 +83,8 @@ class AnnotationCopyTest {
         generated,
         """
         public IgnoredSetterDto build() {
-          if (!this.isStatic.isSet()) {
-            throw new IllegalStateException("Required field 'isStatic' must be set before calling build()");
-          }
-          if (this.isStatic.value() == null) {
-            throw new IllegalStateException("Field 'isStatic' is marked as non-null but null value was provided");
-          }
+          assertRequiredFieldIsSet("isStatic", this.isStatic);
+          assertNonNullIfSet("isStatic", this.isStatic);
           IgnoredSetterDto result = new IgnoredSetterDto(this.isStatic.value());
           return result;
         }
@@ -416,7 +412,7 @@ class AnnotationCopyTest {
         contains(
             """
             @SuppressWarnings({"deprecation", "removal"})
-            public class MyDtoBuilder implements IBuilderBase<MyDto>"""));
+            public final class MyDtoBuilder implements IBuilderBase<MyDto>"""));
   }
 
   @Test
@@ -463,7 +459,7 @@ class AnnotationCopyTest {
         contains(
             """
             @SuppressWarnings({"deprecation", "removal"})
-            public class MyDtoBuilder implements IBuilderBase<MyDto>"""));
+            public final class MyDtoBuilder implements IBuilderBase<MyDto>"""));
   }
 
   @Test
@@ -532,6 +528,9 @@ class AnnotationCopyTest {
                 generateVarArgsHelpers = OptionState.DISABLED,
                 generateStringFormatHelpers = OptionState.DISABLED,
                 generateAddToCollectionHelpers = OptionState.DISABLED,
+                generateAddToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
                 generateWithInterface = OptionState.DISABLED
             ))
             public class MyDto {
@@ -560,7 +559,7 @@ class AnnotationCopyTest {
         @BuilderImplementation(forClass = MyDto.class)
         @Deprecated
         @SuppressWarnings({"deprecation", "removal"})
-        public class MyDtoBuilder implements IBuilderBase<MyDto> {
+        public final class MyDtoBuilder implements IBuilderBase<MyDto> {
 
           /**
            * Tracked value for <code>name</code>: name.
@@ -703,6 +702,9 @@ class AnnotationCopyTest {
                 generateVarArgsHelpers = OptionState.DISABLED,
                 generateStringFormatHelpers = OptionState.DISABLED,
                 generateAddToCollectionHelpers = OptionState.DISABLED,
+                generateAddToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
                 generateWithInterface = OptionState.DISABLED
             ))
             public class MyDto {
@@ -734,7 +736,7 @@ class AnnotationCopyTest {
             """
             @Deprecated
             @SuppressWarnings({"deprecation", "removal"})
-            public class MyDtoBuilder implements IBuilderBase<MyDto>"""));
+            public final class MyDtoBuilder implements IBuilderBase<MyDto>"""));
   }
 
   @Test
@@ -867,7 +869,7 @@ class AnnotationCopyTest {
         contains(
             """
             @SuppressWarnings({"deprecation", "removal"})
-            public class MyDtoBuilder implements IBuilderBase<MyDto>"""),
+            public final class MyDtoBuilder implements IBuilderBase<MyDto>"""),
         // From-instance constructor: no own @SuppressWarnings (preceding Javadoc closing),
         // and the body calls the deprecated getter (instance.getName())
         contains(
@@ -944,7 +946,7 @@ class AnnotationCopyTest {
         contains(
             """
             @SuppressWarnings({"deprecation", "removal"})
-            public class MyDtoBuilder implements IBuilderBase<MyDto>"""));
+            public final class MyDtoBuilder implements IBuilderBase<MyDto>"""));
   }
 
   @Test
@@ -1006,7 +1008,7 @@ class AnnotationCopyTest {
         contains(
             """
             @SuppressWarnings({"deprecation", "removal"})
-            public class MyDtoBuilder implements IBuilderBase<MyDto>"""));
+            public final class MyDtoBuilder implements IBuilderBase<MyDto>"""));
   }
 
   @Test

@@ -563,4 +563,60 @@ class BuilderScopeProcessingTest {
     ProcessorAsserts.assertNotContaining(
         generated, "referencedBuilderConsumer", referencedBuilderName);
   }
+
+  @Test
+  void nestedBuildersWithEqualSimpleNamesUseLegalOverloadedPrefillHelpers() {
+    var left = nestedPrefillLibrary("Left");
+    var right = nestedPrefillLibrary("Right");
+    var dto =
+        ProcessorTestUtils.forSource(
+            """
+        package test;
+        @org.javahelpers.simple.builders.core.annotations.SimpleBuilder
+        public class Dto {
+          private lib.Left.Widget first;
+          private lib.Right.Widget second;
+          public lib.Left.Widget getFirst() { return first; }
+          public void setFirst(lib.Left.Widget value) { first = value; }
+          public lib.Right.Widget getSecond() { return second; }
+          public void setSecond(lib.Right.Widget value) { second = value; }
+        }
+        """);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions(
+                "-Asimplebuilder.builderGenerationPackages=test",
+                "-Asimplebuilder.builderUsagePackages=lib",
+                "-Asimplebuilder.usingFieldFunctionPrefill=ENABLED")
+            .compile(dto, left, right);
+    String generated = ProcessorTestUtils.loadGeneratedSource(compilation, "DtoBuilder");
+    BuilderAsserts.assertGenerationSucceeded(compilation, "DtoBuilder", generated);
+    ProcessorAsserts.assertContaining(
+        generated,
+        "prefillBuilder(Widget value)",
+        "prefillBuilder(lib.Right.Widget value)",
+        "builder.name(value.getName())");
+  }
+
+  private static JavaFileObject nestedPrefillLibrary(String owner) {
+    return ProcessorTestUtils.forSource(
+        """
+        package lib;
+        public class %s {
+          public static class Widget {
+            private final String name;
+            public Widget(String name) { this.name = name; }
+            public String getName() { return name; }
+            @org.javahelpers.simple.builders.core.annotations.BuilderImplementation(forClass = Widget.class)
+            public static class Builder implements org.javahelpers.simple.builders.core.interfaces.IBuilderBase<Widget> {
+              private String name;
+              public Builder() {}
+              public Builder name(String name) { this.name = name; return this; }
+              public Widget build() { return new Widget(name); }
+            }
+          }
+        }
+        """
+            .formatted(owner));
+  }
 }

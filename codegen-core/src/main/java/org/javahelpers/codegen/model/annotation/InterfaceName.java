@@ -136,6 +136,15 @@ public class InterfaceName {
     return !typeParameters.isEmpty();
   }
 
+  /**
+   * Returns the qualified interface name without annotations or type arguments.
+   *
+   * @return raw qualified name
+   */
+  public String getRawQualifiedName() {
+    return packageName.isEmpty() ? simpleName : packageName + "." + simpleName;
+  }
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {
@@ -188,7 +197,7 @@ public class InterfaceName {
         CollectionUtils.isNotEmpty(typeParameters)
             ? "<"
                 + typeParameters.stream()
-                    .map(TypeName::getClassName)
+                    .map(TypeName::getSimpleName)
                     .collect(java.util.stream.Collectors.joining(", "))
                 + ">"
             : "";

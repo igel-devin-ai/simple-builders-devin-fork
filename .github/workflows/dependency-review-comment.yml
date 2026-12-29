@@ -8,10 +8,6 @@ on:
     workflows: ["Dependency review"]
     types: [completed]
 
-permissions:
-  pull-requests: write
-  actions: read
-
 concurrency:
   group: dependency-review-comment-${{ github.event.workflow_run.id }}
   cancel-in-progress: true
@@ -23,6 +19,8 @@ jobs:
       github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
     outputs:
       present: ${{ steps.check.outputs.present }}
     steps:
@@ -42,6 +40,9 @@ jobs:
     if: needs.summary-inputs.outputs.present == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
     steps:
       - name: Download failed review summary
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

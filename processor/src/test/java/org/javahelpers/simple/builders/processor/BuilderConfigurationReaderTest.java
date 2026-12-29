@@ -421,6 +421,9 @@ class BuilderConfigurationReaderTest {
                 generateBuilderConsumer = OptionState.DISABLED,
                 generateVarArgsHelpers = OptionState.DISABLED,
                 generateAddToCollectionHelpers = OptionState.DISABLED,
+                generateAddToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToMapHelpers = OptionState.DISABLED,
+                generateAddByBuilderToCollectionHelpers = OptionState.DISABLED,
                 generateUnboxedOptional = OptionState.DISABLED,
                 usingArrayListBuilder = OptionState.DISABLED,
                 usingHashSetBuilder = OptionState.DISABLED,
@@ -492,7 +495,7 @@ class BuilderConfigurationReaderTest {
         *     .build();
         * }</pre>
          */
-        public class PersonDtoMinimalBuilder implements IBuilderBase<PersonDto> {
+        public final class PersonDtoMinimalBuilder implements IBuilderBase<PersonDto> {
 
           /**
            * Tracked value for <code>name</code>: name.

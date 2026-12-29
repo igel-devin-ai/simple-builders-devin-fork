@@ -45,6 +45,19 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class ProcessorModelContractsTest {
 
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("modelClasses")
+  void equalsHashCodeToStringContractsHold(Class<?> type) throws Exception {
+    Object first = instantiate(type);
+    Object second = instantiate(type);
+
+    assertEquals(second, first, "same-state instances must be equal");
+    assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
+    assertEquals(first, first);
+    String rendered = first.toString();
+    assertTrue(rendered != null && !rendered.isBlank(), "toString renders content");
+  }
+
   /**
    * Scans the classpath for all model DTOs and builders below the processor model package, so newly
    * added types are covered automatically instead of requiring a hand-maintained list.
@@ -119,18 +132,5 @@ class ProcessorModelContractsTest {
               .toArray();
       return constructor.newInstance(args);
     }
-  }
-
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("modelClasses")
-  void equalsHashCodeToStringContractsHold(Class<?> type) throws Exception {
-    Object first = instantiate(type);
-    Object second = instantiate(type);
-
-    assertEquals(second, first, "same-state instances must be equal");
-    assertEquals(second.hashCode(), first.hashCode(), "equal instances share the hash code");
-    assertEquals(first, first);
-    String rendered = first.toString();
-    assertTrue(rendered != null && !rendered.isBlank(), "toString renders content");
   }
 }

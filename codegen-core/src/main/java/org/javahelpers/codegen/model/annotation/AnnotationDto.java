@@ -51,7 +51,9 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   /**
    * Gets the annotation type.
    *
-   * @return the type of the annotation
+   * <p>Example: {@code new TypeName("java.lang", "Deprecated")}
+   *
+   * @return the type of the annotation, e.g. {@code java.lang.Deprecated}
    */
   public TypeName getAnnotationType() {
     return annotationType;
@@ -60,7 +62,9 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   /**
    * Sets the annotation type.
    *
-   * @param annotationType the type of the annotation
+   * <p>Example: {@code setAnnotationType(new TypeName("java.lang", "Deprecated"))}
+   *
+   * @param annotationType the type of the annotation, e.g. {@code java.lang.Deprecated}
    */
   public void setAnnotationType(TypeName annotationType) {
     if (annotationType instanceof TypeNameGeneric
@@ -78,7 +82,7 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   /**
    * Gets the annotation members (parameters) keyed by member name.
    *
-   * @return map of member names to their values
+   * @return map of member names to their values, e.g. {@code {"since": ""2.0""}}
    */
   public Map<String, ValueExpression> getMembers() {
     return members;

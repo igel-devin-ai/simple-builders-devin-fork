@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.model.imports;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -51,6 +52,19 @@ public class RegularImport implements ImportStatement {
   }
 
   /**
+   * Creates a star import making all types of a package referenceable ({@code import alpha.*}).
+   *
+   * @param packageName the package whose types are imported, not null or blank
+   * @return the star import
+   */
+  public static RegularImport starImport(String packageName) {
+    if (StringUtils.isBlank(packageName)) {
+      throw new IllegalArgumentException("packageName cannot be null or blank");
+    }
+    return new RegularImport(new TypeName(packageName, "*"));
+  }
+
+  /**
    * Creates a regular import from a TypeName.
    *
    * @param type the type to import
@@ -74,6 +88,25 @@ public class RegularImport implements ImportStatement {
    */
   public TypeName getType() {
     return type;
+  }
+
+  /**
+   * Whether this import names a star-import scope rather than a single type.
+   *
+   * @return true for a wildcard leaf name
+   */
+  @Override
+  public boolean isWildcard() {
+    return "*".equals(type.getSimpleName());
+  }
+
+  /**
+   * Returns the simple name of the imported type — the name it binds in the compilation unit.
+   *
+   * @return simple type name without package or enclosing-type qualifiers
+   */
+  public String getSimpleTypeName() {
+    return type.getSimpleName();
   }
 
   @Override

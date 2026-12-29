@@ -174,6 +174,9 @@ public final class BuilderProcessingContext extends AnnotationProcessingContext 
    * @return the usable builder, or empty when none applies or the type cannot be resolved
    */
   public Optional<ResolvedBuilder> resolveBuilderType(TypeName typeName) {
+    if (typeName == null) {
+      return Optional.empty();
+    }
     return Optional.ofNullable(getTypeElement(typeName.getRawQualifiedName()))
         .flatMap(builderScopeResolver::resolveUsableBuilderType);
   }

@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.testing.compile.CompilationSubject;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -35,12 +36,17 @@ import java.util.function.IntSupplier;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
+import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.testing.CodegenTestUtils;
+import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDto;
@@ -149,7 +155,7 @@ class ProcessorDtoBuildersTest {
             .nonNullable(true)
             .fieldGeneric(g -> g.name("T"))
             .parameterAnnotation(a -> a.annotationType("java.lang", "Deprecated"))
-            .defaultValue("\"none\"")
+            .defaultValue(ValueExpression.string("none"))
             .build();
 
     assertEquals("persons", dto.getOriginalFieldName());
@@ -161,7 +167,7 @@ class ProcessorDtoBuildersTest {
     assertEquals(
         new TypeName("java.lang", "Deprecated"),
         dto.getParameterAnnotations().get(0).getAnnotationType());
-    assertEquals("\"none\"", dto.getDefaultValue().orElseThrow());
+    assertEquals(ValueExpression.string("none"), dto.getDefaultValue().orElseThrow());
 
     BuilderFieldDto copy = dto.with(b -> b.originalFieldName("renamed"));
     assertEquals("renamed", copy.getOriginalFieldName());
@@ -286,5 +292,35 @@ class ProcessorDtoBuildersTest {
             .build();
 
     assertEquals(2, dto.getAnnotations().size());
+  }
+
+  @Test
+  void staticImportPreservesNestedRawOwner() {
+    var owner =
+        new TypeNameNested(
+            new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
+            "Factory");
+    var definition = new BuilderDefinitionDto();
+    definition.addStaticImport(new TypeNameGeneric(owner, TypeName.of(String.class)), "of");
+    assertEquals(
+        "lib.Outer.Factory.of", definition.getImports().iterator().next().getFullyQualifiedName());
+    var library =
+        CodegenTestUtils.forSource(
+            """
+        package lib;
+        public class Outer<T> {
+          public static class Factory<U> { public static String of() { return "value"; } }
+        }
+        """);
+    var consumer =
+        CodegenTestUtils.forSource(
+            """
+        package test;
+        import static %s;
+        public class Consumer { String value = of(); }
+        """
+                .formatted(definition.getImports().iterator().next().getFullyQualifiedName()));
+    CompilationSubject.assertThat(CodegenTestUtils.createCompiler().compile(library, consumer))
+        .succeeded();
   }
 }

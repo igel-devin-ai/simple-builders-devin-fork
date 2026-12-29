@@ -34,8 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -119,7 +121,7 @@ class RoasterCodeGeneratorTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"java.lang", "a"})
-  void skippedImportCannotWinClassLiteralCollision(String packageName) throws Exception {
+  void implicitTypeWinsClassLiteralCollision(String packageName) throws Exception {
     TypeName skipped = new TypeName(packageName, "String");
     TypeName imported = new TypeName("z", "String");
     GenerationTargetDto target =
@@ -154,18 +156,18 @@ class RoasterCodeGeneratorTest {
     String source = generate(target).generatedSource();
     assertContaining(
         source,
-        "import z.String;",
-        "@Marker(" + packageName + ".String.class)",
-        "private " + packageName + ".String local;",
-        "private String external;",
-        "private List<" + packageName + ".String> items;",
-        "private " + packageName + ".String[] array;",
-        packageName + ".String echo(" + packageName + ".String value)",
-        "String externalEcho(z.String value)",
-        "List<" + packageName + ".String> echoList(List<" + packageName + ".String> values)");
-    Compilation compilation =
-        CodegenTestUtils.createCompiler()
-            .compile(
+        "@Marker(String.class)",
+        "private String local;",
+        "private z.String external;",
+        "private List<String> items;",
+        "private String[] array;",
+        "String echo(String value)",
+        "z.String externalEcho(z.String value)",
+        "List<String> echoList(List<String> values)");
+    assertFalse(source.contains("import z.String;"), source);
+    List<JavaFileObject> files =
+        new ArrayList<>(
+            List.of(
                 JavaFileObjects.forSourceString("a.Target", source),
                 JavaFileObjects.forSourceString(
                     "meta.Marker",
@@ -173,8 +175,11 @@ class RoasterCodeGeneratorTest {
                     package meta;
                     public @interface Marker { Class<?> value(); }
                     """),
-                JavaFileObjects.forSourceString("a.String", "package a; public class String {}"),
-                JavaFileObjects.forSourceString("z.String", "package z; public class String {}"));
+                JavaFileObjects.forSourceString("z.String", "package z; public class String {}")));
+    if (packageName.equals("a")) {
+      files.add(JavaFileObjects.forSourceString("a.String", "package a; public class String {}"));
+    }
+    Compilation compilation = CodegenTestUtils.createCompiler().compile(files);
     assertThat(compilation).succeededWithoutWarnings();
   }
 
@@ -839,6 +844,78 @@ class RoasterCodeGeneratorTest {
   }
 
   @Test
+  void generatesTemplateInitializerWithReferences() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateInit")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("values")
+                            .fieldType(TypeNameList.of(TypeName.of(String.class)))
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("$collectionsEmptyList:T()")
+                                        .codeArgumentStaticMethod(
+                                            "collectionsEmptyList",
+                                            "java.util.Collections.emptyList")))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package test;
+        import static java.util.Collections.emptyList;
+        import java.util.List;
+        public class TemplateInit {
+          private List<String> values = emptyList();
+        }""",
+        classDef);
+
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "test.TemplateInit", generate(classDef).generatedSource()));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void generatesTemplateInitializerWithTypePlaceholder() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateInitType")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    f ->
+                        f.fieldName("values")
+                            .fieldType(TypeNameList.of(TypeName.of(String.class)))
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("new $arrayList:T<>()")
+                                        .codeArgument(
+                                            "arrayList", TypeName.of(java.util.ArrayList.class))))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.util.ArrayList;
+        import java.util.List;
+        public class TemplateInitType {
+          private List<String> values = new ArrayList<>();
+        }""",
+        classDef);
+  }
+
+  @Test
   void generatesNestedTypesWithMembers() throws Exception {
     GenerationTargetDto classDef =
         target(
@@ -931,12 +1008,14 @@ class RoasterCodeGeneratorTest {
   }
 
   /** Generates {@code classDef} and compares the emitted source against {@code expected}. */
-  static void assertGeneratedSource(String expected, GenerationTargetDto classDef)
+  static String assertGeneratedSource(String expected, GenerationTargetDto classDef)
       throws Exception {
+    String source = generate(classDef).generatedSource();
     assertNormalizedEquals(
         expected,
-        generate(classDef).generatedSource(),
-        "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
+        source,
+        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
+    return source;
   }
 
   /** A builder-style DTO: private target field, one delegating setter, one build method. */
@@ -947,7 +1026,7 @@ class RoasterCodeGeneratorTest {
     return target(
         builderType.getPackageName(),
         ClassDeclarationDtoBuilder.create()
-            .name(builderType.getClassName())
+            .name(builderType.getSimpleName())
             .visibility(AccessModifier.PUBLIC)
             .field(
                 f ->
@@ -1399,5 +1478,95 @@ class RoasterCodeGeneratorTest {
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
     return target;
+  }
+
+  @Test
+  void staticMethodTemplateRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("StaticMethodTemplateTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .method(
+                    method ->
+                        method
+                            .methodName("use")
+                            .modifier(AccessModifier.PUBLIC)
+                            .methodCodeDto(
+                                code ->
+                                    code.codeFormat("$factory.of:T();")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class StaticMethodTemplateTarget {
+              public void use() {
+                of();
+              }
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("StaticMethodTemplateTarget", source);
+  }
+
+  @Test
+  void templateStaticMethodInitializerRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateStaticMethodTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    field ->
+                        field
+                            .fieldName("value")
+                            .fieldType(String.class)
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("$factory.of:T()")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class TemplateStaticMethodTarget {
+              private String value = of();
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("TemplateStaticMethodTarget", source);
+  }
+
+  private static void assertCompilesWithFactory(String className, String source) {
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test." + className, source),
+                JavaFileObjects.forSourceString(
+                    "alpha.Factory",
+                    """
+                    package alpha;
+                    public final class Factory {
+                      private Factory() {
+                      }
+                      public static String of() {
+                        return "x";
+                      }
+                    }
+                    """));
+    assertThat(compilation).succeededWithoutWarnings();
   }
 }

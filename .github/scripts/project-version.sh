@@ -23,7 +23,8 @@ all_poms() {
 }
 
 pom_version() {
-  mvn -B -q -N -f "$1" help:evaluate -Dexpression=project.version -DforceStdout
+  local pom="$1"
+  mvn -B -q -N -f "$pom" help:evaluate -Dexpression=project.version -DforceStdout
 }
 
 set_version() {

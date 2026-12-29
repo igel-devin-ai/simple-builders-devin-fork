@@ -110,10 +110,6 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     // Build constructor code body
     MethodCodeDto codeDto = new MethodCodeDto();
     constructor.setMethodCodeDto(codeDto);
-    codeDto.addStaticMethodArgument(
-        MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_LABEL,
-        MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE);
-
     // Initialize fields from instance
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
       String fieldName = field.getFieldNameInBuilder();
@@ -138,19 +134,20 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                 }
                 if (field.getGetterInfo().optional()) {
                   codeDto.addStaticMethodArgument(
-                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
                       MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
+                  codeDto.append(
+                      """
+                      this.%s = $TrackedValue.initialValueOf:T(instance.%s());
+                      """
+                          .formatted(fieldName, getterName));
+                } else {
+                  codeDto.addStaticMethodArgument(MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE);
+                  codeDto.append(
+                      """
+                      this.%s = $TrackedValue.initialValue:T(instance.%s());
+                      """
+                          .formatted(fieldName, getterName));
                 }
-                codeDto.append(
-                    field.getGetterInfo().optional()
-                        ? """
-                          this.%s = $TrackedValue.initialValueOf:T(instance.%s());
-                          """
-                            .formatted(fieldName, getterName)
-                        : """
-                          this.%s = $TrackedValue.initialValue:T(instance.%s());
-                          """
-                            .formatted(fieldName, getterName));
               });
       // If no getter available - cannot initialize this field
       // Leave it unset (will use unsetValue() from field initializer)

@@ -298,6 +298,29 @@ public @interface SimpleBuilder {
      */
     AccessModifier methodAccess() default AccessModifier.PUBLIC;
 
+    /**
+     * Generate the builder class as {@code final}, preventing subclassing. <br>
+     * Builders are not designed for inheritance: overriding a delegating helper method would
+     * silently change the behaviour of the methods delegating to it.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * @SimpleBuilder(options = @SimpleBuilder.Options(generateFinalBuilder = OptionState.ENABLED))
+     * public class PersonDto { ... }
+     * }</pre>
+     *
+     * Results in:
+     *
+     * <pre>{@code
+     * public final class PersonDtoBuilder { ... }
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateFinalBuilder
+     */
+    OptionState generateFinalBuilder() default OptionState.UNSET;
+
     // === Collection Options ===
     /**
      * Generate helper methods with VarArgs for Lists and Sets. <br>
@@ -373,6 +396,60 @@ public @interface SimpleBuilder {
      * Compiler option: -Asimplebuilder.generateAddToCollectionHelpers
      */
     OptionState generateAddToCollectionHelpers() default OptionState.UNSET;
+
+    /**
+     * Generate addToFieldName overloads that accept a consumer of the element builder for List and
+     * Set fields whose element type has a usable builder. These overloads delegate to the direct
+     * addToFieldName helper and therefore also require {@link #generateAddToCollectionHelpers()} to
+     * be enabled.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * ProjectDto project = ProjectDtoBuilder.create()
+     *     .addToTasks(task -> task.title("Write documentation"))
+     *     .build();
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateAddByBuilderToCollectionHelpers
+     */
+    OptionState generateAddByBuilderToCollectionHelpers() default OptionState.UNSET;
+
+    /**
+     * Generate addToFieldName helper methods for Map fields. <br>
+     * Allows adding single entries in a fluent way.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * ProjectDto project = ProjectDtoBuilder.create()
+     *     .addToMetadata("author", "John Doe")
+     *     .build();
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateAddToMapHelpers
+     */
+    OptionState generateAddToMapHelpers() default OptionState.UNSET;
+
+    /**
+     * Generate addToFieldName overloads that accept a consumer of the value builder for Map fields
+     * whose value type has a usable builder. These overloads delegate to the direct addToFieldName
+     * helper and therefore also require {@link #generateAddToMapHelpers()} to be enabled.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * SponsorRegistryDto registry = SponsorRegistryDtoBuilder.create()
+     *     .addToSponsors("main", sponsor -> sponsor.name("ACME"))
+     *     .build();
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateAddByBuilderToMapHelpers
+     */
+    OptionState generateAddByBuilderToMapHelpers() default OptionState.UNSET;
 
     /**
      * Generate unboxed optional methods that accept the inner type T directly instead of {@code

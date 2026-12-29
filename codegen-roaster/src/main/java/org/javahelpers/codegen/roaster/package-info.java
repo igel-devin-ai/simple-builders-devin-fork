@@ -32,17 +32,16 @@
  * <ul>
  *   <li>{@link org.javahelpers.codegen.roaster.RoasterCodeGenerator} - Main code generator that
  *       creates target classes
- *   <li>{@link org.javahelpers.codegen.roaster.RoasterMapper} - Utility for mapping DTOs to Java
- *       source strings
  * </ul>
  *
- * <p>Exception classes are organized in separate packages:
+ * <p>Backend-independent rendering of model types into Java source text lives in {@link
+ * org.javahelpers.codegen.render.JavaSourceRenderer} in codegen-core; exceptions are organized in
+ * separate packages:
  *
  * <ul>
  *   <li>{@link org.javahelpers.codegen.CodeGenerationException} - Exception for code generation
  *       errors
- *   <li>{@link org.javahelpers.codegen.roaster.exceptions.RoasterMapperException} - Exception for
- *       mapping errors
+ *   <li>{@link org.javahelpers.codegen.render.RendererException} - Exception for rendering errors
  * </ul>
  */
 package org.javahelpers.codegen.roaster;
