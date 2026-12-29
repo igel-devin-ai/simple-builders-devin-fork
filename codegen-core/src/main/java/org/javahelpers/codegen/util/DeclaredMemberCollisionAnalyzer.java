@@ -24,10 +24,8 @@
 
 package org.javahelpers.codegen.util;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
@@ -46,13 +44,12 @@ import org.javahelpers.codegen.model.type.TypeName;
  */
 final class DeclaredMemberCollisionAnalyzer {
 
-  /** A declared method with the lexical type path of its declaring scope, outermost type first. */
-  record DeclaredMethod(String name, List<String> declarationPath) {
+  /** A declared method with the lexical position of its declaring scope. */
+  record DeclaredMethod(String name, TypePath declarationPath) {
 
-    /** Whether the declaration scope encloses the usage scope lexically. */
-    boolean hidesIn(List<String> usageTypePath) {
-      return declarationPath.size() <= usageTypePath.size()
-          && usageTypePath.subList(0, declarationPath.size()).equals(declarationPath);
+    /** Whether the declaration scope encloses the usage position lexically. */
+    boolean hidesIn(TypePath usageTypePath) {
+      return declarationPath.encloses(usageTypePath);
     }
   }
 
@@ -86,15 +83,15 @@ final class DeclaredMemberCollisionAnalyzer {
     DeclaredMemberCollisionAnalyzer analyzer = new DeclaredMemberCollisionAnalyzer();
     String packageName = target.getPackageName() == null ? "" : target.getPackageName();
     analyzer.scanDeclaration(
-        target.getDeclaration(), List.of(target.getDeclaration().getName()), packageName);
+        target.getDeclaration(), TypePath.base(target.getDeclaration().getName()), packageName);
     Map<String, TypeName> typesBySimpleName = new LinkedHashMap<>();
     analyzer.types.forEach(type -> typesBySimpleName.put(type.getSimpleName(), type));
     return new DeclaredMembers(analyzer.methods, typesBySimpleName);
   }
 
   private void scanDeclaration(
-      TypeDeclarationDto declaration, List<String> typePath, String packageName) {
-    String typePathPrefix = String.join(".", typePath);
+      TypeDeclarationDto declaration, TypePath typePath, String packageName) {
+    String typePathPrefix = String.join(".", typePath.typeNames());
     String qualifiedName =
         packageName.isEmpty() ? typePathPrefix : packageName + "." + typePathPrefix;
     int prefixLength = qualifiedName.length() - declaration.getName().length() - 1;
@@ -114,20 +111,15 @@ final class DeclaredMemberCollisionAnalyzer {
     declaration
         .getNestedTypes()
         .forEach(
-            nested -> scanDeclaration(nested, append(typePath, nested.getName()), packageName));
+            nested ->
+                scanDeclaration(nested, TypePath.extend(typePath, nested.getName()), packageName));
   }
 
-  private void scanEnumConstant(EnumConstantDto constant, List<String> typePath) {
-    List<String> constantBodyPath = append(typePath, constant.getName());
+  private void scanEnumConstant(EnumConstantDto constant, TypePath typePath) {
+    TypePath constantBodyPath = TypePath.extend(typePath, constant.getName());
     constant
         .getMethods()
         .forEach(
             method -> methods.add(new DeclaredMethod(method.getMethodName(), constantBodyPath)));
-  }
-
-  private static List<String> append(List<String> path, String name) {
-    List<String> result = new ArrayList<>(path);
-    result.add(name);
-    return List.copyOf(result);
   }
 }

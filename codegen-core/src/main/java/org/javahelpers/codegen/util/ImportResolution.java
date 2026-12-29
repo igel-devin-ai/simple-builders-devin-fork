@@ -141,7 +141,7 @@ public final class ImportResolution {
    * @return rendering decision for the reference
    */
   StaticMethodRendering resolveStaticMethod(TypeName owner, String memberName) {
-    return resolveStaticMethod(owner, memberName, List.of());
+    return resolveStaticMethod(owner, memberName, new TypePath(List.of()));
   }
 
   /**
@@ -152,11 +152,11 @@ public final class ImportResolution {
    *
    * @param owner type declaring the static method
    * @param memberName simple name of the static method
-   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @param usageTypePath lexical position of the usage site
    * @return rendering decision for the reference
    */
   StaticMethodRendering resolveStaticMethod(
-      TypeName owner, String memberName, List<String> usageTypePath) {
+      TypeName owner, String memberName, TypePath usageTypePath) {
     boolean hidden =
         declaredMethods.stream()
             .anyMatch(method -> method.name().equals(memberName) && method.hidesIn(usageTypePath));
@@ -191,7 +191,7 @@ public final class ImportResolution {
    * @return source representation without owner type arguments
    */
   public String renderStaticMethodReference(TypeName owner, String memberName) {
-    return renderStaticMethodReference(owner, memberName, List.of());
+    return renderStaticMethodReference(owner, memberName, new TypePath(List.of()));
   }
 
   /**
@@ -200,11 +200,11 @@ public final class ImportResolution {
    *
    * @param owner type declaring the static method
    * @param memberName simple name of the static method
-   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @param usageTypePath lexical position of the usage site
    * @return source representation without owner type arguments
    */
   public String renderStaticMethodReference(
-      TypeName owner, String memberName, List<String> usageTypePath) {
+      TypeName owner, String memberName, TypePath usageTypePath) {
     return switch (resolveStaticMethod(owner, memberName, usageTypePath)) {
       case UNQUALIFIED -> memberName;
       case OWNER_QUALIFIED -> owner.getSimpleName() + "." + memberName;

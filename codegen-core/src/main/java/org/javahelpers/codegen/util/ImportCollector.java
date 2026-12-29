@@ -138,15 +138,14 @@ public class ImportCollector {
     // redundant exact imports of their package.
     target.getImports().forEach(this::categorizeUserImport);
     declaredMembers = DeclaredMemberCollisionAnalyzer.scan(target);
+    TypePath basePath = TypePath.base(target.getDeclaration().getName());
     collectDeclarationImports(
-        target.getDeclaration(),
-        Collections.newSetFromMap(new IdentityHashMap<>()),
-        List.of(target.getDeclaration().getName()));
+        target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()), basePath);
     return this;
   }
 
   private void collectDeclarationImports(
-      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited, List<String> typePath) {
+      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited, TypePath typePath) {
     if (!visited.add(declaration)) {
       return;
     }
@@ -166,13 +165,8 @@ public class ImportCollector {
     JavaSignatures.nestedTypes(declaration)
         .forEach(
             child ->
-                collectDeclarationImports(child, visited, appendPath(typePath, child.getName())));
-  }
-
-  private static List<String> appendPath(List<String> path, String name) {
-    List<String> result = new ArrayList<>(path);
-    result.add(name);
-    return List.copyOf(result);
+                collectDeclarationImports(
+                    child, visited, TypePath.extend(typePath, child.getName())));
   }
 
   /**
@@ -206,10 +200,10 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
-    return addMethodImports(method, List.of());
+    return addMethodImports(method, new TypePath(List.of()));
   }
 
-  private ImportCollector addMethodImports(MethodDto method, List<String> typePath) {
+  private ImportCollector addMethodImports(MethodDto method, TypePath typePath) {
     addJavadocImports(method.getJavadoc(), typePath);
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
@@ -231,7 +225,7 @@ public class ImportCollector {
    *
    * @param field the field to analyze
    */
-  private void addFieldImports(ClassFieldDto field, List<String> typePath) {
+  private void addFieldImports(ClassFieldDto field, TypePath typePath) {
     addJavadocImports(field.getJavadoc(), typePath);
     field.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
     addTypeImports(field.getFieldType());
@@ -244,7 +238,7 @@ public class ImportCollector {
    *
    * @param constructor the constructor to analyze
    */
-  private void addConstructorImports(ConstructorDto constructor, List<String> typePath) {
+  private void addConstructorImports(ConstructorDto constructor, TypePath typePath) {
     addJavadocImports(constructor.getJavadoc(), typePath);
     constructor.getParameters().forEach(this::addParameterImports);
     constructor.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
@@ -258,7 +252,7 @@ public class ImportCollector {
    *
    * @param code the code template to analyze, may be null
    */
-  private void addCodeImports(CodeTemplateDto code, List<String> typePath) {
+  private void addCodeImports(CodeTemplateDto code, TypePath typePath) {
     if (code == null) {
       return;
     }
@@ -274,14 +268,14 @@ public class ImportCollector {
     }
   }
 
-  private void addJavadocImports(JavadocDto javadoc, List<String> typePath) {
+  private void addJavadocImports(JavadocDto javadoc, TypePath typePath) {
     if (javadoc == null) {
       return;
     }
     addCodeImports(javadoc.getExampleUsageCodeBlock(), typePath);
   }
 
-  private void addExpressionImports(ValueExpression expression, List<String> typePath) {
+  private void addExpressionImports(ValueExpression expression, TypePath typePath) {
     if (expression == null) {
       return;
     }
@@ -293,10 +287,10 @@ public class ImportCollector {
   }
 
   private void addAnnotationImports(AnnotationDto annotation) {
-    addAnnotationImports(annotation, List.of());
+    addAnnotationImports(annotation, new TypePath(List.of()));
   }
 
-  private void addAnnotationImports(AnnotationDto annotation, List<String> typePath) {
+  private void addAnnotationImports(AnnotationDto annotation, TypePath typePath) {
     addTypeImports(annotation.getAnnotationType());
     annotation
         .getMembers()
@@ -464,7 +458,7 @@ public class ImportCollector {
     // facts of the compilation unit, however ineffective.
     Set<String> rootHiddenMembers =
         declaredMembers.methods().stream()
-            .filter(method -> method.declarationPath().size() == 1)
+            .filter(method -> method.declarationPath().typeNames().size() == 1)
             .map(DeclaredMemberCollisionAnalyzer.DeclaredMethod::name)
             .collect(Collectors.toSet());
     Set<StaticImport> rootHiddenImports =
@@ -901,7 +895,7 @@ public class ImportCollector {
   }
 
   /** A static method usage with the lexical type path of its usage site, outermost type first. */
-  private record StaticMethodUsage(TypeName owner, String memberName, List<String> usageTypePath) {}
+  private record StaticMethodUsage(TypeName owner, String memberName, TypePath usageTypePath) {}
 
   private record ImportCategories(
       Set<StaticImport> exactStaticImports,

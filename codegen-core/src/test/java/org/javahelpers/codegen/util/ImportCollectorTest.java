@@ -1345,7 +1345,7 @@ class ImportCollectorTest {
     assertEquals(
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
         resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", List.of("Dto", "Nested")),
+            TypeName.parse("alpha.Factory"), "of", new TypePath(List.of("Dto", "Nested"))),
         "hidden member renders owner-qualified even in nested scopes");
   }
 
@@ -1389,12 +1389,13 @@ class ImportCollectorTest {
         "static import survives because outer scopes still bind it");
     assertEquals(
         ImportResolution.StaticMethodRendering.UNQUALIFIED,
-        resolution.resolveStaticMethod(TypeName.parse("alpha.Factory"), "of", List.of("Dto")),
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", new TypePath(List.of("Dto"))),
         "usage in the outer scope keeps binding the unqualified member");
     assertEquals(
         ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
         resolution.resolveStaticMethod(
-            TypeName.parse("alpha.Factory"), "of", List.of("Dto", "Nested")),
+            TypeName.parse("alpha.Factory"), "of", new TypePath(List.of("Dto", "Nested"))),
         "usage inside the hidden nested scope renders owner-qualified");
   }
 

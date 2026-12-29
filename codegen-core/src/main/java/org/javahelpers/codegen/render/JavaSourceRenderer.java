@@ -44,6 +44,7 @@ import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.javahelpers.codegen.util.JavaLiterals;
+import org.javahelpers.codegen.util.TypePath;
 
 /**
  * Backend-independent renderer from codegen model types to Java source text.
@@ -255,7 +256,7 @@ public final class JavaSourceRenderer {
    * @return Java source representation of the value
    */
   public static String mapValueExpression(ValueExpression expression, ImportResolution resolution) {
-    return mapValueExpression(expression, resolution, List.of());
+    return mapValueExpression(expression, resolution, new TypePath(List.of()));
   }
 
   /**
@@ -265,11 +266,11 @@ public final class JavaSourceRenderer {
    *
    * @param expression value expression
    * @param resolution import bindings and qualification decisions for this compilation unit
-   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @param usageTypePath lexical position of the usage site
    * @return Java source representation of the value
    */
   public static String mapValueExpression(
-      ValueExpression expression, ImportResolution resolution, List<String> usageTypePath) {
+      ValueExpression expression, ImportResolution resolution, TypePath usageTypePath) {
     if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
       return resolveCodeTemplate(expression.getTemplate(), resolution, usageTypePath);
     }
@@ -347,7 +348,7 @@ public final class JavaSourceRenderer {
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(CodeTemplateDto codeDto, ImportResolution resolution) {
-    return resolveCodeTemplate(codeDto, resolution, List.of());
+    return resolveCodeTemplate(codeDto, resolution, new TypePath(List.of()));
   }
 
   /**
@@ -357,11 +358,11 @@ public final class JavaSourceRenderer {
    *
    * @param codeDto code template DTO
    * @param resolution import bindings and qualification decisions for this compilation unit
-   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @param usageTypePath lexical position of the usage site
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(
-      CodeTemplateDto codeDto, ImportResolution resolution, List<String> usageTypePath) {
+      CodeTemplateDto codeDto, ImportResolution resolution, TypePath usageTypePath) {
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
       String label = placeHolderValue.getLabel();

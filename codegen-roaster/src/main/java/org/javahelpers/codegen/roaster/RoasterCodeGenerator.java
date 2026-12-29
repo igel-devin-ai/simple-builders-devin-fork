@@ -77,6 +77,7 @@ import org.javahelpers.codegen.render.JavaSourceRenderer;
 import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.ImportResolution;
 import org.javahelpers.codegen.util.JavaSignatures;
+import org.javahelpers.codegen.util.TypePath;
 import org.jboss.forge.roaster.Roaster;
 import org.jboss.forge.roaster.model.source.AnnotationElementSource;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
@@ -190,7 +191,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             .getDeclaration()
             .accept(
                 new DeclarationRenderer(
-                    target, null, resolution, List.of(target.getDeclaration().getName())))
+                    target, null, resolution, TypePath.base(target.getDeclaration().getName())))
             .render();
     removeStarShadowedExactImports(source, resolution);
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);
@@ -291,13 +292,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private final TypeHolderSource<?> parent;
     private final ImportResolution resolution;
 
-    private final List<String> typePath;
+    private final TypePath typePath;
 
     private DeclarationRenderer(
         GenerationTargetDto target,
         TypeHolderSource<?> parent,
         ImportResolution resolution,
-        List<String> typePath) {
+        TypePath typePath) {
       this.target = target;
       this.parent = parent;
       this.resolution = resolution;
@@ -438,8 +439,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         }
       }
       for (TypeDeclarationDto nested : declaration.getNestedTypes()) {
-        List<String> nestedPath = new java.util.ArrayList<>(typePath);
-        nestedPath.add(nested.getName());
+        TypePath nestedPath = TypePath.extend(typePath, nested.getName());
         nested
             .accept(
                 new DeclarationRenderer(
