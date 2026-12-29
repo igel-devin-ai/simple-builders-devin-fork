@@ -255,8 +255,23 @@ public final class JavaSourceRenderer {
    * @return Java source representation of the value
    */
   public static String mapValueExpression(ValueExpression expression, ImportResolution resolution) {
+    return mapValueExpression(expression, resolution, List.of());
+  }
+
+  /**
+   * Maps a value expression to its Java source representation like {@link
+   * #mapValueExpression(ValueExpression, ImportResolution)}, with the lexical type path of the
+   * usage site deciding whether declared methods hide static-imported members.
+   *
+   * @param expression value expression
+   * @param resolution import bindings and qualification decisions for this compilation unit
+   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @return Java source representation of the value
+   */
+  public static String mapValueExpression(
+      ValueExpression expression, ImportResolution resolution, List<String> usageTypePath) {
     if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
-      return resolveCodeTemplate(expression.getTemplate(), resolution);
+      return resolveCodeTemplate(expression.getTemplate(), resolution, usageTypePath);
     }
     if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
       // nested annotations render recursively, including their typed members
@@ -332,6 +347,21 @@ public final class JavaSourceRenderer {
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(CodeTemplateDto codeDto, ImportResolution resolution) {
+    return resolveCodeTemplate(codeDto, resolution, List.of());
+  }
+
+  /**
+   * Resolves the JavaPoet-style named template used in CodeTemplateDto to plain Java source code
+   * like {@link #resolveCodeTemplate(CodeTemplateDto, ImportResolution)}, with the lexical type
+   * path of the usage site deciding whether declared methods hide static-imported members.
+   *
+   * @param codeDto code template DTO
+   * @param resolution import bindings and qualification decisions for this compilation unit
+   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @return resolved Java source code
+   */
+  public static String resolveCodeTemplate(
+      CodeTemplateDto codeDto, ImportResolution resolution, List<String> usageTypePath) {
     String code = codeDto.getCodeFormat();
     for (MethodCodePlaceholder<?> placeHolderValue : codeDto.getCodeArguments()) {
       String label = placeHolderValue.getLabel();
@@ -342,7 +372,7 @@ public final class JavaSourceRenderer {
       } else if (placeHolderValue instanceof MethodCodeStaticMethodReference methodReference) {
         TypeName owner = methodReference.getValue();
         String methodName = methodReference.getMethodName();
-        String reference = resolution.renderStaticMethodReference(owner, methodName);
+        String reference = resolution.renderStaticMethodReference(owner, methodName, usageTypePath);
         code = code.replace("$" + label + ":T", reference);
       } else if (placeHolderValue instanceof MethodCodeTypePlaceholder typePlaceholder) {
         code = code.replace("$" + label + ":T", mapType(typePlaceholder.getValue(), resolution));

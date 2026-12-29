@@ -26,6 +26,7 @@ package org.javahelpers.codegen.util;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -59,6 +60,7 @@ public final class ImportResolution {
   private final CollidingSimpleNames collisions;
   private final Map<String, String> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
+  private final Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods;
 
   /**
    * Creates a resolution from the effective imports and the binding metadata computed by {@link
@@ -75,10 +77,20 @@ public final class ImportResolution {
       CollidingSimpleNames collisions,
       Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners) {
+    this(imports, collisions, exactStaticOwnersByMember, wildcardStaticOwners, Set.of());
+  }
+
+  ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      Map<String, String> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners,
+      Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
     this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
     this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
+    this.declaredMethods = declaredMethods;
   }
 
   /**
@@ -103,6 +115,30 @@ public final class ImportResolution {
    * @return rendering decision for the reference
    */
   StaticMethodRendering resolveStaticMethod(TypeName owner, String memberName) {
+    return resolveStaticMethod(owner, memberName, List.of());
+  }
+
+  /**
+   * Resolves how a structured static-method reference at a usage site must be rendered. A method
+   * declared in the generated compilation unit hides the static-imported member in its own scope
+   * and lexically nested scopes, so a usage inside such a scope can never bind the unqualified
+   * member even when its import wins or a wildcard covers it.
+   *
+   * @param owner type declaring the static method
+   * @param memberName simple name of the static method
+   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @return rendering decision for the reference
+   */
+  StaticMethodRendering resolveStaticMethod(
+      TypeName owner, String memberName, List<String> usageTypePath) {
+    boolean hidden =
+        declaredMethods.stream()
+            .anyMatch(method -> method.name().equals(memberName) && method.hidesIn(usageTypePath));
+    if (hidden) {
+      return isFullyQualified(owner)
+          ? StaticMethodRendering.FULLY_QUALIFIED
+          : StaticMethodRendering.OWNER_QUALIFIED;
+    }
     String ownerName = owner.getRawQualifiedName();
     String exactOwner = exactStaticOwnersByMember.get(memberName);
     if (ownerName.equals(exactOwner)) {
@@ -129,7 +165,21 @@ public final class ImportResolution {
    * @return source representation without owner type arguments
    */
   public String renderStaticMethodReference(TypeName owner, String memberName) {
-    return switch (resolveStaticMethod(owner, memberName)) {
+    return renderStaticMethodReference(owner, memberName, List.of());
+  }
+
+  /**
+   * Renders a structured static-method reference at a usage site using the resolved import
+   * bindings.
+   *
+   * @param owner type declaring the static method
+   * @param memberName simple name of the static method
+   * @param usageTypePath lexical type path of the usage site, outermost type first
+   * @return source representation without owner type arguments
+   */
+  public String renderStaticMethodReference(
+      TypeName owner, String memberName, List<String> usageTypePath) {
+    return switch (resolveStaticMethod(owner, memberName, usageTypePath)) {
       case UNQUALIFIED -> memberName;
       case OWNER_QUALIFIED -> owner.getSimpleName() + "." + memberName;
       case FULLY_QUALIFIED -> owner.getRawQualifiedName() + "." + memberName;

@@ -186,7 +186,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         new ImportCollector(target.getTypeName(), logger).collectImports(target);
     ImportResolution resolution = collector.generateImportResolution();
     JavaSource<?> source =
-        target.getDeclaration().accept(new DeclarationRenderer(target, null, resolution)).render();
+        target
+            .getDeclaration()
+            .accept(
+                new DeclarationRenderer(
+                    target, null, resolution, List.of(target.getDeclaration().getName())))
+            .render();
     removeStarShadowedExactImports(source, resolution);
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);
     return source;
@@ -286,11 +291,22 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private final TypeHolderSource<?> parent;
     private final ImportResolution resolution;
 
+    private final List<String> typePath;
+
     private DeclarationRenderer(
         GenerationTargetDto target, TypeHolderSource<?> parent, ImportResolution resolution) {
+      this(target, parent, resolution, List.of());
+    }
+
+    private DeclarationRenderer(
+        GenerationTargetDto target,
+        TypeHolderSource<?> parent,
+        ImportResolution resolution,
+        List<String> typePath) {
       this.target = target;
       this.parent = parent;
       this.resolution = resolution;
+      this.typePath = typePath;
     }
 
     private boolean isTopLevel() {
@@ -427,8 +443,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         }
       }
       for (TypeDeclarationDto nested : declaration.getNestedTypes()) {
+        List<String> nestedPath = new java.util.ArrayList<>(typePath);
+        nestedPath.add(nested.getName());
         nested
-            .accept(new DeclarationRenderer(target, (TypeHolderSource<?>) source, resolution))
+            .accept(
+                new DeclarationRenderer(
+                    target, (TypeHolderSource<?>) source, resolution, nestedPath))
             .render();
         if (isTopLevel()) {
           logger.debug("Generated nested type: %s", nested.getName());
@@ -610,7 +630,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
               .getDefaultValue()
               .setLiteral(
                   JavaSourceRenderer.mapValueExpression(
-                      annotationElement.getDefaultValue(), resolution));
+                      annotationElement.getDefaultValue(), resolution, typePath));
         }
         applyJavadoc(element, methodDto.getJavadoc());
         applyAnnotations(element, methodDto.getAnnotations());
@@ -634,7 +654,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         if (!constant.getArguments().isEmpty()) {
           constantSource.setConstructorArguments(
               constant.getArguments().stream()
-                  .map(argument -> JavaSourceRenderer.mapValueExpression(argument, resolution))
+                  .map(
+                      argument ->
+                          JavaSourceRenderer.mapValueExpression(argument, resolution, typePath))
                   .toArray(String[]::new));
         }
         for (ClassFieldDto field : constant.getFields()) {
@@ -707,7 +729,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       } else if (methodDto.getMethodCodeDto() != null
           && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat())) {
         method.setBody(
-            JavaSourceRenderer.resolveCodeTemplate(methodDto.getMethodCodeDto(), resolution));
+            JavaSourceRenderer.resolveCodeTemplate(
+                methodDto.getMethodCodeDto(), resolution, typePath));
       } else {
         method.setAbstract(true);
       }
@@ -864,7 +887,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         method.setBody("");
         return;
       }
-      method.setBody(JavaSourceRenderer.resolveCodeTemplate(codeDto, resolution));
+      method.setBody(JavaSourceRenderer.resolveCodeTemplate(codeDto, resolution, typePath));
     }
 
     private MethodSource<?> createMethod(MethodHolderSource<?> source, MethodDto methodDto) {
@@ -943,7 +966,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private void applyLiteralInitializer(FieldSource<?> field, ValueExpression literalInitializer) {
       if (literalInitializer != null) {
         field.setLiteralInitializer(
-            JavaSourceRenderer.mapValueExpression(literalInitializer, resolution));
+            JavaSourceRenderer.mapValueExpression(literalInitializer, resolution, typePath));
       }
     }
 
@@ -975,7 +998,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       JavadocCodeBlockDto codeBlock = javadoc.getExampleUsageCodeBlock();
       if (codeBlock != null && codeBlock.hasCode()) {
         // Resolve placeholders in the code block
-        String resolvedCode = JavaSourceRenderer.resolveCodeTemplate(codeBlock, resolution);
+        String resolvedCode =
+            JavaSourceRenderer.resolveCodeTemplate(codeBlock, resolution, typePath);
         // Pre-prefix every line of the code body with " * " so it survives Roaster's
         // preformatted-block handling (Roaster does not auto-add asterisk prefix inside <pre>).
         String prefixedCode =

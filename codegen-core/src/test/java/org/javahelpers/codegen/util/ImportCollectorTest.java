@@ -1314,6 +1314,144 @@ class ImportCollectorTest {
     }
   }
 
+  @Test
+  void rootDeclaredMethodHidesStaticImportInEveryScope() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(m -> m.methodName("of").methodCodeDto(c -> c.codeFormat("")))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+
+    // the declared method 'of' at the root scope hides the static-imported member everywhere in
+    // the compilation unit, so the ineffective exact import is dropped and the owner type is
+    // imported for the qualified rendering instead
+    assertEquals(
+        List.of("alpha.Factory"),
+        importDescriptions(classDef),
+        "root-hidden exact static import is dropped, owner type imported for qualified rendering");
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", List.of("Dto", "Nested")),
+        "hidden member renders owner-qualified even in nested scopes");
+  }
+
+  @Test
+  void nestedDeclaredMethodHidesStaticImportOnlyInNestedScope() {
+    ClassDeclarationDto nested =
+        ClassDeclarationDtoBuilder.create()
+            .name("Nested")
+            .method(m -> m.methodName("of").methodCodeDto(c -> c.codeFormat("")))
+            .method(
+                m ->
+                    m.methodName("inner")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .build();
+    ClassDeclarationDtoBuilder builder =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("outer")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")));
+    GenerationTargetDto classDef = builder.buildTarget();
+    ((org.javahelpers.codegen.model.declaration.ClassDeclarationDto) classDef.getDeclaration())
+        .getNestedTypes()
+        .add(nested);
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+
+    // the exact static import stays effective: hiding is limited to the nested scope
+    assertTrue(
+        resolution.getImports().stream()
+            .anyMatch(i -> i.isStatic() && i.getFullyQualifiedName().equals("alpha.Factory.of")),
+        "static import survives because outer scopes still bind it");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.Factory"), "of", List.of("Dto")),
+        "usage in the outer scope keeps binding the unqualified member");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(
+            TypeName.parse("alpha.Factory"), "of", List.of("Dto", "Nested")),
+        "usage inside the hidden nested scope renders owner-qualified");
+  }
+
+  @Test
+  void hiddenUsageForcesFallbackOwnerImportAlthoughStaticImportSurvives() {
+    ClassDeclarationDto nested =
+        ClassDeclarationDtoBuilder.create()
+            .name("Nested")
+            .method(m -> m.methodName("of").methodCodeDto(c -> c.codeFormat("")))
+            .method(
+                m ->
+                    m.methodName("inner")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .build();
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create().packageName("com.example").name("Dto").buildTarget();
+    ((org.javahelpers.codegen.model.declaration.ClassDeclarationDto) classDef.getDeclaration())
+        .getNestedTypes()
+        .add(nested);
+
+    // the usage inside the hidden scope renders owner-qualified, so the owner type must be
+    // importable even though the static import itself survives for outer scopes
+    assertEquals(
+        List.of("static alpha.Factory.of", "alpha.Factory"),
+        importDescriptions(classDef),
+        "owner type import appears for the usage inside the hidden scope");
+  }
+
+  @Test
+  void recordComponentAccessorHidesStaticImport() {
+    GenerationTargetDto classDef =
+        org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .component(c -> c.fieldName("of").fieldType(String.class))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+
+    // the implicit accessor of the record component hides the static-imported member at the root
+    // scope, so the ineffective exact import is dropped
+    assertEquals(
+        List.of("alpha.Factory"),
+        importDescriptions(classDef),
+        "implicit record component accessor hides the static import at root scope");
+  }
+
   private static ImportCollector collectTypes(ImportCollector collector, TypeName... types) {
     var builder = ClassDeclarationDtoBuilder.create().packageName("test").name("Target");
     for (int i = 0; i < types.length; i++) {
