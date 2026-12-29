@@ -106,9 +106,6 @@ public class ImportCollector {
 
   private final ProcessingLogger logger;
 
-  /** A static method usage with the lexical type path of its usage site, outermost type first. */
-  private record StaticMethodUsage(TypeName owner, String memberName, List<String> usageTypePath) {}
-
   // Usage sites are load-bearing for import minimality: whether a hidden member's owner type
   // needs a fallback import depends on whether a usage is actually located inside a hidden
   // scope — usages in outer scopes keep binding the unqualified member and need no owner import.
@@ -902,6 +899,9 @@ public class ImportCollector {
           && !Objects.equals(winningTypes.get(simpleName), qualifiedName);
     }
   }
+
+  /** A static method usage with the lexical type path of its usage site, outermost type first. */
+  private record StaticMethodUsage(TypeName owner, String memberName, List<String> usageTypePath) {}
 
   private record ImportCategories(
       Set<StaticImport> exactStaticImports,
