@@ -53,129 +53,6 @@ class DefaultValueTest {
     return ProcessorTestUtils.createCompiler().compile(sourceFiles);
   }
 
-  private static Stream<Arguments> constructorDefaultCases() {
-    return Stream.of(
-        Arguments.of(
-            "ProductRecord",
-            """
-            package test;
-
-            import org.javahelpers.simple.builders.core.annotations.Default;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-
-            @SimpleBuilder
-            public record ProductRecord(
-                String name,
-                double price,
-                @Default("GENERAL") String category) {}
-            """,
-            """
-        public ProductRecord build() {
-          assertRequiredFieldIsSet("price", this.price);
-          assertNonNullIfSet("price", this.price);
-          ProductRecord result = new ProductRecord(this.name.value(), this.price.value(), this.category.valueOr("GENERAL"));
-          return result;
-        }
-        """),
-        Arguments.of(
-            "MetricRecord",
-            """
-            package test;
-
-            import org.javahelpers.simple.builders.core.annotations.Default;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-
-            @SimpleBuilder
-            public record MetricRecord(
-                String name,
-                @Default("0.0") double price,
-                @Default("0") int quantity) {}
-            """,
-            """
-         public MetricRecord build() {
-           MetricRecord result = new MetricRecord(this.name.value(), this.price.valueOr(0.0), this.quantity.valueOr(0));
-           return result;
-         }
-        """),
-        Arguments.of(
-            "CharRecord",
-            """
-            package test;
-
-            import org.javahelpers.simple.builders.core.annotations.Default;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-
-            @SimpleBuilder
-            public record CharRecord(
-                String name,
-                @Default("X") char grade) {}
-            """,
-            """
-        public CharRecord build() {
-          CharRecord result = new CharRecord(this.name.value(), this.grade.valueOr('X'));
-          return result;
-        }
-        """),
-        Arguments.of(
-            "PlainRecord",
-            """
-            package test;
-
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-
-            @SimpleBuilder
-            public record PlainRecord(String name, Integer age) {}
-            """,
-            """
-        public PlainRecord build() {
-          PlainRecord result = new PlainRecord(this.name.value(), this.age.value());
-          return result;
-        }
-        """),
-        Arguments.of(
-            "EnumDefaultRecord",
-            """
-            package test;
-
-            import org.javahelpers.simple.builders.core.annotations.Default;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-
-            @SimpleBuilder
-            public record EnumDefaultRecord(
-                String name,
-                @Default("ACTIVE") Status status) {}
-
-            enum Status { ACTIVE, INACTIVE, PENDING }
-            """,
-            """
-        public EnumDefaultRecord build() {
-          EnumDefaultRecord result = new EnumDefaultRecord(this.name.value(), this.status.valueOr(Status.ACTIVE));
-          return result;
-        }
-        """),
-        Arguments.of(
-            "EnumQualifiedDefaultRecord",
-            """
-            package test;
-
-            import org.javahelpers.simple.builders.core.annotations.Default;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-
-            @SimpleBuilder
-            public record EnumQualifiedDefaultRecord(
-                String name,
-                @Default("Priority.HIGH") Priority priority) {}
-
-            enum Priority { LOW, MEDIUM, HIGH }
-            """,
-            """
-        public EnumQualifiedDefaultRecord build() {
-          EnumQualifiedDefaultRecord result = new EnumQualifiedDefaultRecord(this.name.value(), this.priority.valueOr(Priority.HIGH));
-          return result;
-        }
-        """));
-  }
-
   @ParameterizedTest
   @MethodSource("constructorDefaultCases")
   void constructorDefaultCases_generateExpectedBuildMethod(
@@ -537,5 +414,128 @@ class DefaultValueTest {
             FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType),
             new ImportCollector(new TypeName("test", "Target"), SinkProcessingLogger.noop())
                 .generateImportResolution()));
+  }
+
+  private static Stream<Arguments> constructorDefaultCases() {
+    return Stream.of(
+        Arguments.of(
+            "ProductRecord",
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.Default;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public record ProductRecord(
+                String name,
+                double price,
+                @Default("GENERAL") String category) {}
+            """,
+            """
+        public ProductRecord build() {
+          assertRequiredFieldIsSet("price", this.price);
+          assertNonNullIfSet("price", this.price);
+          ProductRecord result = new ProductRecord(this.name.value(), this.price.value(), this.category.valueOr("GENERAL"));
+          return result;
+        }
+        """),
+        Arguments.of(
+            "MetricRecord",
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.Default;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public record MetricRecord(
+                String name,
+                @Default("0.0") double price,
+                @Default("0") int quantity) {}
+            """,
+            """
+         public MetricRecord build() {
+           MetricRecord result = new MetricRecord(this.name.value(), this.price.valueOr(0.0), this.quantity.valueOr(0));
+           return result;
+         }
+        """),
+        Arguments.of(
+            "CharRecord",
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.Default;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public record CharRecord(
+                String name,
+                @Default("X") char grade) {}
+            """,
+            """
+        public CharRecord build() {
+          CharRecord result = new CharRecord(this.name.value(), this.grade.valueOr('X'));
+          return result;
+        }
+        """),
+        Arguments.of(
+            "PlainRecord",
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public record PlainRecord(String name, Integer age) {}
+            """,
+            """
+        public PlainRecord build() {
+          PlainRecord result = new PlainRecord(this.name.value(), this.age.value());
+          return result;
+        }
+        """),
+        Arguments.of(
+            "EnumDefaultRecord",
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.Default;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public record EnumDefaultRecord(
+                String name,
+                @Default("ACTIVE") Status status) {}
+
+            enum Status { ACTIVE, INACTIVE, PENDING }
+            """,
+            """
+        public EnumDefaultRecord build() {
+          EnumDefaultRecord result = new EnumDefaultRecord(this.name.value(), this.status.valueOr(Status.ACTIVE));
+          return result;
+        }
+        """),
+        Arguments.of(
+            "EnumQualifiedDefaultRecord",
+            """
+            package test;
+
+            import org.javahelpers.simple.builders.core.annotations.Default;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+            @SimpleBuilder
+            public record EnumQualifiedDefaultRecord(
+                String name,
+                @Default("Priority.HIGH") Priority priority) {}
+
+            enum Priority { LOW, MEDIUM, HIGH }
+            """,
+            """
+        public EnumQualifiedDefaultRecord build() {
+          EnumQualifiedDefaultRecord result = new EnumQualifiedDefaultRecord(this.name.value(), this.priority.valueOr(Priority.HIGH));
+          return result;
+        }
+        """));
   }
 }
