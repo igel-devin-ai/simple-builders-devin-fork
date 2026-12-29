@@ -43,6 +43,32 @@ import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
  * ({@code of()}), owner-qualified ({@code Factory.of()}) or fully qualified ({@code
  * alpha.Factory.of()}), and for every type reference whether it may use the simple name or must be
  * fully qualified.
+ *
+ * <p>Static-method rendering additionally depends on the lexical position of the usage, because a
+ * method declared in the generated compilation unit hides a static-imported member of the same
+ * simple name in its own scope and lexically nested scopes. The same reference can therefore render
+ * differently in two methods of one unit:
+ *
+ * <pre>{@code
+ * import static alpha.Factory.of;
+ *
+ * class Dto {
+ *   void outer() {
+ *     Object value = of();            // binds the import — nothing hides it here
+ *   }
+ *   class Nested {
+ *     String of() { return "x"; }     // hides the import in Nested's scope
+ *     void inner() {
+ *       Object value = Factory.of();  // must render qualified HERE
+ *     }
+ *   }
+ * }
+ * }</pre>
+ *
+ * <p>The usage type path passed to {@link #renderStaticMethodReference(TypeName, String,
+ * java.util.List)} is the minimal encoding of that position — the chain of type names from the root
+ * type to the usage scope, outermost first — matched structurally against the hiding declaration's
+ * position.
  */
 public final class ImportResolution {
 
