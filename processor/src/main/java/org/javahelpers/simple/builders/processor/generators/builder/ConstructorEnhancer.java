@@ -119,11 +119,6 @@ public class ConstructorEnhancer implements BuilderEnhancer {
           .getGetterName()
           .ifPresent(
               getterName -> {
-                if (field.getGetterInfo().optional()) {
-                  codeDto.addStaticMethodArgument(
-                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
-                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
-                }
                 // Field has a getter - use it
                 if (field.isNonNullable() && !(field.getFieldType() instanceof TypeNamePrimitive)) {
                   // Non-nullable non-primitive field - validate not null
