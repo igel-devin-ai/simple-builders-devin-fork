@@ -26,7 +26,6 @@ package org.javahelpers.codegen.util;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -141,7 +140,7 @@ public final class ImportResolution {
    * @return rendering decision for the reference
    */
   StaticMethodRendering resolveStaticMethod(TypeName owner, String memberName) {
-    return resolveStaticMethod(owner, memberName, new TypePath(List.of()));
+    return resolveStaticMethod(owner, memberName, TypePath.empty());
   }
 
   /**
@@ -191,7 +190,7 @@ public final class ImportResolution {
    * @return source representation without owner type arguments
    */
   public String renderStaticMethodReference(TypeName owner, String memberName) {
-    return renderStaticMethodReference(owner, memberName, new TypePath(List.of()));
+    return renderStaticMethodReference(owner, memberName, TypePath.empty());
   }
 
   /**

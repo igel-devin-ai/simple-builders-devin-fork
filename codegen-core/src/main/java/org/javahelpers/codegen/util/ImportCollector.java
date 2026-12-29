@@ -200,7 +200,7 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
-    return addMethodImports(method, new TypePath(List.of()));
+    return addMethodImports(method, TypePath.empty());
   }
 
   private ImportCollector addMethodImports(MethodDto method, TypePath typePath) {
@@ -287,7 +287,7 @@ public class ImportCollector {
   }
 
   private void addAnnotationImports(AnnotationDto annotation) {
-    addAnnotationImports(annotation, new TypePath(List.of()));
+    addAnnotationImports(annotation, TypePath.empty());
   }
 
   private void addAnnotationImports(AnnotationDto annotation, TypePath typePath) {

@@ -256,7 +256,7 @@ public final class JavaSourceRenderer {
    * @return Java source representation of the value
    */
   public static String mapValueExpression(ValueExpression expression, ImportResolution resolution) {
-    return mapValueExpression(expression, resolution, new TypePath(List.of()));
+    return mapValueExpression(expression, resolution, TypePath.empty());
   }
 
   /**
@@ -348,7 +348,7 @@ public final class JavaSourceRenderer {
    * @return resolved Java source code
    */
   public static String resolveCodeTemplate(CodeTemplateDto codeDto, ImportResolution resolution) {
-    return resolveCodeTemplate(codeDto, resolution, new TypePath(List.of()));
+    return resolveCodeTemplate(codeDto, resolution, TypePath.empty());
   }
 
   /**

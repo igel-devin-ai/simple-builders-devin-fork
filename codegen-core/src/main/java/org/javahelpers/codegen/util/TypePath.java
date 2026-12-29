@@ -43,6 +43,16 @@ public record TypePath(List<String> typeNames) {
   }
 
   /**
+   * The empty path for positions outside any known type scope — the conservative fallback of API
+   * entry points without position information, where no declared member hides anything.
+   *
+   * @return the empty path
+   */
+  public static TypePath empty() {
+    return new TypePath(List.of());
+  }
+
+  /**
    * Starts a path at the root type of the compilation unit.
    *
    * @param rootTypeName simple name of the compilation unit's root type
