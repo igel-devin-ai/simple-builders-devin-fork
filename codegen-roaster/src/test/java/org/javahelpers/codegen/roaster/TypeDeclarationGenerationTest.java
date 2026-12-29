@@ -1686,11 +1686,9 @@ class TypeDeclarationGenerationTest {
         import alpha.Factory;
 
         class Dto {
-
           String of() {
             return "x";
           }
-
           void use() {
             Object value = Factory.of();
           }
@@ -1750,17 +1748,14 @@ class TypeDeclarationGenerationTest {
         import alpha.Factory;
 
         class Dto {
-
           void outer() {
             Object value = of();
           }
 
           class Nested {
-
             public String of() {
               return "x";
             }
-
             public void inner() {
               Object value = Factory.of();
             }
@@ -1830,13 +1825,11 @@ class TypeDeclarationGenerationTest {
         import beta.Util;
 
         class Dto {
-
           String format(String format, String argument) {
             return alpha.Strings.format(format, argument);
           }
 
           class Strings {
-
             public String format(String format, String argument) {
               return Util.format(format, argument);
             }
