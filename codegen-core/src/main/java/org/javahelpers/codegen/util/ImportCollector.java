@@ -83,7 +83,7 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
  *       add*} methods), with one shared traversal collecting import candidates from types,
  *       annotations and annotation member values.
  *   <li><b>Resolution</b> — the terminal collision analysis ({@link #generateImportResolution}):
- *       winner selection, dropping of losing exact static imports and computation of the {@link
+ *       winner selection, removal of losing exact static imports and computation of the {@link
  *       ImportResolution} backends render against.
  * </ol>
  */
@@ -108,7 +108,7 @@ public class ImportCollector {
    * Creates a new ImportCollector for the specified type with debug diagnostics.
    *
    * @param currentType the type of the class being generated
-   * @param logger logger receiving debug output for dropped or ineffective imports (not null)
+   * @param logger logger receiving debug output for removed or ineffective imports (not null)
    */
   public ImportCollector(TypeName currentType, ProcessingLogger logger) {
     this.currentType = requireNonNull(currentType, "currentType cannot be null");
@@ -417,14 +417,14 @@ public class ImportCollector {
 
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
     Map<String, String> exactOwners = selectExactStaticWinners(candidates, userImports);
-    Set<StaticImport> droppedStaticImports = dropLosingExactStaticImports(candidates, exactOwners);
+    Set<StaticImport> removedStaticImports = removeLosingStaticCandidates(candidates, exactOwners);
 
     // 2. On-demand owners may supply unqualified members only when no exact import binds them.
     Set<String> wildcardOwners = collectWildcardStaticOwners(candidates, userImports);
 
     // 3. Losing static references need owner imports when their owner names remain unambiguous.
     Map<TypeName, Set<RegularImport>> fallbackImports =
-        collectFallbackOwnerImports(droppedStaticImports);
+        collectFallbackOwnerImports(removedStaticImports);
 
     // 4. Count all fallback owners first so competing owners cannot each appear unique.
     // Star-covered usages take part as occupants of their simple name, although they are
@@ -438,8 +438,8 @@ public class ImportCollector {
     CollidingSimpleNames collisions =
         computeCollidingSimpleNames(
             candidates, userImports, typesBySimpleName, starCoveredTypeUsages);
-    Set<RegularImport> droppedTypeImports =
-        dropCollidingTypeImports(eligibleCandidates, collisions);
+    Set<RegularImport> removedTypeImports =
+        removeCollidingTypeCandidates(eligibleCandidates, collisions);
 
     // 6. Log after all decisions so diagnostics name the actual replacement rendering.
     Set<ImportStatement> effectiveImports = new LinkedHashSet<>(userImports.exactStaticImports());
@@ -455,7 +455,7 @@ public class ImportCollector {
             exactOwners,
             wildcardOwners,
             Set.copyOf(starTypePackages));
-    logDroppedImports(droppedStaticImports, droppedTypeImports, result);
+    logRemovedImports(removedStaticImports, removedTypeImports, result);
     return result;
   }
 
@@ -503,27 +503,27 @@ public class ImportCollector {
     return exactOwners;
   }
 
-  private static Set<StaticImport> dropLosingExactStaticImports(
+  private static Set<StaticImport> removeLosingStaticCandidates(
       ImportCategories candidates, Map<String, String> exactOwners) {
-    Set<StaticImport> droppedStaticImports = new LinkedHashSet<>();
+    Set<StaticImport> removedStaticImports = new LinkedHashSet<>();
     for (StaticImport staticImport : candidates.exactStaticImports()) {
       if (!staticImport
           .getType()
           .getRawQualifiedName()
           .equals(exactOwners.get(staticImport.getMemberName()))) {
-        droppedStaticImports.add(staticImport);
+        removedStaticImports.add(staticImport);
       }
     }
-    candidates.exactStaticImports().removeAll(droppedStaticImports);
-    return droppedStaticImports;
+    candidates.exactStaticImports().removeAll(removedStaticImports);
+    return removedStaticImports;
   }
 
   private Map<TypeName, Set<RegularImport>> collectFallbackOwnerImports(
-      Set<StaticImport> droppedStaticImports) {
+      Set<StaticImport> removedStaticImports) {
     Map<TypeName, Set<RegularImport>> fallbackImports = new LinkedHashMap<>();
-    for (StaticImport dropped : droppedStaticImports) {
+    for (StaticImport removed : removedStaticImports) {
       fallbackImports.computeIfAbsent(
-          dropped.getType(),
+          removed.getType(),
           owner -> {
             ImportCollector ownerCollector = new ImportCollector(currentType, logger);
             ownerCollector.addTypeImports(owner);
@@ -568,43 +568,43 @@ public class ImportCollector {
         .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
-  private static Set<RegularImport> dropCollidingTypeImports(
+  private static Set<RegularImport> removeCollidingTypeCandidates(
       Set<RegularImport> eligibleCandidates, CollidingSimpleNames collisions) {
-    Set<RegularImport> droppedTypeImports = new LinkedHashSet<>();
+    Set<RegularImport> removedTypeImports = new LinkedHashSet<>();
     for (RegularImport regularImport : eligibleCandidates) {
       if (collisions.isFullyQualified(regularImport.getType())) {
-        droppedTypeImports.add(regularImport);
+        removedTypeImports.add(regularImport);
       }
     }
-    eligibleCandidates.removeAll(droppedTypeImports);
-    return droppedTypeImports;
+    eligibleCandidates.removeAll(removedTypeImports);
+    return removedTypeImports;
   }
 
   /**
    * Explains the final rendering after both static-member and owner-type collisions are resolved.
    */
-  private void logDroppedImports(
+  private void logRemovedImports(
       Set<StaticImport> staticImports, Set<RegularImport> typeImports, ImportResolution result) {
-    for (StaticImport dropped : staticImports) {
-      TypeName owner = dropped.getType();
+    for (StaticImport removed : staticImports) {
+      TypeName owner = removed.getType();
       boolean fullyQualified = result.isFullyQualified(owner);
       String ownerName = fullyQualified ? owner.getRawQualifiedName() : owner.getSimpleName();
       logger.debug(
           "Dropping import static %s: another exact owner wins member '%s' in sorted order;"
               + " rendering %s as %s.%s()",
-          dropped.getFullyQualifiedName(),
-          dropped.getMemberName(),
+          removed.getFullyQualifiedName(),
+          removed.getMemberName(),
           fullyQualified ? "fully qualified" : "owner-qualified",
           ownerName,
-          dropped.getMemberName());
+          removed.getMemberName());
     }
-    for (RegularImport dropped : typeImports) {
+    for (RegularImport removed : typeImports) {
       logger.debug(
           "Dropping import %s: another type wins simple name '%s' in sorted order; rendering fully"
               + " qualified as %s",
-          dropped.getFullyQualifiedName(),
-          dropped.getType().getSimpleName(),
-          dropped.getFullyQualifiedName());
+          removed.getFullyQualifiedName(),
+          removed.getType().getSimpleName(),
+          removed.getFullyQualifiedName());
     }
   }
 
@@ -630,8 +630,8 @@ public class ImportCollector {
             result.addCollision(simpleName);
             // Two levels before the sorted fallback: a user-declared exact import wins first —
             // exact beats wildcard per Java precedence and deliberate beats auto-collected. Then
-            // a star-covered usage occupies its simple name: the star import cannot be dropped,
-            // so a competing auto-collected exact import can never win and is dropped like any
+            // a star-covered usage occupies its simple name: the star import cannot be removed,
+            // so a competing auto-collected exact import can never win and is removed like any
             // loser.
             userImports.exactRegularImports().stream()
                 .filter(value -> value.getSimpleTypeName().equals(simpleName))
