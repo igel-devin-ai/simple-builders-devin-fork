@@ -308,7 +308,7 @@ class MethodConflictResolutionTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "private TrackedValue<String> name = unsetValue();",
-        "private TrackedValue<java.sql.Date> nameDate = unsetValue();",
+        "private TrackedValue<Date> nameDate = unsetValue();",
         "private TrackedValue<java.util.Date> nameDate2 = unsetValue();");
   }
 

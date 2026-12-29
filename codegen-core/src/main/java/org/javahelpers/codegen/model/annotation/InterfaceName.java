@@ -136,6 +136,15 @@ public class InterfaceName {
     return !typeParameters.isEmpty();
   }
 
+  /**
+   * Returns the qualified interface name without annotations or type arguments.
+   *
+   * @return raw qualified name
+   */
+  public String getRawQualifiedName() {
+    return packageName.isEmpty() ? simpleName : packageName + "." + simpleName;
+  }
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {

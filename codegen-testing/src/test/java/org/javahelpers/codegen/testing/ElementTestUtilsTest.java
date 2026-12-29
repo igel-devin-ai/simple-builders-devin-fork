@@ -50,15 +50,6 @@ class ElementTestUtilsTest {
       }
       """;
 
-  private static <T> T probe(
-      java.util.function.BiFunction<
-              javax.annotation.processing.RoundEnvironment,
-              javax.annotation.processing.ProcessingEnvironment,
-              T>
-          probeFn) {
-    return ProbeProcessor.probe(probeFn, CodegenTestUtils.forSource(DTO_SOURCE));
-  }
-
   @Test
   void typeElement_findsCompiledType() {
     TypeElement dto = probe((roundEnv, env) -> typeElement(env, "test.Dto"));
@@ -107,5 +98,14 @@ class ElementTestUtilsTest {
             (roundEnv, env) ->
                 parameter(method(typeElement(env, "test.Dto"), "setName", "java.lang.String"), 0));
     assertEquals("name", param.getSimpleName().toString());
+  }
+
+  private static <T> T probe(
+      java.util.function.BiFunction<
+              javax.annotation.processing.RoundEnvironment,
+              javax.annotation.processing.ProcessingEnvironment,
+              T>
+          probeFn) {
+    return ProbeProcessor.probe(probeFn, CodegenTestUtils.forSource(DTO_SOURCE));
   }
 }

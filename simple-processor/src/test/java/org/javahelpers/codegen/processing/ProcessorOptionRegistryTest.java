@@ -35,20 +35,6 @@ import org.junit.jupiter.api.Test;
 /** Unit tests for {@link ProcessorOptionRegistry}. */
 class ProcessorOptionRegistryTest {
 
-  private static CompilerOption option(String name) {
-    return new CompilerOption() {
-      @Override
-      public String getOptionName() {
-        return name;
-      }
-
-      @Override
-      public String getCompilerArgument() {
-        return "testdomain." + name;
-      }
-    };
-  }
-
   @Test
   void supportedOptions_includesOptionAndArgumentNames() {
     ProcessorOptionRegistry registry =
@@ -89,5 +75,19 @@ class ProcessorOptionRegistryTest {
         registry
             .reader(ProcessingEnvironmentStub.create(Map.of("verbose", "true")))
             .readBooleanValue(option("verbose")));
+  }
+
+  private static CompilerOption option(String name) {
+    return new CompilerOption() {
+      @Override
+      public String getOptionName() {
+        return name;
+      }
+
+      @Override
+      public String getCompilerArgument() {
+        return "testdomain." + name;
+      }
+    };
   }
 }

@@ -50,12 +50,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class JavadocExampleValuesTest {
 
-  private static TypeName typeWithEmptyConstructor() {
-    TypeName type = new TypeName("test", "AddressDto");
-    type.setHasEmptyConstructor(true);
-    return type;
-  }
-
   @ParameterizedTest(name = "{2}")
   @MethodSource("supportedTypeExamples")
   void shouldReturnExampleForSupportedType(TypeName type, String fieldName, String expected) {
@@ -175,5 +169,11 @@ class JavadocExampleValuesTest {
         Optional.empty(),
         JavadocExampleValues.getExampleValue(
             new TypeName("test", "Unsupported"), "category", t -> Optional.empty()));
+  }
+
+  private static TypeName typeWithEmptyConstructor() {
+    TypeName type = new TypeName("test", "AddressDto");
+    type.setHasEmptyConstructor(true);
+    return type;
   }
 }
