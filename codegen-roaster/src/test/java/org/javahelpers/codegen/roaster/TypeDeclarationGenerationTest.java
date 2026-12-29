@@ -1657,6 +1657,204 @@ class TypeDeclarationGenerationTest {
   }
 
   @Test
+  void declaredMethodHidesStaticImportAndRendersOwnerQualified() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("of")
+                        .returnType(TypeName.of(String.class))
+                        .methodCodeDto(c -> c.codeFormat("return \"x\";")))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("Object value = $factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+    String generated = generate(target);
+
+    // the declared method 'of' hides the static-imported member at the root scope in every scope,
+    // so the ineffective exact import is dropped and the reference renders owner-qualified
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        import alpha.Factory;
+
+        class Dto {
+          String of() {
+            return "x";
+          }
+          void use() {
+            Object value = Factory.of();
+          }
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Factory { public static Object of() { return null; } }
+        """);
+  }
+
+  @Test
+  void nestedDeclaredMethodHidesStaticImportOnlyInsideNestedScope() throws Exception {
+    org.javahelpers.codegen.model.declaration.ClassDeclarationDto nested =
+        ClassDeclarationDtoBuilder.create()
+            .name("Nested")
+            .method(
+                m ->
+                    m.methodName("of")
+                        .returnType(TypeName.of(String.class))
+                        .methodCodeDto(c -> c.codeFormat("return \"x\";")))
+            .method(
+                m ->
+                    m.methodName("inner")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("Object value = $factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .build();
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .nestedType(nested)
+            .method(
+                m ->
+                    m.methodName("outer")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("Object value = $factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+    String generated = generate(target);
+
+    // the exact static import stays for the outer scope: outer() renders unqualified while the
+    // usage inside the hidden nested scope renders owner-qualified
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        import static alpha.Factory.of;
+
+        import alpha.Factory;
+
+        class Dto {
+          void outer() {
+            Object value = of();
+          }
+
+          class Nested {
+            public String of() {
+              return "x";
+            }
+            public void inner() {
+              Object value = Factory.of();
+            }
+          }
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Factory { public static Object of() { return null; } }
+        """);
+  }
+
+  @Test
+  void nestedTypeNamedLikeStaticImportOwnerHidesMemberInsideItsScope() throws Exception {
+    // mirrors hand-written code where a nested type declares a member with the same simple name as
+    // a static-imported one: usages inside the nested scope must qualify, usages outside bind the
+    // import
+    org.javahelpers.codegen.model.declaration.ClassDeclarationDto nested =
+        ClassDeclarationDtoBuilder.create()
+            .name("Strings")
+            .method(
+                m ->
+                    m.methodName("format")
+                        .returnType(TypeName.of(String.class))
+                        .parameter(TypeName.of(String.class), "format")
+                        .parameter(TypeName.of(String.class), "argument")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("return $jdk.format:T($format:L, $argument:L);")
+                                    .codeArgumentStaticMethod("jdk.format", "beta.Util.format")
+                                    .codeArgument("format", "format")
+                                    .codeArgument("argument", "argument")))
+            .build();
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("format")
+                        .returnType(TypeName.of(String.class))
+                        .parameter(TypeName.of(String.class), "format")
+                        .parameter(TypeName.of(String.class), "argument")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("return $commons.format:T($format:L, $argument:L);")
+                                    .codeArgumentStaticMethod(
+                                        "commons.format", "alpha.Strings.format")
+                                    .codeArgument("format", "format")
+                                    .codeArgument("argument", "argument")))
+            .nestedType(nested)
+            .buildTarget();
+    String generated = generate(target);
+
+    // the root method cannot use the member unqualified: its own declaration hides the static
+    // import in every scope, and the nested type Strings shadows the owner type alpha.Strings, so
+    // the only correct rendering there is the fully qualified reference; the usage inside the
+    // nested scope renders owner-qualified because beta.Util is uncontested
+    assertNormalizedEquals(
+        """
+        package com.example;
+
+        import beta.Util;
+
+        class Dto {
+          String format(String format, String argument) {
+            return alpha.Strings.format(format, argument);
+          }
+
+          class Strings {
+            public String format(String format, String argument) {
+              return Util.format(format, argument);
+            }
+          }
+        }
+        """,
+        generated,
+        "generated source must match the expected source");
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Strings {
+          public static String format(String format, String argument) { return format; }
+        }
+        """,
+        """
+        package beta;
+        public class Util {
+          public static String format(String format, String argument) { return format; }
+        }
+        """);
+  }
+
+  @Test
   void collidingFallbackOwnersRequireFullyQualifiedReferencesWithoutImports() throws Exception {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()

@@ -42,6 +42,32 @@ import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
  * ({@code of()}), owner-qualified ({@code Factory.of()}) or fully qualified ({@code
  * alpha.Factory.of()}), and for every type reference whether it may use the simple name or must be
  * fully qualified.
+ *
+ * <p>Static-method rendering additionally depends on the lexical position of the usage, because a
+ * method declared in the generated compilation unit hides a static-imported member of the same
+ * simple name in its own scope and lexically nested scopes. The same reference can therefore render
+ * differently in two methods of one unit:
+ *
+ * <pre>{@code
+ * import static alpha.Factory.of;
+ *
+ * class Dto {
+ *   void outer() {
+ *     Object value = of();            // binds the import — nothing hides it here
+ *   }
+ *   class Nested {
+ *     String of() { return "x"; }     // hides the import in Nested's scope
+ *     void inner() {
+ *       Object value = Factory.of();  // must render qualified HERE
+ *     }
+ *   }
+ * }
+ * }</pre>
+ *
+ * <p>The usage type path passed to {@link #renderStaticMethodReference(TypeName, String,
+ * java.util.List)} is the minimal encoding of that position — the chain of type names from the root
+ * type to the usage scope, outermost first — matched structurally against the hiding declaration's
+ * position.
  */
 public final class ImportResolution {
 
@@ -59,6 +85,7 @@ public final class ImportResolution {
   private final CollidingSimpleNames collisions;
   private final Map<String, String> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
+  private final Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods;
 
   /**
    * Creates a resolution from the effective imports and the binding metadata computed by {@link
@@ -75,10 +102,20 @@ public final class ImportResolution {
       CollidingSimpleNames collisions,
       Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners) {
+    this(imports, collisions, exactStaticOwnersByMember, wildcardStaticOwners, Set.of());
+  }
+
+  ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      Map<String, String> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners,
+      Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
     this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
     this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
+    this.declaredMethods = declaredMethods;
   }
 
   /**
@@ -103,6 +140,30 @@ public final class ImportResolution {
    * @return rendering decision for the reference
    */
   StaticMethodRendering resolveStaticMethod(TypeName owner, String memberName) {
+    return resolveStaticMethod(owner, memberName, TypePath.empty());
+  }
+
+  /**
+   * Resolves how a structured static-method reference at a usage site must be rendered. A method
+   * declared in the generated compilation unit hides the static-imported member in its own scope
+   * and lexically nested scopes, so a usage inside such a scope can never bind the unqualified
+   * member even when its import wins or a wildcard covers it.
+   *
+   * @param owner type declaring the static method
+   * @param memberName simple name of the static method
+   * @param usageTypePath lexical position of the usage site
+   * @return rendering decision for the reference
+   */
+  StaticMethodRendering resolveStaticMethod(
+      TypeName owner, String memberName, TypePath usageTypePath) {
+    boolean hidden =
+        declaredMethods.stream()
+            .anyMatch(method -> method.name().equals(memberName) && method.hidesIn(usageTypePath));
+    if (hidden) {
+      return isFullyQualified(owner)
+          ? StaticMethodRendering.FULLY_QUALIFIED
+          : StaticMethodRendering.OWNER_QUALIFIED;
+    }
     String ownerName = owner.getRawQualifiedName();
     String exactOwner = exactStaticOwnersByMember.get(memberName);
     if (ownerName.equals(exactOwner)) {
@@ -129,7 +190,21 @@ public final class ImportResolution {
    * @return source representation without owner type arguments
    */
   public String renderStaticMethodReference(TypeName owner, String memberName) {
-    return switch (resolveStaticMethod(owner, memberName)) {
+    return renderStaticMethodReference(owner, memberName, TypePath.empty());
+  }
+
+  /**
+   * Renders a structured static-method reference at a usage site using the resolved import
+   * bindings.
+   *
+   * @param owner type declaring the static method
+   * @param memberName simple name of the static method
+   * @param usageTypePath lexical position of the usage site
+   * @return source representation without owner type arguments
+   */
+  public String renderStaticMethodReference(
+      TypeName owner, String memberName, TypePath usageTypePath) {
+    return switch (resolveStaticMethod(owner, memberName, usageTypePath)) {
       case UNQUALIFIED -> memberName;
       case OWNER_QUALIFIED -> owner.getSimpleName() + "." + memberName;
       case FULLY_QUALIFIED -> owner.getRawQualifiedName() + "." + memberName;

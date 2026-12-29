@@ -26,6 +26,7 @@ package org.javahelpers.codegen.util;
 
 import static java.util.Objects.requireNonNull;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -53,6 +54,8 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.AnnotationElementDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
+import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
+import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
@@ -63,6 +66,7 @@ import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
+import org.javahelpers.codegen.util.DeclaredMemberCollisionAnalyzer.DeclaredMembers;
 
 /**
  * Collects the imports of one generated compilation unit and resolves how references must render
@@ -102,6 +106,14 @@ public class ImportCollector {
 
   private final ProcessingLogger logger;
 
+  // Usage sites are load-bearing for import minimality: whether a hidden member's owner type
+  // needs a fallback import depends on whether a usage is actually located inside a hidden
+  // scope — usages in outer scopes keep binding the unqualified member and need no owner import.
+  private final List<StaticMethodUsage> staticMethodUsages = new ArrayList<>();
+  // Everything the compilation unit declares itself: the base of hiding and shadowing
+  // processing. The type index is derived once because resolution looks it up per simple name.
+  private DeclaredMembers declaredMembers = DeclaredMembers.empty();
+
   private ImportResolution resolution;
 
   /**
@@ -125,29 +137,36 @@ public class ImportCollector {
     // deliberateness, so their binding can never be reassigned — while star type imports suppress
     // redundant exact imports of their package.
     target.getImports().forEach(this::categorizeUserImport);
+    declaredMembers = DeclaredMemberCollisionAnalyzer.scan(target);
+    TypePath basePath = TypePath.base(target.getDeclaration().getName());
     collectDeclarationImports(
-        target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()));
+        target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()), basePath);
     return this;
   }
 
   private void collectDeclarationImports(
-      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited) {
+      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited, TypePath typePath) {
     if (!visited.add(declaration)) {
       return;
     }
-    JavaSignatures.javadoc(declaration).ifPresent(this::addJavadocImports);
+    JavaSignatures.javadoc(declaration).ifPresent(javadoc -> addJavadocImports(javadoc, typePath));
     JavaSignatures.generics(declaration)
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
     JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
     JavaSignatures.annotations(declaration).forEach(this::addAnnotationImports);
     JavaSignatures.superType(declaration).ifPresent(this::addTypeImports);
-    JavaSignatures.enumValueExpressions(declaration).forEach(this::addExpressionImports);
+    JavaSignatures.enumValueExpressions(declaration)
+        .forEach(expression -> addExpressionImports(expression, typePath));
 
-    JavaSignatures.fields(declaration).forEach(this::addFieldImports);
-    JavaSignatures.constructors(declaration).forEach(this::addConstructorImports);
-    JavaSignatures.methods(declaration).forEach(this::addMethodImports);
+    JavaSignatures.fields(declaration).forEach(field -> addFieldImports(field, typePath));
+    JavaSignatures.constructors(declaration)
+        .forEach(constructor -> addConstructorImports(constructor, typePath));
+    JavaSignatures.methods(declaration).forEach(method -> addMethodImports(method, typePath));
     JavaSignatures.nestedTypes(declaration)
-        .forEach(child -> collectDeclarationImports(child, visited));
+        .forEach(
+            child ->
+                collectDeclarationImports(
+                    child, visited, TypePath.extend(typePath, child.getName())));
   }
 
   /**
@@ -181,19 +200,23 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
-    addJavadocImports(method.getJavadoc());
+    return addMethodImports(method, TypePath.empty());
+  }
+
+  private ImportCollector addMethodImports(MethodDto method, TypePath typePath) {
+    addJavadocImports(method.getJavadoc(), typePath);
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
     }
     method
         .getGenericParameters()
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
-    method.getAnnotations().forEach(this::addAnnotationImports);
+    method.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
     method.getParameters().forEach(this::addParameterImports);
     if (method instanceof AnnotationElementDto element) {
-      addExpressionImports(element.getDefaultValue());
+      addExpressionImports(element.getDefaultValue(), typePath);
     }
-    addCodeImports(method.getMethodCodeDto());
+    addCodeImports(method.getMethodCodeDto(), typePath);
     return this;
   }
 
@@ -202,12 +225,12 @@ public class ImportCollector {
    *
    * @param field the field to analyze
    */
-  private void addFieldImports(ClassFieldDto field) {
-    addJavadocImports(field.getJavadoc());
-    field.getAnnotations().forEach(this::addAnnotationImports);
+  private void addFieldImports(ClassFieldDto field, TypePath typePath) {
+    addJavadocImports(field.getJavadoc(), typePath);
+    field.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
-    addExpressionImports(field.getLiteralInitializer());
+    addExpressionImports(field.getLiteralInitializer(), typePath);
   }
 
   /**
@@ -215,11 +238,11 @@ public class ImportCollector {
    *
    * @param constructor the constructor to analyze
    */
-  private void addConstructorImports(ConstructorDto constructor) {
-    addJavadocImports(constructor.getJavadoc());
+  private void addConstructorImports(ConstructorDto constructor, TypePath typePath) {
+    addJavadocImports(constructor.getJavadoc(), typePath);
     constructor.getParameters().forEach(this::addParameterImports);
-    constructor.getAnnotations().forEach(this::addAnnotationImports);
-    addCodeImports(constructor.getMethodCodeDto());
+    constructor.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
+    addCodeImports(constructor.getMethodCodeDto(), typePath);
   }
 
   /**
@@ -229,38 +252,50 @@ public class ImportCollector {
    *
    * @param code the code template to analyze, may be null
    */
-  private void addCodeImports(CodeTemplateDto code) {
+  private void addCodeImports(CodeTemplateDto code, TypePath typePath) {
     if (code == null) {
       return;
     }
     code.getCodeBlockImports().forEach(this::addImport);
-    code.getCodeArguments().stream()
-        .filter(MethodCodeTypePlaceholder.class::isInstance)
-        .map(MethodCodeTypePlaceholder.class::cast)
-        .forEach(placeholder -> addTypeImports(placeholder.getValue()));
+    for (MethodCodePlaceholder<?> argument : code.getCodeArguments()) {
+      if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
+        addTypeImports(typePlaceholder.getValue());
+      } else if (argument instanceof MethodCodeStaticMethodReference staticMethodReference) {
+        staticMethodUsages.add(
+            new StaticMethodUsage(
+                staticMethodReference.getValue(), staticMethodReference.getMethodName(), typePath));
+      }
+    }
   }
 
-  private void addJavadocImports(JavadocDto javadoc) {
+  private void addJavadocImports(JavadocDto javadoc, TypePath typePath) {
     if (javadoc == null) {
       return;
     }
-    addCodeImports(javadoc.getExampleUsageCodeBlock());
+    addCodeImports(javadoc.getExampleUsageCodeBlock(), typePath);
   }
 
-  private void addExpressionImports(ValueExpression expression) {
+  private void addExpressionImports(ValueExpression expression, TypePath typePath) {
     if (expression == null) {
       return;
     }
     addTypeImports(expression.getReferencedType());
     if (expression.getAnnotation() != null) {
-      addAnnotationImports(expression.getAnnotation());
+      addAnnotationImports(expression.getAnnotation(), typePath);
     }
-    addCodeImports(expression.getTemplate());
+    addCodeImports(expression.getTemplate(), typePath);
   }
 
   private void addAnnotationImports(AnnotationDto annotation) {
+    addAnnotationImports(annotation, TypePath.empty());
+  }
+
+  private void addAnnotationImports(AnnotationDto annotation, TypePath typePath) {
     addTypeImports(annotation.getAnnotationType());
-    annotation.getMembers().values().forEach(this::addExpressionImports);
+    annotation
+        .getMembers()
+        .values()
+        .forEach(expression -> addExpressionImports(expression, typePath));
   }
 
   /**
@@ -417,12 +452,52 @@ public class ImportCollector {
     Map<String, String> exactOwners = selectExactStaticWinners(candidates, userImports);
     Set<StaticImport> removedStaticImports = removeLosingStaticCandidates(candidates, exactOwners);
 
+    // 1b. A method declared at the root of the generated type hides a same-named static-imported
+    // member in every scope of the compilation unit, so an auto-collected exact import of it can
+    // never bind: drop it like a collision loser. User-declared imports stay untouched — they are
+    // facts of the compilation unit, however ineffective.
+    Set<String> rootHiddenMembers =
+        declaredMembers.methods().stream()
+            .filter(method -> method.declarationPath().typeNames().size() == 1)
+            .map(DeclaredMemberCollisionAnalyzer.DeclaredMethod::name)
+            .collect(Collectors.toSet());
+    Set<StaticImport> rootHiddenImports =
+        candidates.exactStaticImports().stream()
+            .filter(staticImport -> rootHiddenMembers.contains(staticImport.getMemberName()))
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    candidates.exactStaticImports().removeAll(rootHiddenImports);
+    removedStaticImports.addAll(rootHiddenImports);
+
     // 2. On-demand owners may supply unqualified members only when no exact import binds them.
     Set<String> wildcardOwners = collectWildcardStaticOwners(candidates, userImports);
 
     // 3. Losing static references need owner imports when their owner names remain unambiguous.
     Map<TypeName, Set<RegularImport>> fallbackImports =
         collectFallbackOwnerImports(removedStaticImports);
+
+    // 3b. Winners stay effective for outer scopes, but references inside scopes hidden by a
+    // declared method render owner-qualified, so their owner must be importable as well. Only
+    // usages actually located inside a hidden scope force the fallback owner import.
+    for (StaticMethodUsage usage : staticMethodUsages) {
+      boolean hiddenInUsageScope =
+          declaredMembers.methods().stream()
+              .anyMatch(
+                  method ->
+                      method.name().equals(usage.memberName())
+                          && method.hidesIn(usage.usageTypePath()));
+      if (hiddenInUsageScope) {
+        fallbackImports.computeIfAbsent(
+            usage.owner(),
+            owner -> {
+              ImportCollector ownerCollector = new ImportCollector(currentType, logger);
+              ownerCollector.addTypeImports(owner);
+              return ownerCollector.autoDetectedImports.stream()
+                  .filter(RegularImport.class::isInstance)
+                  .map(RegularImport.class::cast)
+                  .collect(Collectors.toCollection(LinkedHashSet::new));
+            });
+      }
+    }
 
     // 4. Count all fallback owners first so competing owners cannot each appear unique.
     // Star-covered usages take part as occupants of their simple name, although they are
@@ -454,8 +529,12 @@ public class ImportCollector {
     effectiveImports.addAll(eligibleCandidates);
     ImportResolution result =
         new ImportResolution(
-            sortImports(effectiveImports), collisions, exactOwners, wildcardOwners);
-    logRemovedImports(removedStaticImports, removedTypeImports, result);
+            sortImports(effectiveImports),
+            collisions,
+            exactOwners,
+            wildcardOwners,
+            declaredMembers.methods());
+    logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
   }
 
@@ -545,7 +624,15 @@ public class ImportCollector {
     usages.addAll(candidates.exactRegularImports());
     starCoveredTypeUsages.stream().map(RegularImport::new).forEach(usages::add);
     fallbackImports.values().forEach(usages::addAll);
-    return indexTypeUsages(usages);
+    Map<String, Set<String>> indexed = indexTypeUsages(usages);
+    declaredMembers
+        .typesBySimpleName()
+        .forEach(
+            (simpleName, type) ->
+                indexed
+                    .computeIfAbsent(simpleName, key -> new LinkedHashSet<>())
+                    .add(type.getRawQualifiedName()));
+    return indexed;
   }
 
   private static void addImportableFallbackOwners(
@@ -579,19 +666,33 @@ public class ImportCollector {
    * Explains the final rendering after both static-member and owner-type collisions are resolved.
    */
   private void logRemovedImports(
-      Set<StaticImport> staticImports, Set<RegularImport> typeImports, ImportResolution result) {
+      Set<StaticImport> staticImports,
+      Set<RegularImport> typeImports,
+      Set<StaticImport> rootHiddenImports,
+      ImportResolution result) {
     for (StaticImport removed : staticImports) {
       TypeName owner = removed.getType();
       boolean fullyQualified = result.isFullyQualified(owner);
       String ownerName = fullyQualified ? owner.getRawQualifiedName() : owner.getSimpleName();
-      logger.debug(
-          "Dropping import static %s: another exact owner wins member '%s' in sorted order;"
-              + " rendering %s as %s.%s()",
-          removed.getFullyQualifiedName(),
-          removed.getMemberName(),
-          fullyQualified ? "fully qualified" : "owner-qualified",
-          ownerName,
-          removed.getMemberName());
+      if (rootHiddenImports.contains(removed)) {
+        logger.debug(
+            "Dropping import static %s: member '%s' is hidden by a method declared in the"
+                + " generated type in every scope; rendering %s as %s.%s()",
+            removed.getFullyQualifiedName(),
+            removed.getMemberName(),
+            fullyQualified ? "fully qualified" : "owner-qualified",
+            ownerName,
+            removed.getMemberName());
+      } else {
+        logger.debug(
+            "Dropping import static %s: another exact owner wins member '%s' in sorted order;"
+                + " rendering %s as %s.%s()",
+            removed.getFullyQualifiedName(),
+            removed.getMemberName(),
+            fullyQualified ? "fully qualified" : "owner-qualified",
+            ownerName,
+            removed.getMemberName());
+      }
     }
     for (RegularImport removed : typeImports) {
       logger.debug(
@@ -637,6 +738,12 @@ public class ImportCollector {
       ImportCategories userImports,
       Set<TypeName> starCoveredUsages,
       List<RegularImport> sortedImports) {
+    Optional<String> declaredWinner =
+        Optional.ofNullable(declaredMembers.typesBySimpleName().get(simpleName))
+            .map(TypeName::getRawQualifiedName);
+    if (declaredWinner.isPresent()) {
+      return declaredWinner;
+    }
     String samePackageName =
         StringUtils.isBlank(currentType.getPackageName())
             ? simpleName
@@ -786,6 +893,9 @@ public class ImportCollector {
           && !Objects.equals(winningTypes.get(simpleName), qualifiedName);
     }
   }
+
+  /** A static method usage with the lexical type path of its usage site, outermost type first. */
+  private record StaticMethodUsage(TypeName owner, String memberName, TypePath usageTypePath) {}
 
   private record ImportCategories(
       Set<StaticImport> exactStaticImports,
