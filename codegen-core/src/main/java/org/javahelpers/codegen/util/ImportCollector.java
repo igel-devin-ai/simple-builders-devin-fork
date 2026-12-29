@@ -89,13 +89,14 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
  */
 public class ImportCollector {
 
-  private final Set<ImportStatement> imports = new LinkedHashSet<>();
+  // The two structures of the two-level model: user declarations are untouchable facts,
+  // everything the collection detects itself adapts to them. Resolution reads both.
+  private final Set<ImportStatement> userImports = new LinkedHashSet<>();
+  private final Set<ImportStatement> autoDetectedImports = new LinkedHashSet<>();
 
   private final TypeName currentType;
   private final Set<String> starTypePackages = new LinkedHashSet<>();
   private final Set<TypeName> starCoveredTypeUsages = new LinkedHashSet<>();
-  private final Set<RegularImport> userExactTypeImports = new LinkedHashSet<>();
-  private final Set<StaticImport> userExactStaticImports = new LinkedHashSet<>();
 
   private final ProcessingLogger logger;
 
@@ -315,16 +316,15 @@ public class ImportCollector {
   }
 
   private void categorizeUserImport(ImportStatement importStatement) {
+    if (importStatement == null) {
+      return;
+    }
     if (importStatement instanceof RegularImport regularImport) {
       if (regularImport.isWildcard()) {
         starTypePackages.add(regularImport.getType().getPackageName());
-      } else {
-        userExactTypeImports.add(regularImport);
       }
-    } else if (importStatement instanceof StaticImport staticImport && staticImport.isExact()) {
-      userExactStaticImports.add(staticImport);
     }
-    addImport(importStatement);
+    userImports.add(importStatement);
   }
 
   /**
@@ -334,7 +334,7 @@ public class ImportCollector {
     if (importStatement == null) {
       return;
     }
-    imports.add(importStatement);
+    autoDetectedImports.add(importStatement);
   }
 
   // Type usages collected from the model never need an exact import when a star type import
@@ -408,7 +408,21 @@ public class ImportCollector {
    * simple names.
    */
   private ImportResolution resolveImports() {
-    ImportCandidates candidates = splitImports(imports);
+    Set<RegularImport> userExactTypeImports =
+        userImports.stream()
+            .filter(RegularImport.class::isInstance)
+            .map(RegularImport.class::cast)
+            .filter(value -> !value.isWildcard())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    Set<StaticImport> userExactStaticImports =
+        userImports.stream()
+            .filter(StaticImport.class::isInstance)
+            .map(StaticImport.class::cast)
+            .filter(StaticImport::isExact)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    Set<ImportStatement> allImports = new LinkedHashSet<>(userImports);
+    allImports.addAll(autoDetectedImports);
+    ImportCandidates candidates = splitImports(allImports);
 
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
     Map<String, String> exactOwners = selectExactStaticWinners(candidates, userExactStaticImports);
@@ -531,7 +545,7 @@ public class ImportCollector {
           owner -> {
             ImportCollector ownerCollector = new ImportCollector(currentType, logger);
             ownerCollector.addTypeImports(owner);
-            return ownerCollector.imports.stream()
+            return ownerCollector.autoDetectedImports.stream()
                 .filter(RegularImport.class::isInstance)
                 .map(RegularImport.class::cast)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
