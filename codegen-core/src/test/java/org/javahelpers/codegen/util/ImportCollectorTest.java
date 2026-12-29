@@ -1451,6 +1451,30 @@ class ImportCollectorTest {
         "implicit record component accessor hides the static import at root scope");
   }
 
+  @Test
+  void rootDeclaredMethodHidesStaticImportInDefaultPackage() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .name("Dto")
+            .method(m -> m.methodName("of").methodCodeDto(c -> c.codeFormat("")))
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+
+    // hiding and shadowing apply in the default package exactly as in a named one: the
+    // ineffective exact static import is dropped and the owner type imported for qualified
+    // rendering
+    assertEquals(
+        List.of("alpha.Factory"),
+        importDescriptions(classDef),
+        "default-package compilation units hide static imports at root scope as well");
+  }
+
   private static ImportCollector collectTypes(ImportCollector collector, TypeName... types) {
     var builder = ClassDeclarationDtoBuilder.create().packageName("test").name("Target");
     for (int i = 0; i < types.length; i++) {
