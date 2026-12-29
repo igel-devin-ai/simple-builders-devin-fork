@@ -623,41 +623,51 @@ public class ImportCollector {
         (simpleName, qualifiedNames) -> {
           if (qualifiedNames.size() > 1) {
             result.addCollision(simpleName);
-            String samePackageName =
-                StringUtils.isBlank(currentType.getPackageName())
-                    ? simpleName
-                    : currentType.getPackageName() + "." + simpleName;
-            String javaLangName = "java.lang." + simpleName;
-            Optional<String> winner =
-                userImports.exactRegularImports().stream()
-                    .filter(value -> value.getSimpleTypeName().equals(simpleName))
-                    .map(ImportStatement::getFullyQualifiedName)
-                    .min(Comparator.naturalOrder())
-                    .or(() -> qualifiedNames.stream().filter(samePackageName::equals).findFirst());
-            if (winner.isEmpty()) {
-              Optional<String> starWinner =
-                  starCoveredUsages.stream()
-                      .filter(usage -> usage.getSimpleName().equals(simpleName))
-                      .map(TypeName::getRawQualifiedName)
-                      .filter(name -> !name.equals(javaLangName))
-                      .min(Comparator.naturalOrder());
-              boolean hasJavaLangType = qualifiedNames.contains(javaLangName);
-              // java.lang and an explicit on-demand scope have equal precedence.
-              if (hasJavaLangType && starWinner.isPresent()) {
-                return;
-              }
-              winner =
-                  hasJavaLangType
-                      ? Optional.of(javaLangName)
-                      : starWinner.or(
-                          () ->
-                              findRegularImportBySimpleName(sortedImports, simpleName)
-                                  .map(ImportStatement::getFullyQualifiedName));
-            }
-            winner.ifPresent(name -> result.addWinner(simpleName, name));
+            selectCollisionWinner(
+                    simpleName, qualifiedNames, userImports, starCoveredUsages, sortedImports)
+                .ifPresent(name -> result.addWinner(simpleName, name));
           }
         });
     return result;
+  }
+
+  private Optional<String> selectCollisionWinner(
+      String simpleName,
+      Set<String> qualifiedNames,
+      ImportCategories userImports,
+      Set<TypeName> starCoveredUsages,
+      List<RegularImport> sortedImports) {
+    String samePackageName =
+        StringUtils.isBlank(currentType.getPackageName())
+            ? simpleName
+            : currentType.getPackageName() + "." + simpleName;
+    Optional<String> winner =
+        userImports.exactRegularImports().stream()
+            .filter(value -> value.getSimpleTypeName().equals(simpleName))
+            .map(ImportStatement::getFullyQualifiedName)
+            .min(Comparator.naturalOrder())
+            .or(() -> qualifiedNames.stream().filter(samePackageName::equals).findFirst());
+    if (winner.isPresent()) {
+      return winner;
+    }
+    String javaLangName = "java.lang." + simpleName;
+    Optional<String> starWinner =
+        starCoveredUsages.stream()
+            .filter(usage -> usage.getSimpleName().equals(simpleName))
+            .map(TypeName::getRawQualifiedName)
+            .filter(name -> !name.equals(javaLangName))
+            .min(Comparator.naturalOrder());
+    boolean hasJavaLangType = qualifiedNames.contains(javaLangName);
+    // java.lang and an explicit on-demand scope have equal precedence.
+    if (hasJavaLangType && starWinner.isPresent()) {
+      return Optional.empty();
+    }
+    return hasJavaLangType
+        ? Optional.of(javaLangName)
+        : starWinner.or(
+            () ->
+                findRegularImportBySimpleName(sortedImports, simpleName)
+                    .map(ImportStatement::getFullyQualifiedName));
   }
 
   /**
