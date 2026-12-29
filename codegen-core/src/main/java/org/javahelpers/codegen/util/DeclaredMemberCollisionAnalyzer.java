@@ -25,8 +25,10 @@
 package org.javahelpers.codegen.util;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -61,11 +63,11 @@ final class DeclaredMemberCollisionAnalyzer {
    * name (outer types qualified into the package-less type path), which never collides with a real
    * importable type and therefore always wins its simple name.
    */
-  record DeclaredMembers(Set<DeclaredMethod> methods, Set<TypeName> types) {
+  record DeclaredMembers(Set<DeclaredMethod> methods, Map<String, TypeName> typesBySimpleName) {
 
     /** Empty result for compilation units scanned without declarations. */
     static DeclaredMembers empty() {
-      return new DeclaredMembers(Set.of(), Set.of());
+      return new DeclaredMembers(Set.of(), java.util.Map.of());
     }
   }
 
@@ -85,7 +87,9 @@ final class DeclaredMemberCollisionAnalyzer {
     String packageName = target.getPackageName() == null ? "" : target.getPackageName();
     analyzer.scanDeclaration(
         target.getDeclaration(), List.of(target.getDeclaration().getName()), packageName);
-    return new DeclaredMembers(analyzer.methods, analyzer.types);
+    Map<String, TypeName> typesBySimpleName = new LinkedHashMap<>();
+    analyzer.types.forEach(type -> typesBySimpleName.put(type.getSimpleName(), type));
+    return new DeclaredMembers(analyzer.methods, typesBySimpleName);
   }
 
   private void scanDeclaration(

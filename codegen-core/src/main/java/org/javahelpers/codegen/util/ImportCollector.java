@@ -113,8 +113,6 @@ public class ImportCollector {
   // Everything the compilation unit declares itself: the base of hiding and shadowing
   // processing. The type index is derived once because resolution looks it up per simple name.
   private DeclaredMembers declaredMembers = DeclaredMembers.empty();
-  private final Map<String, String> declaredTypesBySimpleName = new LinkedHashMap<>();
-  private List<String> currentTypePath = List.of();
 
   private ImportResolution resolution;
 
@@ -140,11 +138,6 @@ public class ImportCollector {
     // redundant exact imports of their package.
     target.getImports().forEach(this::categorizeUserImport);
     declaredMembers = DeclaredMemberCollisionAnalyzer.scan(target);
-    declaredMembers
-        .types()
-        .forEach(
-            type ->
-                declaredTypesBySimpleName.put(type.getSimpleName(), type.getRawQualifiedName()));
     collectDeclarationImports(
         target.getDeclaration(),
         Collections.newSetFromMap(new IdentityHashMap<>()),
@@ -157,24 +150,23 @@ public class ImportCollector {
     if (!visited.add(declaration)) {
       return;
     }
-    List<String> previousTypePath = currentTypePath;
-    currentTypePath = typePath;
-    JavaSignatures.javadoc(declaration).ifPresent(this::addJavadocImports);
+    JavaSignatures.javadoc(declaration).ifPresent(javadoc -> addJavadocImports(javadoc, typePath));
     JavaSignatures.generics(declaration)
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
     JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
     JavaSignatures.annotations(declaration).forEach(this::addAnnotationImports);
     JavaSignatures.superType(declaration).ifPresent(this::addTypeImports);
-    JavaSignatures.enumValueExpressions(declaration).forEach(this::addExpressionImports);
+    JavaSignatures.enumValueExpressions(declaration)
+        .forEach(expression -> addExpressionImports(expression, typePath));
 
-    JavaSignatures.fields(declaration).forEach(this::addFieldImports);
-    JavaSignatures.constructors(declaration).forEach(this::addConstructorImports);
-    JavaSignatures.methods(declaration).forEach(this::addMethodImports);
+    JavaSignatures.fields(declaration).forEach(field -> addFieldImports(field, typePath));
+    JavaSignatures.constructors(declaration)
+        .forEach(constructor -> addConstructorImports(constructor, typePath));
+    JavaSignatures.methods(declaration).forEach(method -> addMethodImports(method, typePath));
     JavaSignatures.nestedTypes(declaration)
         .forEach(
             child ->
                 collectDeclarationImports(child, visited, appendPath(typePath, child.getName())));
-    currentTypePath = previousTypePath;
   }
 
   private static List<String> appendPath(List<String> path, String name) {
@@ -214,19 +206,23 @@ public class ImportCollector {
    * @param method the method to add imports for
    */
   public ImportCollector addMethodImports(MethodDto method) {
-    addJavadocImports(method.getJavadoc());
+    return addMethodImports(method, List.of());
+  }
+
+  private ImportCollector addMethodImports(MethodDto method, List<String> typePath) {
+    addJavadocImports(method.getJavadoc(), typePath);
     if (method.getReturnType() != null) {
       addTypeImports(method.getReturnType());
     }
     method
         .getGenericParameters()
         .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
-    method.getAnnotations().forEach(this::addAnnotationImports);
+    method.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
     method.getParameters().forEach(this::addParameterImports);
     if (method instanceof AnnotationElementDto element) {
-      addExpressionImports(element.getDefaultValue());
+      addExpressionImports(element.getDefaultValue(), typePath);
     }
-    addCodeImports(method.getMethodCodeDto());
+    addCodeImports(method.getMethodCodeDto(), typePath);
     return this;
   }
 
@@ -235,12 +231,12 @@ public class ImportCollector {
    *
    * @param field the field to analyze
    */
-  private void addFieldImports(ClassFieldDto field) {
-    addJavadocImports(field.getJavadoc());
-    field.getAnnotations().forEach(this::addAnnotationImports);
+  private void addFieldImports(ClassFieldDto field, List<String> typePath) {
+    addJavadocImports(field.getJavadoc(), typePath);
+    field.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
     addTypeImports(field.getFieldType());
     field.getFieldTypeImports().forEach(this::addImport);
-    addExpressionImports(field.getLiteralInitializer());
+    addExpressionImports(field.getLiteralInitializer(), typePath);
   }
 
   /**
@@ -248,11 +244,11 @@ public class ImportCollector {
    *
    * @param constructor the constructor to analyze
    */
-  private void addConstructorImports(ConstructorDto constructor) {
-    addJavadocImports(constructor.getJavadoc());
+  private void addConstructorImports(ConstructorDto constructor, List<String> typePath) {
+    addJavadocImports(constructor.getJavadoc(), typePath);
     constructor.getParameters().forEach(this::addParameterImports);
-    constructor.getAnnotations().forEach(this::addAnnotationImports);
-    addCodeImports(constructor.getMethodCodeDto());
+    constructor.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
+    addCodeImports(constructor.getMethodCodeDto(), typePath);
   }
 
   /**
@@ -262,7 +258,7 @@ public class ImportCollector {
    *
    * @param code the code template to analyze, may be null
    */
-  private void addCodeImports(CodeTemplateDto code) {
+  private void addCodeImports(CodeTemplateDto code, List<String> typePath) {
     if (code == null) {
       return;
     }
@@ -273,34 +269,39 @@ public class ImportCollector {
       } else if (argument instanceof MethodCodeStaticMethodReference staticMethodReference) {
         staticMethodUsages.add(
             new StaticMethodUsage(
-                staticMethodReference.getValue(),
-                staticMethodReference.getMethodName(),
-                currentTypePath));
+                staticMethodReference.getValue(), staticMethodReference.getMethodName(), typePath));
       }
     }
   }
 
-  private void addJavadocImports(JavadocDto javadoc) {
+  private void addJavadocImports(JavadocDto javadoc, List<String> typePath) {
     if (javadoc == null) {
       return;
     }
-    addCodeImports(javadoc.getExampleUsageCodeBlock());
+    addCodeImports(javadoc.getExampleUsageCodeBlock(), typePath);
   }
 
-  private void addExpressionImports(ValueExpression expression) {
+  private void addExpressionImports(ValueExpression expression, List<String> typePath) {
     if (expression == null) {
       return;
     }
     addTypeImports(expression.getReferencedType());
     if (expression.getAnnotation() != null) {
-      addAnnotationImports(expression.getAnnotation());
+      addAnnotationImports(expression.getAnnotation(), typePath);
     }
-    addCodeImports(expression.getTemplate());
+    addCodeImports(expression.getTemplate(), typePath);
   }
 
   private void addAnnotationImports(AnnotationDto annotation) {
+    addAnnotationImports(annotation, List.of());
+  }
+
+  private void addAnnotationImports(AnnotationDto annotation, List<String> typePath) {
     addTypeImports(annotation.getAnnotationType());
-    annotation.getMembers().values().forEach(this::addExpressionImports);
+    annotation
+        .getMembers()
+        .values()
+        .forEach(expression -> addExpressionImports(expression, typePath));
   }
 
   /**
@@ -630,9 +631,13 @@ public class ImportCollector {
     starCoveredTypeUsages.stream().map(RegularImport::new).forEach(usages::add);
     fallbackImports.values().forEach(usages::addAll);
     Map<String, Set<String>> indexed = indexTypeUsages(usages);
-    declaredTypesBySimpleName.forEach(
-        (simpleName, qualifiedName) ->
-            indexed.computeIfAbsent(simpleName, key -> new LinkedHashSet<>()).add(qualifiedName));
+    declaredMembers
+        .typesBySimpleName()
+        .forEach(
+            (simpleName, type) ->
+                indexed
+                    .computeIfAbsent(simpleName, key -> new LinkedHashSet<>())
+                    .add(type.getRawQualifiedName()));
     return indexed;
   }
 
@@ -740,7 +745,8 @@ public class ImportCollector {
       Set<TypeName> starCoveredUsages,
       List<RegularImport> sortedImports) {
     Optional<String> declaredWinner =
-        Optional.ofNullable(declaredTypesBySimpleName.get(simpleName));
+        Optional.ofNullable(declaredMembers.typesBySimpleName().get(simpleName))
+            .map(TypeName::getRawQualifiedName);
     if (declaredWinner.isPresent()) {
       return declaredWinner;
     }
