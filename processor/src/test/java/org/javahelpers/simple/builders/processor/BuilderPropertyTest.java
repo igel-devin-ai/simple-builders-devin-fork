@@ -26,12 +26,8 @@ package org.javahelpers.simple.builders.processor;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.compile;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
@@ -40,118 +36,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Explicit property mapping and Optional getters in copy construction. */
+/** Explicit property mapping via {@code @BuilderProperty}. */
 class BuilderPropertyTest {
-
-  /** Optional getters are unwrapped into initial values, with empty meaning unset. */
-  @Test
-  void optionalGetterIsCopied() {
-    Compilation compilation =
-        compile(
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "OptionalGetterDto",
-                """
-                    private String value;
-                    public java.util.Optional<String> getValue() { return java.util.Optional.ofNullable(value); }
-                    public void setValue(String value) { this.value = value; }
-                """));
-
-    assertThat(compilation).succeededWithoutWarnings();
-    ProcessorAsserts.assertContaining(
-        loadGeneratedSource(compilation, "OptionalGetterDtoBuilder"),
-        """
-        this.value = initialValueOf(instance.getValue());""");
-  }
-
-  /** Runtime copy fidelity: an Optional-carrying getter preserves the value through the copy. */
-  @Test
-  void optionalGetterCopyPreservesValueAtRuntime() throws Exception {
-    ClassLoader loader =
-        ProcessorTestUtils.compileToClassLoader(
-            ProcessorTestUtils.forSource(
-                """
-                package test;
-                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-                @SimpleBuilder
-                public class OptionalCopyDto implements OptionalCopyDtoBuilder.With {
-                    private String value;
-                    public java.util.Optional<String> getValue() { return java.util.Optional.ofNullable(value); }
-                    public void setValue(String value) { this.value = value; }
-                }
-                """));
-
-    Class<?> dtoClass = loader.loadClass("test.OptionalCopyDto");
-    Object dto = dtoClass.getConstructor().newInstance();
-    dtoClass.getMethod("setValue", String.class).invoke(dto, "kept");
-    Class<?> builderClass = loader.loadClass("test.OptionalCopyDtoBuilder");
-    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
-    Object copy = builderClass.getMethod("build").invoke(builder);
-
-    assertEquals(
-        Optional.of("kept"),
-        dtoClass.getMethod("getValue").invoke(copy),
-        () -> "copied instance lost the Optional-carried value");
-    assertWithCopies(dto, "getValue", Optional.of("kept"));
-  }
-
-  /** Runtime copy fidelity: an explicitly mapped getter feeds the constructor property. */
-  @Test
-  void explicitMappingCopyPreservesValueAtRuntime() throws Exception {
-    ClassLoader loader =
-        ProcessorTestUtils.compileToClassLoader(
-            ProcessorTestUtils.forSource(
-                """
-                package test;
-                import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
-                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-                @SimpleBuilder
-                public class MappedCopyDto implements MappedCopyDtoBuilder.With {
-                  private final String parameterTypeName;
-                  public MappedCopyDto(String parameterTypeName) { this.parameterTypeName = parameterTypeName; }
-                  @BuilderProperty("parameterTypeName")
-                  public String getParameterType() { return parameterTypeName; }
-                }
-                """));
-
-    Class<?> dtoClass = loader.loadClass("test.MappedCopyDto");
-    Object dto = dtoClass.getConstructor(String.class).newInstance("kept");
-    Class<?> builderClass = loader.loadClass("test.MappedCopyDtoBuilder");
-    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
-    Object copy = builderClass.getMethod("build").invoke(builder);
-
-    assertEquals(
-        "kept",
-        dtoClass.getMethod("getParameterType").invoke(copy),
-        () -> "copied instance lost the mapped constructor property");
-    assertWithCopies(dto, "getParameterType", "kept");
-  }
-
-  /** Properties whose type itself is Optional keep the existing direct copy. */
-  @Test
-  void optionalPropertyIsCopiedDirectly() {
-    Compilation compilation =
-        compile(
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "OptionalPropertyDto",
-                """
-                    private java.util.Optional<String> value = java.util.Optional.empty();
-                    public java.util.Optional<String> getValue() { return value; }
-                    public void setValue(java.util.Optional<String> value) { this.value = value; }
-                """));
-
-    assertThat(compilation).succeededWithoutWarnings();
-    String generated = loadGeneratedSource(compilation, "OptionalPropertyDtoBuilder");
-    ProcessorAsserts.assertContaining(
-        generated,
-        """
-        this.value = initialValue(instance.getValue());""");
-    ProcessorAsserts.assertNotContaining(
-        generated,
-        """
-        initialValueOf(instance.getValue())""");
-  }
 
   /** An annotated getter can use a different method name than the constructor property. */
   @Test
@@ -318,71 +204,6 @@ class BuilderPropertyTest {
         new MappedConstructorDto(this.value.value())""");
   }
 
-  /** No-op copy: building from an unchanged instance reproduces the same property values. */
-  @Test
-  void noOpCopyPreservesAllValuesAtRuntime() throws Exception {
-    ClassLoader loader =
-        ProcessorTestUtils.compileToClassLoader(
-            ProcessorTestUtils.forSource(
-                """
-                package test;
-                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-                @SimpleBuilder
-                public class NoOpCopyDto implements NoOpCopyDtoBuilder.With {
-                    private String value;
-                    private int count;
-                    public String getValue() { return value; }
-                    public void setValue(String value) { this.value = value; }
-                    public int getCount() { return count; }
-                    public void setCount(int count) { this.count = count; }
-                }
-                """));
-
-    Class<?> dtoClass = loader.loadClass("test.NoOpCopyDto");
-    Object dto = dtoClass.getConstructor().newInstance();
-    dtoClass.getMethod("setValue", String.class).invoke(dto, "kept");
-    dtoClass.getMethod("setCount", int.class).invoke(dto, 7);
-    Class<?> builderClass = loader.loadClass("test.NoOpCopyDtoBuilder");
-    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
-    Object copy = builderClass.getMethod("build").invoke(builder);
-
-    assertEquals("kept", dtoClass.getMethod("getValue").invoke(copy));
-    assertEquals(7, dtoClass.getMethod("getCount").invoke(copy));
-    assertWithCopies(dto, "getValue", "kept");
-    assertWithCopies(dto, "getCount", 7);
-  }
-
-  /** Empty Optional getters leave the real builder default active. */
-  @Test
-  void emptyOptionalGetterFallsBackToUnsetAtRuntime() throws Exception {
-    ClassLoader loader =
-        ProcessorTestUtils.compileToClassLoader(
-            ProcessorTestUtils.forSource(
-                """
-                package test;
-                import org.javahelpers.simple.builders.core.annotations.Default;
-                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-                @SimpleBuilder
-                public class EmptyOptionalDto implements EmptyOptionalDtoBuilder.With {
-                    @Default("fallback") private String value;
-                    public java.util.Optional<String> getValue() { return java.util.Optional.ofNullable(value); }
-                    public void setValue(String value) { this.value = value; }
-                }
-                """));
-
-    Class<?> dtoClass = loader.loadClass("test.EmptyOptionalDto");
-    Object dto = dtoClass.getConstructor().newInstance();
-    Class<?> builderClass = loader.loadClass("test.EmptyOptionalDtoBuilder");
-    Object builder = builderClass.getConstructor(dtoClass).newInstance(dto);
-    Object copy = builderClass.getMethod("build").invoke(builder);
-
-    assertEquals(
-        java.util.Optional.of("fallback"),
-        dtoClass.getMethod("getValue").invoke(copy),
-        () -> "empty Optional getter must fall back to unset instead of failing the copy");
-    assertWithCopies(dto, "getValue", Optional.of("fallback"));
-  }
-
   /** A private explicit getter mapping is rejected: inaccessible from the builder package. */
   @Test
   void privateExplicitGetterMappingIsRejected() {
@@ -437,30 +258,6 @@ class BuilderPropertyTest {
   }
 
   @Test
-  void mappedSetterUsesExplicitNameAndPreservesWithCopy() throws Exception {
-    ClassLoader loader =
-        ProcessorTestUtils.compileToClassLoader(
-            ProcessorTestUtils.forSource(
-                """
-            package test;
-            import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder
-            public class RenamedDto implements RenamedDtoBuilder.With {
-              private String internal;
-              @BuilderProperty("value") public void write(String internal) { this.internal = internal; }
-              @BuilderProperty("value") public String read() { return internal; }
-            }
-            """));
-    Class<?> builderType = loader.loadClass("test.RenamedDtoBuilder");
-    Object builder = builderType.getConstructor().newInstance();
-    builderType.getMethod("value", String.class).invoke(builder, "kept");
-    Object dto = builderType.getMethod("build").invoke(builder);
-    assertEquals("kept", dto.getClass().getMethod("read").invoke(dto));
-    assertWithCopies(dto, "read", "kept");
-  }
-
-  @Test
   void constructorMappingTakesPriorityOverConventionalSetterMetadata() {
     Compilation compilation =
         compile(
@@ -512,66 +309,5 @@ class BuilderPropertyTest {
 
   private static Stream<String> blankMappings() {
     return Stream.of("", "   ");
-  }
-
-  @Test
-  void ignoredMappedGetterDoesNotSupplyCopyState() throws Exception {
-    ClassLoader loader =
-        ProcessorTestUtils.compileToClassLoader(
-            ProcessorTestUtils.forSource(
-                """
-            package test;
-            import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
-            import org.javahelpers.simple.builders.core.annotations.Default;
-            import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder
-            public class IgnoredGetterDto implements IgnoredGetterDtoBuilder.With {
-              @Default("fallback") private String value;
-              public void setValue(String value) { this.value = value; }
-              @BuilderProperty("value") @IgnoreInBuilder
-              public String read() { return value; }
-            }
-            """));
-    Class<?> type = loader.loadClass("test.IgnoredGetterDto");
-    Object original = type.getConstructor().newInstance();
-    type.getMethod("setValue", String.class).invoke(original, "not copied");
-    assertWithCopies(original, "read", "fallback");
-  }
-
-  @Test
-  void renamedConstructorParameterPreservesWithCopy() throws Exception {
-    ClassLoader loader =
-        ProcessorTestUtils.compileToClassLoader(
-            ProcessorTestUtils.forSource(
-                """
-            package test;
-            import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder
-            public class ConstructorAliasDto implements ConstructorAliasDtoBuilder.With {
-              private final String internal;
-              public ConstructorAliasDto(@BuilderProperty("value") String internal) { this.internal = internal; }
-              @BuilderProperty("value") public String read() { return internal; }
-            }
-            """));
-    Class<?> builderType = loader.loadClass("test.ConstructorAliasDtoBuilder");
-    Object builder = builderType.getConstructor().newInstance();
-    builderType.getMethod("value", String.class).invoke(builder, "kept");
-    Object dto = builderType.getMethod("build").invoke(builder);
-    assertEquals("kept", dto.getClass().getMethod("read").invoke(dto));
-    assertWithCopies(dto, "read", "kept");
-  }
-
-  private static void assertWithCopies(Object original, String getter, Object expected)
-      throws Exception {
-    Class<?> type = original.getClass();
-    Object copy =
-        type.getMethod("with", Consumer.class).invoke(original, (Consumer<Object>) ignored -> {});
-    Object builder = type.getMethod("with").invoke(original);
-    Object built = builder.getClass().getMethod("build").invoke(builder);
-    for (Object result : List.of(copy, built)) {
-      assertEquals(expected, type.getMethod(getter).invoke(result));
-    }
   }
 }

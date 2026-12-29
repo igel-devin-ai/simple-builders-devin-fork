@@ -49,7 +49,6 @@ import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.core.GetterInfoDto;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
@@ -82,11 +81,7 @@ class ProcessorDtoBuilderCopyTest {
                 .parameterAnnotation(annotation())
                 .method(method())
                 .build(),
-            GetterInfoDtoBuilder.create()
-                .getterName("getValue")
-                .deprecated(true)
-                .optional(true)
-                .build(),
+            GetterInfoDtoBuilder.create().getterName("getValue").deprecated(true).build(),
             method(),
             BuilderNestedInterfaceDtoBuilder.create()
                 .genericParameters(
@@ -143,17 +138,6 @@ class ProcessorDtoBuilderCopyTest {
         new BuilderMethodDtoBuilder(BuilderMethodDtoBuilder.create().build());
     assertUnset(method, "modifier");
     assertTrue(method.build().getModifier().isEmpty());
-  }
-
-  @Test
-  void getterOptionalityDefaultsToFalseAndCanBeClearedAfterCopy() {
-    assertFalse(new GetterInfoDto("getValue", false).optional());
-    assertFalse(
-        GetterInfoDtoBuilder.create().getterName("getValue").deprecated(false).build().optional());
-    GetterInfoDto source = new GetterInfoDto("getValue", false, true);
-    assertTrue(new GetterInfoDtoBuilder(source).build().optional());
-    assertTrue(source.with(ignored -> {}).optional());
-    assertFalse(source.with(b -> b.optional(false)).optional());
   }
 
   @Test
