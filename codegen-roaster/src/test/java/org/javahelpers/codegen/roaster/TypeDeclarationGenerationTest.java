@@ -29,6 +29,7 @@ import static org.javahelpers.codegen.testing.ProcessorAsserts.assertContaining;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNotContaining;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -1744,6 +1745,76 @@ class TypeDeclarationGenerationTest {
           }
         }
         """);
+  }
+
+  @Test
+  void declaredExactStringImportBeatsJavaLangAndCompiles() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("implicit").fieldType(String.class))
+            .field(f -> f.fieldName("external").fieldType(new TypeName("z", "String")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("z", "String")));
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import z.String;"), generated);
+    assertTrue(generated.contains("private java.lang.String implicit;"), generated);
+    assertTrue(generated.contains("private String external;"), generated);
+    assertCompiles(generated, "package z;\npublic class String {}");
+  }
+
+  @Test
+  void samePackageStringBeatsJavaLangAndCompiles() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("local").fieldType(new TypeName("com.example", "String")))
+            .field(f -> f.fieldName("implicit").fieldType(String.class))
+            .buildTarget();
+    String generated = generate(target);
+
+    assertTrue(generated.contains("private String local;"), generated);
+    assertTrue(generated.contains("private java.lang.String implicit;"), generated);
+    assertFalse(generated.contains("import com.example.String;"), generated);
+    assertFalse(generated.contains("import java.lang.String;"), generated);
+    assertCompiles(generated, "package com.example;\npublic class String {}");
+  }
+
+  @Test
+  void javaLangAndStarCoveredStringBothRenderQualifiedAndCompile() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("implicit").fieldType(String.class))
+            .field(f -> f.fieldName("external").fieldType(new TypeName("alpha", "String")))
+            .field(f -> f.fieldName("other").fieldType(new TypeName("z", "String")))
+            .constructor(
+                c ->
+                    c.parameter(
+                            p ->
+                                p.parameterName("first")
+                                    .parameterTypeName(new TypeName("alpha", "String")))
+                        .parameter(
+                            p ->
+                                p.parameterName("second")
+                                    .parameterTypeName(TypeName.of(String.class))))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    String generated = generate(target);
+
+    assertTrue(generated.contains("import alpha.*;"), generated);
+    assertTrue(generated.contains("private java.lang.String implicit;"), generated);
+    assertTrue(generated.contains("private alpha.String external;"), generated);
+    assertTrue(generated.contains("private z.String other;"), generated);
+    assertTrue(generated.contains("Dto(alpha.String first, java.lang.String second)"), generated);
+    assertFalse(generated.contains("import z.String;"), generated);
+    assertFalse(generated.contains("import alpha.String;"), generated);
+    assertCompiles(
+        generated, "package alpha;\npublic class String {}", "package z;\npublic class String {}");
   }
 
   private static TypeName annotatedString() {

@@ -73,8 +73,8 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
  * generated code keeps them as-is and the compiler shows the user the conflict — collision
  * resolution exists for the auto-detected imports of type usages and static method references,
  * which must adapt to the bindings the user's imports create: exact user imports beat wildcards per
- * Java precedence, a star import lets its covered types occupy their simple names, and only then
- * the sorted-first deterministic fallback applies.
+ * Java precedence, same-package types precede on-demand types, and only then the sorted-first
+ * deterministic fallback applies.
  *
  * <p>The collector works in two stages, reflected in the structure of this class:
  *
@@ -433,7 +433,8 @@ public class ImportCollector {
         collectTypeUsages(candidates, userImports, fallbackImports);
     addImportableFallbackOwners(candidates, userImports, fallbackImports, typesBySimpleName);
 
-    // 5. Only eligible exact type imports can win a name; losing types must use full qualification.
+    // 5. Resolve declared, implicit and eligible exact type names before removing losing
+    // candidates.
     Set<RegularImport> eligibleCandidates =
         candidates.allRegularImports().stream()
             .filter(candidate -> !shouldSkipImport(candidate))
@@ -455,11 +456,7 @@ public class ImportCollector {
     effectiveImports.addAll(eligibleCandidates);
     ImportResolution result =
         new ImportResolution(
-            sortImports(effectiveImports),
-            collisions,
-            exactOwners,
-            wildcardOwners,
-            Set.copyOf(starTypePackages));
+            sortImports(effectiveImports), collisions, exactOwners, wildcardOwners);
     logRemovedImports(removedStaticImports, removedTypeImports, result);
     return result;
   }
@@ -609,10 +606,10 @@ public class ImportCollector {
 
   /**
    * Computes the simple type names used with more than one distinct qualified name, together with
-   * the winner metadata: the first single-type import in sorted order wins each colliding simple
-   * name and may remain unqualified; other usages must be fully qualified.
+   * the winner metadata: declared exact imports precede same-package and on-demand types, then
+   * sorted eligible exact imports. Ambiguous on-demand types have no winner.
    */
-  private static CollidingSimpleNames computeCollidingSimpleNames(
+  private CollidingSimpleNames computeCollidingSimpleNames(
       Set<RegularImport> eligibleCandidates,
       ImportCategories userImports,
       Map<String, Set<String>> typesBySimpleName,
@@ -627,26 +624,38 @@ public class ImportCollector {
         (simpleName, qualifiedNames) -> {
           if (qualifiedNames.size() > 1) {
             result.addCollision(simpleName);
-            // Two levels before the sorted fallback: a user-declared exact import wins first —
-            // exact beats wildcard per Java precedence and deliberate beats auto-collected. Then
-            // a star-covered usage occupies its simple name: the star import cannot be removed,
-            // so a competing auto-collected exact import can never win and is removed like any
-            // loser.
-            userImports.exactRegularImports().stream()
-                .filter(value -> value.getSimpleTypeName().equals(simpleName))
-                .map(ImportStatement::getFullyQualifiedName)
-                .min(Comparator.naturalOrder())
-                .or(
-                    () ->
-                        starCoveredUsages.stream()
-                            .filter(usage -> usage.getSimpleName().equals(simpleName))
-                            .map(TypeName::getRawQualifiedName)
-                            .min(Comparator.naturalOrder()))
-                .or(
-                    () ->
-                        findRegularImportBySimpleName(sortedImports, simpleName)
-                            .map(ImportStatement::getFullyQualifiedName))
-                .ifPresent(winner -> result.addWinner(simpleName, winner));
+            String samePackageName =
+                StringUtils.isBlank(currentType.getPackageName())
+                    ? simpleName
+                    : currentType.getPackageName() + "." + simpleName;
+            String javaLangName = "java.lang." + simpleName;
+            Optional<String> winner =
+                userImports.exactRegularImports().stream()
+                    .filter(value -> value.getSimpleTypeName().equals(simpleName))
+                    .map(ImportStatement::getFullyQualifiedName)
+                    .min(Comparator.naturalOrder())
+                    .or(() -> qualifiedNames.stream().filter(samePackageName::equals).findFirst());
+            if (winner.isEmpty()) {
+              Optional<String> starWinner =
+                  starCoveredUsages.stream()
+                      .filter(usage -> usage.getSimpleName().equals(simpleName))
+                      .map(TypeName::getRawQualifiedName)
+                      .filter(name -> !name.equals(javaLangName))
+                      .min(Comparator.naturalOrder());
+              boolean hasJavaLangType = qualifiedNames.contains(javaLangName);
+              // java.lang and an explicit on-demand scope have equal precedence.
+              if (hasJavaLangType && starWinner.isPresent()) {
+                return;
+              }
+              winner =
+                  hasJavaLangType
+                      ? Optional.of(javaLangName)
+                      : starWinner.or(
+                          () ->
+                              findRegularImportBySimpleName(sortedImports, simpleName)
+                                  .map(ImportStatement::getFullyQualifiedName));
+            }
+            winner.ifPresent(name -> result.addWinner(simpleName, name));
           }
         });
     return result;
@@ -718,8 +727,8 @@ public class ImportCollector {
   /**
    * Simple-name collisions with metadata about the one type that may keep using the simple name. At
    * most one type can win the imported simple name; all other colliding types must be rendered
-   * fully qualified. The lexicographically first single-type import is the deterministic winner;
-   * without an eligible import, there is no winner.
+   * fully qualified. Declared exact imports precede same-package and unambiguous on-demand types,
+   * then sorted eligible exact imports; without a winner, every colliding type is qualified.
    */
   public static final class CollidingSimpleNames {
     private final Set<String> simpleNames = new LinkedHashSet<>();

@@ -59,7 +59,6 @@ public final class ImportResolution {
   private final CollidingSimpleNames collisions;
   private final Map<String, String> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
-  private final Set<String> starTypePackages;
 
   /**
    * Creates a resolution from the effective imports and the binding metadata computed by {@link
@@ -76,20 +75,10 @@ public final class ImportResolution {
       CollidingSimpleNames collisions,
       Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners) {
-    this(imports, collisions, exactStaticOwnersByMember, wildcardStaticOwners, Set.of());
-  }
-
-  ImportResolution(
-      Set<ImportStatement> imports,
-      CollidingSimpleNames collisions,
-      Map<String, String> exactStaticOwnersByMember,
-      Set<String> wildcardStaticOwners,
-      Set<String> starTypePackages) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
     this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
     this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
-    this.starTypePackages = new LinkedHashSet<>(starTypePackages);
   }
 
   /**
@@ -174,12 +163,6 @@ public final class ImportResolution {
    * @return true when another type wins the simple name or no import can disambiguate it
    */
   public boolean isFullyQualified(TypeName type) {
-    if (starTypePackages.contains(type.getPackageName())) {
-      // A star type import of the package makes the simple name referenceable, so full
-      // qualification is suppressed even when the collision layer would require it. Genuine
-      // ambiguity between wildcard contents stays the user's to resolve with exact imports.
-      return false;
-    }
     return collisions.isFullyQualified(type);
   }
 
