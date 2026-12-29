@@ -1627,6 +1627,35 @@ class TypeDeclarationGenerationTest {
   }
 
   @Test
+  void starCoveredTypeOccupiesSimpleNameAgainstCollidingType() throws Exception {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
+            .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    String generated = generate(target);
+
+    // the star-covered alpha.Value occupies the simple name and renders without an exact import;
+    // beta.Value must neither be exact-imported (it would steal the binding) nor render simple
+    assertContaining(
+        generated, "import alpha.*;", "private Value first;", "private beta.Value second;");
+    assertNotContaining(generated, "import alpha.Value;", "import beta.Value;");
+    assertCompiles(
+        generated,
+        """
+        package alpha;
+        public class Value {}
+        """,
+        """
+        package beta;
+        public class Value {}
+        """);
+  }
+
+  @Test
   void collidingFallbackOwnersRequireFullyQualifiedReferencesWithoutImports() throws Exception {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()

@@ -617,6 +617,130 @@ class ImportCollectorTest {
   }
 
   @Test
+  void starCoveredTypeOccupiesItsSimpleNameAgainstCollidingType() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
+            .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    // the star-covered alpha.Value occupies the simple name: beta.Value can neither be
+    // exact-imported nor render simple — an exact beta.Value import would steal the binding of
+    // the simple name from the star import
+    assertEquals(
+        List.of("alpha.*"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("alpha.Value")),
+        "the occupant renders simple through the star import");
+    assertTrue(
+        resolution.isFullyQualified(TypeName.parse("beta.Value")),
+        "the competing type renders fully qualified");
+  }
+
+  @Test
+  void userExactTypeImportWinsOverAutoCollectedCompetitor() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
+            .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
+            .buildTarget();
+    target.addImport(new RegularImport(TypeName.parse("beta.Value")));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    // beta.Value would lose by sort order, but the user imported it deliberately: exact beats
+    // auto-collected, so the binding stays with beta.Value and alpha.Value renders qualified
+    assertEquals(
+        List.of("beta.Value"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+    assertTrue(resolution.isFullyQualified(TypeName.parse("alpha.Value")));
+    assertFalse(resolution.isFullyQualified(TypeName.parse("beta.Value")));
+  }
+
+  @Test
+  void userExactTypeImportWinsOverStarCoveredOccupant() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
+            .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    target.addImport(new RegularImport(TypeName.parse("beta.Value")));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    // exact beats wildcard per Java precedence: the deliberate beta.Value import wins the simple
+    // name even against the star-covered occupant
+    assertFalse(resolution.isFullyQualified(TypeName.parse("beta.Value")));
+  }
+
+  @Test
+  void userExactStaticImportWinsOverAutoDetectedCompetitor() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("Object value = $first.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.Factory.of")))
+            .buildTarget();
+    target.addImport(new StaticImport(TypeName.parse("beta.Factory"), "of"));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    // beta.Factory.of would lose by sort order, but the user imported it deliberately: the
+    // auto-detected alpha.Factory.of drops and renders owner-qualified, which needs the fallback
+    // owner import of alpha.Factory
+    assertEquals(
+        List.of("static beta.Factory.of", "alpha.Factory"),
+        resolution.getImports().stream()
+            .map(value -> (value.isStatic() ? "static " : "") + value.getFullyQualifiedName())
+            .toList());
+  }
+
+  @Test
+  void starCoveredTypeWithoutCollisionNeedsNoExactImport() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("settings").fieldType(TypeName.parse("gamma.Settings")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("gamma", "*")));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    assertEquals(
+        List.of("gamma.*"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+    assertFalse(resolution.isFullyQualified(TypeName.parse("gamma.Settings")));
+  }
+
+  @Test
   void suppressesFullQualificationWhenStarImportCoversThePackage() {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create().packageName("test").name("Target").buildTarget();
