@@ -683,16 +683,16 @@ public class ImportCollector {
             fullyQualified ? "fully qualified" : "owner-qualified",
             ownerName,
             removed.getMemberName());
-        continue;
+      } else {
+        logger.debug(
+            "Dropping import static %s: another exact owner wins member '%s' in sorted order;"
+                + " rendering %s as %s.%s()",
+            removed.getFullyQualifiedName(),
+            removed.getMemberName(),
+            fullyQualified ? "fully qualified" : "owner-qualified",
+            ownerName,
+            removed.getMemberName());
       }
-      logger.debug(
-          "Dropping import static %s: another exact owner wins member '%s' in sorted order;"
-              + " rendering %s as %s.%s()",
-          removed.getFullyQualifiedName(),
-          removed.getMemberName(),
-          fullyQualified ? "fully qualified" : "owner-qualified",
-          ownerName,
-          removed.getMemberName());
     }
     for (RegularImport removed : typeImports) {
       logger.debug(
