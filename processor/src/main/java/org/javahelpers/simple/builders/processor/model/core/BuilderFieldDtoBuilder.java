@@ -41,6 +41,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -78,7 +79,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .conditional(
  *             () -> Boolean.getBoolean("person.usePreferredAliases"),
  *             b -> b.fieldNameInBuilder("preferredAliases"))
- *         .defaultValue(sb -> sb.append("List.of()"))
+ *         .defaultValue(new ValueExpression("List.of()"))
  *         .deprecationInfo(
  *             () ->
  *                 new DeprecationInfoDto(
@@ -109,7 +110,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *             () -> Boolean.getBoolean("person.usePreferredAliases"),
  *             b -> b.fieldNameInBuilder("preferredAliases"),
  *             b -> b.fieldNameInBuilder("aliases"))
- *         .defaultValue(() -> "List.of()")
+ *         .defaultValue(new ValueExpression("List.of()"))
  *         .deprecationInfo(
  *             new DeprecationInfoDto(
  *                 AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(),
@@ -139,7 +140,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .build();
  * BuilderFieldDto builderField =
  *     new BuilderFieldDtoBuilder(originalNameField)
- *         .defaultValue("%s", "\"Ada Lovelace\"")
+ *         .defaultValue(ValueExpression.string("Ada Lovelace"))
  *         .fieldGeneric(b -> b.name("T"), b -> b.name("U"))
  *         .fieldNameInBuilder(sb -> sb.append("name"))
  *         .fieldType(() -> TypeName.of(String.class))
@@ -159,7 +160,7 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .build();
  * BuilderFieldDto builderFieldWithDefaultValue =
  *     BuilderFieldDtoBuilder.create()
- *         .defaultValue("\"Ada Lovelace\"")
+ *         .defaultValue(ValueExpression.string("Ada Lovelace"))
  *         .fieldGenerics(() -> List.of(GenericParameterDtoBuilder.create().name("T").build()))
  *         .fieldNameInBuilder(() -> "name")
  *         .fieldType(TypeName.of(String.class))
@@ -254,10 +255,10 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .build();
  * }</pre>
  */
-public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
+public final class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
 
   /** Tracked value for <code>defaultValue</code>: defaultValue. */
-  private TrackedValue<String> defaultValue = unsetValue();
+  private TrackedValue<ValueExpression> defaultValue = unsetValue();
 
   /** Tracked value for <code>deprecationInfo</code>: deprecationInfo. */
   private TrackedValue<DeprecationInfoDto> deprecationInfo = unsetValue();
@@ -425,106 +426,12 @@ public class BuilderFieldDtoBuilder implements IBuilderBase<BuilderFieldDto> {
   }
 
   /**
-   * Sets the value for <code>defaultValue</code> by executing the provided consumer.
+   * Sets the default value expression.
    *
-   * <p>Generated from setter {@link BuilderFieldDto#setDefaultValue(String) setDefaultValue(String
-   * defaultValue)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderFieldDto result =
-   *     BuilderFieldDtoBuilder.create()
-   *         .fieldNameInBuilder("name")
-   *         .fieldType(String.class)
-   *         .defaultValue(sb -> sb.append("\"Ada Lovelace\""))
-   *         .build();
-   * }</pre>
-   *
-   * @param defaultValueStringBuilderConsumer consumer providing an instance of defaultValue
+   * @param defaultValue typed default expression
    * @return current instance of builder
    */
-  public BuilderFieldDtoBuilder defaultValue(
-      Consumer<StringBuilder> defaultValueStringBuilderConsumer) {
-    StringBuilder builder = new StringBuilder();
-    defaultValueStringBuilderConsumer.accept(builder);
-    this.defaultValue = changedValue(builder.toString());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>defaultValue</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderFieldDto#setDefaultValue(String) setDefaultValue(String
-   * defaultValue)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderFieldDto result =
-   *     BuilderFieldDtoBuilder.create()
-   *         .fieldNameInBuilder("name")
-   *         .fieldType(String.class)
-   *         .defaultValue(() -> "\"Ada Lovelace\"")
-   *         .build();
-   * }</pre>
-   *
-   * @param defaultValueSupplier supplier for defaultValue
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder defaultValue(Supplier<String> defaultValueSupplier) {
-    this.defaultValue = changedValue(defaultValueSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the String value for <code>defaultValue</code> by using String.format(format, args). See
-   * {@link String#format(String, Object...)} for details.
-   *
-   * <p>Generated from setter {@link BuilderFieldDto#setDefaultValue(String) setDefaultValue(String
-   * defaultValue)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderFieldDto result =
-   *     BuilderFieldDtoBuilder.create()
-   *         .fieldNameInBuilder("name")
-   *         .fieldType(String.class)
-   *         .defaultValue("%s", "\"Ada Lovelace\"")
-   *         .build();
-   * }</pre>
-   *
-   * @param format A format string
-   * @param args Arguments referenced by the format specifiers in the format string.
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder defaultValue(String format, Object... args) {
-    this.defaultValue = changedValue(String.format(format, args));
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>defaultValue</code>.
-   *
-   * <p>Generated from setter {@link BuilderFieldDto#setDefaultValue(String) setDefaultValue(String
-   * defaultValue)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * BuilderFieldDto result =
-   *     BuilderFieldDtoBuilder.create()
-   *         .fieldNameInBuilder("name")
-   *         .fieldType(String.class)
-   *         .defaultValue("\"Ada Lovelace\"")
-   *         .build();
-   * }</pre>
-   *
-   * @param defaultValue defaultValue
-   * @return current instance of builder
-   */
-  public BuilderFieldDtoBuilder defaultValue(String defaultValue) {
+  public BuilderFieldDtoBuilder defaultValue(ValueExpression defaultValue) {
     this.defaultValue = changedValue(defaultValue);
     return this;
   }

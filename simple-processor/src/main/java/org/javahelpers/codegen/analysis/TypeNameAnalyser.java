@@ -53,8 +53,7 @@ public class TypeNameAnalyser {
    * @return {@code true}, if it is a {@code java.util.Optional}
    */
   public static boolean isOptional(TypeName typeName) {
-    return Strings.CI.equals(typeName.getPackageName(), JAVA_UTIL_PACKAGE)
-        && Strings.CI.equals(typeName.getClassName(), "Optional");
+    return "java.util.Optional".equals(typeName.getRawQualifiedName());
   }
 
   /**
@@ -64,8 +63,7 @@ public class TypeNameAnalyser {
    * @return {@code true}, if it is a {@code java.lang.String}
    */
   public static boolean isString(TypeName typeName) {
-    return Strings.CI.equals(typeName.getPackageName(), JAVA_LANG_PACKAGE)
-        && Strings.CI.equals(typeName.getClassName(), "String");
+    return "java.lang.String".equals(typeName.getRawQualifiedName());
   }
 
   /**

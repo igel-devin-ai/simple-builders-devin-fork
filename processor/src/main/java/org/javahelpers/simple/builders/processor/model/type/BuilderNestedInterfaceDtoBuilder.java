@@ -164,7 +164,8 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *         .build();
  * }</pre>
  */
-public class BuilderNestedInterfaceDtoBuilder implements IBuilderBase<BuilderNestedInterfaceDto> {
+public final class BuilderNestedInterfaceDtoBuilder
+    implements IBuilderBase<BuilderNestedInterfaceDto> {
 
   /** Tracked value for <code>genericParameters</code>: the replacement collection (not null). */
   private TrackedValue<List<GenericParameterDto>> genericParameters = unsetValue();

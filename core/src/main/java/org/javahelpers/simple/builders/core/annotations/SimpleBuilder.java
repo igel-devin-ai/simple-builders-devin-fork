@@ -298,6 +298,29 @@ public @interface SimpleBuilder {
      */
     AccessModifier methodAccess() default AccessModifier.PUBLIC;
 
+    /**
+     * Generate the builder class as {@code final}, preventing subclassing. <br>
+     * Builders are not designed for inheritance: overriding a delegating helper method would
+     * silently change the behaviour of the methods delegating to it.
+     *
+     * <p>Example:
+     *
+     * <pre>{@code
+     * @SimpleBuilder(options = @SimpleBuilder.Options(generateFinalBuilder = OptionState.ENABLED))
+     * public class PersonDto { ... }
+     * }</pre>
+     *
+     * Results in:
+     *
+     * <pre>{@code
+     * public final class PersonDtoBuilder { ... }
+     * }</pre>
+     *
+     * Default: ENABLED <br>
+     * Compiler option: -Asimplebuilder.generateFinalBuilder
+     */
+    OptionState generateFinalBuilder() default OptionState.UNSET;
+
     // === Collection Options ===
     /**
      * Generate helper methods with VarArgs for Lists and Sets. <br>

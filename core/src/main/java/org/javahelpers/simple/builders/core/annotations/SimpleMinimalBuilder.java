@@ -76,6 +76,7 @@ import org.javahelpers.simple.builders.core.enums.OptionState;
             generateFieldConsumer = OptionState.DISABLED,
             generateBuilderConsumer = OptionState.DISABLED,
             generateConditionalHelper = OptionState.DISABLED,
+            generateFinalBuilder = OptionState.ENABLED,
             generateVarArgsHelpers = OptionState.DISABLED,
             generateStringFormatHelpers = OptionState.DISABLED,
             generateUpdateHelpers = OptionState.DISABLED,

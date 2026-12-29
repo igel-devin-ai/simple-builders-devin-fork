@@ -75,6 +75,9 @@ public enum CompilerArgumentsEnum implements CompilerOption {
   /** Option for method access level. */
   METHOD_ACCESS("methodAccess", accessModifier(Builder::methodAccess)),
 
+  /** Option for generating the builder class as final. */
+  GENERATE_FINAL_BUILDER("generateFinalBuilder", optionState(Builder::generateFinalBuilder)),
+
   // === Collection Options ===
   /** Option for varargs helper generation. */
   GENERATE_VAR_ARGS_HELPERS("generateVarArgsHelpers", optionState(Builder::generateVarArgsHelpers)),

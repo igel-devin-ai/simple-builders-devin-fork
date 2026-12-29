@@ -79,7 +79,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
 
     String generatedCode = loadGeneratedSource(compilation, "SimpleDtoBuilder");
     assertGenerationSucceeded(compilation, "SimpleDtoBuilder", generatedCode);
-    assertContaining(generatedCode, "public class SimpleDtoBuilder");
+    assertContaining(generatedCode, "public final class SimpleDtoBuilder");
     assertNotContaining("package");
   }
 
@@ -112,7 +112,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
 
     String generatedCode = loadGeneratedSource(compilation, "NoAnnotationsDtoBuilder");
     assertGenerationSucceeded(compilation, "NoAnnotationsDtoBuilder", generatedCode);
-    assertContaining(generatedCode, "public class NoAnnotationsDtoBuilder");
+    assertContaining(generatedCode, "public final class NoAnnotationsDtoBuilder");
     // Verify no class-level annotations are present
     // (check for annotations before the class declaration)
     assertNotContaining(generatedCode, "@Generated", "@BuilderImplementation");
@@ -145,7 +145,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
 
     String generatedCode = loadGeneratedSource(compilation, "NoNestedTypesDtoBuilder");
     assertGenerationSucceeded(compilation, "NoNestedTypesDtoBuilder", generatedCode);
-    assertContaining(generatedCode, "public class NoNestedTypesDtoBuilder");
+    assertContaining(generatedCode, "public final class NoNestedTypesDtoBuilder");
     // Verify no With interface is generated
     assertNotContaining(generatedCode, "public interface With");
   }
@@ -181,7 +181,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
             """
             package test;
 
-            public class PersonDtoBuilder {
+            public final class PersonDtoBuilder {
               // Manually written or previously generated builder
             }
             """);
@@ -214,7 +214,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
         stale,
         """
         package test;
-        public class RegenDtoBuilder {
+        public final class RegenDtoBuilder {
           // leftover of a previous compilation
         }
         """);
@@ -264,7 +264,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
     String regenerated = Files.readString(stale);
     assertContaining(
         regenerated,
-        "public class RegenDtoBuilder",
+        "public final class RegenDtoBuilder",
         "public static RegenDtoBuilder create()",
         "public RegenDto build()");
   }
@@ -357,7 +357,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
     String generatedCode = loadGeneratedSource(compilation, "GenericDtoBuilder");
     assertContaining(
         generatedCode,
-        "public class GenericDtoBuilder<T>",
+        "public final class GenericDtoBuilder<T>",
         "TrackedValue<T> value",
         "public GenericDto<T> build()",
         "public static <T> GenericDtoBuilder<T> create()");
@@ -367,9 +367,10 @@ class RoasterCodeGeneratorEdgeCasesTest {
    * Tests that fields whose types share a simple name but live in different packages generate a
    * compilable builder.
    *
-   * <p>Regression test for the {@code java.util.Date} / {@code java.sql.Date} collision: the
-   * generated builder must fully qualify both types in its tracked-value fields and setter
-   * parameters instead of emitting an ambiguous simple name.
+   * <p>Regression test for the {@code java.util.Date} / {@code java.sql.Date} collision: only one
+   * of the colliding types can be imported, so the deterministic first in sorted order wins the
+   * simple name while the losing type is fully qualified everywhere — the ambiguous simple name
+   * must never be emitted for the loser.
    */
   @Test
   void shouldQualifyCollidingSimpleTypeNames() {
@@ -401,7 +402,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
           /**
            * Tracked value for <code>sqlDateTestField</code>: sqlDateTestField.
            */
-          private TrackedValue<java.sql.Date> sqlDateTestField = unsetValue();
+          private TrackedValue<Date> sqlDateTestField = unsetValue();
           /**
            * Tracked value for <code>utilDateTestField</code>: utilDateTestField.
            */
@@ -446,7 +447,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
            * @param sqlDateTestFieldSupplier supplier for sqlDateTestField
            * @return current instance of builder
            */
-          public DateDtoBuilder sqlDateTestField(Supplier<java.sql.Date> sqlDateTestFieldSupplier) {
+          public DateDtoBuilder sqlDateTestField(Supplier<Date> sqlDateTestFieldSupplier) {
             this.sqlDateTestField = changedValue(sqlDateTestFieldSupplier.get());
             return this;
           }
@@ -459,7 +460,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
            * @param sqlDateTestField sqlDateTestField
            * @return current instance of builder
            */
-          public DateDtoBuilder sqlDateTestField(java.sql.Date sqlDateTestField) {
+          public DateDtoBuilder sqlDateTestField(Date sqlDateTestField) {
             this.sqlDateTestField = changedValue(sqlDateTestField);
             return this;
           }
@@ -476,7 +477,7 @@ class RoasterCodeGeneratorEdgeCasesTest {
            * @return current instance of builder
            * @throws IllegalStateException if <code>sqlDateTestField</code> has not been set yet
            */
-          public DateDtoBuilder sqlDateTestFieldUpdate(UnaryOperator<java.sql.Date> sqlDateTestFieldUpdater) {
+          public DateDtoBuilder sqlDateTestFieldUpdate(UnaryOperator<Date> sqlDateTestFieldUpdater) {
             if (!this.sqlDateTestField.isSet()) {
               throw new IllegalStateException("Cannot update 'sqlDateTestField' before it is set");
             }

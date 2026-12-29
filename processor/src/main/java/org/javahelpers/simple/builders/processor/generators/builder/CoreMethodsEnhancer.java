@@ -27,10 +27,12 @@ import java.util.ArrayList;
 import java.util.List;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
+import org.javahelpers.codegen.util.JavaLiterals;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
@@ -261,14 +263,15 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
           .append(")");
       field
           .getDefaultValue()
-          .ifPresent(defaultValue -> code.append(".orElse(").append(defaultValue).append(")"));
+          .ifPresent(
+              defaultValue ->
+                  code.append(".orElse(").append(defaultExpression(defaultValue)).append(")"));
       code.append(";\n");
     }
 
     code.append("return result;");
 
     // Add example to build() method
-    String targetSimpleName = builderDto.getBuildingTargetTypeName().getClassName();
     return methodBuilder
         .methodCodeDto(
             mc ->
@@ -282,7 +285,9 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
                     .exampleUsageCodeBlock(
                         e ->
                             e.codeFormat(
-                                "%s result = builder.build();".formatted(targetSimpleName))))
+                                "%s result = builder.build();"
+                                    .formatted(
+                                        builderDto.getBuildingTargetTypeName().getSimpleName()))))
         .build();
   }
 
@@ -314,7 +319,6 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     method.addArgument("builderType", builderDto.getBuilderTypeName());
 
     String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
-    String builderSimpleName = builderDto.getBuilderTypeName().getClassName();
 
     // Add example to create() method
     method.setJavadoc(
@@ -324,8 +328,8 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
             .exampleUsageCodeBlock(
                 e ->
                     e.codeFormat(
-                        "%s builder = %s.create();"
-                            .formatted(builderSimpleName, builderSimpleName)))
+                        "%1$s builder = %1$s.create();"
+                            .formatted(builderDto.getBuilderTypeName().getSimpleName())))
             .build());
 
     return method;
@@ -368,11 +372,22 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
               String fieldRef = "this." + field.getFieldNameInBuilder();
               return field
                   .getDefaultValue()
-                  .map(defaultExpr -> fieldRef + ".valueOr(" + defaultExpr + ")")
+                  .map(defaultExpr -> fieldRef + ".valueOr(" + defaultExpression(defaultExpr) + ")")
                   .orElseGet(() -> fieldRef + ".value()");
             })
         .reduce((a, b) -> a + ", " + b)
         .orElse("");
+  }
+
+  private static String defaultExpression(ValueExpression expression) {
+    if (expression.getKind() == ValueExpression.Kind.ENUM_CONSTANT) {
+      String constant = expression.getValue().substring(expression.getValue().lastIndexOf('.') + 1);
+      return expression.getReferencedType().getSimpleName() + "." + constant;
+    } else if (expression.getKind() == ValueExpression.Kind.STRING) {
+      return JavaLiterals.quote(expression.getValue());
+    } else {
+      return expression.getValue();
+    }
   }
 
   /** Creates the append calls for toString() method. */

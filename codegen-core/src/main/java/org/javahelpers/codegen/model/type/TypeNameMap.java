@@ -25,7 +25,6 @@ package org.javahelpers.codegen.model.type;
 
 import java.util.List;
 import java.util.Map;
-import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -93,7 +92,7 @@ public class TypeNameMap extends TypeNameGeneric {
   public TypeNameMap(
       TypeName outerType, List<TypeName> innerTypeArguments, TypeName keyType, TypeName valueType) {
     super(outerType, innerTypeArguments);
-    this.isConcreteImplementation = !isMapInterface(getPackageName(), getClassName());
+    this.isConcreteImplementation = !getRawQualifiedName().equals("java.util.Map");
     this.keyType = keyType;
     this.valueType = valueType;
   }
@@ -106,17 +105,6 @@ public class TypeNameMap extends TypeNameGeneric {
    */
   public boolean isConcreteImplementation() {
     return isConcreteImplementation;
-  }
-
-  /**
-   * Checks if the given package and class name represent the {@code java.util.Map} interface.
-   *
-   * @param packageName the package name
-   * @param className the class name
-   * @return {@code true} if this is {@code java.util.Map}
-   */
-  private static boolean isMapInterface(String packageName, String className) {
-    return Strings.CI.equals(packageName, "java.util") && Strings.CI.equals(className, "Map");
   }
 
   /**
@@ -141,7 +129,7 @@ public class TypeNameMap extends TypeNameGeneric {
    */
   public TypeName getKeyType() {
     if (keyType == null) {
-      throw new IllegalStateException("Cannot get key type from raw Map type: " + getClassName());
+      throw new IllegalStateException("Cannot get key type from raw Map type: " + getSimpleName());
     }
     return keyType;
   }
@@ -156,7 +144,8 @@ public class TypeNameMap extends TypeNameGeneric {
    */
   public TypeName getValueType() {
     if (valueType == null) {
-      throw new IllegalStateException("Cannot get value type from raw Map type: " + getClassName());
+      throw new IllegalStateException(
+          "Cannot get value type from raw Map type: " + getSimpleName());
     }
     return valueType;
   }

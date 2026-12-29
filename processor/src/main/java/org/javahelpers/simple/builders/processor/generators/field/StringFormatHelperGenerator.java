@@ -100,14 +100,10 @@ public class StringFormatHelperGenerator implements MethodGenerator {
 
     if (isString(fieldType) && !(fieldType instanceof TypeNameArray)) {
       return true;
-    }
-
-    if (isParameterizedOptional(fieldType)) {
+    } else if (isParameterizedOptional(fieldType)) {
       TypeNameGeneric genericType = (TypeNameGeneric) fieldType;
       List<TypeName> innerTypes = genericType.getInnerTypeArguments();
-      if (CollectionUtils.isNotEmpty(innerTypes) && isString(innerTypes.get(0))) {
-        return true;
-      }
+      return CollectionUtils.isNotEmpty(innerTypes) && isString(innerTypes.get(0));
     }
 
     return false;
@@ -196,8 +192,7 @@ public class StringFormatHelperGenerator implements MethodGenerator {
         """);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("transform", transform);
-    methodDto.addStaticMethodArgument(
-        TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_HIGH);
     methodDto.setJavadoc(
         JavadocDtoBuilder.create()

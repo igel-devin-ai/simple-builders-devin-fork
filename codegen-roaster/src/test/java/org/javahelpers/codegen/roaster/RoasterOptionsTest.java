@@ -36,15 +36,6 @@ import org.junit.jupiter.api.Test;
 /** Tests for {@link RoasterOptions} parsing from {@link BackendOptions}. */
 class RoasterOptionsTest {
 
-  private static BackendOptions options(String mode, String profile) {
-    return key ->
-        switch (key) {
-          case RoasterOptions.FORMATTING_MODE_KEY -> Optional.ofNullable(mode);
-          case RoasterOptions.FORMATTER_PROFILE_KEY -> Optional.ofNullable(profile);
-          default -> Optional.empty();
-        };
-  }
-
   @Test
   void defaultsToJdtWhenUnset() {
     RoasterOptions options = RoasterOptions.parse(BackendOptions.EMPTY);
@@ -80,5 +71,14 @@ class RoasterOptionsTest {
         assertThrows(IllegalArgumentException.class, () -> RoasterOptions.parse(bogus));
     assertTrue(ex.getMessage().contains("'jdt', 'lightweight', 'none'"), ex.getMessage());
     assertTrue(ex.getMessage().contains("bogus"), ex.getMessage());
+  }
+
+  private static BackendOptions options(String mode, String profile) {
+    return key ->
+        switch (key) {
+          case RoasterOptions.FORMATTING_MODE_KEY -> Optional.ofNullable(mode);
+          case RoasterOptions.FORMATTER_PROFILE_KEY -> Optional.ofNullable(profile);
+          default -> Optional.empty();
+        };
   }
 }

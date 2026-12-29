@@ -139,7 +139,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
+public final class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   /** Tracked value for <code>annotationType</code>: the type of the annotation. */
   private TrackedValue<TypeName> annotationType = unsetValue();
@@ -508,7 +508,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberClass(String key, TypeName type) {
-    return typedMember(key, type.getClassName() + ".class", type, ValueExpression.Kind.CLASS);
+    return typedMember(key, type.getSimpleName() + ".class", type, ValueExpression.Kind.CLASS);
   }
 
   /**
@@ -531,7 +531,10 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
   public AnnotationDtoBuilder addMemberEnum(String key, Enum<?> constant) {
     TypeName type = TypeName.of(constant.getDeclaringClass());
     return typedMember(
-        key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
+        key,
+        type.getSimpleName() + "." + constant.name(),
+        type,
+        ValueExpression.Kind.ENUM_CONSTANT);
   }
 
   /**

@@ -171,7 +171,7 @@ import org.javahelpers.codegen.model.type.TypeName;
  *         .build();
  * }</pre>
  */
-public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
+public final class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
 
   /** Tracked value for <code>annotations</code>: the replacement collection (not null). */
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();

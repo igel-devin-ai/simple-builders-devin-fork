@@ -1,0 +1,2 @@
+resource content line 1
+resource content line 2

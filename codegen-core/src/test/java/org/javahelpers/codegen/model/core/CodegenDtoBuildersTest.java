@@ -51,6 +51,22 @@ import org.junit.jupiter.api.TestFactory;
 
 /** Each committed builder constructs complete state, including collection properties. */
 class CodegenDtoBuildersTest {
+
+  @Test
+  void javadocDescriptionAppendAndCopyBehaveConsistently() {
+    JavadocDto javadoc = new JavadocDto();
+    assertNull(javadoc.getDescription());
+    javadoc.setDescription("A value");
+    javadoc.appendDescription("and more").appendDescriptionLine("details");
+    assertEquals("A value and more\ndetails", javadoc.getDescription());
+    JavadocDto copy = new JavadocDtoBuilder(javadoc).build();
+    assertEquals(javadoc, copy);
+    copy.setDescription(null);
+    assertNull(copy.getDescription());
+    assertFalse(copy.hasContent());
+    assertEquals("A value and more\ndetails", javadoc.getDescription());
+  }
+
   private static final AnnotationDto ANNOTATION =
       AnnotationDtoBuilder.create()
           .annotationType(Deprecated.class)

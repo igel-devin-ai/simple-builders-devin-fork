@@ -112,9 +112,9 @@ public class ClassJavaDocEnhancer implements BuilderEnhancer {
     }
 
     if (classExampleBlock.hasCode()) {
-      String builderTypeName = builderDto.getBuilderTypeName().getClassName();
+      String builderTypeName = builderDto.getBuilderTypeName().getSimpleName();
       String openingLine =
-          "%s result = %s.create()".formatted(targetType.getClassName(), builderTypeName);
+          "%s result = %s.create()".formatted(targetType.getSimpleName(), builderTypeName);
       classExampleBlock.setCodeFormat(openingLine + "\n" + classExampleBlock.getCodeFormat());
       classExampleBlock.append("%s.build();", indentionString);
       javadoc.setExampleUsageCodeBlock(classExampleBlock);

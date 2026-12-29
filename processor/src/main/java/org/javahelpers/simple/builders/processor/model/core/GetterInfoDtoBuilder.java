@@ -101,7 +101,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .build();
  * }</pre>
  */
-public class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
+public final class GetterInfoDtoBuilder implements IBuilderBase<GetterInfoDto> {
 
   /** Tracked value for <code>getterName</code>: getterName. */
   private TrackedValue<String> getterName = unsetValue();

@@ -279,7 +279,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *         .build();
  * }</pre>
  */
-public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
+public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
 
   /** Tracked value for <code>methodName</code>: methodName. */
   private TrackedValue<String> methodName = unsetValue();

@@ -84,7 +84,6 @@ A single generator can implement both field-level and builder-level functionalit
 package com.yourpackage;
 
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
-import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE_LABEL;
 
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -127,8 +126,7 @@ public class CustomValidationGenerator implements MethodGenerator {
                             """)
                         .codeArgument("paramName", parameterName)
                         .codeArgument("fieldName", fieldName)
-                        .codeArgumentStaticMethod(
-                            TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE))
+                        .codeArgumentStaticMethod(TRACKED_VALUE_CHANGED_VALUE))
                 .build();
 
         return List.of(method);
@@ -144,10 +142,12 @@ public class CustomValidationGenerator implements MethodGenerator {
 
 Static method references use an explicit placeholder name. For an existing `BuilderMethodDto` or
 `CodeTemplateDto`, use
-`addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE_LABEL, TRACKED_VALUE_CHANGED_VALUE)` to register the
-reference together with its static import, without importing the owner type. The matching placeholder
-is `$TrackedValue.changedValue:T`. Both `CodeTemplateDtoBuilder` and `MethodCodeDtoBuilder` provide
-the fluent `codeArgumentStaticMethod(name, qualifiedMethod)` equivalent.
+`addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE)` to register the reference together with its
+static import. The constant is a `MethodCodeStaticMethodReference` carrying the placeholder name, the
+owner type and the method name; the matching placeholder is `$TrackedValue.changedValue:T`. Both
+`CodeTemplateDtoBuilder` and `MethodCodeDtoBuilder` provide the fluent
+`codeArgumentStaticMethod(reference)` equivalent, plus a `codeArgumentStaticMethod(name,
+qualifiedMethod)` variant for ad-hoc references.
 
 ### Custom Builder-Level Generator
 
@@ -193,7 +193,7 @@ public class CustomValidationEnhancer implements BuilderEnhancer {
         }
         
         context.debug("Added validation enhancements to builder %s", 
-            builderDto.getBuilderTypeName().getClassName());
+            builderDto.getBuilderTypeName().getSimpleName());
     }
     
     @Override
@@ -495,11 +495,11 @@ public class BuilderFactoryEnhancer implements BuilderEnhancer {
                 .parameter(p -> p.parameterName("template").parameterTypeName(builderType))
                 .methodCodeDto(
                     code -> code
-                        .codeFormat("return new $builderType:N();")
-                        .codeArgument("builderType", builderType.getClassName()))
+                        .codeFormat("return new $builderType:T();")
+                        .codeArgument("builderType", builderType))
                 .build());
         
-        context.debug("Added factory method to builder %s", builderType.getClassName());
+        context.debug("Added factory method to builder %s", builderType.getSimpleName());
     }
     
     @Override
@@ -678,7 +678,7 @@ public class SpringBuilderEnhancer implements BuilderEnhancer {
         // Add @Component annotation
         AnnotationDto componentAnnotation = new AnnotationDto();
         componentAnnotation.setAnnotationType(new TypeName("org.springframework.stereotype", "Component"));
-        componentAnnotation.addMember("value", "\"" + builderDto.getTargetTypeName().getClassName() + "Builder\"");
+        componentAnnotation.addMember("value", "\"" + builderDto.getTargetTypeName().getSimpleName() + "Builder\"");
         builderDto.addClassAnnotation(componentAnnotation);
     }
     
