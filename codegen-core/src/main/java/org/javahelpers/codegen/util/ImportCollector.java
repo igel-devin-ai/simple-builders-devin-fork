@@ -66,6 +66,7 @@ import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
+import org.javahelpers.codegen.util.DeclaredMemberCollisionAnalyzer.DeclaredMembers;
 
 /**
  * Collects the imports of one generated compilation unit and resolves how references must render
@@ -109,9 +110,9 @@ public class ImportCollector {
   private record StaticMethodUsage(TypeName owner, String memberName, List<String> usageTypePath) {}
 
   private final List<StaticMethodUsage> staticMethodUsages = new ArrayList<>();
-  private Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods = Set.of();
-  // Types declared in the compilation unit shadow same-named imports throughout the unit: their
-  // in-unit qualified names win the simple name before any import can.
+  // Everything the compilation unit declares itself: the base of hiding and shadowing
+  // processing. The type index is derived once because resolution looks it up per simple name.
+  private DeclaredMembers declaredMembers = DeclaredMembers.empty();
   private final Map<String, String> declaredTypesBySimpleName = new LinkedHashMap<>();
   private List<String> currentTypePath = List.of();
 
@@ -138,9 +139,12 @@ public class ImportCollector {
     // deliberateness, so their binding can never be reassigned — while star type imports suppress
     // redundant exact imports of their package.
     target.getImports().forEach(this::categorizeUserImport);
-    declaredMethods = DeclaredMemberCollisionAnalyzer.scanDeclaredMethods(target);
-    DeclaredMemberCollisionAnalyzer.scanDeclaredTypes(target)
-        .forEach(type -> declaredTypesBySimpleName.put(type.simpleName(), type.qualifiedName()));
+    declaredMembers = DeclaredMemberCollisionAnalyzer.scan(target);
+    declaredMembers
+        .types()
+        .forEach(
+            type ->
+                declaredTypesBySimpleName.put(type.getSimpleName(), type.getRawQualifiedName()));
     collectDeclarationImports(
         target.getDeclaration(),
         Collections.newSetFromMap(new IdentityHashMap<>()),
@@ -458,7 +462,7 @@ public class ImportCollector {
     // never bind: drop it like a collision loser. User-declared imports stay untouched — they are
     // facts of the compilation unit, however ineffective.
     Set<String> rootHiddenMembers =
-        declaredMethods.stream()
+        declaredMembers.methods().stream()
             .filter(method -> method.declarationPath().size() == 1)
             .map(DeclaredMemberCollisionAnalyzer.DeclaredMethod::name)
             .collect(Collectors.toSet());
@@ -481,7 +485,7 @@ public class ImportCollector {
     // usages actually located inside a hidden scope force the fallback owner import.
     for (StaticMethodUsage usage : staticMethodUsages) {
       boolean hiddenInUsageScope =
-          declaredMethods.stream()
+          declaredMembers.methods().stream()
               .anyMatch(
                   method ->
                       method.name().equals(usage.memberName())
@@ -534,7 +538,7 @@ public class ImportCollector {
             collisions,
             exactOwners,
             wildcardOwners,
-            declaredMethods);
+            declaredMembers.methods());
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
   }

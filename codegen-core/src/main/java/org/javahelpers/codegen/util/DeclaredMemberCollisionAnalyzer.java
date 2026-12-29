@@ -34,13 +34,13 @@ import org.javahelpers.codegen.model.declaration.EnumDeclarationDto;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDto;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
+import org.javahelpers.codegen.model.type.TypeName;
 
 /**
- * Scans methods declared in the generated compilation unit with their lexical type paths. A
- * declared method hides a static-imported method of the same simple name in its own scope and in
- * lexically nested scopes, so rendering must fall back to owner-qualified or fully qualified
- * references there. Record components participate through their implicit accessor methods, and enum
- * constant class bodies form their own scopes.
+ * Scans what the generated compilation unit declares itself: methods hiding static-imported members
+ * of the same simple name in their lexical scope, and types shadowing same-named imported types
+ * throughout the unit. Record components participate through their implicit accessor methods, and
+ * enum constant class bodies form their own scopes.
  */
 final class DeclaredMemberCollisionAnalyzer {
 
@@ -54,63 +54,56 @@ final class DeclaredMemberCollisionAnalyzer {
     }
   }
 
-  /** A type declared in the compilation unit with its simple name and qualified in-unit path. */
-  record DeclaredType(String simpleName, String qualifiedName) {}
+  /**
+   * Everything the generated compilation unit declares itself, as the base of collision processing:
+   * declared methods hide static-imported members in their lexical scope, declared types shadow
+   * same-named imported types throughout the unit. Declared types carry their in-unit qualified
+   * name (outer types qualified into the package-less type path), which never collides with a real
+   * importable type and therefore always wins its simple name.
+   */
+  record DeclaredMembers(Set<DeclaredMethod> methods, Set<TypeName> types) {
 
-  private final List<DeclaredMethod> declaredMethods = new ArrayList<>();
-  private final List<DeclaredType> declaredTypes = new ArrayList<>();
+    /** Empty result for compilation units scanned without declarations. */
+    static DeclaredMembers empty() {
+      return new DeclaredMembers(Set.of(), Set.of());
+    }
+  }
+
+  private final Set<DeclaredMethod> methods = new LinkedHashSet<>();
+  private final Set<TypeName> types = new LinkedHashSet<>();
 
   private DeclaredMemberCollisionAnalyzer() {}
 
   /**
-   * Scans the generation target for declared methods hiding static-imported simple names.
+   * Scans the generation target for declared methods and types.
    *
    * @param target generation target to scan
-   * @return declared methods with their lexical type paths
+   * @return everything the compilation unit declares itself
    */
-  static Set<DeclaredMethod> scanDeclaredMethods(GenerationTargetDto target) {
-    return scan(target).methods;
-  }
-
-  /**
-   * Scans the generation target for declared types hiding imported simple type names. A member type
-   * is in scope throughout the body of its enclosing type, so every declared type shadows
-   * same-named imports in the whole compilation unit.
-   *
-   * @param target generation target to scan
-   * @return declared types with their qualified in-unit names
-   */
-  static Set<DeclaredType> scanDeclaredTypes(GenerationTargetDto target) {
-    return scan(target).types;
-  }
-
-  private record ScanResult(Set<DeclaredMethod> methods, Set<DeclaredType> types) {}
-
-  private static ScanResult scan(GenerationTargetDto target) {
+  static DeclaredMembers scan(GenerationTargetDto target) {
     DeclaredMemberCollisionAnalyzer analyzer = new DeclaredMemberCollisionAnalyzer();
-    String packageName = target.getPackageName();
+    String packageName = target.getPackageName() == null ? "" : target.getPackageName();
     analyzer.scanDeclaration(
-        target.getDeclaration(),
-        List.of(target.getDeclaration().getName()),
-        packageName == null ? "" : packageName);
-    return new ScanResult(
-        new LinkedHashSet<>(analyzer.declaredMethods), new LinkedHashSet<>(analyzer.declaredTypes));
+        target.getDeclaration(), List.of(target.getDeclaration().getName()), packageName);
+    return new DeclaredMembers(analyzer.methods, analyzer.types);
   }
 
   private void scanDeclaration(
       TypeDeclarationDto declaration, List<String> typePath, String packageName) {
+    String typePathPrefix = String.join(".", typePath);
     String qualifiedName =
-        (packageName.isEmpty() ? "" : packageName + ".") + String.join(".", typePath);
-    declaredTypes.add(new DeclaredType(declaration.getName(), qualifiedName));
+        packageName.isEmpty() ? typePathPrefix : packageName + "." + typePathPrefix;
+    int prefixLength = qualifiedName.length() - declaration.getName().length() - 1;
+    String packageOfType = prefixLength > 0 ? qualifiedName.substring(0, prefixLength) : "";
+    types.add(new TypeName(packageOfType, declaration.getName()));
     if (declaration instanceof RecordDeclarationDto recordDeclaration) {
       recordDeclaration.getComponents().stream()
           .map(ClassFieldDto::getFieldName)
-          .forEach(component -> declaredMethods.add(new DeclaredMethod(component, typePath)));
+          .forEach(component -> methods.add(new DeclaredMethod(component, typePath)));
     }
     declaration
         .getMethods()
-        .forEach(
-            method -> declaredMethods.add(new DeclaredMethod(method.getMethodName(), typePath)));
+        .forEach(method -> methods.add(new DeclaredMethod(method.getMethodName(), typePath)));
     if (declaration instanceof EnumDeclarationDto enumeration) {
       enumeration.getConstants().forEach(constant -> scanEnumConstant(constant, typePath));
     }
@@ -125,8 +118,7 @@ final class DeclaredMemberCollisionAnalyzer {
     constant
         .getMethods()
         .forEach(
-            method ->
-                declaredMethods.add(new DeclaredMethod(method.getMethodName(), constantBodyPath)));
+            method -> methods.add(new DeclaredMethod(method.getMethodName(), constantBodyPath)));
   }
 
   private static List<String> append(List<String> path, String name) {
