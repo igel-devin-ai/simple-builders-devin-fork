@@ -282,7 +282,7 @@ public final class JavaSourceRenderer {
       // arrays render every element through the same value mapping; braces are kept for
       // empty and single-element arrays since the element type is unknown here
       return expression.getElements().stream()
-          .map(element -> mapValueExpression(element, collidingSimpleNames, unitImports))
+          .map(element -> mapValueExpression(element, resolution, usageTypePath))
           .collect(Collectors.joining(", ", "{", "}"));
     }
     String value =
