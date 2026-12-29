@@ -1589,8 +1589,8 @@ class TypeDeclarationGenerationTest {
                                 c.codeFormat(
                                         "Date date = new Date(0); List<String> list = new ArrayList<>(); Timestamp time = new Timestamp(0);")
                                     .codeBlockImports(
-                                        new RegularImport(new TypeName("java.util", "*")),
-                                        new RegularImport(new TypeName("java.sql", "*")),
+                                        RegularImport.starImport("java.util"),
+                                        RegularImport.starImport("java.sql"),
                                         new RegularImport(java.util.Date.class))))
             .buildTarget();
     String generated = generate(target);
@@ -1613,8 +1613,8 @@ class TypeDeclarationGenerationTest {
                             c ->
                                 c.codeFormat("Date date = null;")
                                     .codeBlockImports(
-                                        new RegularImport(new TypeName("java.util", "*")),
-                                        new RegularImport(new TypeName("java.sql", "*")))))
+                                        RegularImport.starImport("java.util"),
+                                        RegularImport.starImport("java.sql"))))
             .buildTarget();
     String generated = generate(target);
 
@@ -1635,7 +1635,7 @@ class TypeDeclarationGenerationTest {
             .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
             .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
             .buildTarget();
-    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    target.addImport(RegularImport.starImport("alpha"));
     String generated = generate(target);
 
     // the star-covered alpha.Value occupies the simple name and renders without an exact import;

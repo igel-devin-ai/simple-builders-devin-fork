@@ -24,6 +24,7 @@
 
 package org.javahelpers.codegen.model.imports;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -48,6 +49,19 @@ public class RegularImport implements ImportStatement {
    */
   public RegularImport(Class<?> clazz) {
     this(TypeName.of(clazz));
+  }
+
+  /**
+   * Creates a star import making all types of a package referenceable ({@code import alpha.*}).
+   *
+   * @param packageName the package whose types are imported, not null or blank
+   * @return the star import
+   */
+  public static RegularImport starImport(String packageName) {
+    if (StringUtils.isBlank(packageName)) {
+      throw new IllegalArgumentException("packageName cannot be null or blank");
+    }
+    return new RegularImport(new TypeName(packageName, "*"));
   }
 
   /**
