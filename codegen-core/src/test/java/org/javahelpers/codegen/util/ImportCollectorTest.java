@@ -617,6 +617,55 @@ class ImportCollectorTest {
   }
 
   @Test
+  void starCoveredTypeOccupiesItsSimpleNameAgainstCollidingType() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
+            .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    // the star-covered alpha.Value occupies the simple name: beta.Value can neither be
+    // exact-imported nor render simple — an exact beta.Value import would steal the binding of
+    // the simple name from the star import
+    assertEquals(
+        List.of("alpha.*"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("alpha.Value")),
+        "the occupant renders simple through the star import");
+    assertTrue(
+        resolution.isFullyQualified(TypeName.parse("beta.Value")),
+        "the competing type renders fully qualified");
+  }
+
+  @Test
+  void starCoveredTypeWithoutCollisionNeedsNoExactImport() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("settings").fieldType(TypeName.parse("gamma.Settings")))
+            .buildTarget();
+    target.addImport(new RegularImport(new TypeName("gamma", "*")));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    assertEquals(
+        List.of("gamma.*"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+    assertFalse(resolution.isFullyQualified(TypeName.parse("gamma.Settings")));
+  }
+
+  @Test
   void suppressesFullQualificationWhenStarImportCoversThePackage() {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create().packageName("test").name("Target").buildTarget();
