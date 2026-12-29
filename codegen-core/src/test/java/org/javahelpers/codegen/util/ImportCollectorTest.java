@@ -722,6 +722,22 @@ class ImportCollectorTest {
   }
 
   @Test
+  void starImportFactoryCreatesWildcardForPackage() {
+    RegularImport star = RegularImport.starImport("java.util");
+
+    assertTrue(star.isWildcard());
+    assertEquals("java.util", star.getPackageName());
+    assertEquals("java.util.*", star.getFullyQualifiedName());
+  }
+
+  @Test
+  void starImportFactoryRejectsBlankPackage() {
+    // a star import of the unnamed package cannot exist in Java
+    assertThrows(IllegalArgumentException.class, () -> RegularImport.starImport(null));
+    assertThrows(IllegalArgumentException.class, () -> RegularImport.starImport(" "));
+  }
+
+  @Test
   void conflictingUserExactTypeImportsSurviveUntouched() {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
