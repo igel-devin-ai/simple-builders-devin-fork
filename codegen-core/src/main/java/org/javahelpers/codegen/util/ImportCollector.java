@@ -68,6 +68,14 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
  * Collects the imports of one generated compilation unit and resolves how references must render
  * against them.
  *
+ * <p>User-declared imports on the compilation unit are untouchable facts: never suppressed, never
+ * dropped, always winning their simple or member name. When they conflict with each other, the
+ * generated code keeps them as-is and the compiler shows the user the conflict — collision
+ * resolution exists for the auto-detected imports of type usages and static method references,
+ * which must adapt to the bindings the user's imports create: exact user imports beat wildcards per
+ * Java precedence, a star import lets its covered types occupy their simple names, and only then
+ * the sorted-first deterministic fallback applies.
+ *
  * <p>The collector works in two stages, reflected in the structure of this class:
  *
  * <ol>
@@ -108,25 +116,12 @@ public class ImportCollector {
 
   /** Collects imports recursively from the compilation unit and its declarations. */
   public ImportCollector collectImports(GenerationTargetDto target) {
-    target.getImports().stream()
-        .filter(RegularImport.class::isInstance)
-        .map(RegularImport.class::cast)
-        .filter(RegularImport::isWildcard)
-        .forEach(value -> starTypePackages.add(value.getType().getPackageName()));
-    // User-declared exact type imports are the first level of collision resolution: an exact
-    // import beats every wildcard per Java precedence and every auto-collected candidate per
-    // deliberateness, so their binding can never be reassigned.
-    target.getImports().stream()
-        .filter(RegularImport.class::isInstance)
-        .map(RegularImport.class::cast)
-        .filter(value -> !value.isWildcard())
-        .forEach(userExactTypeImports::add);
-    target.getImports().stream()
-        .filter(StaticImport.class::isInstance)
-        .map(StaticImport.class::cast)
-        .filter(StaticImport::isExact)
-        .forEach(userExactStaticImports::add);
-    target.getImports().forEach(this::addImport);
+    // One pass dispatching user declarations like addToCandidates does for the collected ones:
+    // exact type and static imports are the first level of collision resolution — an exact import
+    // beats every wildcard per Java precedence and every auto-collected candidate per
+    // deliberateness, so their binding can never be reassigned — while star type imports suppress
+    // redundant exact imports of their package.
+    target.getImports().forEach(this::categorizeUserImport);
     collectDeclarationImports(
         target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()));
     return this;
@@ -319,6 +314,19 @@ public class ImportCollector {
     }
   }
 
+  private void categorizeUserImport(ImportStatement importStatement) {
+    if (importStatement instanceof RegularImport regularImport) {
+      if (regularImport.isWildcard()) {
+        starTypePackages.add(regularImport.getType().getPackageName());
+      } else {
+        userExactTypeImports.add(regularImport);
+      }
+    } else if (importStatement instanceof StaticImport staticImport && staticImport.isExact()) {
+      userExactStaticImports.add(staticImport);
+    }
+    addImport(importStatement);
+  }
+
   /**
    * Keeps candidates, including same-package and java.lang usages needed for collision analysis.
    */
@@ -405,7 +413,8 @@ public class ImportCollector {
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
     Map<String, String> exactOwners = selectExactStaticWinners(candidates, userExactStaticImports);
     Set<StaticImport> droppedStaticImports =
-        dropLosingExactStaticImports(candidates.exactStaticImports(), exactOwners);
+        dropLosingExactStaticImports(
+            candidates.exactStaticImports(), exactOwners, userExactStaticImports);
 
     // 2. On-demand owners may supply unqualified members only when no exact import binds them.
     Set<String> wildcardOwners = collectWildcardStaticOwners(candidates);
@@ -429,7 +438,7 @@ public class ImportCollector {
         computeCollidingSimpleNames(
             typesBySimpleName, effectiveTypeImports, starCoveredTypeUsages, userExactTypeImports);
     Set<RegularImport> droppedTypeImports =
-        dropCollidingTypeImports(effectiveTypeImports, collisions);
+        dropCollidingTypeImports(effectiveTypeImports, collisions, userExactTypeImports);
 
     // 6. Log after all decisions so diagnostics name the actual replacement rendering.
     Set<ImportStatement> effectiveImports = new LinkedHashSet<>(candidates.exactStaticImports());
@@ -492,9 +501,16 @@ public class ImportCollector {
   }
 
   private static Set<StaticImport> dropLosingExactStaticImports(
-      Set<StaticImport> exactImports, Map<String, String> exactOwners) {
+      Set<StaticImport> exactImports,
+      Map<String, String> exactOwners,
+      Set<StaticImport> userExactStaticImports) {
     Set<StaticImport> droppedStaticImports = new LinkedHashSet<>();
     for (StaticImport staticImport : exactImports) {
+      if (userExactStaticImports.contains(staticImport)) {
+        // User-declared imports are facts of the compilation unit, never collision casualties:
+        // when two of them conflict, the compiler shows the user exactly that.
+        continue;
+      }
       if (!staticImport
           .getType()
           .getRawQualifiedName()
@@ -550,9 +566,15 @@ public class ImportCollector {
   }
 
   private static Set<RegularImport> dropCollidingTypeImports(
-      Set<RegularImport> effectiveImports, CollidingSimpleNames collisions) {
+      Set<RegularImport> effectiveImports,
+      CollidingSimpleNames collisions,
+      Set<RegularImport> userExactTypeImports) {
     Set<RegularImport> droppedTypeImports = new LinkedHashSet<>();
     for (RegularImport regularImport : effectiveImports) {
+      if (userExactTypeImports.contains(regularImport)) {
+        // Same untouchable status as user-declared static imports.
+        continue;
+      }
       if (collisions.isFullyQualified(regularImport.getType())) {
         droppedTypeImports.add(regularImport);
       }

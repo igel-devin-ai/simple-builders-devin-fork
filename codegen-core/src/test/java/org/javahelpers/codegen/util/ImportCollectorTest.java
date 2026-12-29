@@ -721,6 +721,29 @@ class ImportCollectorTest {
   }
 
   @Test
+  void conflictingUserExactTypeImportsSurviveUntouched() {
+    GenerationTargetDto target =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("test")
+            .name("Target")
+            .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
+            .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
+            .buildTarget();
+    target.addImport(new RegularImport(TypeName.parse("alpha.Value")));
+    target.addImport(new RegularImport(TypeName.parse("beta.Value")));
+    ImportResolution resolution =
+        new ImportCollector(target.getTypeName(), NOOP_LOGGER)
+            .collectImports(target)
+            .generateImportResolution();
+
+    // conflicting user imports are facts of the compilation unit, never collision casualties:
+    // both survive and the compiler shows the user the conflict they created
+    assertEquals(
+        List.of("alpha.Value", "beta.Value"),
+        resolution.getImports().stream().map(ImportStatement::getFullyQualifiedName).toList());
+  }
+
+  @Test
   void starCoveredTypeWithoutCollisionNeedsNoExactImport() {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
