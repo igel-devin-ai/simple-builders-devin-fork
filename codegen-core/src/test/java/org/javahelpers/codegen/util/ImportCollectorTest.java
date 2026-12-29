@@ -602,7 +602,7 @@ class ImportCollectorTest {
             .field(f -> f.fieldName("list").fieldType(TypeName.parse("java.util.ArrayList")))
             .field(f -> f.fieldName("service").fieldType(TypeName.parse("com.other.Service")))
             .buildTarget();
-    target.addImport(new RegularImport(new TypeName("java.util", "*")));
+    target.addImport(RegularImport.starImport("java.util"));
     target.addImport(new RegularImport(java.util.Date.class));
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
@@ -626,7 +626,7 @@ class ImportCollectorTest {
             .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
             .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
             .buildTarget();
-    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    target.addImport(RegularImport.starImport("alpha"));
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
@@ -679,7 +679,7 @@ class ImportCollectorTest {
             .field(f -> f.fieldName("first").fieldType(TypeName.parse("alpha.Value")))
             .field(f -> f.fieldName("second").fieldType(TypeName.parse("beta.Value")))
             .buildTarget();
-    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    target.addImport(RegularImport.starImport("alpha"));
     target.addImport(new RegularImport(TypeName.parse("beta.Value")));
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
@@ -722,6 +722,22 @@ class ImportCollectorTest {
   }
 
   @Test
+  void starImportFactoryCreatesWildcardForPackage() {
+    RegularImport star = RegularImport.starImport("java.util");
+
+    assertTrue(star.isWildcard());
+    assertEquals("java.util", star.getPackageName());
+    assertEquals("java.util.*", star.getFullyQualifiedName());
+  }
+
+  @Test
+  void starImportFactoryRejectsBlankPackage() {
+    // a star import of the unnamed package cannot exist in Java
+    assertThrows(IllegalArgumentException.class, () -> RegularImport.starImport(null));
+    assertThrows(IllegalArgumentException.class, () -> RegularImport.starImport(" "));
+  }
+
+  @Test
   void conflictingUserExactTypeImportsSurviveUntouched() {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create()
@@ -752,7 +768,7 @@ class ImportCollectorTest {
             .name("Target")
             .field(f -> f.fieldName("settings").fieldType(TypeName.parse("gamma.Settings")))
             .buildTarget();
-    target.addImport(new RegularImport(new TypeName("gamma", "*")));
+    target.addImport(RegularImport.starImport("gamma"));
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
@@ -768,7 +784,7 @@ class ImportCollectorTest {
   void preservesFullQualificationOfStarCoveredLoserAgainstUserExactImport() {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create().packageName("test").name("Target").buildTarget();
-    target.addImport(new RegularImport(new TypeName("java.util", "*")));
+    target.addImport(RegularImport.starImport("java.util"));
     target.addImport(new RegularImport(java.sql.Date.class));
     target.addImport(new RegularImport(java.util.Date.class));
     ImportResolution resolution =
@@ -1182,7 +1198,7 @@ class ImportCollectorTest {
 
   @Test
   void regularStarDetectionUsesTheStructuralLeafName() {
-    assertTrue(new RegularImport(new TypeName("java.util", "*")).isWildcard());
+    assertTrue(RegularImport.starImport("java.util").isWildcard());
     assertTrue(
         new RegularImport(new TypeNameNested(new TypeName("lib", "Outer"), "*")).isWildcard());
     assertFalse(new RegularImport(new TypeName("java.util", "List")).isWildcard());
@@ -1196,7 +1212,7 @@ class ImportCollectorTest {
     TypeName owner = new TypeNameNested(new TypeName("lib", "Outer"), "Factory");
     for (ImportStatement statement :
         List.of(
-            new RegularImport(new TypeName("java.util", "*")),
+            RegularImport.starImport("java.util"),
             new RegularImport(new TypeNameNested(owner, "*")),
             StaticImport.starImport(owner))) {
       assertTrue(statement.isWildcard(), statement::getFullyQualifiedName);
@@ -1242,7 +1258,7 @@ class ImportCollectorTest {
             .field(f -> f.fieldName("external").fieldType(new TypeName("alpha", "String")))
             .field(f -> f.fieldName("other").fieldType(new TypeName("z", "String")))
             .buildTarget();
-    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    target.addImport(RegularImport.starImport("alpha"));
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
@@ -1267,7 +1283,7 @@ class ImportCollectorTest {
             .field(f -> f.fieldName("implicit").fieldType(String.class))
             .field(f -> f.fieldName("external").fieldType(new TypeName("alpha", "String")))
             .buildTarget();
-    target.addImport(new RegularImport(new TypeName("alpha", "*")));
+    target.addImport(RegularImport.starImport("alpha"));
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
