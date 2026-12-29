@@ -84,6 +84,7 @@ public class ImportCollector {
   private final Set<ImportStatement> imports = new LinkedHashSet<>();
 
   private final TypeName currentType;
+  private final Set<String> starTypePackages = new LinkedHashSet<>();
 
   private final ProcessingLogger logger;
 
@@ -104,6 +105,11 @@ public class ImportCollector {
 
   /** Collects imports recursively from the compilation unit and its declarations. */
   public ImportCollector collectImports(GenerationTargetDto target) {
+    target.getImports().stream()
+        .filter(RegularImport.class::isInstance)
+        .map(RegularImport.class::cast)
+        .filter(RegularImport::isWildcard)
+        .forEach(value -> starTypePackages.add(value.getType().getPackageName()));
     target.getImports().forEach(this::addImport);
     collectDeclarationImports(
         target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()));
@@ -263,9 +269,9 @@ public class ImportCollector {
       genericType.getInnerTypeArguments().forEach(this::addTypeImports);
     } else if (type instanceof TypeNameNested nestedType) {
       collectEnclosingTypeArguments(nestedType.getEnclosingType());
-      addImport(new RegularImport(rawNestedType(nestedType)));
+      addAutoCollectedTypeImport(rawNestedType(nestedType));
     } else if (!(type instanceof TypeNamePrimitive || type instanceof TypeNameVariable)) {
-      addImport(new RegularImport(type));
+      addAutoCollectedTypeImport(type);
     }
   }
 
@@ -301,9 +307,23 @@ public class ImportCollector {
    * Keeps candidates, including same-package and java.lang usages needed for collision analysis.
    */
   private void addImport(ImportStatement importStatement) {
-    if (importStatement != null) {
-      imports.add(importStatement);
+    if (importStatement == null) {
+      return;
     }
+    imports.add(importStatement);
+  }
+
+  // Type usages collected from the model never need an exact import when a star type import
+  // covers the package: the simple name is referenceable through the star import anyway.
+  // Star packages are pre-registered from the compilation unit before collection starts, so
+  // suppression can happen right here. Explicitly given imports stay untouched — they may be
+  // the user's deliberate disambiguation between packages whose contents are unknown without
+  // host information.
+  private void addAutoCollectedTypeImport(TypeName type) {
+    if (starTypePackages.contains(type.getPackageName())) {
+      return;
+    }
+    addImport(new RegularImport(type));
   }
 
   /**
@@ -392,7 +412,12 @@ public class ImportCollector {
     effectiveImports.addAll(candidates.starStaticImports());
     effectiveImports.addAll(effectiveTypeImports);
     ImportResolution result =
-        new ImportResolution(effectiveImports, collisions, exactOwners, wildcardOwners);
+        new ImportResolution(
+            effectiveImports,
+            collisions,
+            exactOwners,
+            wildcardOwners,
+            Set.copyOf(starTypePackages));
     logDroppedImports(droppedStaticImports, droppedTypeImports, result);
     return result;
   }

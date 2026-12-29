@@ -59,6 +59,7 @@ public final class ImportResolution {
   private final CollidingSimpleNames collisions;
   private final Map<String, String> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
+  private final Set<String> starTypePackages;
 
   /**
    * Creates a resolution from the effective imports and the binding metadata computed by {@link
@@ -75,10 +76,20 @@ public final class ImportResolution {
       CollidingSimpleNames collisions,
       Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners) {
+    this(imports, collisions, exactStaticOwnersByMember, wildcardStaticOwners, Set.of());
+  }
+
+  ImportResolution(
+      Set<ImportStatement> imports,
+      CollidingSimpleNames collisions,
+      Map<String, String> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners,
+      Set<String> starTypePackages) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
     this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
     this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
+    this.starTypePackages = new LinkedHashSet<>(starTypePackages);
   }
 
   /**
@@ -108,13 +119,11 @@ public final class ImportResolution {
     if (ownerName.equals(exactOwner)) {
       return StaticMethodRendering.UNQUALIFIED;
     }
-    if (exactOwner == null
-        && wildcardStaticOwners.size() == 1
-        && wildcardStaticOwners.contains(ownerName)) {
-      // Without any exact import, a single wildcard owner is the only possible provider of the
-      // simple name, so unqualified usage cannot become ambiguous through imports. Whether the
-      // member exists and is accessible is verified by host member lookup in later stages; an
-      // absent member fails compilation in qualified rendering just as it would unqualified.
+    if (exactOwner == null && wildcardStaticOwners.contains(ownerName)) {
+      // A star static import of this exact owner makes the member legally referenceable
+      // unqualified. Whether another wildcard owner also provides the member is not decidable
+      // without host knowledge; the exact-import layer or an explicit user import resolves such
+      // pathological ambiguity, matching how hand-written code uses star imports.
       return StaticMethodRendering.UNQUALIFIED;
     }
     if (!isFullyQualified(owner)) {
@@ -165,6 +174,12 @@ public final class ImportResolution {
    * @return true when another type wins the simple name or no import can disambiguate it
    */
   public boolean isFullyQualified(TypeName type) {
+    if (starTypePackages.contains(type.getPackageName())) {
+      // A star type import of the package makes the simple name referenceable, so full
+      // qualification is suppressed even when the collision layer would require it. Genuine
+      // ambiguity between wildcard contents stays the user's to resolve with exact imports.
+      return false;
+    }
     return collisions.isFullyQualified(type);
   }
 

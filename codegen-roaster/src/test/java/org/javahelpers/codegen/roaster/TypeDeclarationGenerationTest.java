@@ -52,6 +52,7 @@ import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
@@ -811,6 +812,121 @@ class TypeDeclarationGenerationTest {
             CodegenTestUtils.createCompiler()
                 .compile(JavaFileObjects.forSourceString("com.example.Host", generated)))
         .succeeded();
+  }
+
+  /** A star static import of the reference owner makes the unqualified member reference legal. */
+  @Test
+  void bindsUniqueWildcardProviderUnqualified() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")
+                                        .codeBlockImport(
+                                            StaticImport.starImport(
+                                                TypeName.parse("alpha.FirstFactory")))))
+                .build());
+
+    String generated = generate(target);
+
+    assertContaining(generated, "import static alpha.FirstFactory.*;");
+    assertContaining(generated, "import beta.SecondFactory;");
+    assertContaining(generated, "Object first = of();");
+    assertContaining(generated, "Object second = SecondFactory.of();");
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  /**
+   * Exact static imports win over star imports in Java precedence: the exact-import winner binds
+   * the simple name even when star imports of both owners exist, the loser renders owner-qualified.
+   */
+  @Test
+  void qualifiesAmbiguousWildcardProviders() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")
+                                        .codeBlockImport(
+                                            StaticImport.starImport(
+                                                TypeName.parse("alpha.FirstFactory")))
+                                        .codeBlockImport(
+                                            StaticImport.starImport(
+                                                TypeName.parse("beta.SecondFactory")))))
+                .build());
+
+    String generated = generate(target);
+
+    // the exact import of alpha's member survives as collision winner and legally disambiguates
+    // the simple name even against both wildcard imports, because exact static imports win over
+    // static-imports-on-demand in Java precedence
+    assertContaining(generated, "Object first = of();");
+    assertContaining(generated, "Object second = SecondFactory.of();");
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
   }
 
   private static GenerationTargetDto target(TypeDeclarationDto declaration, boolean nested) {
