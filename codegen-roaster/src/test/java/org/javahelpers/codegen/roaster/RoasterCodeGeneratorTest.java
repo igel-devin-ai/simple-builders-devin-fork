@@ -34,8 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -119,7 +121,7 @@ class RoasterCodeGeneratorTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"java.lang", "a"})
-  void skippedImportCannotWinClassLiteralCollision(String packageName) throws Exception {
+  void implicitTypeWinsClassLiteralCollision(String packageName) throws Exception {
     TypeName skipped = new TypeName(packageName, "String");
     TypeName imported = new TypeName("z", "String");
     GenerationTargetDto target =
@@ -154,18 +156,18 @@ class RoasterCodeGeneratorTest {
     String source = generate(target).generatedSource();
     assertContaining(
         source,
-        "import z.String;",
-        "@Marker(" + packageName + ".String.class)",
-        "private " + packageName + ".String local;",
-        "private String external;",
-        "private List<" + packageName + ".String> items;",
-        "private " + packageName + ".String[] array;",
-        packageName + ".String echo(" + packageName + ".String value)",
-        "String externalEcho(z.String value)",
-        "List<" + packageName + ".String> echoList(List<" + packageName + ".String> values)");
-    Compilation compilation =
-        CodegenTestUtils.createCompiler()
-            .compile(
+        "@Marker(String.class)",
+        "private String local;",
+        "private z.String external;",
+        "private List<String> items;",
+        "private String[] array;",
+        "String echo(String value)",
+        "z.String externalEcho(z.String value)",
+        "List<String> echoList(List<String> values)");
+    assertFalse(source.contains("import z.String;"), source);
+    List<JavaFileObject> files =
+        new ArrayList<>(
+            List.of(
                 JavaFileObjects.forSourceString("a.Target", source),
                 JavaFileObjects.forSourceString(
                     "meta.Marker",
@@ -173,8 +175,11 @@ class RoasterCodeGeneratorTest {
                     package meta;
                     public @interface Marker { Class<?> value(); }
                     """),
-                JavaFileObjects.forSourceString("a.String", "package a; public class String {}"),
-                JavaFileObjects.forSourceString("z.String", "package z; public class String {}"));
+                JavaFileObjects.forSourceString("z.String", "package z; public class String {}")));
+    if (packageName.equals("a")) {
+      files.add(JavaFileObjects.forSourceString("a.String", "package a; public class String {}"));
+    }
+    Compilation compilation = CodegenTestUtils.createCompiler().compile(files);
     assertThat(compilation).succeededWithoutWarnings();
   }
 
@@ -988,6 +993,99 @@ class RoasterCodeGeneratorTest {
         classDef);
   }
 
+  /**
+   * Generates {@code classDef} into a fresh {@link TestingGenerationEnvironment} and returns it.
+   */
+  private static TestingGenerationEnvironment generate(GenerationTargetDto classDef)
+      throws Exception {
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+    new RoasterCodeGenerator(
+            env,
+            new RoasterSourceFormatter(
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
+        .generateClass(classDef);
+    return env;
+  }
+
+  /** Generates {@code classDef} and compares the emitted source against {@code expected}. */
+  static String assertGeneratedSource(String expected, GenerationTargetDto classDef)
+      throws Exception {
+    String source = generate(classDef).generatedSource();
+    assertNormalizedEquals(
+        expected,
+        source,
+        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
+    return source;
+  }
+
+  /** A builder-style DTO: private target field, one delegating setter, one build method. */
+  private static GenerationTargetDto personBuilderDefinition() {
+    TypeName builderType = new TypeName("test", "PersonBuilder");
+    TypeName personType = new TypeName("test", "Person");
+
+    return target(
+        builderType.getPackageName(),
+        ClassDeclarationDtoBuilder.create()
+            .name(builderType.getSimpleName())
+            .visibility(AccessModifier.PUBLIC)
+            .field(
+                f ->
+                    f.fieldName("target")
+                        .fieldType(personType)
+                        .visibility(AccessModifier.PRIVATE)
+                        .literalInitializer("new Person()"))
+            .methods(
+                m ->
+                    m.methodName("name")
+                        .returnType(builderType)
+                        .modifier(AccessModifier.PUBLIC)
+                        .code(
+                            """
+                        target.setName(name);
+                        return this;""")
+                        .parameter(String.class, "name"),
+                m ->
+                    m.methodName("build")
+                        .returnType(personType)
+                        .modifier(AccessModifier.PUBLIC)
+                        .code("return target;"))
+            .build());
+  }
+
+  private static ClassDeclarationDtoBuilder annotatedClassDefinition() {
+    return ClassDeclarationDtoBuilder.create()
+        .name("AnnotatedTypes")
+        .visibility(AccessModifier.PUBLIC);
+  }
+
+  private static TypeName stringTypeNullableAnnotated() {
+    TypeName type = TypeName.of(String.class);
+    type.addAnnotation(
+        AnnotationDtoBuilder.create().annotationType("test.anno", "Nullable").build());
+    return type;
+  }
+
+  private static void assertAnnotatedSource(String expected, GenerationTargetDto classDef)
+      throws Exception {
+    String source = generate(classDef).generatedSource();
+    assertNormalizedEquals(expected, source, "annotated declarations must be preserved");
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.AnnotatedTypes", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Nullable",
+                    """
+                    package test.anno;
+                    import java.lang.annotation.ElementType;
+                    import java.lang.annotation.Target;
+                    @Target(ElementType.TYPE_USE)
+                    public @interface Nullable {
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
   @Test
   void rendersWildcardTypesInFieldTypes() throws Exception {
     GenerationTargetDto classDef =
@@ -1375,101 +1473,100 @@ class RoasterCodeGeneratorTest {
     assertThat(compilation).succeeded();
   }
 
-  /**
-   * Generates {@code classDef} into a fresh {@link TestingGenerationEnvironment} and returns it.
-   */
-  private static TestingGenerationEnvironment generate(GenerationTargetDto classDef)
-      throws Exception {
-    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
-    new RoasterCodeGenerator(
-            env,
-            new RoasterSourceFormatter(
-                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
-        .generateClass(classDef);
-    return env;
-  }
-
-  /** Generates {@code classDef} and compares the emitted source against {@code expected}. */
-  static void assertGeneratedSource(String expected, GenerationTargetDto classDef)
-      throws Exception {
-    assertNormalizedEquals(
-        expected,
-        generate(classDef).generatedSource(),
-        "generated " + classDef.getTypeName().getSimpleName() + " must match the expected source");
-  }
-
-  /** A builder-style DTO: private target field, one delegating setter, one build method. */
-  private static GenerationTargetDto personBuilderDefinition() {
-    TypeName builderType = new TypeName("test", "PersonBuilder");
-    TypeName personType = new TypeName("test", "Person");
-
-    return target(
-        builderType.getPackageName(),
-        ClassDeclarationDtoBuilder.create()
-            .name(builderType.getSimpleName())
-            .visibility(AccessModifier.PUBLIC)
-            .field(
-                f ->
-                    f.fieldName("target")
-                        .fieldType(personType)
-                        .visibility(AccessModifier.PRIVATE)
-                        .literalInitializer("new Person()"))
-            .methods(
-                m ->
-                    m.methodName("name")
-                        .returnType(builderType)
-                        .modifier(AccessModifier.PUBLIC)
-                        .code(
-                            """
-                        target.setName(name);
-                        return this;""")
-                        .parameter(String.class, "name"),
-                m ->
-                    m.methodName("build")
-                        .returnType(personType)
-                        .modifier(AccessModifier.PUBLIC)
-                        .code("return target;"))
-            .build());
-  }
-
-  private static ClassDeclarationDtoBuilder annotatedClassDefinition() {
-    return ClassDeclarationDtoBuilder.create()
-        .name("AnnotatedTypes")
-        .visibility(AccessModifier.PUBLIC);
-  }
-
-  private static TypeName stringTypeNullableAnnotated() {
-    TypeName type = TypeName.of(String.class);
-    type.addAnnotation(
-        AnnotationDtoBuilder.create().annotationType("test.anno", "Nullable").build());
-    return type;
-  }
-
-  private static void assertAnnotatedSource(String expected, GenerationTargetDto classDef)
-      throws Exception {
-    String source = generate(classDef).generatedSource();
-    assertNormalizedEquals(expected, source, "annotated declarations must be preserved");
-    Compilation compilation =
-        CodegenTestUtils.createCompiler()
-            .compile(
-                JavaFileObjects.forSourceString("test.AnnotatedTypes", source),
-                JavaFileObjects.forSourceString(
-                    "test.anno.Nullable",
-                    """
-                    package test.anno;
-                    import java.lang.annotation.ElementType;
-                    import java.lang.annotation.Target;
-                    @Target(ElementType.TYPE_USE)
-                    public @interface Nullable {
-                    }
-                    """));
-    assertThat(compilation).succeeded();
-  }
-
   private static GenerationTargetDto target(String packageName, TypeDeclarationDto declaration) {
     GenerationTargetDto target = new GenerationTargetDto();
     target.setPackageName(packageName);
     target.setDeclaration(declaration);
     return target;
+  }
+
+  @Test
+  void staticMethodTemplateRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("StaticMethodTemplateTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .method(
+                    method ->
+                        method
+                            .methodName("use")
+                            .modifier(AccessModifier.PUBLIC)
+                            .methodCodeDto(
+                                code ->
+                                    code.codeFormat("$factory.of:T();")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class StaticMethodTemplateTarget {
+              public void use() {
+                of();
+              }
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("StaticMethodTemplateTarget", source);
+  }
+
+  @Test
+  void templateStaticMethodInitializerRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("TemplateStaticMethodTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    field ->
+                        field
+                            .fieldName("value")
+                            .fieldType(String.class)
+                            .visibility(AccessModifier.PRIVATE)
+                            .templateInitializer(
+                                builder ->
+                                    builder
+                                        .codeFormat("$factory.of:T()")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class TemplateStaticMethodTarget {
+              private String value = of();
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("TemplateStaticMethodTarget", source);
+  }
+
+  private static void assertCompilesWithFactory(String className, String source) {
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test." + className, source),
+                JavaFileObjects.forSourceString(
+                    "alpha.Factory",
+                    """
+                    package alpha;
+                    public final class Factory {
+                      private Factory() {
+                      }
+                      public static String of() {
+                        return "x";
+                      }
+                    }
+                    """));
+    assertThat(compilation).succeededWithoutWarnings();
   }
 }

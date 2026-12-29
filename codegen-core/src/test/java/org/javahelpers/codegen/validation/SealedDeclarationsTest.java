@@ -26,12 +26,15 @@ package org.javahelpers.codegen.validation;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.*;
 import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.*;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.*;
@@ -236,6 +239,13 @@ class SealedDeclarationsTest {
     fails("Duplicate constructor signature", recordDeclaration);
   }
 
+  private static AnnotationElementDto element() {
+    return AnnotationElementDtoBuilder.create()
+        .methodName("value")
+        .returnType(String.class)
+        .build();
+  }
+
   @TestFactory
   Stream<DynamicTest> annotationElementRestrictionsApplyAtBothLevels() {
     // the element builder exposes only legal element configuration, so the illegal variants are
@@ -349,11 +359,72 @@ class SealedDeclarationsTest {
     fails("Cyclic nested declaration", declaration);
   }
 
-  private static AnnotationElementDto element() {
-    return AnnotationElementDtoBuilder.create()
-        .methodName("value")
-        .returnType(String.class)
-        .build();
+  @Test
+  void signatureAccessorsExposeCommonMembersAndKindSpecificValues() {
+    TypeName parent = TypeName.of(Number.class);
+    var expression = new ValueExpression("1", ValueExpression.Kind.NUMBER);
+    var secondExpression = new ValueExpression("2", ValueExpression.Kind.NUMBER);
+    var method = MethodDtoBuilder.create().methodName("value").build();
+    var nested = ClassDeclarationDtoBuilder.create().name("Nested").build();
+    var clazz = ClassDeclarationDtoBuilder.create().name("C").build();
+    clazz.setSuperType(parent);
+    var enumeration = EnumDeclarationDtoBuilder.create().name("E").build();
+    var first = new EnumConstantDto();
+    first.setName("FIRST");
+    first.addArgument(expression);
+    var second = new EnumConstantDto();
+    second.setName("SECOND");
+    second.addArgument(secondExpression);
+    enumeration.addConstant(first);
+    enumeration.addConstant(second);
+    for (TypeDeclarationDto declaration :
+        List.of(
+            clazz,
+            enumeration,
+            InterfaceDeclarationDtoBuilder.create().name("I").build(),
+            RecordDeclarationDtoBuilder.create().name("R").build(),
+            AnnotationTypeDeclarationDtoBuilder.create().name("A").build())) {
+      assertTrue(JavaSignatures.methods(declaration).isEmpty());
+      assertTrue(JavaSignatures.nestedTypes(declaration).isEmpty());
+      declaration.addMethod(method);
+      declaration.addNestedType(nested);
+      assertEquals(List.of(method), JavaSignatures.methods(declaration));
+      assertEquals(List.of(nested), JavaSignatures.nestedTypes(declaration));
+      assertEquals(
+          declaration == clazz ? Optional.of(parent) : Optional.empty(),
+          JavaSignatures.superType(declaration));
+      assertEquals(
+          declaration == enumeration ? List.of(expression, secondExpression) : List.of(),
+          JavaSignatures.enumValueExpressions(declaration));
+    }
+    assertTrue(
+        JavaSignatures.superType(ClassDeclarationDtoBuilder.create().name("Empty").build())
+            .isEmpty());
+    assertTrue(
+        JavaSignatures.enumValueExpressions(
+                EnumDeclarationDtoBuilder.create().name("Empty").constant("ONE").build())
+            .isEmpty());
+  }
+
+  @Test
+  void signatureAccessorsExposeOptionalJavadocAndOrderedAnnotationsForAllKinds() {
+    var javadoc = new JavadocDto("Declaration documentation");
+    var first = AnnotationDtoBuilder.create().annotationType("lib", "First").build();
+    var second = AnnotationDtoBuilder.create().annotationType("lib", "Second").build();
+    builders()
+        .forEach(
+            builder -> {
+              TypeDeclarationDto declaration = builder.name("Declaration").build();
+              assertTrue(JavaSignatures.javadoc(declaration).isEmpty());
+              assertTrue(JavaSignatures.annotations(declaration).isEmpty());
+              declaration.setJavadoc(javadoc);
+              declaration.addAnnotation(first);
+              declaration.addAnnotation(second);
+              assertSame(javadoc, JavaSignatures.javadoc(declaration).orElseThrow());
+              assertEquals(List.of(first, second), JavaSignatures.annotations(declaration));
+              declaration.setJavadoc(null);
+              assertTrue(JavaSignatures.javadoc(declaration).isEmpty());
+            });
   }
 
   private static Stream<AbstractTypeDeclarationDtoBuilder<?, ?>> builders() {

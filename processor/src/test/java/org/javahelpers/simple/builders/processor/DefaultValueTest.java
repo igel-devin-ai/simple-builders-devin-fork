@@ -31,6 +31,7 @@ import com.google.testing.compile.Compilation;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
+import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.render.JavaSourceRenderer;
@@ -387,6 +388,22 @@ class DefaultValueTest {
         """);
   }
 
+  private static Stream<Arguments> formatDefaultExpressionCases() {
+    TypeName enumType = new TypeName("test", "Status");
+    enumType.setEnumType(true);
+    TypeName nonEnumType = new TypeName("test", "Other");
+    return Stream.of(
+        Arguments.of(enumType, "ACTIVE", "Status.ACTIVE"),
+        Arguments.of(enumType, "", ""),
+        Arguments.of(enumType, "1BAD", "1BAD"),
+        Arguments.of(enumType, "GO OD", "GO OD"),
+        Arguments.of(enumType, "Status.ACTIVE", "Status.ACTIVE"),
+        Arguments.of(enumType, "new Status()", "new Status()"),
+        Arguments.of(nonEnumType, "ACTIVE", "ACTIVE"),
+        Arguments.of(TypeName.of(String.class), "hello", "\"hello\""),
+        Arguments.of(TypeNamePrimitive.CHAR, "X", "'X'"));
+  }
+
   @ParameterizedTest
   @MethodSource("formatDefaultExpressionCases")
   void formatDefaultExpression_producesExpectedOutput(
@@ -395,7 +412,8 @@ class DefaultValueTest {
         expected,
         JavaSourceRenderer.mapValueExpression(
             FieldAnnotationExtractor.formatDefaultExpression(rawValue, fieldType),
-            new ImportCollector.CollidingSimpleNames()));
+            new ImportCollector(new TypeName("test", "Target"), SinkProcessingLogger.noop())
+                .generateImportResolution()));
   }
 
   private static Stream<Arguments> constructorDefaultCases() {
@@ -519,21 +537,5 @@ class DefaultValueTest {
           return result;
         }
         """));
-  }
-
-  private static Stream<Arguments> formatDefaultExpressionCases() {
-    TypeName enumType = new TypeName("test", "Status");
-    enumType.setEnumType(true);
-    TypeName nonEnumType = new TypeName("test", "Other");
-    return Stream.of(
-        Arguments.of(enumType, "ACTIVE", "Status.ACTIVE"),
-        Arguments.of(enumType, "", ""),
-        Arguments.of(enumType, "1BAD", "1BAD"),
-        Arguments.of(enumType, "GO OD", "GO OD"),
-        Arguments.of(enumType, "Status.ACTIVE", "Status.ACTIVE"),
-        Arguments.of(enumType, "new Status()", "new Status()"),
-        Arguments.of(nonEnumType, "ACTIVE", "ACTIVE"),
-        Arguments.of(TypeName.of(String.class), "hello", "\"hello\""),
-        Arguments.of(TypeNamePrimitive.CHAR, "X", "'X'"));
   }
 }

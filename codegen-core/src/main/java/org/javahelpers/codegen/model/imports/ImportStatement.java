@@ -86,4 +86,11 @@ public interface ImportStatement {
    * @return true if this is a static import, false for regular imports
    */
   boolean isStatic();
+
+  /**
+   * Whether this import names a wildcard scope rather than a single type or static member.
+   *
+   * @return true for a wildcard import
+   */
+  boolean isWildcard();
 }
