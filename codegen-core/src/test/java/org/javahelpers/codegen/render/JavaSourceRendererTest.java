@@ -80,7 +80,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         other.Outer<java.lang.@Nullable String>.Inner""",
-        JavaSourceRenderer.mapType(inner, usingTypes(inner)));
+        JavaSourceRenderer.mapType(inner, importsFor(inner)));
   }
 
   @Test
@@ -93,10 +93,10 @@ class JavaSourceRendererTest {
     TypeName superBound =
         TypeNameWildcard.superBound(new TypeNameGeneric(List.class, String.class));
     assertEquals(
-        "? super List<String>", JavaSourceRenderer.mapType(superBound, usingTypes(superBound)));
+        "? super List<String>", JavaSourceRenderer.mapType(superBound, importsFor(superBound)));
     TypeNameGeneric listOfWildcard =
         new TypeNameGeneric(TypeName.of(List.class), List.of(new TypeNameWildcard()));
-    assertEquals("List<?>", JavaSourceRenderer.mapType(listOfWildcard, usingTypes(listOfWildcard)));
+    assertEquals("List<?>", JavaSourceRenderer.mapType(listOfWildcard, importsFor(listOfWildcard)));
   }
 
   @Test
@@ -124,7 +124,7 @@ class JavaSourceRendererTest {
   @Test
   void mapType_rendersGenericWithInnerArguments() {
     TypeNameGeneric generic = new TypeNameGeneric(List.class, String.class);
-    assertEquals("List<String>", JavaSourceRenderer.mapType(generic, usingTypes(generic)));
+    assertEquals("List<String>", JavaSourceRenderer.mapType(generic, importsFor(generic)));
   }
 
   @Test
@@ -139,13 +139,13 @@ class JavaSourceRendererTest {
   @Test
   void mapType_rendersRawGenericWithoutArguments() {
     TypeNameGeneric generic = new TypeNameGeneric(List.class);
-    assertEquals("List", JavaSourceRenderer.mapType(generic, usingTypes(generic)));
+    assertEquals("List", JavaSourceRenderer.mapType(generic, importsFor(generic)));
   }
 
   @Test
   void mapType_rendersNestedTypeSimpleUnlessColliding() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
-    assertEquals("Inner", JavaSourceRenderer.mapType(nested, usingTypes(nested)));
+    assertEquals("Inner", JavaSourceRenderer.mapType(nested, importsFor(nested)));
     assertEquals(
         "com.example.Outer.Inner", JavaSourceRenderer.mapType(nested, collisions("Inner")));
   }
@@ -156,7 +156,7 @@ class JavaSourceRendererTest {
         new TypeNameGeneric(
             new TypeNameNested(new TypeName("com.example", "Outer"), "Pair"),
             TypeName.of(String.class));
-    assertEquals("Pair<String>", JavaSourceRenderer.mapType(generic, usingTypes(generic)));
+    assertEquals("Pair<String>", JavaSourceRenderer.mapType(generic, importsFor(generic)));
     assertEquals(
         "com.example.Outer.Pair<String>", JavaSourceRenderer.mapType(generic, collisions("Pair")));
   }
@@ -175,7 +175,7 @@ class JavaSourceRendererTest {
     AnnotationDto nonNull =
         AnnotationDtoBuilder.create().annotationType("test.anno", "NonNull").build();
     annotated.addAnnotation(nonNull);
-    assertEquals("@NonNull String", JavaSourceRenderer.mapType(annotated, usingTypes(annotated)));
+    assertEquals("@NonNull String", JavaSourceRenderer.mapType(annotated, importsFor(annotated)));
   }
 
   @Test
@@ -191,7 +191,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(value = "x", order = 3) String""",
-        JavaSourceRenderer.mapType(annotated, usingTypes(annotated)));
+        JavaSourceRenderer.mapType(annotated, importsFor(annotated)));
   }
 
   @Test
@@ -221,7 +221,7 @@ class JavaSourceRendererTest {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create().annotationType("test.anno", "Marker").build();
     assertEquals(
-        "@Marker", JavaSourceRenderer.mapAnnotation(annotation, usingAnnotations(annotation)));
+        "@Marker", JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -235,7 +235,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(value = "x", order = 3)""",
-        JavaSourceRenderer.mapAnnotation(annotation, usingAnnotations(annotation)));
+        JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -249,12 +249,12 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(mode = RetentionPolicy.RUNTIME)""",
-        JavaSourceRenderer.mapAnnotation(annotation, usingAnnotations(annotation)));
+        JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
     assertEquals(
         """
         @Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)""",
         JavaSourceRenderer.mapAnnotation(
-            annotation, usingAnnotations(List.of("RetentionPolicy"), annotation)));
+            annotation, importsForAnnotations(List.of("RetentionPolicy"), annotation)));
   }
 
   @Test
@@ -275,7 +275,7 @@ class JavaSourceRendererTest {
         @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, \
         type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})""";
     assertEquals(
-        expected, JavaSourceRenderer.mapAnnotation(annotation, usingAnnotations(annotation)));
+        expected, JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -301,14 +301,14 @@ class JavaSourceRendererTest {
     assertEquals(
         "Supplier",
         JavaSourceRenderer.mapInterfaceToTypeName(
-            plain, usingTypes(new TypeName(plain.getPackageName(), plain.getSimpleName()))));
+            plain, importsFor(new TypeName(plain.getPackageName(), plain.getSimpleName()))));
 
     InterfaceName generic = new InterfaceName("java.util.function", "Supplier");
     generic.addTypeParameter(TypeName.of(String.class));
     assertEquals(
         "Supplier<String>",
         JavaSourceRenderer.mapInterfaceToTypeName(
-            generic, usingTypes(new TypeName(generic.getPackageName(), generic.getSimpleName()))));
+            generic, importsFor(new TypeName(generic.getPackageName(), generic.getSimpleName()))));
   }
 
   @Test
@@ -320,7 +320,7 @@ class JavaSourceRendererTest {
         "@Tag Serializable",
         JavaSourceRenderer.mapInterfaceToTypeName(
             iface,
-            usingTypes(
+            importsFor(
                 new TypeName(iface.getPackageName(), iface.getSimpleName()),
                 annotatedCarrier(marker))));
   }
@@ -598,7 +598,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta("x"))""",
-        JavaSourceRenderer.mapAnnotation(annotation, usingAnnotations(annotation)));
+        JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -617,7 +617,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta(value = "x", order = 3))""",
-        JavaSourceRenderer.mapAnnotation(annotation, usingAnnotations(annotation)));
+        JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -635,7 +635,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME))""",
-        JavaSourceRenderer.mapAnnotation(annotation, usingAnnotations(annotation)));
+        JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -650,14 +650,14 @@ class JavaSourceRendererTest {
         """
         @OuterMeta(inner = @test.anno.InnerMeta)""",
         JavaSourceRenderer.mapAnnotation(
-            annotation, usingAnnotations(List.of("InnerMeta"), annotation)));
+            annotation, importsForAnnotations(List.of("InnerMeta"), annotation)));
   }
 
   @Test
   void nestedTypedValuesUseImportedOrQualifiedReferences() {
     var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
     var literal = new ValueExpression("Value.class", nested, ValueExpression.Kind.CLASS);
-    assertEquals("Value.class", JavaSourceRenderer.mapValueExpression(literal, usingTypes(nested)));
+    assertEquals("Value.class", JavaSourceRenderer.mapValueExpression(literal, importsFor(nested)));
     assertEquals(
         "lib.Outer.Value.class",
         JavaSourceRenderer.mapValueExpression(literal, collisions("Value")));
@@ -708,7 +708,7 @@ class JavaSourceRendererTest {
             .getMembers()
             .get("value");
     assertEquals(
-        "Value[].class", JavaSourceRenderer.mapValueExpression(literal, usingTypes(array)));
+        "Value[].class", JavaSourceRenderer.mapValueExpression(literal, importsFor(array)));
     assertEquals(
         "lib.Value[].class", JavaSourceRenderer.mapValueExpression(literal, collisions("Value")));
   }
@@ -888,11 +888,11 @@ class JavaSourceRendererTest {
    * sees them as field types and auto-imports everything importable, so tests mirror real
    * generation instead of hand-naming the imports a type would receive.
    */
-  private static ImportResolution usingTypes(TypeName... types) {
-    return usingTypes(List.of(), types);
+  private static ImportResolution importsFor(TypeName... types) {
+    return importsFor(List.of(), types);
   }
 
-  private static ImportResolution usingTypes(List<String> collisions, TypeName... types) {
+  private static ImportResolution importsFor(List<String> collisions, TypeName... types) {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create().packageName("test").name("Target").buildTarget();
     org.javahelpers.codegen.model.declaration.ClassDeclarationDto declaration =
@@ -914,13 +914,13 @@ class JavaSourceRendererTest {
         .generateImportResolution();
   }
 
-  private static ImportResolution usingAnnotations(AnnotationDto... annotations) {
-    return usingAnnotations(List.of(), annotations);
+  private static ImportResolution importsForAnnotations(AnnotationDto... annotations) {
+    return importsForAnnotations(List.of(), annotations);
   }
 
-  private static ImportResolution usingAnnotations(
+  private static ImportResolution importsForAnnotations(
       List<String> collisions, AnnotationDto... annotations) {
-    return usingTypes(
+    return importsFor(
         collisions,
         java.util.Arrays.stream(annotations)
             .map(JavaSourceRendererTest::annotatedCarrier)

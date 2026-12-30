@@ -83,64 +83,90 @@ public final class ImportResolution {
 
   private final Set<ImportStatement> imports;
   private final CollidingSimpleNames collisions;
-  private final Map<String, String> exactStaticOwnersByMember;
-  private final Set<String> wildcardStaticOwners;
   private final Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods;
-  private final ReferenceabilityContext referenceabilityContext;
-  private final Set<String> exactImportedTypeNames;
-  private final Set<String> wildcardImportedPackages;
+  private final ImportFacts facts;
 
   /**
-   * Creates a resolution from the effective imports and the binding metadata computed by {@link
+   * Creates a resolution from the effective imports and the unit facts computed by {@link
    * ImportCollector}. The resolution is a pure result record: all computation happens in the
-   * collector, this type only carries the outcome and answers rendering questions from it.
+   * collector, this type only carries the outcome and answers rendering questions from it. Every
+   * lookup index is derived from the final import set once, in {@link ImportFacts}.
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
-   * @param exactStaticOwnersByMember winning exact static owner indexed by member name
-   * @param wildcardStaticOwners owners of star static imports
    * @param declaredMethods methods declared in the generated compilation unit, for hiding analysis
-   * @param referenceabilityContext java simple-name visibility facts: the unit's own package and
-   *     the types declared inside it
+   * @param unitPackage package of the generated compilation unit
+   * @param declaredUnitTypes types declared inside the generated compilation unit
    */
   ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
-      Map<String, String> exactStaticOwnersByMember,
-      Set<String> wildcardStaticOwners,
       Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods,
-      ReferenceabilityContext referenceabilityContext) {
+      String unitPackage,
+      java.util.Collection<TypeName> declaredUnitTypes) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
-    this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
-    this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
     this.declaredMethods = declaredMethods;
-    this.referenceabilityContext = referenceabilityContext;
-    this.exactImportedTypeNames = new LinkedHashSet<>();
-    this.wildcardImportedPackages = new LinkedHashSet<>();
-    for (ImportStatement statement : imports) {
-      if (statement.isStatic()) {
-        continue;
-      }
-      if (statement.isWildcard()) {
-        wildcardImportedPackages.add(statement.getPackageName());
-      } else {
-        exactImportedTypeNames.add(statement.getFullyQualifiedName());
-      }
-    }
+    this.facts = ImportFacts.of(imports, unitPackage, declaredUnitTypes);
   }
 
   /**
-   * Java simple-name visibility facts beyond the import list: a type renders by simple name only
-   * when referenceable — through an exact import of it, a wildcard import of its package, its
-   * presence in the compilation unit's own package or {@code java.lang}, or its declaration inside
-   * the unit itself. Import-list facts are indexed once at construction.
+   * Everything the resolution answers questions from, indexed once: the lookup structures derived
+   * from the final import set plus the java simple-name visibility facts beyond it. A type renders
+   * by simple name only when referenceable — through an exact import of it, a wildcard import of
+   * its package, its presence in the compilation unit's own package or {@code java.lang}, or its
+   * declaration inside the unit itself. The static-member indexes mirror the surviving static
+   * imports: losing exact candidates are dropped before resolution construction, so the surviving
+   * exact static import per member is the binding winner.
    *
    * @param unitPackage package of the generated compilation unit
    * @param declaredUnitTypes types declared inside the generated compilation unit
+   * @param exactImportedTypeNames qualified names of exact type imports
+   * @param wildcardImportedPackages packages of wildcard type imports
+   * @param exactStaticOwnersByMember surviving exact static owner indexed by member name
+   * @param wildcardStaticOwners owners of star static imports
    */
-  record ReferenceabilityContext(
-      String unitPackage, java.util.Collection<TypeName> declaredUnitTypes) {}
+  record ImportFacts(
+      String unitPackage,
+      java.util.Collection<TypeName> declaredUnitTypes,
+      Set<String> exactImportedTypeNames,
+      Set<String> wildcardImportedPackages,
+      Map<String, String> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners) {
+
+    static ImportFacts of(
+        Set<ImportStatement> imports,
+        String unitPackage,
+        java.util.Collection<TypeName> declaredUnitTypes) {
+      Set<String> exactTypes = new LinkedHashSet<>();
+      Set<String> wildcardPackages = new LinkedHashSet<>();
+      Map<String, String> exactStaticOwners = new LinkedHashMap<>();
+      Set<String> wildcardStaticOwners = new LinkedHashSet<>();
+      for (ImportStatement statement : imports) {
+        if (statement.isStatic()) {
+          org.javahelpers.codegen.model.imports.StaticImport staticImport =
+              (org.javahelpers.codegen.model.imports.StaticImport) statement;
+          if (statement.isWildcard()) {
+            wildcardStaticOwners.add(staticImport.getType().getRawQualifiedName());
+          } else {
+            exactStaticOwners.putIfAbsent(
+                staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
+          }
+        } else if (statement.isWildcard()) {
+          wildcardPackages.add(statement.getPackageName());
+        } else {
+          exactTypes.add(statement.getFullyQualifiedName());
+        }
+      }
+      return new ImportFacts(
+          unitPackage,
+          declaredUnitTypes,
+          exactTypes,
+          wildcardPackages,
+          exactStaticOwners,
+          wildcardStaticOwners);
+    }
+  }
 
   /**
    * Returns the effective imports of the compilation unit.
@@ -189,11 +215,11 @@ public final class ImportResolution {
           : StaticMethodRendering.OWNER_QUALIFIED;
     }
     String ownerName = owner.getRawQualifiedName();
-    String exactOwner = exactStaticOwnersByMember.get(memberName);
+    String exactOwner = facts.exactStaticOwnersByMember().get(memberName);
     if (ownerName.equals(exactOwner)) {
       return StaticMethodRendering.UNQUALIFIED;
     }
-    if (exactOwner == null && wildcardStaticOwners.contains(ownerName)) {
+    if (exactOwner == null && facts.wildcardStaticOwners().contains(ownerName)) {
       // A star static import of this exact owner makes the member legally referenceable
       // unqualified. Whether another wildcard owner also provides the member is not decidable
       // without host knowledge; the exact-import layer or an explicit user import resolves such
@@ -297,16 +323,16 @@ public final class ImportResolution {
 
   private boolean isSimpleNameReferenceable(String packageName, String qualifiedName) {
     if ("java.lang".equals(packageName)
-        || java.util.Objects.equals(packageName, referenceabilityContext.unitPackage())) {
+        || java.util.Objects.equals(packageName, facts.unitPackage())) {
       return true;
     }
-    for (TypeName declared : referenceabilityContext.declaredUnitTypes()) {
+    for (TypeName declared : facts.declaredUnitTypes()) {
       if (declared.getRawQualifiedName().equals(qualifiedName)) {
         return true;
       }
     }
-    return exactImportedTypeNames.contains(qualifiedName)
-        || wildcardImportedPackages.contains(packageName);
+    return facts.exactImportedTypeNames().contains(qualifiedName)
+        || facts.wildcardImportedPackages().contains(packageName);
   }
 
   Set<String> getCollidingSimpleNames() {

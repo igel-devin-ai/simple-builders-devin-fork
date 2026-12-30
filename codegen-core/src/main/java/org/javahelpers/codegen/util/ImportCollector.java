@@ -556,11 +556,9 @@ public class ImportCollector {
         new ImportResolution(
             sortImports(effectiveImports),
             collisions,
-            exactOwners,
-            wildcardOwners,
             declaredMembers.methods(),
-            new ImportResolution.ReferenceabilityContext(
-                currentType.getPackageName(), declaredMembers.typesBySimpleName().values()));
+            currentType.getPackageName(),
+            declaredMembers.typesBySimpleName().values());
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
   }
