@@ -61,6 +61,8 @@ public class AnnotationProcessingContext implements TypeMappingContext {
   /** Element utility of the annotation processing framework. */
   protected final Elements elementUtils;
 
+  private final Map<TypeElement, List<? extends Element>> allMembersCache = new HashMap<>();
+
   /** Type utility of the annotation processing framework. */
   protected final Types typeUtils;
 
@@ -313,7 +315,10 @@ public class AnnotationProcessingContext implements TypeMappingContext {
   @SuppressWarnings("java:S1452")
   @Override
   public List<? extends Element> getAllMembers(TypeElement typeElement) {
-    return elementUtils.getAllMembers(typeElement);
+    // The member list of a type cannot change during a compilation, but the walk over the type
+    // hierarchy is recomputed by javac on every call — and lookups query it per property. Cache
+    // the result so each type is scanned once per compilation instead of per lookup.
+    return allMembersCache.computeIfAbsent(typeElement, elementUtils::getAllMembers);
   }
 
   /**
