@@ -28,7 +28,6 @@ import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation
 
 import java.util.LinkedHashSet;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.lang.model.SourceVersion;
@@ -46,10 +45,10 @@ import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
-import org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
+import org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil;
 
 /**
  * Enhancer that adds builder constructors.

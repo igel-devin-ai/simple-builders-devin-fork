@@ -48,7 +48,6 @@ import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
@@ -667,8 +666,8 @@ public class BuilderDefinitionCreator {
         context.warning(
             mth,
             "Setter is mapped to constructor property '%s'; the constructor parameter wins. "
-            + "Constructor selection can be modified with @SimpleBuilderConstructor or "
-            + "@IgnoreInBuilder",
+                + "Constructor selection can be modified with @SimpleBuilderConstructor or "
+                + "@IgnoreInBuilder",
             originalFieldName);
       } else {
         context.debug(
@@ -1018,8 +1017,7 @@ public class BuilderDefinitionCreator {
     for (ExecutableElement method : methods) {
       // the effective property name decides collisions: an explicitly mapped setter competes
       // with conventional setters deriving the same name, not only with other explicit mappings
-      String effectiveName =
-          propertyNameByMethod(method);
+      String effectiveName = propertyNameByMethod(method);
       byProperty.computeIfAbsent(effectiveName, key -> new ArrayList<>()).add(method);
     }
     byProperty.forEach(
@@ -1036,9 +1034,9 @@ public class BuilderDefinitionCreator {
   }
 
   /**
-   * Warns about getters annotated with {@link BuilderProperty} whose defined property name does
-   * not match any writable builder property. The annotation intent would otherwise be silently
-   * ignored: the builder is still correct, just not what the user expressed.
+   * Warns about getters annotated with {@link BuilderProperty} whose defined property name does not
+   * match any writable builder property. The annotation intent would otherwise be silently ignored:
+   * the builder is still correct, just not what the user expressed.
    */
   private static void warnAboutUnmatchedPropertyDefinedGetters(
       TypeElement annotatedType, BuilderDefinitionDto result, BuilderProcessingContext context) {
@@ -1185,7 +1183,8 @@ public class BuilderDefinitionCreator {
     TypeElement dtoTypeElement = context.getTypeElement(dtoType);
 
     Optional<ExecutableElement> getter =
-        findGetterByPropertyAnnotation(dtoTypeElement, fieldName, fieldNameInBuilder, fieldTypeMirror, context)
+        findGetterByPropertyAnnotation(
+                dtoTypeElement, fieldName, fieldNameInBuilder, fieldTypeMirror, context)
             .or(
                 () ->
                     findCompatibleGetter(
