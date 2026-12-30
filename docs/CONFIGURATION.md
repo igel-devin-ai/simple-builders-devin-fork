@@ -985,48 +985,25 @@ this option.
 
 #### Explicitly marked builders
 
-A hand-written builder can be explicitly marked so the processor recognizes it
-regardless of its name — the recognition does not depend on the builder suffix
-convention. Two markers exist, either one is sufficient:
-
-- `@BuilderImplementation(forClass = PersonDto.class)` on the builder class
-- implementing `IBuilderBase<PersonDto>` anywhere in its type hierarchy
-
-If both markers are present they must agree on the target type; a mismatch is
-reported and the builder is not used.
-
-**Semantics and validation.** A marked builder is validated against the builder
-contract before use: an accessible way to create an empty instance (a visible
-no-arg constructor or a static parameterless factory), an accessible
-parameterless build method returning the target type, and the usual prefilling
-rules. A violation is never used silently — the diagnostic names the missing
-capability and the builder is not used.
-
-**Precedence.** Builders generated in the current round win over everything.
-Builders anchored inside the target type keep their precedence over explicitly
-marked builders. A single valid marked builder wins over suffix-based
-accidental matches — the explicit marker is a deliberate declaration of intent
-while the naming convention is a heuristic.
-
-**Ambiguity.** Several valid marked builders for the same target type are never
-chosen arbitrarily or by registration order: a diagnostic lists all conflicting
-builder classes and none of them is used — consuming builders fall back to
-plain setters. In strict mode the diagnostic is promoted to an error.
-
-**Generation exclusion.** A type marked as a builder is never itself a
-generation target — builders do not get builders. This applies even when the
-type is annotated with `@SimpleBuilder` or a template annotation, when it is
-listed in `@SimpleBuilderFor`, or when it is discovered through `sourcePackages`
-scanning; an explicit `@SimpleBuilderFor` entry naming a builder produces a
-diagnostic. Conversely, when a manually written marked builder exists for a
-type that is itself annotated for generation, generation is skipped in favor of
-the manual implementation, with a warning.
-
-**Discovery scope.** Marked builders are discovered in the sources compiled in
-the same round — the processor does not scan the global classpath. For
-cross-module reuse of manually written builders, the existing lookup paths
-(suffix-based candidate or in-type anchor) apply; giving the manual builder a
-marker additionally protects it from being treated as a generation target.
+A hand-written builder can be explicitly marked with
+`@BuilderImplementation(forClass = PersonDto.class)` or by implementing
+`IBuilderBase<PersonDto>`, making the processor recognize it regardless of its
+name — independently of the builder suffix convention. If both markers are
+present they must agree on the target type; a mismatch is reported and the
+builder is not used. Marked builders are validated against the same contract as
+convention-based ones (empty-instantiation path, parameterless build method,
+prefilling rules); a violation is reported with the missing capability named.
+In precedence they sit between builders anchored inside the target type and
+suffix-based candidates: the explicit marker beats the naming heuristic.
+Several valid marked builders for the same target are never chosen arbitrarily
+— a diagnostic lists them all, none is used, and strict mode fails compilation.
+Marked types never get a generated builder themselves, even through
+`@SimpleBuilder`, `@SimpleBuilderFor` or `sourcePackages` scanning; and if a
+manual marked builder exists for a type annotated for generation, generation is
+skipped in its favor with a warning. Recognition covers the sources of the
+current compilation — there is no global classpath scanning; cross-module reuse
+keeps working through the anchored/suffix lookup. Like all existing-builder
+reuse, recognition is governed by `usingExistingBuilders`.
 
 #### `usingFieldFunctionPrefill`
 
