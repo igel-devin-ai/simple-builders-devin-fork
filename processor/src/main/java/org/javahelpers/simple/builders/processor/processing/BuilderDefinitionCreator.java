@@ -29,7 +29,6 @@ import static org.javahelpers.codegen.analysis.JavaLangAnalyser.*;
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2MethodParameter;
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.processing.AnnotationValidator.validateAnnotatedElement;
-import static org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil.propertyNameByAnnotation;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -1008,6 +1007,20 @@ public class BuilderDefinitionCreator {
             "@BuilderProperty methods must be one-argument void setters or parameterless getters");
       }
     }
+  }
+
+  /**
+   * Returns the property name explicitly defined by {@link BuilderProperty} on the element, or
+   * empty when the annotation is absent or carries a blank value (blank falls back to automatic
+   * name detection).
+   *
+   * @param element element to inspect
+   * @return property name defined by annotation
+   */
+  public static Optional<String> propertyNameByAnnotation(Element element) {
+    return Optional.ofNullable(element.getAnnotation(BuilderProperty.class))
+        .map(BuilderProperty::value)
+        .filter(StringUtils::isNotBlank);
   }
 
   /**

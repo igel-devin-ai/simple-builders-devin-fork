@@ -25,6 +25,7 @@
 package org.javahelpers.simple.builders.processor.generators.builder;
 
 import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation;
+import static org.javahelpers.simple.builders.processor.processing.BuilderDefinitionCreator.propertyNameByAnnotation;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -48,7 +49,6 @@ import org.javahelpers.simple.builders.processor.generators.util.MethodGenerator
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
-import org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil;
 
 /**
  * Enhancer that adds builder constructors.
@@ -203,7 +203,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     return JavaLangAnalyser.findSetterForField(annotatedType, propertyName, context)
         .filter(
             setter ->
-                BuilderPropertyUtil.propertyNameByAnnotation(setter)
+                propertyNameByAnnotation(setter)
                     .filter(mapped -> !mapped.equals(propertyName))
                     .isPresent())
         .isPresent();
@@ -211,8 +211,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
 
   private static Optional<String> getterPropertyName(ExecutableElement method) {
     String propertyName =
-        BuilderPropertyUtil.propertyNameByAnnotation(method)
-            .orElseGet(() -> JavaLangAnalyser.propertyNameOf(method));
+        propertyNameByAnnotation(method).orElseGet(() -> JavaLangAnalyser.propertyNameOf(method));
     return propertyName.isEmpty() || !SourceVersion.isName(propertyName)
         ? Optional.empty()
         : Optional.of(propertyName);
