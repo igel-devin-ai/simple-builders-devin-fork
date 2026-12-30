@@ -313,7 +313,11 @@ class BuilderPropertyTest {
     Compilation compilation = compile(source);
 
     assertThat(compilation).succeeded();
-    assertThat(compilation).hadWarningContaining("the constructor parameter wins");
+    assertThat(compilation)
+        .hadWarningContaining(
+            "Setter is mapped to constructor property 'value'; the constructor parameter wins."
+                + " Constructor selection can be modified with @SimpleBuilderConstructor or"
+                + " @IgnoreInBuilder");
   }
 
   /** An annotated constructor parameter determines the builder-property name. */
