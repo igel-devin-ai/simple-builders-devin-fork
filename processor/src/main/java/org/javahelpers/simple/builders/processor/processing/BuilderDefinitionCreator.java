@@ -1001,13 +1001,19 @@ public class BuilderDefinitionCreator {
       List<ExecutableElement> methods, BuilderProcessingContext context) {
     Map<String, List<ExecutableElement>> byProperty = new HashMap<>();
     for (ExecutableElement method : methods) {
-      propertyNameByAnnotation(method)
-          .ifPresent(
-              name -> byProperty.computeIfAbsent(name, key -> new ArrayList<>()).add(method));
+      // the effective property name decides collisions: an explicitly mapped setter competes
+      // with conventional setters deriving the same name, not only with other explicit mappings
+      String effectiveName =
+          propertyNameByAnnotation(method).orElseGet(() -> propertyNameFromAccessor(method));
+      byProperty.computeIfAbsent(effectiveName, key -> new ArrayList<>()).add(method);
     }
     byProperty.forEach(
         (name, matches) -> {
-          if (matches.size() > 1) {
+          // pure overloads of conventional setters are handled by field-conflict renaming; once
+          // a property is explicitly mapped, competing write access is a user error
+          boolean explicitlyMapped =
+              matches.stream().anyMatch(method -> propertyNameByAnnotation(method).isPresent());
+          if (matches.size() > 1 && explicitlyMapped) {
             context.error(
                 matches.get(1), "Multiple setters are mapped to builder property '%s'", name);
           }

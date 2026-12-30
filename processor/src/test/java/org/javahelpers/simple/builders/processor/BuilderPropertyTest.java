@@ -109,6 +109,26 @@ class BuilderPropertyTest {
         .hadErrorContaining("Getter mapped to builder property 'value' returns int");
   }
 
+  /** An explicit setter colliding with a conventional setter of the same property is an error. */
+  @Test
+  void explicitSetterCollidingWithConventionalSetterIsError() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "CollidingSetterDto",
+                """
+                    private String name;
+                    public void setName(String name) { this.name = name; }
+                    @org.javahelpers.simple.builders.core.annotations.BuilderProperty("name")
+                    public void write(String name) { this.name = name; }
+                """));
+
+    assertThat(compilation).failed();
+    assertThat(compilation)
+        .hadErrorContaining("Multiple setters are mapped to builder property 'name'");
+  }
+
   /** A mapped getter without writable state produces a warning. */
   @Test
   void unmatchedExplicitGetterWarns() {
