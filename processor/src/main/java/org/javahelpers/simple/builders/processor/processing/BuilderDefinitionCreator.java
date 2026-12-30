@@ -631,6 +631,7 @@ public class BuilderDefinitionCreator {
         addedCount++;
         logFieldAddition(field, context);
         setterFields.add(field);
+
       } else {
         skippedCount++;
       }
@@ -649,8 +650,8 @@ public class BuilderDefinitionCreator {
   }
 
   /**
-   * Extracts the builder field of one relevant setter, or empty when the setter is already
-   * handled by a constructor property. Callers must only pass relevant setters.
+   * Extracts the builder field of one relevant setter, or empty when the setter is already handled
+   * by a constructor property. Callers must only pass relevant setters.
    */
   private static Optional<BuilderFieldDto> extractFieldFromRelevantSetter(
       ExecutableElement mth,
@@ -677,6 +678,7 @@ public class BuilderDefinitionCreator {
     }
     return createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
   }
+
 
   /** Logs the addition of a field with its type information. */
   private static void logFieldAddition(BuilderFieldDto field, BuilderProcessingContext context) {

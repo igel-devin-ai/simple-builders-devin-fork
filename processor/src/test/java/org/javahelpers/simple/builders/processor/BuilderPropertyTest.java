@@ -146,6 +146,32 @@ class BuilderPropertyTest {
     assertThat(compilation).hadWarningContaining("no writable property with that name exists");
   }
 
+  /** Conventional getters without the annotation never produce the unmatched-mapping warning. */
+  @Test
+  void conventionalGetterWithoutAnnotationDoesNotWarn() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "HelperGetterDto",
+                """
+                    private String name;
+                    public String getName() { return name; }
+                    public void setName(String name) { this.name = name; }
+                    public String getDisplayLabel() { return "label"; }
+                """));
+
+    // the getter-only displayLabel triggers main's pre-existing uncopyable-property warning,
+    // but the unmatched explicit-mapping warning must only fire for annotated getters
+    assertThat(compilation).succeeded();
+    assertThat(compilation)
+        .hadWarningContaining("cannot copy 1 property: displayLabel");
+    org.junit.jupiter.api.Assertions.assertFalse(
+        compilation.warnings().stream()
+            .anyMatch(d -> d.getMessage(null).contains("no writable property with that name")),
+        () -> "unmatched-mapping warning fired for an unannotated getter: " + compilation.warnings());
+  }
+
   /** Duplicate explicit setters for one property are a compile error. */
   @Test
   void duplicateExplicitSettersAreError() {
