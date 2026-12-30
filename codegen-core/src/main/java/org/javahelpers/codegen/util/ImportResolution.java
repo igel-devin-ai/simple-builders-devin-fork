@@ -97,30 +97,9 @@ public final class ImportResolution {
    * @param collisions colliding simple type names with winner metadata
    * @param exactStaticOwnersByMember winning exact static owner indexed by member name
    * @param wildcardStaticOwners owners of star static imports
+   * @param declaredMethods methods declared in the generated compilation unit, for hiding analysis
+   * @param explicitImportMode referenceability facts when automatic import creation is disabled
    */
-  ImportResolution(
-      Set<ImportStatement> imports,
-      CollidingSimpleNames collisions,
-      Map<String, String> exactStaticOwnersByMember,
-      Set<String> wildcardStaticOwners) {
-    this(imports, collisions, exactStaticOwnersByMember, wildcardStaticOwners, Set.of());
-  }
-
-  ImportResolution(
-      Set<ImportStatement> imports,
-      CollidingSimpleNames collisions,
-      Map<String, String> exactStaticOwnersByMember,
-      Set<String> wildcardStaticOwners,
-      Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods) {
-    this(
-        imports,
-        collisions,
-        exactStaticOwnersByMember,
-        wildcardStaticOwners,
-        declaredMethods,
-        ExplicitImportMode.DISABLED);
-  }
-
   ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
@@ -285,11 +264,14 @@ public final class ImportResolution {
   // made it referenceable or Java provides it: exact user import, user wildcard import of its
   // package, same package as the unit, java.lang, or declared inside the unit itself.
   private boolean isSimpleNameReferenceable(TypeName type) {
-    if ("java.lang".equals(type.getPackageName())
-        || java.util.Objects.equals(type.getPackageName(), explicitImportMode.unitPackage())) {
+    return isSimpleNameReferenceable(type.getPackageName(), type.getRawQualifiedName());
+  }
+
+  private boolean isSimpleNameReferenceable(String packageName, String qualifiedName) {
+    if ("java.lang".equals(packageName)
+        || java.util.Objects.equals(packageName, explicitImportMode.unitPackage())) {
       return true;
     }
-    String qualifiedName = type.getRawQualifiedName();
     for (TypeName declared : explicitImportMode.declaredUnitTypes()) {
       if (declared.getRawQualifiedName().equals(qualifiedName)) {
         return true;
@@ -300,7 +282,7 @@ public final class ImportResolution {
         continue;
       }
       if (statement.isWildcard()) {
-        if (statement.getPackageName().equals(type.getPackageName())) {
+        if (statement.getPackageName().equals(packageName)) {
           return true;
         }
       } else if (statement.getFullyQualifiedName().equals(qualifiedName)) {
@@ -321,6 +303,10 @@ public final class ImportResolution {
    * @return true when its simple name does not win the collision
    */
   public boolean isFullyQualified(InterfaceName type) {
-    return collisions.isFullyQualified(type.getSimpleName(), type.getRawQualifiedName());
+    if (collisions.isFullyQualified(type.getSimpleName(), type.getRawQualifiedName())) {
+      return true;
+    }
+    return explicitImportMode.isEnabled()
+        && !isSimpleNameReferenceable(type.getPackageName(), type.getRawQualifiedName());
   }
 }

@@ -53,6 +53,22 @@ class TestingGenerationEnvironmentTest {
   }
 
   @Test
+  void createWithSettings_exposesGivenSettings() {
+    org.javahelpers.codegen.GenerationSettings settings =
+        new org.javahelpers.codegen.GenerationSettings(false);
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.createWithSettings(settings);
+
+    assertSame(settings, env.getSettings());
+  }
+
+  @Test
+  void create_defaultsToAutoImportsEnabled() {
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+
+    assertTrue(env.getSettings().autoImports());
+  }
+
+  @Test
   void createUnwritable_returnsNullSourceFile() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     TestingGenerationEnvironment env =

@@ -30,6 +30,7 @@ import java.net.URI;
 import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.NoOpPerformanceTracker;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
@@ -49,17 +50,15 @@ public final class TestingGenerationEnvironment implements GenerationEnvironment
 
   private final ProcessingLogger logger;
   private final boolean writable;
-  private final org.javahelpers.codegen.GenerationSettings settings;
+  private final GenerationSettings settings;
   private InMemorySourceFile writtenFile;
 
   private TestingGenerationEnvironment(ProcessingLogger logger, boolean writable) {
-    this(logger, writable, org.javahelpers.codegen.GenerationSettings.DEFAULT);
+    this(logger, writable, GenerationSettings.DEFAULT);
   }
 
   private TestingGenerationEnvironment(
-      ProcessingLogger logger,
-      boolean writable,
-      org.javahelpers.codegen.GenerationSettings settings) {
+      ProcessingLogger logger, boolean writable, GenerationSettings settings) {
     this.logger = logger;
     this.writable = writable;
     this.settings = settings;
@@ -71,14 +70,13 @@ public final class TestingGenerationEnvironment implements GenerationEnvironment
    * @param settings the generation settings to expose
    * @return testing environment
    */
-  public static TestingGenerationEnvironment createWithSettings(
-      org.javahelpers.codegen.GenerationSettings settings) {
+  public static TestingGenerationEnvironment createWithSettings(GenerationSettings settings) {
     return new TestingGenerationEnvironment(
         CapturingProcessingLogger.create().logger(), true, settings);
   }
 
   @Override
-  public org.javahelpers.codegen.GenerationSettings getSettings() {
+  public GenerationSettings getSettings() {
     return settings;
   }
 

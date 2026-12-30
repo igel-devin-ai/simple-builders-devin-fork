@@ -1354,6 +1354,11 @@ no annotations so other annotation processors keep working on them, and logs exa
 `simple-builders: skipped (simplebuilder.skip=true)`. An invalid value (anything but `true`/`false`)
 is a compile error naming the allowed values.
 
+Note that recognition is limited to structured type and member references in the model (field
+and method types, static-method references, annotation values): type or package names written
+inside free-text code fragments are not recognized and never become imports, in either mode —
+use the typed placeholders or declare the import explicitly on the compilation unit.
+
 This is a processor-level switch per compilation; it cannot be set per type via
 `@SimpleBuilder.Options`.
 
