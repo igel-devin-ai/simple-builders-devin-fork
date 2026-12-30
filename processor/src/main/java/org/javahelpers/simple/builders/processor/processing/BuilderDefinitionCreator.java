@@ -29,6 +29,8 @@ import static org.javahelpers.codegen.analysis.JavaLangAnalyser.*;
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2MethodParameter;
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.processing.AnnotationValidator.validateAnnotatedElement;
+import static org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil.propertyNameByAnnotation;
+import static org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil.propertyNameByMethod;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -775,7 +777,7 @@ public class BuilderDefinitionCreator {
       Map<String, BuilderFieldDto> fieldNameRegistry,
       Set<String> ctorFieldNames) {
     String methodName = mth.getSimpleName().toString();
-    String fieldName = propertyNameByAnnotation(mth).orElseGet(() -> propertyNameFromAccessor(mth));
+    String fieldName = propertyNameByMethod(mth);
 
     List<? extends VariableElement> parameters = mth.getParameters();
     if (parameters.size() != 1) {
@@ -1005,7 +1007,7 @@ public class BuilderDefinitionCreator {
       // the effective property name decides collisions: an explicitly mapped setter competes
       // with conventional setters deriving the same name, not only with other explicit mappings
       String effectiveName =
-          propertyNameByAnnotation(method).orElseGet(() -> propertyNameFromAccessor(method));
+          propertyNameByMethod(method);
       byProperty.computeIfAbsent(effectiveName, key -> new ArrayList<>()).add(method);
     }
     byProperty.forEach(
@@ -1040,12 +1042,6 @@ public class BuilderDefinitionCreator {
             propertyName.get());
       }
     }
-  }
-
-  private static Optional<String> propertyNameByAnnotation(Element element) {
-    return Optional.ofNullable(element.getAnnotation(BuilderProperty.class))
-        .map(BuilderProperty::value)
-        .filter(StringUtils::isNotBlank);
   }
 
   private static Optional<ExecutableElement> findExplicitGetter(

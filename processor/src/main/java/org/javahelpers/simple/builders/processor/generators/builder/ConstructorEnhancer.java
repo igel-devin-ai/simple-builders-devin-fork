@@ -46,6 +46,7 @@ import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
+import org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
@@ -195,17 +196,15 @@ public class ConstructorEnhancer implements BuilderEnhancer {
 
   /**
    * Whether the property's conventional setter is explicitly bound to a different property via
-   * {@link BuilderProperty}. The getter-only shape is then intentional accessor reorganization,
-   * not state the user forgot to make writable, so it must not raise the uncopyable warning.
+   * {@link BuilderProperty}. The getter-only shape is then intentional accessor reorganization, not
+   * state the user forgot to make writable, so it must not raise the uncopyable warning.
    */
   private static boolean hasExplicitlyRemappedSetter(
       TypeElement annotatedType, String propertyName, BuilderProcessingContext context) {
     return JavaLangAnalyser.findSetterForField(annotatedType, propertyName, context)
         .filter(
             setter ->
-                Optional.ofNullable(setter.getAnnotation(BuilderProperty.class))
-                    .map(BuilderProperty::value)
-                    .filter(StringUtils::isNotBlank)
+                BuilderPropertyUtil.propertyNameByAnnotation(setter)
                     .filter(mapped -> !mapped.equals(propertyName))
                     .isPresent())
         .isPresent();
@@ -213,9 +212,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
 
   private static String getterPropertyName(ExecutableElement method) {
     String propertyName =
-        Optional.ofNullable(method.getAnnotation(BuilderProperty.class))
-            .map(BuilderProperty::value)
-            .filter(StringUtils::isNotBlank)
+        BuilderPropertyUtil.propertyNameByAnnotation(method)
             .orElseGet(() -> JavaLangAnalyser.propertyNameOf(method));
     return propertyName.isEmpty() || !SourceVersion.isName(propertyName) ? null : propertyName;
   }
