@@ -679,7 +679,6 @@ public class BuilderDefinitionCreator {
     return createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
   }
 
-
   /** Logs the addition of a field with its type information. */
   private static void logFieldAddition(BuilderFieldDto field, BuilderProcessingContext context) {
     String fieldTypeName = field.getFieldType().getRawQualifiedName();

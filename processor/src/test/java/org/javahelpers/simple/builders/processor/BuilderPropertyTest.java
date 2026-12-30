@@ -155,21 +155,15 @@ class BuilderPropertyTest {
                 "test",
                 "HelperGetterDto",
                 """
-                    private String name;
-                    public String getName() { return name; }
-                    public void setName(String name) { this.name = name; }
-                    public String getDisplayLabel() { return "label"; }
+                    private String complexName;
+                    public String getComplexName() { return complexName; }
+                    public String readName() { return complexName; }
+                    public void setComplexName(String complexName) { this.complexName = complexName; }
                 """));
 
-    // the getter-only displayLabel triggers main's pre-existing uncopyable-property warning,
-    // but the unmatched explicit-mapping warning must only fire for annotated getters
-    assertThat(compilation).succeeded();
-    assertThat(compilation)
-        .hadWarningContaining("cannot copy 1 property: displayLabel");
-    org.junit.jupiter.api.Assertions.assertFalse(
-        compilation.warnings().stream()
-            .anyMatch(d -> d.getMessage(null).contains("no writable property with that name")),
-        () -> "unmatched-mapping warning fired for an unannotated getter: " + compilation.warnings());
+    // two conventional getters for one property are ordinary DTO shape: neither the unmatched
+    // explicit-mapping warning nor any other warning may fire for unannotated accessors
+    assertThat(compilation).succeededWithoutWarnings();
   }
 
   /** Duplicate explicit setters for one property are a compile error. */
