@@ -36,12 +36,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Explicit property mapping via {@code @BuilderProperty}. */
+/** Property mapping defined by {@code @BuilderProperty} annotations. */
 class BuilderPropertyTest {
 
   /** An annotated getter can use a different method name than the constructor property. */
   @Test
-  void explicitGetterMappingIsCopied() {
+  void annotationDefinedGetterMappingIsCopied() {
     JavaFileObject source =
         ProcessorTestUtils.forSource(
             """
@@ -68,7 +68,7 @@ class BuilderPropertyTest {
 
   /** An annotated setter may use a non-JavaBeans method name. */
   @Test
-  void explicitSetterMappingCreatesProperty() {
+  void annotationDefinedSetterMappingCreatesProperty() {
     Compilation compilation =
         compile(
             ProcessorTestUtils.simpleBuilderClass(
@@ -88,9 +88,9 @@ class BuilderPropertyTest {
         public ExplicitSetterDtoBuilder value(String value)""");
   }
 
-  /** A mapped getter with an incompatible shape is a compile error. */
+  /** A getter defined by property annotation with an incompatible type is a compile error. */
   @Test
-  void invalidExplicitGetterIsError() {
+  void incompatibleTypeOfAnnotationDefinedGetterIsError() {
     Compilation compilation =
         compile(
             ProcessorTestUtils.simpleBuilderClass(
@@ -109,9 +109,12 @@ class BuilderPropertyTest {
         .hadErrorContaining("Getter mapped to builder property 'value' returns int");
   }
 
-  /** An explicit setter colliding with a conventional setter of the same property is an error. */
+  /**
+   * An annotation-defined setter colliding with a conventional setter of the same property is an
+   * error.
+   */
   @Test
-  void explicitSetterCollidingWithConventionalSetterIsError() {
+  void annotationDefinedSetterCollidingWithConventionalSetterIsError() {
     Compilation compilation =
         compile(
             ProcessorTestUtils.simpleBuilderClass(
@@ -129,9 +132,9 @@ class BuilderPropertyTest {
         .hadErrorContaining("Multiple setters are mapped to builder property 'name'");
   }
 
-  /** A mapped getter without writable state produces a warning. */
+  /** A getter defined by property annotation without writable state produces warnings. */
   @Test
-  void unmatchedExplicitGetterWarns() {
+  void unmatchedAnnotationDefinedGetterWarns() {
     Compilation compilation =
         compile(
             ProcessorTestUtils.simpleBuilderClass(
@@ -147,7 +150,7 @@ class BuilderPropertyTest {
   }
 
   /**
-   * Explicitly bound setter and getter form the annotated property, and the copy uses the mapped
+   * Annotation-bound setter and getter form the annotated property, and the copy uses the mapped
    * getter.
    */
   @Test
@@ -171,7 +174,7 @@ class BuilderPropertyTest {
 
     Compilation compilation = compile(source);
 
-    // no warning: the setter was explicitly remapped, so the getter-only leftover shape is
+    // no warning: the setter was remapped by annotation, so the getter-only leftover shape is
     // intentional accessor reorganization and does not raise the uncopyable warning
     assertThat(compilation).succeededWithoutWarnings();
     String generated = loadGeneratedSource(compilation, "BoundAccessorsDtoBuilder");
@@ -180,7 +183,7 @@ class BuilderPropertyTest {
         generated,
         """
         public BoundAccessorsDtoBuilder name(String name)""",
-        // the copy constructor initializes the property through the explicitly mapped getter
+        // the copy constructor initializes the property through the annotation-mapped getter
         """
         this.name = initialValue(instance.readName());""");
     ProcessorAsserts.assertNotContaining(
@@ -189,9 +192,9 @@ class BuilderPropertyTest {
         public BoundAccessorsDtoBuilder complexName(String complexName)""");
   }
 
-  /** Duplicate explicit setters for one property are a compile error. */
+  /** Duplicate annotation-defined setters for one property are a compile error. */
   @Test
-  void duplicateExplicitSettersAreError() {
+  void duplicateAnnotationDefinedSettersAreError() {
     Compilation compilation =
         compile(
             ProcessorTestUtils.simpleBuilderClass(
@@ -210,7 +213,7 @@ class BuilderPropertyTest {
         .hadErrorContaining("Multiple setters are mapped to builder property 'value'");
   }
 
-  /** An explicit setter for a constructor property warns because the constructor wins. */
+  /** An annotation-defined setter for a constructor property warns because the constructor wins. */
   @Test
   void constructorPropertyWinsWithWarning() {
     JavaFileObject source =
@@ -237,7 +240,7 @@ class BuilderPropertyTest {
 
   /** An annotated constructor parameter determines the builder-property name. */
   @Test
-  void explicitConstructorParameterMapping() {
+  void annotationDefinedConstructorParameterMapping() {
     JavaFileObject source =
         ProcessorTestUtils.forSource(
             """
@@ -267,9 +270,12 @@ class BuilderPropertyTest {
         new MappedConstructorDto(this.value.value())""");
   }
 
-  /** A private explicit getter mapping is rejected: inaccessible from the builder package. */
+  /**
+   * A private getter mapping defined by annotation is rejected: inaccessible from the builder
+   * package.
+   */
   @Test
-  void privateExplicitGetterMappingIsRejected() {
+  void privateAnnotationDefinedGetterMappingIsRejected() {
     Compilation compilation =
         compile(
             ProcessorTestUtils.forSource(
@@ -291,7 +297,7 @@ class BuilderPropertyTest {
     assertThat(compilation).hadErrorContaining("not accessible from the builder package");
   }
 
-  /** A protected explicit getter in another package is rejected as inaccessible. */
+  /** A protected annotation-defined getter in another package is rejected as inaccessible. */
   @Test
   void crossPackageProtectedGetterMappingIsRejected() {
     Compilation compilation =
@@ -337,7 +343,7 @@ class BuilderPropertyTest {
           @Deprecated @BuilderProperty("other") public void setValue(String other) {}
         }
         """));
-    // the explicitly mapped write-only property 'other' cannot be copied and warns by design
+    // the annotation-mapped write-only property 'other' cannot be copied and warns by design
     assertThat(compilation).succeeded();
     ProcessorAsserts.assertNotContaining(
         loadGeneratedSource(compilation, "RemappedConstructorDtoBuilder"),
