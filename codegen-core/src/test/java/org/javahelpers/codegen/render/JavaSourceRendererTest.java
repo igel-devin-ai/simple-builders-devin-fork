@@ -278,6 +278,62 @@ class JavaSourceRendererTest {
   }
 
   @Test
+  void mapAnnotation_rendersArrayMembersOfAllValueTypes() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberArray("names", ValueExpression.string("a"), ValueExpression.string("b"))
+            .member(
+                "types",
+                ValueExpression.array(
+                    new ValueExpression("String.class", TypeName.of(String.class)),
+                    new ValueExpression("Integer.class", TypeName.of(Integer.class))))
+            .member(
+                "modes",
+                ValueExpression.array(
+                    new ValueExpression(
+                        "RetentionPolicy.RUNTIME",
+                        TypeName.of(java.lang.annotation.RetentionPolicy.class),
+                        ValueExpression.Kind.ENUM_CONSTANT)))
+            .build();
+
+    assertEquals(
+        """
+        @Meta(names = {"a", "b"}, types = {String.class, Integer.class}, modes = {RetentionPolicy.RUNTIME})""",
+        JavaSourceRenderer.mapAnnotation(annotation, collisions()));
+  }
+
+  @Test
+  void mapAnnotation_rendersSingleElementAndEmptyArraysWithBraces() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberArray("single", ValueExpression.string("x"))
+            .member("empty", ValueExpression.array())
+            .build();
+
+    assertEquals(
+        """
+        @Meta(single = {"x"}, empty = {})""",
+        JavaSourceRenderer.mapAnnotation(annotation, collisions()));
+  }
+
+  @Test
+  void mapAnnotation_qualifiesArrayElementTypesOnCollision() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Holders")
+            .addMemberArrayAnnotations(
+                "value", a -> a.annotationType("test.anno", "Holder").addMemberString("value", "x"))
+            .build();
+
+    assertEquals(
+        """
+        @Holders({@test.anno.Holder("x")})""",
+        JavaSourceRenderer.mapAnnotation(annotation, collisions("Holder")));
+  }
+
+  @Test
   void mapAnnotation_wrapsFailuresInMapperException() {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create()
