@@ -27,7 +27,7 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation;
 
 import java.util.LinkedHashSet;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.lang.model.SourceVersion;
@@ -175,7 +175,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     JavaLangAnalyser.findGetterMethods(annotatedType, context).stream()
         .filter(method -> !hasIgnoreAnnotation(method))
         .map(ConstructorEnhancer::getterPropertyName)
-        .filter(Objects::nonNull)
+        .flatMap(Optional::stream)
         .filter(propertyName -> !builderProperties.contains(propertyName))
         .filter(propertyName -> !hasIgnoredSetter(annotatedType, propertyName, context))
         .filter(propertyName -> !hasExplicitlyRemappedSetter(annotatedType, propertyName, context))
@@ -209,11 +209,13 @@ public class ConstructorEnhancer implements BuilderEnhancer {
         .isPresent();
   }
 
-  private static String getterPropertyName(ExecutableElement method) {
+  private static Optional<String> getterPropertyName(ExecutableElement method) {
     String propertyName =
         BuilderPropertyUtil.propertyNameByAnnotation(method)
             .orElseGet(() -> JavaLangAnalyser.propertyNameOf(method));
-    return propertyName.isEmpty() || !SourceVersion.isName(propertyName) ? null : propertyName;
+    return propertyName.isEmpty() || !SourceVersion.isName(propertyName)
+        ? Optional.empty()
+        : Optional.of(propertyName);
   }
 
   private static void warnAboutUncopyableProperties(
