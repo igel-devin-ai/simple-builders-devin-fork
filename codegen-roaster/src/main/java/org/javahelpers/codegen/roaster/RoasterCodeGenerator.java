@@ -769,7 +769,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       if (superType != null) {
         applyTypePreservingQualification(
             source,
-            type -> source.setSuperType(type),
+            source::setSuperType,
             superType.getSimpleName(),
             JavaSourceRenderer.mapType(superType, resolution));
       }
