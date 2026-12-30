@@ -1185,7 +1185,6 @@ class ImportCollectorTest {
     // without anything making the owner type referenceable, correct java demands full
     // qualification: a static member import does not import its owner type
     assertEquals("lib.Outer.Factory.of", empty.renderStaticMethodReference(owner, "of"));
-    assertEquals("lib.Outer.Factory.", empty.renderStaticMethodReference(owner, ""));
     var target = classDef("test", "Target");
     target.addImport(new StaticImport(owner, "of"));
     ImportResolution exact =

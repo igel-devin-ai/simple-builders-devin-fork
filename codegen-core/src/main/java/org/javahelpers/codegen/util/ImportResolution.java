@@ -87,6 +87,8 @@ public final class ImportResolution {
   private final Set<String> wildcardStaticOwners;
   private final Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods;
   private final ReferenceabilityContext referenceabilityContext;
+  private final Set<String> exactImportedTypeNames;
+  private final Set<String> wildcardImportedPackages;
 
   /**
    * Creates a resolution from the effective imports and the binding metadata computed by {@link
@@ -98,8 +100,8 @@ public final class ImportResolution {
    * @param exactStaticOwnersByMember winning exact static owner indexed by member name
    * @param wildcardStaticOwners owners of star static imports
    * @param declaredMethods methods declared in the generated compilation unit, for hiding analysis
-   * @param referenceabilityContext referenceability facts when automatic import creation is
-   *     disabled
+   * @param referenceabilityContext java simple-name visibility facts: the unit's own package and
+   *     the types declared inside it
    */
   ImportResolution(
       Set<ImportStatement> imports,
@@ -114,13 +116,25 @@ public final class ImportResolution {
     this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
     this.declaredMethods = declaredMethods;
     this.referenceabilityContext = referenceabilityContext;
+    this.exactImportedTypeNames = new LinkedHashSet<>();
+    this.wildcardImportedPackages = new LinkedHashSet<>();
+    for (ImportStatement statement : imports) {
+      if (statement.isStatic()) {
+        continue;
+      }
+      if (statement.isWildcard()) {
+        wildcardImportedPackages.add(statement.getPackageName());
+      } else {
+        exactImportedTypeNames.add(statement.getFullyQualifiedName());
+      }
+    }
   }
 
   /**
-   * Facts needed when automatic import creation is disabled: only user-declared imports exist, so a
-   * type may render by simple name only when one of them makes it referenceable — an exact import
-   * of it, a wildcard import of its package, its presence in the compilation unit's own package or
-   * {@code java.lang}, or its declaration inside the unit itself.
+   * Java simple-name visibility facts beyond the import list: a type renders by simple name only
+   * when referenceable — through an exact import of it, a wildcard import of its package, its
+   * presence in the compilation unit's own package or {@code java.lang}, or its declaration inside
+   * the unit itself. Import-list facts are indexed once at construction.
    *
    * @param unitPackage package of the generated compilation unit
    * @param declaredUnitTypes types declared inside the generated compilation unit
@@ -291,19 +305,8 @@ public final class ImportResolution {
         return true;
       }
     }
-    for (ImportStatement statement : imports) {
-      if (statement.isStatic()) {
-        continue;
-      }
-      if (statement.isWildcard()) {
-        if (statement.getPackageName().equals(packageName)) {
-          return true;
-        }
-      } else if (statement.getFullyQualifiedName().equals(qualifiedName)) {
-        return true;
-      }
-    }
-    return false;
+    return exactImportedTypeNames.contains(qualifiedName)
+        || wildcardImportedPackages.contains(packageName);
   }
 
   Set<String> getCollidingSimpleNames() {
