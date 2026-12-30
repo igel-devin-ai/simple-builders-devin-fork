@@ -30,7 +30,6 @@ import static org.javahelpers.codegen.analysis.JavaLangMapper.map2MethodParamete
 import static org.javahelpers.codegen.analysis.JavaLangMapper.map2TypeName;
 import static org.javahelpers.simple.builders.processor.processing.AnnotationValidator.validateAnnotatedElement;
 import static org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil.propertyNameByAnnotation;
-import static org.javahelpers.simple.builders.processor.util.BuilderPropertyUtil.propertyNameByMethod;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -1009,6 +1008,19 @@ public class BuilderDefinitionCreator {
             "@BuilderProperty methods must be one-argument void setters or parameterless getters");
       }
     }
+  }
+
+  /**
+   * Returns the effective property name of an accessor method: the name defined by {@link
+   * BuilderProperty} when present, otherwise the name derived from the method name by JavaBeans
+   * conventions.
+   *
+   * @param method accessor method to inspect
+   * @return effective property name
+   */
+  private static String propertyNameByMethod(ExecutableElement method) {
+    return propertyNameByAnnotation(method)
+        .orElseGet(() -> JavaLangAnalyser.propertyNameFromAccessor(method));
   }
 
   private static void validateUniqueSetterForField(

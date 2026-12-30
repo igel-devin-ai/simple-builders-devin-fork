@@ -25,9 +25,7 @@ package org.javahelpers.simple.builders.processor.util;
 
 import java.util.Optional;
 import javax.lang.model.element.Element;
-import javax.lang.model.element.ExecutableElement;
 import org.apache.commons.lang3.StringUtils;
-import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
 
 /** Shared reading of {@link BuilderProperty} property bindings on accessor methods. */
@@ -47,18 +45,5 @@ public final class BuilderPropertyUtil {
     return Optional.ofNullable(element.getAnnotation(BuilderProperty.class))
         .map(BuilderProperty::value)
         .filter(StringUtils::isNotBlank);
-  }
-
-  /**
-   * Returns the effective property name of an accessor method: the name defined by {@link
-   * BuilderProperty} when present, otherwise the name derived from the method name by JavaBeans
-   * conventions.
-   *
-   * @param method accessor method to inspect
-   * @return effective property name
-   */
-  public static String propertyNameByMethod(ExecutableElement method) {
-    return propertyNameByAnnotation(method)
-        .orElseGet(() -> JavaLangAnalyser.propertyNameFromAccessor(method));
   }
 }
