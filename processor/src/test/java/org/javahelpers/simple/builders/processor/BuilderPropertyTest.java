@@ -62,8 +62,7 @@ class BuilderPropertyTest {
     assertThat(compilation).succeededWithoutWarnings();
     ProcessorAsserts.assertContaining(
         loadGeneratedSource(compilation, "MappedDtoBuilder"),
-        """
-        this.parameterTypeName = initialValue(instance.getParameterType());""");
+        "this.parameterTypeName = initialValue(instance.getParameterType());");
   }
 
   /** An annotated setter may use a non-JavaBeans method name. */
@@ -84,8 +83,7 @@ class BuilderPropertyTest {
     assertThat(compilation).succeededWithoutWarnings();
     ProcessorAsserts.assertContaining(
         loadGeneratedSource(compilation, "ExplicitSetterDtoBuilder"),
-        """
-        public ExplicitSetterDtoBuilder value(String value)""");
+        "public ExplicitSetterDtoBuilder value(String value)");
   }
 
   /** A getter defined by property annotation with an incompatible type is a compile error. */
@@ -132,6 +130,32 @@ class BuilderPropertyTest {
         .hadErrorContaining("Multiple setters are mapped to builder property 'name'");
   }
 
+  /**
+   * A conventional setter excluded with {@code @IgnoreInBuilder} leaves the annotation-defined
+   * setter unambiguous, so the property is created without error.
+   */
+  @Test
+  void ignoredConventionalSetterMakesAnnotationDefinedSetterUnambiguous() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "IgnoredCollisionDto",
+                """
+                    private String name;
+                    public String getName() { return name; }
+                    @org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
+                    public void setName(String name) { this.name = name; }
+                    @org.javahelpers.simple.builders.core.annotations.BuilderProperty("name")
+                    public void write(String name) { this.name = name; }
+                """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    ProcessorAsserts.assertContaining(
+        loadGeneratedSource(compilation, "IgnoredCollisionDtoBuilder"),
+        "public IgnoredCollisionDtoBuilder name(String name)");
+  }
+
   /** A getter defined by property annotation without writable state produces warnings. */
   @Test
   void unmatchedAnnotationDefinedGetterWarns() {
@@ -146,7 +170,13 @@ class BuilderPropertyTest {
                 """));
 
     assertThat(compilation).succeeded();
-    assertThat(compilation).hadWarningContaining("no writable property with that name exists");
+    // the mapping warning reports the unmatched annotation in full detail
+    assertThat(compilation)
+        .hadWarningContaining(
+            "Getter is mapped to builder property 'missing', but no writable property with that"
+                + " name exists");
+    // the getter is also unmatched for copying, so the uncopyable warning fires as well
+    assertThat(compilation).hadWarningContaining("cannot copy 1 property: missing");
   }
 
   /**
@@ -182,14 +212,17 @@ class BuilderPropertyTest {
     ProcessorAsserts.assertContaining(
         generated,
         """
-        public BoundAccessorsDtoBuilder name(String name)""",
+        public BoundAccessorsDtoBuilder name(String name) {
+          this.name = changedValue(name);
+          return this;
+        }""",
         // the copy constructor initializes the property through the annotation-mapped getter
         """
-        this.name = initialValue(instance.readName());""");
+        public BoundAccessorsDtoBuilder(BoundAccessorsDto instance) {
+          this.name = initialValue(instance.readName());
+        }""");
     ProcessorAsserts.assertNotContaining(
-        generated,
-        """
-        public BoundAccessorsDtoBuilder complexName(String complexName)""");
+        generated, "public BoundAccessorsDtoBuilder complexName(String complexName)");
   }
 
   /** Duplicate annotation-defined setters for one property are a compile error. */
@@ -263,11 +296,19 @@ class BuilderPropertyTest {
     ProcessorAsserts.assertContaining(
         generated,
         """
-        public MappedConstructorDtoBuilder value(String value)""",
+        public MappedConstructorDtoBuilder value(String value) {
+          this.value = changedValue(value);
+          return this;
+        }""",
         """
-        this.value = initialValue(instance.getInternal());""",
+        public MappedConstructorDtoBuilder(MappedConstructorDto instance) {
+          this.value = initialValue(instance.getInternal());
+        }""",
         """
-        new MappedConstructorDto(this.value.value())""");
+        public MappedConstructorDto build() {
+          MappedConstructorDto result = new MappedConstructorDto(this.value.value());
+          return result;
+        }""");
   }
 
   /**
@@ -372,8 +413,7 @@ class BuilderPropertyTest {
     assertThat(compilation).succeededWithoutWarnings();
     ProcessorAsserts.assertContaining(
         loadGeneratedSource(compilation, "BlankMappingDtoBuilder"),
-        """
-        public BlankMappingDtoBuilder value(String value)""");
+        "public BlankMappingDtoBuilder value(String value)");
   }
 
   private static Stream<String> blankMappings() {
