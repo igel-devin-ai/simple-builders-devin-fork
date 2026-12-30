@@ -1059,10 +1059,11 @@ class GenerationTargetValidatorTest {
 
   @Test
   void nestedArrayInAnnotationMemberFails() {
-    // Java Language Specification (JLS) 9.6.1: annotation element types may be arrays but never
-    // arrays of arrays, so a nested array value can never be a legal annotation member in
+    // Java Language Specification (JLS) § 9.6.1 — annotation element types may be arrays but
+    // never arrays of arrays, so a nested array value can never be a legal annotation member in
     // generated code — the validator rejects the unsatisfiable model instead of emitting
     // uncompilable source.
+    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-9.html#jls-9.6.1
     GenerationTargetDto target =
         target(
             ClassDeclarationDtoBuilder.create()
