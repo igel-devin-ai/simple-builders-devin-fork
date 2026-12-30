@@ -4855,8 +4855,8 @@ class BuilderProcessorTest {
   }
 
   /**
-   * Regression test for issue #505: an inherited generic setter must not leak the unresolved
-   * type variable into the builder - the parameter type is substituted in the receiver context.
+   * Regression test for issue #505: an inherited generic setter must not leak the unresolved type
+   * variable into the builder - the parameter type is substituted in the receiver context.
    */
   @Test
   void inheritedGenericSetterCompilesWithSubstitutedType() {
@@ -4864,7 +4864,7 @@ class BuilderProcessorTest {
         ProcessorTestUtils.createCompiler()
             .compile(
                 ProcessorTestUtils.forSource(
-                """
+                    """
                 package test;
                 public class SetterBase<T> {
                   protected T value;
@@ -4872,8 +4872,8 @@ class BuilderProcessorTest {
                   public T getValue() { return value; }
                 }
                 """),
-            ProcessorTestUtils.forSource(
-                """
+                ProcessorTestUtils.forSource(
+                    """
                 package test;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
                 @SimpleBuilder
@@ -4907,7 +4907,7 @@ class BuilderProcessorTest {
         ProcessorTestUtils.createCompiler()
             .compile(
                 ProcessorTestUtils.forSource(
-                """
+                    """
                 package test;
                 public class Base<T> {
                   protected T value;
@@ -4915,8 +4915,8 @@ class BuilderProcessorTest {
                   public void setValue(T value) { this.value = value; }
                 }
                 """),
-            ProcessorTestUtils.forSource(
-                """
+                ProcessorTestUtils.forSource(
+                    """
                 package test;
                 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
                 @SimpleBuilder
@@ -4929,4 +4929,3 @@ class BuilderProcessorTest {
         "this.value = initialValueOf(instance.getValue());");
   }
 }
-

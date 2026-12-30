@@ -1092,7 +1092,6 @@ public class BuilderDefinitionCreator {
     }
   }
 
-
   private static Optional<ExecutableElement> findGetterByPropertyAnnotation(
       TypeElement dtoType,
       String fieldName,
@@ -1189,6 +1188,7 @@ public class BuilderDefinitionCreator {
         builderType,
         context);
   }
+
   private static Optional<BuilderFieldDto> createFieldDto(
       String fieldName,
       String fieldNameInBuilder,
