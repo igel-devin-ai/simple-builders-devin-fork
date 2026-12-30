@@ -225,6 +225,51 @@ class BuilderPropertyTest {
         generated, "public BoundAccessorsDtoBuilder complexName(String complexName)");
   }
 
+  /** Duplicate annotation-defined getters for one property are a compile error. */
+  @Test
+  void duplicateAnnotationDefinedGettersAreError() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "DuplicateGetterDto",
+                """
+                    private String value;
+                    public String getValue() { return value; }
+                    public void setValue(String value) { this.value = value; }
+                    @org.javahelpers.simple.builders.core.annotations.BuilderProperty("value")
+                    public String readValue() { return value; }
+                    @org.javahelpers.simple.builders.core.annotations.BuilderProperty("value")
+                    public String fetchValue() { return value; }
+                """));
+
+    assertThat(compilation).failed();
+    assertThat(compilation)
+        .hadErrorContaining("Multiple getters are mapped to builder property 'value'");
+  }
+
+  /** A misshaped annotation-defined method (neither setter nor getter shape) is a compile error. */
+  @Test
+  void misshapedAnnotationDefinedMethodIsError() {
+    Compilation compilation =
+        compile(
+            ProcessorTestUtils.simpleBuilderClass(
+                "test",
+                "MisshapedDto",
+                """
+                    private String value;
+                    public String getValue() { return value; }
+                    public void setValue(String value) { this.value = value; }
+                    @org.javahelpers.simple.builders.core.annotations.BuilderProperty("value")
+                    public void writeValue(String value, int index) { this.value = value; }
+                """));
+
+    assertThat(compilation).failed();
+    assertThat(compilation)
+        .hadErrorContaining(
+            "@BuilderProperty methods must be one-argument void setters or parameterless getters");
+  }
+
   /** Duplicate annotation-defined setters for one property are a compile error. */
   @Test
   void duplicateAnnotationDefinedSettersAreError() {
