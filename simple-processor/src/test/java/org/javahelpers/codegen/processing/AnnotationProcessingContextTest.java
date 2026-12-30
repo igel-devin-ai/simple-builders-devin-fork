@@ -115,6 +115,26 @@ class AnnotationProcessingContextTest {
   }
 
   @Test
+  void getAllMembers_scansOncePerType() {
+    AtomicReference<List<Boolean>> results = new AtomicReference<>();
+    probe(
+        (roundEnv, env) -> {
+          AnnotationProcessingContext ctx = context(env);
+          TypeElement dto = ctx.getTypeElement("test.Dto");
+          TypeElement base = typeElement(env, "test.Base");
+          results.set(
+              List.of(
+                  ctx.getAllMembers(dto) == ctx.getAllMembers(dto),
+                  ctx.getAllMembers(base) == ctx.getAllMembers(base),
+                  ctx.getAllMembers(dto) != ctx.getAllMembers(base)));
+        },
+        DTO_SOURCE);
+    assertTrue(results.get().get(0), "same type returns the cached scan");
+    assertTrue(results.get().get(1), "second type returns its cached scan");
+    assertTrue(results.get().get(2), "different types are scanned separately");
+  }
+
+  @Test
   void generatedTypes_addFindAndClear() {
     probe(
         (roundEnv, env) -> {
