@@ -25,9 +25,10 @@
 package org.javahelpers.simple.builders.processor.generators.builder;
 
 import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation;
+import static org.javahelpers.simple.builders.processor.processing.BuilderDefinitionCreator.propertyNameByAnnotation;
 
 import java.util.LinkedHashSet;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.lang.model.SourceVersion;
@@ -41,6 +42,7 @@ import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
@@ -173,9 +175,10 @@ public class ConstructorEnhancer implements BuilderEnhancer {
     JavaLangAnalyser.findGetterMethods(annotatedType, context).stream()
         .filter(method -> !hasIgnoreAnnotation(method))
         .map(ConstructorEnhancer::getterPropertyName)
-        .filter(Objects::nonNull)
+        .flatMap(Optional::stream)
         .filter(propertyName -> !builderProperties.contains(propertyName))
         .filter(propertyName -> !hasIgnoredSetter(annotatedType, propertyName, context))
+        .filter(propertyName -> !hasExplicitlyRemappedSetter(annotatedType, propertyName, context))
         .forEach(uncopyableProperties::add);
   }
 
@@ -190,9 +193,28 @@ public class ConstructorEnhancer implements BuilderEnhancer {
         .isPresent();
   }
 
-  private static String getterPropertyName(ExecutableElement method) {
-    String propertyName = JavaLangAnalyser.propertyNameOf(method);
-    return propertyName.isEmpty() || !SourceVersion.isName(propertyName) ? null : propertyName;
+  /**
+   * Whether the property's conventional setter is explicitly bound to a different property via
+   * {@link BuilderProperty}. The getter-only shape is then intentional accessor reorganization, not
+   * state the user forgot to make writable, so it must not raise the uncopyable warning.
+   */
+  private static boolean hasExplicitlyRemappedSetter(
+      TypeElement annotatedType, String propertyName, BuilderProcessingContext context) {
+    return JavaLangAnalyser.findSetterForField(annotatedType, propertyName, context)
+        .filter(
+            setter ->
+                propertyNameByAnnotation(setter)
+                    .filter(mapped -> !mapped.equals(propertyName))
+                    .isPresent())
+        .isPresent();
+  }
+
+  private static Optional<String> getterPropertyName(ExecutableElement method) {
+    String propertyName =
+        propertyNameByAnnotation(method).orElseGet(() -> JavaLangAnalyser.propertyNameOf(method));
+    return propertyName.isEmpty() || !SourceVersion.isName(propertyName)
+        ? Optional.empty()
+        : Optional.of(propertyName);
   }
 
   private static void warnAboutUncopyableProperties(
