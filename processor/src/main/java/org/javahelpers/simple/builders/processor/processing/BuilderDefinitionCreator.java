@@ -601,9 +601,6 @@ public class BuilderDefinitionCreator {
     findSettersMappedByAnnotation(annotatedType, context).stream()
         .filter(method -> !methods.contains(method))
         .forEach(methods::add);
-    validateUniqueSetterForField(
-        methods.stream().filter(method -> isMethodRelevantForBuilder(method, context)).toList(),
-        context);
     int processedCount = 0;
     int addedCount = 0;
     int skippedCount = 0;
@@ -612,12 +609,21 @@ public class BuilderDefinitionCreator {
         MethodGeneratorUtil.createGenericTypeName(
             result.getBuilderTypeName(), result.getGenerics());
 
+    List<ExecutableElement> relevantMethods = new ArrayList<>();
     for (ExecutableElement mth : methods) {
       context.debugStartOperation("Analyzing method: %s", mth.toString());
+      // relevance is evaluated once per method and reused for extraction and validation;
+      // the check itself logs the skip reason for irrelevant setters
+      boolean relevant = isMethodRelevantForBuilder(mth, context);
+      if (relevant) {
+        relevantMethods.add(mth);
+      }
       Optional<BuilderFieldDto> maybeField =
-          extractFieldFromRelevantSetter(
-              mth, builderType, context, fieldNameRegistry, ctorFieldNames);
-      if (!isMethodRelevantForBuilder(mth, context)) {
+          relevant
+              ? extractFieldFromRelevantSetter(
+                  mth, builderType, context, fieldNameRegistry, ctorFieldNames)
+              : Optional.empty();
+      if (!relevant) {
         skippedCount++;
       } else if (maybeField.isPresent()) {
         processedCount++;
@@ -629,6 +635,7 @@ public class BuilderDefinitionCreator {
         skippedCount++;
       }
     }
+    validateUniqueSetterForField(relevantMethods, context);
 
     if (addedCount != 0 || skippedCount != 0) {
       context.debugEndOperation(
@@ -642,8 +649,8 @@ public class BuilderDefinitionCreator {
   }
 
   /**
-   * Extracts the builder field of one relevant setter, or empty when the setter is irrelevant or
-   * already handled by a constructor property.
+   * Extracts the builder field of one relevant setter, or empty when the setter is already
+   * handled by a constructor property. Callers must only pass relevant setters.
    */
   private static Optional<BuilderFieldDto> extractFieldFromRelevantSetter(
       ExecutableElement mth,
@@ -651,16 +658,13 @@ public class BuilderDefinitionCreator {
       BuilderProcessingContext context,
       Map<String, BuilderFieldDto> fieldNameRegistry,
       Set<String> ctorFieldNames) {
-    if (!isMethodRelevantForBuilder(mth, context)) {
-      return Optional.empty();
-    }
     // Extract the original field name from the setter method (before any renaming)
-    String originalFieldName =
-        propertyNameByAnnotation(mth).orElseGet(() -> propertyNameFromAccessor(mth));
+    Optional<String> annotatedName = propertyNameByAnnotation(mth);
+    String originalFieldName = annotatedName.orElseGet(() -> propertyNameFromAccessor(mth));
 
     // Skip if constructor already handles this field
     if (ctorFieldNames.contains(originalFieldName)) {
-      if (propertyNameByAnnotation(mth).isPresent()) {
+      if (annotatedName.isPresent()) {
         context.warning(
             mth,
             "Setter is mapped to constructor property '%s'; the constructor parameter wins",
