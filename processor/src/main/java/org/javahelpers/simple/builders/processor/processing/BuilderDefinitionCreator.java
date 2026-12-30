@@ -1066,15 +1066,6 @@ public class BuilderDefinitionCreator {
                     !(method.getParameters().size() == 1
                         && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID))
             .toList();
-    annotated.stream()
-        .filter(method -> !method.getParameters().isEmpty())
-        .findFirst()
-        .ifPresent(
-            method ->
-                context.error(
-                    method,
-                    "Getter mapped to builder property '%s' must not declare parameters",
-                    fieldName));
     List<ExecutableElement> matches =
         annotated.stream().filter(method -> method.getParameters().isEmpty()).toList();
     if (matches.size() > 1) {
@@ -1082,25 +1073,27 @@ public class BuilderDefinitionCreator {
           matches.get(1), "Multiple getters are mapped to builder property '%s'", fieldName);
       return Optional.empty();
     }
-    if (matches.size() == 1
-        && !isCompatibleGetterType(matches.get(0).getReturnType(), fieldType, context)) {
+    if (matches.isEmpty()) {
+      return Optional.empty();
+    }
+    ExecutableElement mth = matches.get(0);
+    if (!isCompatibleGetterType(mth.getReturnType(), fieldType, context)) {
       context.error(
-          matches.get(0),
+          mth,
           "Getter mapped to builder property '%s' returns %s, expected %s or Optional<%s>",
           fieldName,
-          matches.get(0).getReturnType(),
+          mth.getReturnType(),
           fieldType,
           fieldType);
       return Optional.empty();
-    }
-    if (matches.size() == 1 && !context.isAccessibleFromGeneratedPackage(matches.get(0))) {
+    } else if (!context.isAccessibleFromGeneratedPackage(mth)) {
       context.error(
-          matches.get(0),
+          mth,
           "Getter mapped to builder property '%s' is not accessible from the builder package",
           fieldName);
       return Optional.empty();
     }
-    return matches.stream().findFirst();
+    return Optional.of(mth);
   }
 
   private static Optional<ExecutableElement> findCompatibleGetter(
@@ -1108,25 +1101,8 @@ public class BuilderDefinitionCreator {
       String fieldName,
       TypeMirror fieldType,
       BuilderProcessingContext context) {
-    Optional<ExecutableElement> exact =
-        JavaLangAnalyser.findGetterForField(dtoType, fieldName, fieldType, context)
-            .filter(candidate -> propertyNameByAnnotation(candidate).isEmpty());
-    if (exact.isPresent() || dtoType == null) {
-      return exact;
-    }
-    return ElementFilter.methodsIn(context.getAllMembers(dtoType)).stream()
-        .filter(
-            candidate -> {
-              String name = candidate.getSimpleName().toString();
-              return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
-                  && propertyNameByAnnotation(candidate).isEmpty()
-                  && candidate.getParameters().isEmpty()
-                  && isOptionalOf(candidate.getReturnType(), fieldType, context)
-                  && context.isAccessibleFromGeneratedPackage(candidate);
-            })
-        .sorted(
-            (left, right) ->
-                left.getSimpleName().toString().compareTo(right.getSimpleName().toString()))
+    return JavaLangAnalyser.findGettersForField(dtoType, fieldName, fieldType, context).stream()
+        .filter(candidate -> propertyNameByAnnotation(candidate).isEmpty())
         .findFirst();
   }
 
