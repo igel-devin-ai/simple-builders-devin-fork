@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.Writer;
 import org.javahelpers.codegen.GeneratedSourceFile;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.NoOpPerformanceTracker;
 import org.junit.jupiter.api.Test;
 
@@ -54,8 +55,7 @@ class TestingGenerationEnvironmentTest {
 
   @Test
   void createWithSettings_exposesGivenSettings() {
-    org.javahelpers.codegen.GenerationSettings settings =
-        new org.javahelpers.codegen.GenerationSettings(false);
+    GenerationSettings settings = new GenerationSettings(false);
     TestingGenerationEnvironment env = TestingGenerationEnvironment.createWithSettings(settings);
 
     assertSame(settings, env.getSettings());

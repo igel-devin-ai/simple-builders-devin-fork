@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.CodeGenerationException;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -1558,8 +1559,7 @@ class TypeDeclarationGenerationTest {
     TestingGenerationEnvironment env =
         autoImports
             ? TestingGenerationEnvironment.create()
-            : TestingGenerationEnvironment.createWithSettings(
-                new org.javahelpers.codegen.GenerationSettings(false));
+            : TestingGenerationEnvironment.createWithSettings(new GenerationSettings(false));
     new RoasterCodeGenerator(
             env,
             new RoasterSourceFormatter(

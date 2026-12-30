@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -107,14 +108,12 @@ class ImportCollectorTest {
         java.time.Instant
         other.Outer.Inner""",
         fqnsText(collector.generateImportResolution().getImports()));
-    assertEquals(
-        java.util.Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(first);
     target.addImport(second);
     collector.collectImports(target);
-    assertEquals(
-        java.util.Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
     assertEquals(
         """
         other.Outer.Inner""",
@@ -1523,9 +1522,7 @@ class ImportCollectorTest {
 
     ImportResolution resolution =
         new ImportCollector(
-                new TypeName("com.example", "Dto"),
-                NOOP_LOGGER,
-                new org.javahelpers.codegen.GenerationSettings(false))
+                new TypeName("com.example", "Dto"), NOOP_LOGGER, new GenerationSettings(false))
             .collectImports(classDef)
             .generateImportResolution();
 
@@ -1551,9 +1548,7 @@ class ImportCollectorTest {
 
     ImportResolution resolution =
         new ImportCollector(
-                new TypeName("com.example", "Dto"),
-                NOOP_LOGGER,
-                new org.javahelpers.codegen.GenerationSettings(false))
+                new TypeName("com.example", "Dto"), NOOP_LOGGER, new GenerationSettings(false))
             .collectImports(classDef)
             .generateImportResolution();
 

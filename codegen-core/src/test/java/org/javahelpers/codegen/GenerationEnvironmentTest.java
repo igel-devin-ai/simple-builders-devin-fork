@@ -27,6 +27,8 @@ package org.javahelpers.codegen;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.io.IOException;
+import org.javahelpers.codegen.logging.PerformanceTracker;
+import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.junit.jupiter.api.Test;
 
 class GenerationEnvironmentTest {
@@ -36,12 +38,12 @@ class GenerationEnvironmentTest {
     GenerationEnvironment environment =
         new GenerationEnvironment() {
           @Override
-          public org.javahelpers.codegen.logging.ProcessingLogger getLogger() {
+          public ProcessingLogger getLogger() {
             return null;
           }
 
           @Override
-          public org.javahelpers.codegen.logging.PerformanceTracker getPerformanceTracker() {
+          public PerformanceTracker getPerformanceTracker() {
             return null;
           }
 

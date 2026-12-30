@@ -40,6 +40,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -105,7 +106,7 @@ public class ImportCollector {
   private final Set<TypeName> starCoveredTypeUsages = new LinkedHashSet<>();
 
   private final ProcessingLogger logger;
-  private final org.javahelpers.codegen.GenerationSettings settings;
+  private final GenerationSettings settings;
 
   // Usage sites are load-bearing for import minimality: whether a hidden member's owner type
   // needs a fallback import depends on whether a usage is actually located inside a hidden
@@ -124,7 +125,7 @@ public class ImportCollector {
    * @param logger logger receiving debug output for removed or ineffective imports (not null)
    */
   public ImportCollector(TypeName currentType, ProcessingLogger logger) {
-    this(currentType, logger, org.javahelpers.codegen.GenerationSettings.DEFAULT);
+    this(currentType, logger, GenerationSettings.DEFAULT);
   }
 
   /**
@@ -138,9 +139,7 @@ public class ImportCollector {
    *     misbehaves
    */
   public ImportCollector(
-      TypeName currentType,
-      ProcessingLogger logger,
-      org.javahelpers.codegen.GenerationSettings settings) {
+      TypeName currentType, ProcessingLogger logger, GenerationSettings settings) {
     this.currentType = requireNonNull(currentType, "currentType cannot be null");
     this.logger = requireNonNull(logger, "logger cannot be null");
     this.settings = settings;
@@ -391,7 +390,7 @@ public class ImportCollector {
    * Keeps candidates, including same-package and java.lang usages needed for collision analysis.
    */
   private void addImport(ImportStatement importStatement) {
-    if (importStatement == null || !settings.autoImports()) {
+    if (importStatement == null) {
       return;
     }
     autoDetectedImports.add(importStatement);
@@ -468,10 +467,10 @@ public class ImportCollector {
    * simple names.
    */
   private ImportResolution resolveImports() {
-    ImportCategories userImports = splitImports(declaredImports);
+    ImportCategories userImports = ImportCategories.split(declaredImports);
     Set<ImportStatement> undeclaredImports = new LinkedHashSet<>(autoDetectedImports);
     undeclaredImports.removeAll(declaredImports);
-    ImportCategories candidates = splitImports(undeclaredImports);
+    ImportCategories candidates = ImportCategories.split(undeclaredImports);
 
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
     Map<String, String> exactOwners = selectExactStaticWinners(candidates, userImports);
@@ -560,33 +559,6 @@ public class ImportCollector {
             currentType.getPackageName());
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
-  }
-
-  private static ImportCategories splitImports(Set<ImportStatement> imports) {
-    ImportCategories candidates =
-        new ImportCategories(
-            new LinkedHashSet<>(),
-            new LinkedHashSet<>(),
-            new LinkedHashSet<>(),
-            new LinkedHashSet<>());
-    sortImports(imports).forEach(candidate -> addToCandidates(candidates, candidate));
-    return candidates;
-  }
-
-  private static void addToCandidates(ImportCategories candidates, ImportStatement candidate) {
-    if (candidate instanceof StaticImport staticImport) {
-      if (staticImport.isExact()) {
-        candidates.exactStaticImports().add(staticImport);
-      } else {
-        candidates.starStaticImports().add(staticImport);
-      }
-    } else if (candidate instanceof RegularImport regularImport) {
-      if (regularImport.isWildcard()) {
-        candidates.starRegularImports().add(regularImport);
-      } else {
-        candidates.exactRegularImports().add(regularImport);
-      }
-    }
   }
 
   private static Map<String, String> selectExactStaticWinners(
@@ -920,17 +892,4 @@ public class ImportCollector {
 
   /** A static method usage with the lexical type path of its usage site, outermost type first. */
   private record StaticMethodUsage(TypeName owner, String memberName, TypePath usageTypePath) {}
-
-  private record ImportCategories(
-      Set<StaticImport> exactStaticImports,
-      Set<StaticImport> starStaticImports,
-      Set<RegularImport> exactRegularImports,
-      Set<RegularImport> starRegularImports) {
-
-    Set<RegularImport> allRegularImports() {
-      Set<RegularImport> all = new LinkedHashSet<>(exactRegularImports);
-      all.addAll(starRegularImports);
-      return all;
-    }
-  }
 }

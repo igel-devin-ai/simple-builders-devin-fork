@@ -24,13 +24,18 @@
 
 package org.javahelpers.codegen.util;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 
 /**
@@ -127,36 +132,36 @@ public final class ImportResolution {
    */
   record ImportFacts(
       String unitPackage,
-      java.util.Collection<TypeName> declaredUnitTypes,
+      Collection<TypeName> declaredUnitTypes,
       Set<String> exactImportedTypeNames,
       Set<String> wildcardImportedPackages,
       Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners) {
 
     static ImportFacts of(
-        Set<ImportStatement> imports,
-        String unitPackage,
-        java.util.Collection<TypeName> declaredUnitTypes) {
+        Set<ImportStatement> imports, String unitPackage, Collection<TypeName> declaredUnitTypes) {
+      ImportCategories categories = ImportCategories.split(imports);
       Set<String> exactTypes = new LinkedHashSet<>();
+      categories
+          .exactRegularImports()
+          .forEach(regularImport -> exactTypes.add(regularImport.getFullyQualifiedName()));
       Set<String> wildcardPackages = new LinkedHashSet<>();
+      categories
+          .starRegularImports()
+          .forEach(regularImport -> wildcardPackages.add(regularImport.getPackageName()));
       Map<String, String> exactStaticOwners = new LinkedHashMap<>();
+      categories
+          .exactStaticImports()
+          .forEach(
+              staticImport ->
+                  exactStaticOwners.putIfAbsent(
+                      staticImport.getMemberName(), staticImport.getType().getRawQualifiedName()));
       Set<String> wildcardStaticOwners = new LinkedHashSet<>();
-      for (ImportStatement statement : imports) {
-        if (statement.isStatic()) {
-          org.javahelpers.codegen.model.imports.StaticImport staticImport =
-              (org.javahelpers.codegen.model.imports.StaticImport) statement;
-          if (statement.isWildcard()) {
-            wildcardStaticOwners.add(staticImport.getType().getRawQualifiedName());
-          } else {
-            exactStaticOwners.putIfAbsent(
-                staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
-          }
-        } else if (statement.isWildcard()) {
-          wildcardPackages.add(statement.getPackageName());
-        } else {
-          exactTypes.add(statement.getFullyQualifiedName());
-        }
-      }
+      categories
+          .starStaticImports()
+          .forEach(
+              staticImport ->
+                  wildcardStaticOwners.add(staticImport.getType().getRawQualifiedName()));
       return new ImportFacts(
           unitPackage,
           declaredUnitTypes,
@@ -287,12 +292,10 @@ public final class ImportResolution {
    * @return true when another type wins the simple name or no import can disambiguate it
    */
   public boolean isFullyQualified(TypeName type) {
-    if (type instanceof org.javahelpers.codegen.model.type.TypeNamePrimitive
-        || type instanceof org.javahelpers.codegen.model.type.TypeNameVariable) {
+    if (type instanceof TypeNamePrimitive || type instanceof TypeNameVariable) {
       // primitives and type variables are no reference types: never imported, never qualified
       return false;
-    }
-    if (collisions.isFullyQualified(type)) {
+    } else if (collisions.isFullyQualified(type)) {
       return true;
     }
     return !isSimpleNameReferenceable(type);
@@ -315,14 +318,12 @@ public final class ImportResolution {
   }
 
   private static TypeName enclosingTypeOf(TypeName type) {
-    return type instanceof org.javahelpers.codegen.model.type.TypeNameNested nested
-        ? nested.getEnclosingType()
-        : null;
+    return type instanceof TypeNameNested nested ? nested.getEnclosingType() : null;
   }
 
   private boolean isSimpleNameReferenceable(String packageName, String qualifiedName) {
-    if ("java.lang".equals(packageName)
-        || java.util.Objects.equals(packageName, facts.unitPackage())) {
+    if (Strings.CI.equals(packageName, "java.lang")
+        || Strings.CI.equals(packageName, facts.unitPackage())) {
       return true;
     }
     for (TypeName declared : facts.declaredUnitTypes()) {

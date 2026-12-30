@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.annotation.RetentionPolicy;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.UnaryOperator;
@@ -38,7 +39,9 @@ import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -878,7 +881,7 @@ class JavaSourceRendererTest {
   private static ImportResolution importing(List<String> collisions, String... qualifiedNames) {
     return resolution(
         collisions,
-        java.util.Arrays.stream(qualifiedNames)
+        Arrays.stream(qualifiedNames)
             .map(qualifiedName -> new RegularImport(TypeName.parse(qualifiedName)))
             .toList());
   }
@@ -895,15 +898,11 @@ class JavaSourceRendererTest {
   private static ImportResolution importsFor(List<String> collisions, TypeName... types) {
     GenerationTargetDto target =
         ClassDeclarationDtoBuilder.create().packageName("test").name("Target").buildTarget();
-    org.javahelpers.codegen.model.declaration.ClassDeclarationDto declaration =
-        (org.javahelpers.codegen.model.declaration.ClassDeclarationDto) target.getDeclaration();
+    ClassDeclarationDto declaration = (ClassDeclarationDto) target.getDeclaration();
     int index = 0;
     for (TypeName type : types) {
       declaration.addField(
-          org.javahelpers.codegen.model.core.ClassFieldDtoBuilder.create()
-              .fieldName("field" + index++)
-              .fieldType(type)
-              .build());
+          ClassFieldDtoBuilder.create().fieldName("field" + index++).fieldType(type).build());
     }
     for (String simpleName : collisions) {
       target.addImport(new TypeName("collision.first", simpleName));
@@ -922,7 +921,7 @@ class JavaSourceRendererTest {
       List<String> collisions, AnnotationDto... annotations) {
     return importsFor(
         collisions,
-        java.util.Arrays.stream(annotations)
+        Arrays.stream(annotations)
             .map(JavaSourceRendererTest::annotatedCarrier)
             .toArray(TypeName[]::new));
   }

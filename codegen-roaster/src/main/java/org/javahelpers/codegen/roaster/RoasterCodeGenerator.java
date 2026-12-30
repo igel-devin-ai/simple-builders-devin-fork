@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -782,7 +783,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     // the guard import itself is removed right after and would never survive the strip pass.
     private void applyTypePreservingQualification(
         org.jboss.forge.roaster.model.source.Importer<?> source,
-        java.util.function.Consumer<String> applier,
+        Consumer<String> applier,
         String simpleName,
         String mappedType) {
       boolean guardNeeded =

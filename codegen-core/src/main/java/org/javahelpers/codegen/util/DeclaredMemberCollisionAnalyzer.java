@@ -60,11 +60,12 @@ final class DeclaredMemberCollisionAnalyzer {
    * name (outer types qualified into the package-less type path), which never collides with a real
    * importable type and therefore always wins its simple name.
    */
-  record DeclaredMembers(Set<DeclaredMethod> methods, Map<String, TypeName> typesBySimpleName) {
+  record DeclaredMembers(
+      String packageName, Set<DeclaredMethod> methods, Map<String, TypeName> typesBySimpleName) {
 
     /** Empty result for compilation units scanned without declarations. */
     static DeclaredMembers empty() {
-      return new DeclaredMembers(Set.of(), java.util.Map.of());
+      return new DeclaredMembers("", Set.of(), java.util.Map.of());
     }
   }
 
@@ -86,7 +87,7 @@ final class DeclaredMemberCollisionAnalyzer {
         target.getDeclaration(), TypePath.base(target.getDeclaration().getName()), packageName);
     Map<String, TypeName> typesBySimpleName = new LinkedHashMap<>();
     analyzer.types.forEach(type -> typesBySimpleName.put(type.getSimpleName(), type));
-    return new DeclaredMembers(analyzer.methods, typesBySimpleName);
+    return new DeclaredMembers(packageName, analyzer.methods, typesBySimpleName);
   }
 
   private void scanDeclaration(
