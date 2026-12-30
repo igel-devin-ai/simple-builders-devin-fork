@@ -981,13 +981,15 @@ public class BuilderDefinitionCreator {
       if (propertyNameByAnnotation(method).isEmpty()) {
         continue;
       }
-      boolean setterShape =
+      boolean couldBeSetter =
           method.getParameters().size() == 1
               && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID;
-      boolean getterShape = method.getParameters().isEmpty();
-      if (!setterShape
-          && (!getterShape
-              || method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID)) {
+      boolean couldBeGetter =
+          method.getParameters().isEmpty()
+              && method.getReturnType().getKind() != javax.lang.model.type.TypeKind.VOID;
+      // a misshaped mapping is a user error in the annotated DTO (e.g. two parameters or a
+      // void parameterless method), so it is reported as an error, not silently ignored
+      if (!couldBeSetter && !couldBeGetter) {
         context.error(
             method,
             "@BuilderProperty methods must be one-argument void setters or parameterless getters");
