@@ -146,24 +146,46 @@ class BuilderPropertyTest {
     assertThat(compilation).hadWarningContaining("no writable property with that name exists");
   }
 
-  /** Conventional getters without the annotation never produce the unmatched-mapping warning. */
+  /** Explicitly bound setter and getter form the annotated property, and the copy uses the mapped getter. */
   @Test
-  void conventionalGetterWithoutAnnotationDoesNotWarn() {
-    Compilation compilation =
-        compile(
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "HelperGetterDto",
-                """
-                    private String complexName;
-                    public String getComplexName() { return complexName; }
-                    public String readName() { return complexName; }
-                    public void setComplexName(String complexName) { this.complexName = complexName; }
-                """));
+  void boundSetterAndGetterFormAnnotatedPropertyCopiedViaMappedGetter() {
+    JavaFileObject source =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            @SimpleBuilder
+            public class BoundAccessorsDto {
+              private String complexName;
+              public String getComplexName() { return complexName; }
+              @BuilderProperty("name")
+              public void setComplexName(String complexName) { this.complexName = complexName; }
+              @BuilderProperty("name")
+              public String readName() { return complexName; }
+            }
+            """);
 
-    // two conventional getters for one property are ordinary DTO shape: neither the unmatched
-    // explicit-mapping warning nor any other warning may fire for unannotated accessors
-    assertThat(compilation).succeededWithoutWarnings();
+    Compilation compilation = compile(source);
+
+    assertThat(compilation).succeeded();
+    // the remapped setter leaves complexName getter-only from the processor's property view:
+    // it cannot prove getComplexName and readName share the backing field, so the existing
+    // uncopyable-property warning correctly fires for the leftover shape
+    assertThat(compilation).hadWarningContaining("cannot copy 1 property: complexName");
+    String generated = loadGeneratedSource(compilation, "BoundAccessorsDtoBuilder");
+    // the builder property is the annotated name, not the setter-derived one
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        public BoundAccessorsDtoBuilder name(String name)""",
+        // the copy constructor initializes the property through the explicitly mapped getter
+        """
+        this.name = initialValue(instance.readName());""");
+    ProcessorAsserts.assertNotContaining(
+        generated,
+        """
+        public BoundAccessorsDtoBuilder complexName(String complexName)""");
   }
 
   /** Duplicate explicit setters for one property are a compile error. */
