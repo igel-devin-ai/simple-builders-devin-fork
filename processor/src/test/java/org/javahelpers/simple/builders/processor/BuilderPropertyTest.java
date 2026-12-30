@@ -146,7 +146,10 @@ class BuilderPropertyTest {
     assertThat(compilation).hadWarningContaining("no writable property with that name exists");
   }
 
-  /** Explicitly bound setter and getter form the annotated property, and the copy uses the mapped getter. */
+  /**
+   * Explicitly bound setter and getter form the annotated property, and the copy uses the mapped
+   * getter.
+   */
   @Test
   void boundSetterAndGetterFormAnnotatedPropertyCopiedViaMappedGetter() {
     JavaFileObject source =
@@ -168,11 +171,9 @@ class BuilderPropertyTest {
 
     Compilation compilation = compile(source);
 
-    assertThat(compilation).succeeded();
-    // the remapped setter leaves complexName getter-only from the processor's property view:
-    // it cannot prove getComplexName and readName share the backing field, so the existing
-    // uncopyable-property warning correctly fires for the leftover shape
-    assertThat(compilation).hadWarningContaining("cannot copy 1 property: complexName");
+    // no warning: the setter was explicitly remapped, so the getter-only leftover shape is
+    // intentional accessor reorganization and does not raise the uncopyable warning
+    assertThat(compilation).succeededWithoutWarnings();
     String generated = loadGeneratedSource(compilation, "BoundAccessorsDtoBuilder");
     // the builder property is the annotated name, not the setter-derived one
     ProcessorAsserts.assertContaining(

@@ -178,6 +178,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
         .filter(Objects::nonNull)
         .filter(propertyName -> !builderProperties.contains(propertyName))
         .filter(propertyName -> !hasIgnoredSetter(annotatedType, propertyName, context))
+        .filter(propertyName -> !hasExplicitlyRemappedSetter(annotatedType, propertyName, context))
         .forEach(uncopyableProperties::add);
   }
 
@@ -189,6 +190,24 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       TypeElement annotatedType, String propertyName, BuilderProcessingContext context) {
     return JavaLangAnalyser.findSetterForField(annotatedType, propertyName, context)
         .filter(ConstructorEnhancer::hasIgnoreAnnotation)
+        .isPresent();
+  }
+
+  /**
+   * Whether the property's conventional setter is explicitly bound to a different property via
+   * {@link BuilderProperty}. The getter-only shape is then intentional accessor reorganization,
+   * not state the user forgot to make writable, so it must not raise the uncopyable warning.
+   */
+  private static boolean hasExplicitlyRemappedSetter(
+      TypeElement annotatedType, String propertyName, BuilderProcessingContext context) {
+    return JavaLangAnalyser.findSetterForField(annotatedType, propertyName, context)
+        .filter(
+            setter ->
+                Optional.ofNullable(setter.getAnnotation(BuilderProperty.class))
+                    .map(BuilderProperty::value)
+                    .filter(StringUtils::isNotBlank)
+                    .filter(mapped -> !mapped.equals(propertyName))
+                    .isPresent())
         .isPresent();
   }
 
