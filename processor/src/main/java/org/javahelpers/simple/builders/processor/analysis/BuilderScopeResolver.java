@@ -31,11 +31,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import javax.lang.model.element.AnnotationMirror;
+import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
@@ -43,7 +46,9 @@ import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.model.core.PackageScopes;
 import org.javahelpers.codegen.model.type.TypeInstantiation;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
 import org.javahelpers.simple.builders.core.annotations.IgnoreForBuilderGeneration;
+import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.processor.model.core.BuilderConfiguration;
 import org.javahelpers.simple.builders.processor.model.type.PrefillCall;
 import org.javahelpers.simple.builders.processor.model.type.ResolvedBuilder;
@@ -82,6 +87,10 @@ public final class BuilderScopeResolver {
   private ResolutionInputs cachedResolutionInputs;
   private PackageScopes usagePackages = PackageScopes.unscoped();
   private final Map<String, Optional<ResolvedBuilder>> resolvedBuilderTypes = new HashMap<>();
+  // Target type FQN -> explicitly marked builder types registered for the current round
+  // (annotation @BuilderImplementation or IBuilderBase implementors). A list because
+  // conflicting builders for the same target are a diagnostic case, never an arbitrary choice.
+  private final Map<String, List<TypeElement>> markedBuildersByTarget = new LinkedHashMap<>();
 
   /**
    * Creates a new resolver for the given processing context.
@@ -216,6 +225,120 @@ public final class BuilderScopeResolver {
     resolvedBuilderTypes.clear();
   }
 
+  /**
+   * Registers a type carrying an explicit builder marker - {@code @BuilderImplementation} or an
+   * {@code IBuilderBase} implementation in its type hierarchy - for the type it builds.
+   *
+   * <p>When both markers are present they must agree: a mismatch between the annotation's {@code
+   * forClass} and the {@code IBuilderBase} type argument is reported and the builder is not
+   * registered, so a contradictory marker never silently influences resolution.
+   *
+   * @param builderType the marked builder type element
+   */
+  public void registerMarkedBuilder(TypeElement builderType) {
+    Optional<TypeElement> target = markedTargetOf(builderType);
+    if (target.isEmpty()) {
+      return;
+    }
+    markedBuildersByTarget
+        .computeIfAbsent(target.get().getQualifiedName().toString(), fqn -> new ArrayList<>())
+        .add(builderType);
+    resolvedBuilderTypes.clear();
+  }
+
+  /**
+   * Resolves the type a marked builder builds, combining both markers: the {@code forClass} of
+   * {@code @BuilderImplementation} and the type argument of {@code IBuilderBase} in its type
+   * hierarchy. Both markers are optional on their own, but a type is only registered when at least
+   * one is present and no contradictory pair exists.
+   *
+   * @param builderType the candidate builder type
+   * @return the target type element, or empty when no marker exists or the markers contradict
+   */
+  public Optional<TypeElement> markedTargetOf(TypeElement builderType) {
+    Optional<TypeElement> byAnnotation = annotationDefinedTarget(builderType);
+    Optional<TypeElement> byInterface = interfaceDefinedTarget(builderType);
+    if (byAnnotation.isPresent()
+        && byInterface.isPresent()
+        && !context.isSameType(byAnnotation.get().asType(), byInterface.get().asType())) {
+      context.reportBasedOnStrictMode(
+          builderType,
+          "Builder '%s' carries contradicting markers - @BuilderImplementation(forClass = %s) does not match IBuilderBase<%s> - the builder is not used",
+          builderType.getQualifiedName(),
+          byAnnotation.get().getQualifiedName(),
+          byInterface.get().getQualifiedName());
+      return Optional.empty();
+    }
+    return byAnnotation.isPresent() ? byAnnotation : byInterface;
+  }
+
+  /**
+   * Whether the given type is explicitly marked as a builder - by {@code @BuilderImplementation} or
+   * by implementing {@code IBuilderBase} in its type hierarchy. Marked types are builders, not
+   * generation targets: they are excluded from builder generation.
+   *
+   * @param type the type to check
+   * @return true if the type carries either builder marker
+   */
+  public boolean isMarkedBuilderType(TypeElement type) {
+    return annotationDefinedTarget(type).isPresent() || interfaceDefinedTarget(type).isPresent();
+  }
+
+  /**
+   * The explicitly marked builders registered for the given target type, or an empty list.
+   *
+   * @param targetTypeFqn the fully qualified name of the target type
+   * @return the registered marked builder types, possibly empty
+   */
+  public List<TypeElement> markedBuildersFor(String targetTypeFqn) {
+    return markedBuildersByTarget.getOrDefault(targetTypeFqn, List.of());
+  }
+
+  private Optional<TypeElement> annotationDefinedTarget(TypeElement builderType) {
+    Optional<AnnotationMirror> mirror =
+        JavaLangAnalyser.findAnnotation(builderType, BuilderImplementation.class);
+    if (mirror.isEmpty()) {
+      return Optional.empty();
+    }
+    for (Map.Entry<? extends ExecutableElement, ? extends AnnotationValue> entry :
+        mirror.get().getElementValues().entrySet()) {
+      if (entry.getKey().getSimpleName().contentEquals("forClass")) {
+        Object value = entry.getValue().getValue();
+        if (value instanceof TypeMirror typeMirror
+            && typeMirror.getKind() == TypeKind.DECLARED
+            && context.asElement(typeMirror) instanceof TypeElement target) {
+          return Optional.of(target);
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  private Optional<TypeElement> interfaceDefinedTarget(TypeElement builderType) {
+    String builderBaseFqn = IBuilderBase.class.getCanonicalName();
+    List<? extends TypeMirror> supertypes = context.directSupertypes(builderType.asType());
+    // The type hierarchy is a DAG by the Java language, so this recursion terminates.
+    for (TypeMirror supertype : supertypes) {
+      if (supertype.getKind() != TypeKind.DECLARED) {
+        continue;
+      }
+      DeclaredType declared = (DeclaredType) supertype;
+      if (!(context.asElement(declared) instanceof TypeElement superElement)) {
+        continue;
+      }
+      if (superElement.getQualifiedName().contentEquals(builderBaseFqn)
+          && declared.getTypeArguments().size() == 1
+          && context.asElement(declared.getTypeArguments().get(0)) instanceof TypeElement target) {
+        return Optional.of(target);
+      }
+      Optional<TypeElement> nested = interfaceDefinedTarget(superElement);
+      if (nested.isPresent()) {
+        return nested;
+      }
+    }
+    return Optional.empty();
+  }
+
   private Optional<ResolvedBuilder> resolve(TypeElement referencedType) {
     if (referencedType == null || isIgnoredForBuilderGeneration(referencedType)) {
       return Optional.empty();
@@ -256,6 +379,16 @@ public final class BuilderScopeResolver {
         resolveInTypeBuilder(referencedType, referencedTypeName);
     if (inTypeBuilder.isPresent()) {
       return inTypeBuilder;
+    }
+
+    // Explicitly marked builders win over suffix-based accidental matches: the marker is a
+    // deliberate declaration of intent. Ambiguity between several valid marked builders is never
+    // resolved arbitrarily - none is used and a diagnostic names them all.
+    List<TypeElement> markedBuilders =
+        markedBuildersByTarget.getOrDefault(
+            referencedType.getQualifiedName().toString(), List.of());
+    if (!markedBuilders.isEmpty()) {
+      return resolveMarkedBuilders(referencedType, referencedTypeName, markedBuilders);
     }
 
     // For types not generated in this round, look up the candidate on the classpath using
@@ -320,6 +453,81 @@ public final class BuilderScopeResolver {
             funcForEmptyBuilder.get(),
             funcForPrefilledBuilder,
             buildMethod.get().getSimpleName().toString()));
+  }
+
+  /**
+   * Resolves the explicitly marked builder for a referenced type. Every registered candidate is
+   * validated against the builder contract before use: an accessible empty-instantiation path, an
+   * accessible parameterless build method returning the referenced type, and the prefilling rules
+   * of the regular contract resolution. A candidate missing a capability is reported with the
+   * missing capability named and never used silently.
+   *
+   * <p>Several valid builders for the same target are never chosen arbitrarily or by order: a
+   * diagnostic lists all conflicting builder classes and none of them is used - the consuming
+   * builder falls back to plain setters in non-strict mode, while strict mode promotes the
+   * diagnostic to an error.
+   *
+   * @param referencedType the type element being referenced
+   * @param referencedTypeName the type name of the referenced type
+   * @param markedBuilders the marked builder candidates registered for the target
+   * @return the single valid marked builder, or empty on violations or ambiguity
+   */
+  private Optional<ResolvedBuilder> resolveMarkedBuilders(
+      TypeElement referencedType, TypeName referencedTypeName, List<TypeElement> markedBuilders) {
+    List<ResolvedBuilder> valid = new ArrayList<>();
+    for (TypeElement builderElement : markedBuilders) {
+      TypeName builderTypeName = JavaLangMapper.mapToTypeName(builderElement, context);
+      Optional<TypeInstantiation> funcForEmptyBuilder = resolveFuncForEmptyBuilder(builderElement);
+      Optional<ExecutableElement> buildMethod = findBuildMethod(builderElement, referencedTypeName);
+      if (funcForEmptyBuilder.isEmpty()) {
+        context.warning(
+            builderElement,
+            "Builder '%s' is marked for '%s' but offers no accessible way to create an empty instance (no visible no-arg constructor or static parameterless factory) - the builder is not used",
+            builderElement.getQualifiedName(),
+            referencedType.getQualifiedName());
+        continue;
+      }
+      if (buildMethod.isEmpty()) {
+        context.warning(
+            builderElement,
+            "Builder '%s' is marked for '%s' but has no accessible parameterless build method returning it - the builder is not used",
+            builderElement.getQualifiedName(),
+            referencedType.getQualifiedName());
+        continue;
+      }
+      Optional<TypeInstantiation> funcForPrefilledBuilder =
+          resolveFuncForPrefilledBuilder(builderElement, referencedTypeName);
+      if (funcForPrefilledBuilder.isEmpty()
+          && context.getConfiguration().shouldUseFieldFunctionPrefill()) {
+        funcForPrefilledBuilder =
+            resolveFieldFunctionPrefill(
+                referencedType,
+                builderElement,
+                builderTypeName,
+                referencedTypeName,
+                funcForEmptyBuilder.get());
+      }
+      valid.add(
+          new ResolvedBuilder(
+              builderTypeName,
+              funcForEmptyBuilder.get(),
+              funcForPrefilledBuilder,
+              buildMethod.get().getSimpleName().toString()));
+    }
+    if (valid.size() == 1) {
+      return Optional.of(valid.get(0));
+    }
+    if (valid.size() > 1) {
+      context.reportBasedOnStrictMode(
+          referencedType,
+          "Multiple explicitly marked builders found for '%s': %s - none is used, falling back to plain setters",
+          referencedType.getQualifiedName(),
+          valid.stream()
+              .map(builder -> builder.typeName().getFullQualifiedName())
+              .sorted()
+              .collect(java.util.stream.Collectors.joining(", ")));
+    }
+    return Optional.empty();
   }
 
   /**
