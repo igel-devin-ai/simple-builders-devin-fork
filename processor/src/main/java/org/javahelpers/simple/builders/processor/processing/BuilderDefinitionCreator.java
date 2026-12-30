@@ -976,6 +976,20 @@ public class BuilderDefinitionCreator {
         .toList();
   }
 
+  /**
+   * Finds getter-shaped methods (no parameters, non-void return) explicitly mapped to a builder
+   * property via {@link BuilderProperty}, including inherited ones. Conventional getters are
+   * detected separately by name, so explicitly mapped getters must be collected by annotation.
+   */
+  private static List<ExecutableElement> findGettersMappedByAnnotation(
+      TypeElement annotatedType, BuilderProcessingContext context) {
+    return ElementFilter.methodsIn(context.getAllMembers(annotatedType)).stream()
+        .filter(method -> propertyNameByAnnotation(method).isPresent())
+        .filter(method -> method.getParameters().isEmpty())
+        .filter(method -> method.getReturnType().getKind() != javax.lang.model.type.TypeKind.VOID)
+        .toList();
+  }
+
   private static void validateMethodsWithPropertyAnnotation(
       TypeElement annotatedType, BuilderProcessingContext context) {
     for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
@@ -1033,16 +1047,13 @@ public class BuilderDefinitionCreator {
       writableProperties.add(field.getOriginalFieldName());
       writableProperties.add(field.getFieldNameInBuilder());
     }
-    for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
-      Optional<String> propertyName = propertyNameByAnnotation(method);
-      if (propertyName.isPresent()
-          && method.getParameters().isEmpty()
-          && method.getReturnType().getKind() != javax.lang.model.type.TypeKind.VOID
-          && !writableProperties.contains(propertyName.get())) {
+    for (ExecutableElement method : findGettersMappedByAnnotation(annotatedType, context)) {
+      String propertyName = propertyNameByAnnotation(method).orElseThrow();
+      if (!writableProperties.contains(propertyName)) {
         context.warning(
             method,
             "Getter is mapped to builder property '%s', but no writable property with that name exists",
-            propertyName.get());
+            propertyName);
       }
     }
   }
@@ -1056,20 +1067,14 @@ public class BuilderDefinitionCreator {
     if (dtoType == null) {
       return Optional.empty();
     }
-    List<ExecutableElement> annotated =
-        ElementFilter.methodsIn(context.getAllMembers(dtoType)).stream()
+    List<ExecutableElement> matches =
+        findGettersMappedByAnnotation(dtoType, context).stream()
             .filter(
                 method ->
                     propertyNameByAnnotation(method)
                         .filter(name -> name.equals(fieldName) || name.equals(fieldNameInBuilder))
                         .isPresent())
-            .filter(
-                method ->
-                    !(method.getParameters().size() == 1
-                        && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID))
             .toList();
-    List<ExecutableElement> matches =
-        annotated.stream().filter(method -> method.getParameters().isEmpty()).toList();
     if (matches.size() > 1) {
       context.error(
           matches.get(1), "Multiple getters are mapped to builder property '%s'", fieldName);
