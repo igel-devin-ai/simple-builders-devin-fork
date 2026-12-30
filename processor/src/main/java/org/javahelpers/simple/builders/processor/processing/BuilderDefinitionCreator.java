@@ -122,7 +122,7 @@ public class BuilderDefinitionCreator {
     // Track field names to resolve conflicts during field creation
     Map<String, BuilderFieldDto> fieldNameRegistry = new HashMap<>();
 
-    validateSettersWithPropertyAnnotation(annotatedType, context);
+    validateMethodsWithPropertyAnnotation(annotatedType, context);
     ExecutableElement constructor = findConstructorForBuilder(annotatedType, context);
 
     List<BuilderFieldDto> constructorFields =
@@ -132,7 +132,7 @@ public class BuilderDefinitionCreator {
     List<BuilderFieldDto> setterFields =
         extractSetterFields(annotatedType, result, context, fieldNameRegistry);
     result.addAllFields(setterFields);
-    warnAboutUnmatchedExplicitGetters(annotatedType, result, context);
+    warnAboutUnmatchedPropertyDefinedGetters(annotatedType, result, context);
 
     // Apply builder enhancers (including With interface generation)
     context.initGeneratorRegistry().enhanceBuilder(result, result.getBuildingTargetTypeName());
@@ -747,7 +747,7 @@ public class BuilderDefinitionCreator {
     Optional<ExecutableElement> conventional =
         JavaLangAnalyser.findSetterForField(dtoType, fieldName, context)
             .filter(method -> isMethodRelevantForBuilder(method, context))
-            .filter(method -> isExplicitlyUnmappedOrMappedTo(method, fieldName))
+            .filter(method -> isPropertyNameDefinedByAnnotation(method, fieldName))
             .filter(
                 method -> context.isSameType(method.getParameters().get(0).asType(), fieldType));
     if (conventional.isPresent()) {
@@ -755,7 +755,7 @@ public class BuilderDefinitionCreator {
     }
     return JavaLangAnalyser.findSetterMethods(dtoType, context).stream()
         .filter(method -> isMethodRelevantForBuilder(method, context))
-        .filter(method -> isExplicitlyUnmappedOrMappedTo(method, fieldName))
+        .filter(method -> isPropertyNameDefinedByAnnotation(method, fieldName))
         .filter(method -> context.isSameType(method.getParameters().get(0).asType(), fieldType))
         .filter(
             method ->
@@ -765,7 +765,7 @@ public class BuilderDefinitionCreator {
         .findFirst();
   }
 
-  private static boolean isExplicitlyUnmappedOrMappedTo(
+  private static boolean isPropertyNameDefinedByAnnotation(
       ExecutableElement method, String fieldName) {
     return propertyNameByAnnotation(method).map(fieldName::equals).orElse(true);
   }
@@ -978,7 +978,7 @@ public class BuilderDefinitionCreator {
         .toList();
   }
 
-  private static void validateSettersWithPropertyAnnotation(
+  private static void validateMethodsWithPropertyAnnotation(
       TypeElement annotatedType, BuilderProcessingContext context) {
     for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
       if (propertyNameByAnnotation(method).isEmpty()) {
@@ -1023,7 +1023,12 @@ public class BuilderDefinitionCreator {
         });
   }
 
-  private static void warnAboutUnmatchedExplicitGetters(
+  /**
+   * Warns about getters annotated with {@link BuilderProperty} whose defined property name does
+   * not match any writable builder property. The annotation intent would otherwise be silently
+   * ignored: the builder is still correct, just not what the user expressed.
+   */
+  private static void warnAboutUnmatchedPropertyDefinedGetters(
       TypeElement annotatedType, BuilderDefinitionDto result, BuilderProcessingContext context) {
     Set<String> writableProperties = new HashSet<>();
     for (BuilderFieldDto field : result.getAllFieldsForBuilder()) {
@@ -1044,7 +1049,7 @@ public class BuilderDefinitionCreator {
     }
   }
 
-  private static Optional<ExecutableElement> findExplicitGetter(
+  private static Optional<ExecutableElement> findGetterByPropertyAnnotation(
       TypeElement dtoType,
       String fieldName,
       String fieldNameInBuilder,
@@ -1201,7 +1206,7 @@ public class BuilderDefinitionCreator {
     TypeElement dtoTypeElement = context.getTypeElement(dtoType);
 
     Optional<ExecutableElement> getter =
-        findExplicitGetter(dtoTypeElement, fieldName, fieldNameInBuilder, fieldTypeMirror, context)
+        findGetterByPropertyAnnotation(dtoTypeElement, fieldName, fieldNameInBuilder, fieldTypeMirror, context)
             .or(
                 () ->
                     findCompatibleGetter(
