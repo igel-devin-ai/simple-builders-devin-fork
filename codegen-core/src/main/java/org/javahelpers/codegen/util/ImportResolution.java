@@ -86,7 +86,7 @@ public final class ImportResolution {
   private final Map<String, String> exactStaticOwnersByMember;
   private final Set<String> wildcardStaticOwners;
   private final Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods;
-  private final ExplicitImportMode explicitImportMode;
+  private final ReferenceabilityContext referenceabilityContext;
 
   /**
    * Creates a resolution from the effective imports and the binding metadata computed by {@link
@@ -98,7 +98,8 @@ public final class ImportResolution {
    * @param exactStaticOwnersByMember winning exact static owner indexed by member name
    * @param wildcardStaticOwners owners of star static imports
    * @param declaredMethods methods declared in the generated compilation unit, for hiding analysis
-   * @param explicitImportMode referenceability facts when automatic import creation is disabled
+   * @param referenceabilityContext referenceability facts when automatic import creation is
+   *     disabled
    */
   ImportResolution(
       Set<ImportStatement> imports,
@@ -106,13 +107,13 @@ public final class ImportResolution {
       Map<String, String> exactStaticOwnersByMember,
       Set<String> wildcardStaticOwners,
       Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods,
-      ExplicitImportMode explicitImportMode) {
+      ReferenceabilityContext referenceabilityContext) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
     this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
     this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
     this.declaredMethods = declaredMethods;
-    this.explicitImportMode = explicitImportMode;
+    this.referenceabilityContext = referenceabilityContext;
   }
 
   /**
@@ -124,15 +125,8 @@ public final class ImportResolution {
    * @param unitPackage package of the generated compilation unit
    * @param declaredUnitTypes types declared inside the generated compilation unit
    */
-  record ExplicitImportMode(String unitPackage, java.util.Collection<TypeName> declaredUnitTypes) {
-
-    /** Disabled mode: automatic import creation is active, no blanket qualification applies. */
-    static final ExplicitImportMode DISABLED = new ExplicitImportMode(null, java.util.List.of());
-
-    boolean isEnabled() {
-      return unitPackage != null;
-    }
-  }
+  record ReferenceabilityContext(
+      String unitPackage, java.util.Collection<TypeName> declaredUnitTypes) {}
 
   /**
    * Returns the effective imports of the compilation unit.
@@ -254,25 +248,45 @@ public final class ImportResolution {
    * @return true when another type wins the simple name or no import can disambiguate it
    */
   public boolean isFullyQualified(TypeName type) {
+    if (type instanceof org.javahelpers.codegen.model.type.TypeNamePrimitive
+        || type instanceof org.javahelpers.codegen.model.type.TypeNameVariable) {
+      // primitives and type variables are no reference types: never imported, never qualified
+      return false;
+    }
     if (collisions.isFullyQualified(type)) {
       return true;
     }
-    return explicitImportMode.isEnabled() && !isSimpleNameReferenceable(type);
+    return !isSimpleNameReferenceable(type);
   }
 
-  // With automatic import creation disabled, a type renders by simple name only when the user
-  // made it referenceable or Java provides it: exact user import, user wildcard import of its
-  // package, same package as the unit, java.lang, or declared inside the unit itself.
+  // Java simple-name visibility, independent of the autoImports mode: a type renders by simple
+  // name only when something makes it referenceable — an exact import of it, a wildcard import of
+  // its package, the unit's own package, java.lang, or its declaration inside the unit itself.
+  // The modes differ only in what the collector emits as imports: with automatic import creation
+  // every used winner type becomes referenceable through its import, without it only user-declared
+  // imports count. Nested types inherit the referenceability of their enclosing type, since the
+  // import always names the outermost type.
   private boolean isSimpleNameReferenceable(TypeName type) {
-    return isSimpleNameReferenceable(type.getPackageName(), type.getRawQualifiedName());
+    for (TypeName current = type; current != null; current = enclosingTypeOf(current)) {
+      if (isSimpleNameReferenceable(current.getPackageName(), current.getRawQualifiedName())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static TypeName enclosingTypeOf(TypeName type) {
+    return type instanceof org.javahelpers.codegen.model.type.TypeNameNested nested
+        ? nested.getEnclosingType()
+        : null;
   }
 
   private boolean isSimpleNameReferenceable(String packageName, String qualifiedName) {
     if ("java.lang".equals(packageName)
-        || java.util.Objects.equals(packageName, explicitImportMode.unitPackage())) {
+        || java.util.Objects.equals(packageName, referenceabilityContext.unitPackage())) {
       return true;
     }
-    for (TypeName declared : explicitImportMode.declaredUnitTypes()) {
+    for (TypeName declared : referenceabilityContext.declaredUnitTypes()) {
       if (declared.getRawQualifiedName().equals(qualifiedName)) {
         return true;
       }
@@ -306,7 +320,6 @@ public final class ImportResolution {
     if (collisions.isFullyQualified(type.getSimpleName(), type.getRawQualifiedName())) {
       return true;
     }
-    return explicitImportMode.isEnabled()
-        && !isSimpleNameReferenceable(type.getPackageName(), type.getRawQualifiedName());
+    return !isSimpleNameReferenceable(type.getPackageName(), type.getRawQualifiedName());
   }
 }

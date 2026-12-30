@@ -82,14 +82,11 @@ public final class JavaSourceRenderer {
     } else if (typeName instanceof TypeNameGeneric genericType) {
       mappedType = mapGenericType(genericType, resolution);
     } else if (typeName instanceof TypeNameNested nested) {
-      // Owner qualification is kept without the package name so that owner generics
-      // remain intact. Only a collision of the innermost simple name requires the full qualified
-      // name.
-      if (resolution.isFullyQualified(nested)) {
-        mappedType = nested.getFullQualifiedName();
-      } else if (hasParameterizedOwner(nested)) {
+      if (resolution.isFullyQualified(nested) || hasParameterizedOwner(nested)) {
         // generic owner arguments cannot come from imports, so owner qualification is kept
-        // even when the nested declaration wins its simple-name collision
+        // even when the nested declaration wins its simple-name collision. The structural
+        // rendering keeps type-use annotations intact, where the raw qualified name would
+        // drop them.
         mappedType =
             qualifiedOwner(nested.getEnclosingType(), resolution) + "." + nested.getSimpleName();
       } else {

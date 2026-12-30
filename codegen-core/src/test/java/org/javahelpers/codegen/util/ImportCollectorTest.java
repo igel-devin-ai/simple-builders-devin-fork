@@ -1070,9 +1070,21 @@ class ImportCollectorTest {
             .generateImportResolution();
 
     assertEquals(
-        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        ImportResolution.StaticMethodRendering.FULLY_QUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
-        "no exact or star import of alpha.FirstFactory exists, so the owner must qualify");
+        "no exact or star import of alpha.FirstFactory exists and nothing imports the owner type,"
+            + " so only full qualification renders correct java");
+
+    classDef.addImport(new TypeName("alpha", "FirstFactory"));
+    ImportResolution withOwnerImport =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        withOwnerImport.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "with the owner type imported — as the collector's fallback owner imports arrange in"
+            + " real generation — the reference renders owner-qualified");
   }
 
   /** Multiple star static imports make the simple member name ambiguous. */
@@ -1170,8 +1182,10 @@ class ImportCollectorTest {
             "Factory");
     var collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     ImportResolution empty = collector.generateImportResolution();
-    assertEquals("Factory.of", empty.renderStaticMethodReference(owner, "of"));
-    assertEquals("Factory.", empty.renderStaticMethodReference(owner, ""));
+    // without anything making the owner type referenceable, correct java demands full
+    // qualification: a static member import does not import its owner type
+    assertEquals("lib.Outer.Factory.of", empty.renderStaticMethodReference(owner, "of"));
+    assertEquals("lib.Outer.Factory.", empty.renderStaticMethodReference(owner, ""));
     var target = classDef("test", "Target");
     target.addImport(new StaticImport(owner, "of"));
     ImportResolution exact =
@@ -1179,7 +1193,7 @@ class ImportCollectorTest {
             .collectImports(target)
             .generateImportResolution();
     assertEquals("of", exact.renderStaticMethodReference(owner, "of"));
-    assertEquals("Factory.other", exact.renderStaticMethodReference(owner, "other"));
+    assertEquals("lib.Outer.Factory.other", exact.renderStaticMethodReference(owner, "other"));
 
     var wildcardTarget = classDef("test", "Target");
     wildcardTarget.addImport(StaticImport.starImport(owner));

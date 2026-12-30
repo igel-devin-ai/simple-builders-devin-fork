@@ -559,10 +559,8 @@ public class ImportCollector {
             exactOwners,
             wildcardOwners,
             declaredMembers.methods(),
-            settings.autoImports()
-                ? ImportResolution.ExplicitImportMode.DISABLED
-                : new ImportResolution.ExplicitImportMode(
-                    currentType.getPackageName(), declaredMembers.typesBySimpleName().values()));
+            new ImportResolution.ReferenceabilityContext(
+                currentType.getPackageName(), declaredMembers.typesBySimpleName().values()));
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
   }

@@ -79,7 +79,8 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         other.Outer<java.lang.@Nullable String>.Inner""",
-        JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), NO_COLLISIONS));
+        JavaSourceRenderer.mapType(
+            new TypeNameNested(owner, "Inner"), importing("org.jspecify.annotations.Nullable")));
   }
 
   @Test
@@ -93,12 +94,12 @@ class JavaSourceRendererTest {
         "? super List<String>",
         JavaSourceRenderer.mapType(
             TypeNameWildcard.superBound(new TypeNameGeneric(List.class, String.class)),
-            NO_COLLISIONS));
+            importing("java.util.List")));
     assertEquals(
         "List<?>",
         JavaSourceRenderer.mapType(
             new TypeNameGeneric(TypeName.of(List.class), List.of(new TypeNameWildcard())),
-            NO_COLLISIONS));
+            importing("java.util.List")));
   }
 
   @Test
@@ -126,7 +127,7 @@ class JavaSourceRendererTest {
   @Test
   void mapType_rendersGenericWithInnerArguments() {
     TypeNameGeneric generic = new TypeNameGeneric(List.class, String.class);
-    assertEquals("List<String>", JavaSourceRenderer.mapType(generic, NO_COLLISIONS));
+    assertEquals("List<String>", JavaSourceRenderer.mapType(generic, importing("java.util.List")));
   }
 
   @Test
@@ -141,13 +142,13 @@ class JavaSourceRendererTest {
   @Test
   void mapType_rendersRawGenericWithoutArguments() {
     TypeNameGeneric generic = new TypeNameGeneric(List.class);
-    assertEquals("List", JavaSourceRenderer.mapType(generic, NO_COLLISIONS));
+    assertEquals("List", JavaSourceRenderer.mapType(generic, importing("java.util.List")));
   }
 
   @Test
   void mapType_rendersNestedTypeSimpleUnlessColliding() {
     TypeNameNested nested = new TypeNameNested(new TypeName("com.example", "Outer"), "Inner");
-    assertEquals("Inner", JavaSourceRenderer.mapType(nested, NO_COLLISIONS));
+    assertEquals("Inner", JavaSourceRenderer.mapType(nested, importing("com.example.Outer")));
     assertEquals(
         "com.example.Outer.Inner", JavaSourceRenderer.mapType(nested, collisions("Inner")));
   }
@@ -158,7 +159,8 @@ class JavaSourceRendererTest {
         new TypeNameGeneric(
             new TypeNameNested(new TypeName("com.example", "Outer"), "Pair"),
             TypeName.of(String.class));
-    assertEquals("Pair<String>", JavaSourceRenderer.mapType(generic, NO_COLLISIONS));
+    assertEquals(
+        "Pair<String>", JavaSourceRenderer.mapType(generic, importing("com.example.Outer")));
     assertEquals(
         "com.example.Outer.Pair<String>", JavaSourceRenderer.mapType(generic, collisions("Pair")));
   }
@@ -177,7 +179,8 @@ class JavaSourceRendererTest {
     AnnotationDto nonNull =
         AnnotationDtoBuilder.create().annotationType("test.anno", "NonNull").build();
     annotated.addAnnotation(nonNull);
-    assertEquals("@NonNull String", JavaSourceRenderer.mapType(annotated, NO_COLLISIONS));
+    assertEquals(
+        "@NonNull String", JavaSourceRenderer.mapType(annotated, importing("test.anno.NonNull")));
   }
 
   @Test
@@ -193,7 +196,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(value = "x", order = 3) String""",
-        JavaSourceRenderer.mapType(annotated, NO_COLLISIONS));
+        JavaSourceRenderer.mapType(annotated, importing("test.anno.Meta")));
   }
 
   @Test
@@ -222,7 +225,8 @@ class JavaSourceRendererTest {
   void mapAnnotation_rendersMarkerWithoutMembers() {
     AnnotationDto annotation =
         AnnotationDtoBuilder.create().annotationType("test.anno", "Marker").build();
-    assertEquals("@Marker", JavaSourceRenderer.mapAnnotation(annotation, NO_COLLISIONS));
+    assertEquals(
+        "@Marker", JavaSourceRenderer.mapAnnotation(annotation, importing("test.anno.Marker")));
   }
 
   @Test
@@ -236,7 +240,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(value = "x", order = 3)""",
-        JavaSourceRenderer.mapAnnotation(annotation, NO_COLLISIONS));
+        JavaSourceRenderer.mapAnnotation(annotation, importing("test.anno.Meta")));
   }
 
   @Test
@@ -250,11 +254,13 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(mode = RetentionPolicy.RUNTIME)""",
-        JavaSourceRenderer.mapAnnotation(annotation, NO_COLLISIONS));
+        JavaSourceRenderer.mapAnnotation(
+            annotation, importing("test.anno.Meta", "java.lang.annotation.RetentionPolicy")));
     assertEquals(
         """
         @Meta(mode = java.lang.annotation.RetentionPolicy.RUNTIME)""",
-        JavaSourceRenderer.mapAnnotation(annotation, collisions("RetentionPolicy")));
+        JavaSourceRenderer.mapAnnotation(
+            annotation, importing(List.of("RetentionPolicy"), "test.anno.Meta")));
   }
 
   @Test
@@ -274,7 +280,10 @@ class JavaSourceRendererTest {
         """
         @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, \
         type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})""";
-    assertEquals(expected, JavaSourceRenderer.mapAnnotation(annotation, NO_COLLISIONS));
+    assertEquals(
+        expected,
+        JavaSourceRenderer.mapAnnotation(
+            annotation, importing("test.anno.Meta", "java.lang.annotation.RetentionPolicy")));
   }
 
   @Test
@@ -297,12 +306,16 @@ class JavaSourceRendererTest {
   @Test
   void mapInterfaceToTypeName_rendersSimpleAndParameterized() {
     InterfaceName plain = new InterfaceName("java.util.function", "Supplier");
-    assertEquals("Supplier", JavaSourceRenderer.mapInterfaceToTypeName(plain, NO_COLLISIONS));
+    assertEquals(
+        "Supplier",
+        JavaSourceRenderer.mapInterfaceToTypeName(plain, importing("java.util.function.Supplier")));
 
     InterfaceName generic = new InterfaceName("java.util.function", "Supplier");
     generic.addTypeParameter(TypeName.of(String.class));
     assertEquals(
-        "Supplier<String>", JavaSourceRenderer.mapInterfaceToTypeName(generic, NO_COLLISIONS));
+        "Supplier<String>",
+        JavaSourceRenderer.mapInterfaceToTypeName(
+            generic, importing("java.util.function.Supplier")));
   }
 
   @Test
@@ -311,7 +324,9 @@ class JavaSourceRendererTest {
     AnnotationDto marker = AnnotationDtoBuilder.create().annotationType("test.anno", "Tag").build();
     iface.addAnnotation(marker);
     assertEquals(
-        "@Tag Serializable", JavaSourceRenderer.mapInterfaceToTypeName(iface, NO_COLLISIONS));
+        "@Tag Serializable",
+        JavaSourceRenderer.mapInterfaceToTypeName(
+            iface, importing("test.anno.Tag", "java.io.Serializable")));
   }
 
   @Test
@@ -371,7 +386,7 @@ class JavaSourceRendererTest {
             .build();
 
     assertEquals(
-        "return Factory.other();",
+        "return example.Factory.other();",
         JavaSourceRenderer.resolveCodeTemplate(code, resolutionWithStaticImport(owner, "create")));
   }
 
@@ -386,7 +401,7 @@ class JavaSourceRendererTest {
             .build();
 
     assertEquals(
-        "return Factory.create();",
+        "return example.Factory.create();",
         JavaSourceRenderer.resolveCodeTemplate(
             code, resolutionWithStaticImport(new TypeName("other", "Factory"), "create")));
   }
@@ -425,7 +440,8 @@ class JavaSourceRendererTest {
     code.addCodeArgument(new MethodCodeStaticMethodReference("create", "example.Factory.create"));
 
     assertEquals(
-        "return Factory.create();", JavaSourceRenderer.resolveCodeTemplate(code, NO_COLLISIONS));
+        "return example.Factory.create();",
+        JavaSourceRenderer.resolveCodeTemplate(code, NO_COLLISIONS));
   }
 
   @Test
@@ -458,7 +474,8 @@ class JavaSourceRendererTest {
     code.addCodeArgument(reference);
 
     assertEquals(
-        "return Factory.create();", JavaSourceRenderer.resolveCodeTemplate(code, NO_COLLISIONS));
+        "return example.Factory.create();",
+        JavaSourceRenderer.resolveCodeTemplate(code, NO_COLLISIONS));
     assertEquals(
         "return create();",
         JavaSourceRenderer.resolveCodeTemplate(
@@ -490,10 +507,14 @@ class JavaSourceRendererTest {
                 List.of(),
                 List.of(
                     new RegularImport(TypeName.of(List.class)),
+                    new RegularImport(new TypeName("example", "Factory")),
                     StaticImport.starImport(new TypeName("java.util", "Collections"))))));
     assertEquals(
         "List values = Collections.emptyList(); return example.Factory.copy(values, \"result\");",
-        JavaSourceRenderer.resolveCodeTemplate(code, collisions("Factory")));
+        JavaSourceRenderer.resolveCodeTemplate(
+            code,
+            importing(
+                List.of("Factory"), "java.util.List", "java.util.Collections", "example.Factory")));
   }
 
   @Test
@@ -535,7 +556,7 @@ class JavaSourceRendererTest {
             .build();
 
     assertEquals(
-        "return Factory.create();",
+        "return example.Factory.create();",
         JavaSourceRenderer.resolveCodeTemplate(code, resolutionWithStaticImport(owner, "create")));
   }
 
@@ -581,7 +602,8 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta("x"))""",
-        JavaSourceRenderer.mapAnnotation(annotation, NO_COLLISIONS));
+        JavaSourceRenderer.mapAnnotation(
+            annotation, importing("test.anno.OuterMeta", "test.anno.InnerMeta")));
   }
 
   @Test
@@ -600,7 +622,8 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta(value = "x", order = 3))""",
-        JavaSourceRenderer.mapAnnotation(annotation, NO_COLLISIONS));
+        JavaSourceRenderer.mapAnnotation(
+            annotation, importing("test.anno.OuterMeta", "test.anno.InnerMeta")));
   }
 
   @Test
@@ -618,7 +641,12 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME))""",
-        JavaSourceRenderer.mapAnnotation(annotation, NO_COLLISIONS));
+        JavaSourceRenderer.mapAnnotation(
+            annotation,
+            importing(
+                "test.anno.OuterMeta",
+                "test.anno.InnerMeta",
+                "java.lang.annotation.RetentionPolicy")));
   }
 
   @Test
@@ -632,14 +660,16 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @OuterMeta(inner = @test.anno.InnerMeta)""",
-        JavaSourceRenderer.mapAnnotation(annotation, collisions("InnerMeta")));
+        JavaSourceRenderer.mapAnnotation(
+            annotation, importing(List.of("InnerMeta"), "test.anno.OuterMeta")));
   }
 
   @Test
   void nestedTypedValuesUseImportedOrQualifiedReferences() {
     var nested = new TypeNameNested(new TypeName("lib", "Outer"), "Value");
     var literal = new ValueExpression("Value.class", nested, ValueExpression.Kind.CLASS);
-    assertEquals("Value.class", JavaSourceRenderer.mapValueExpression(literal, NO_COLLISIONS));
+    assertEquals(
+        "Value.class", JavaSourceRenderer.mapValueExpression(literal, importing("lib.Outer")));
     assertEquals(
         "lib.Outer.Value.class",
         JavaSourceRenderer.mapValueExpression(literal, collisions("Value")));
@@ -660,7 +690,7 @@ class JavaSourceRendererTest {
         arrayAnnotation
             ? "lib.Outer<lib.Value @Mark []>.Inner"
             : "lib.Outer<lib.@Mark Value[]>.Inner",
-        JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), NO_COLLISIONS));
+        JavaSourceRenderer.mapType(new TypeNameNested(owner, "Inner"), importing("lib.Mark")));
   }
 
   @ParameterizedTest
@@ -673,7 +703,7 @@ class JavaSourceRendererTest {
     var code = new CodeTemplateDto();
     code.setCodeFormat("return $factory:T();");
     code.addStaticMethodArgument(new MethodCodeStaticMethodReference("factory", owner, "of"));
-    ImportResolution resolution = collision ? collisions("Factory") : NO_COLLISIONS;
+    ImportResolution resolution = collision ? collisions("Factory") : importing("lib.Outer");
     assertEquals(
         collision ? "return lib.Outer.Factory.of();" : "return Factory.of();",
         JavaSourceRenderer.resolveCodeTemplate(code, resolution));
@@ -689,7 +719,8 @@ class JavaSourceRendererTest {
             .build()
             .getMembers()
             .get("value");
-    assertEquals("Value[].class", JavaSourceRenderer.mapValueExpression(literal, NO_COLLISIONS));
+    assertEquals(
+        "Value[].class", JavaSourceRenderer.mapValueExpression(literal, importing("lib.Value")));
     assertEquals(
         "lib.Value[].class", JavaSourceRenderer.mapValueExpression(literal, collisions("Value")));
   }
@@ -704,7 +735,7 @@ class JavaSourceRendererTest {
 
     var winner = new TypeName("collision.first", "Value");
     var loser = new TypeName("collision.second", "Value");
-    ImportResolution resolution = collisions("Value");
+    ImportResolution resolution = importing(List.of("Value"), "java.util.List", "lib.Outer");
     assertTrue(JavaSourceRenderer.requiresQualifiedType(shape.apply(loser), resolution));
     assertFalse(JavaSourceRenderer.requiresQualifiedType(shape.apply(winner), resolution));
     assertFalse(JavaSourceRenderer.hasParameterizedOwner(shape.apply(loser)));
@@ -723,7 +754,9 @@ class JavaSourceRendererTest {
             new TypeNameWildcard(),
             TypeNamePrimitive.INT)) {
       assertFalse(JavaSourceRenderer.hasParameterizedOwner(type));
-      assertFalse(JavaSourceRenderer.requiresQualifiedType(type, NO_COLLISIONS));
+      assertFalse(
+          JavaSourceRenderer.requiresQualifiedType(
+              type, importing("lib.Value", "lib.Outer", "java.util.List")));
     }
     assertFalse(JavaSourceRenderer.hasParameterizedOwner(null));
     assertFalse(JavaSourceRenderer.requiresQualifiedType(null, NO_COLLISIONS));
@@ -762,7 +795,11 @@ class JavaSourceRendererTest {
         JavaSourceRenderer.mapValueExpression(expression, resolutionWithStaticImport(owner, "of")));
     assertEquals(
         "of()", JavaSourceRenderer.mapValueExpression(expression, resolutionWithStarImport(owner)));
-    assertEquals("Factory.of()", JavaSourceRenderer.mapValueExpression(expression, NO_COLLISIONS));
+    assertEquals(
+        "Factory.of()",
+        JavaSourceRenderer.mapValueExpression(expression, importing("alpha.Factory")));
+    assertEquals(
+        "alpha.Factory.of()", JavaSourceRenderer.mapValueExpression(expression, NO_COLLISIONS));
     assertEquals(
         "alpha.Factory.of()",
         JavaSourceRenderer.mapValueExpression(expression, collisions("Factory")));
@@ -775,9 +812,10 @@ class JavaSourceRendererTest {
             new TypeNameGeneric(new TypeName("lib", "Outer"), TypeName.of(String.class)),
             "Factory");
     var expression = new ValueExpression("Factory.of()", owner, ValueExpression.Kind.RAW);
-    assertEquals("Factory.of()", JavaSourceRenderer.mapValueExpression(expression, NO_COLLISIONS));
     assertEquals(
-        "Factory.of()",
+        "Factory.of()", JavaSourceRenderer.mapValueExpression(expression, importing("lib.Outer")));
+    assertEquals(
+        "lib.Outer.Factory.of()",
         JavaSourceRenderer.mapValueExpression(expression, resolutionWithStarImport(owner)));
     assertEquals(
         "lib.Outer.Factory.of()",
@@ -835,6 +873,21 @@ class JavaSourceRendererTest {
 
   private static ImportResolution resolution(List<String> collisions) {
     return resolution(collisions, List.of());
+  }
+
+  // Shape-test fixtures mirror production: every type a test renders is exact-imported, since the
+  // collector would import it in real generation. Without that, correct Java semantics demand
+  // qualification and the shape expectations would test an impossible state.
+  private static ImportResolution importing(String... qualifiedNames) {
+    return importing(List.of(), qualifiedNames);
+  }
+
+  private static ImportResolution importing(List<String> collisions, String... qualifiedNames) {
+    return resolution(
+        collisions,
+        java.util.Arrays.stream(qualifiedNames)
+            .map(qualifiedName -> new RegularImport(TypeName.parse(qualifiedName)))
+            .toList());
   }
 
   private static ImportResolution resolution(
