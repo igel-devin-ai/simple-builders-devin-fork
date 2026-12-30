@@ -94,20 +94,19 @@ public final class ImportResolution {
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
-   * @param declaredMethods methods declared in the generated compilation unit, for hiding analysis
+   * @param declaredMembers members declared in the generated compilation unit: methods for hiding
+   *     analysis, types for in-unit referenceability
    * @param unitPackage package of the generated compilation unit
-   * @param declaredUnitTypes types declared inside the generated compilation unit
    */
   ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
-      Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods,
-      String unitPackage,
-      java.util.Collection<TypeName> declaredUnitTypes) {
+      DeclaredMemberCollisionAnalyzer.DeclaredMembers declaredMembers,
+      String unitPackage) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
-    this.declaredMethods = declaredMethods;
-    this.facts = ImportFacts.of(imports, unitPackage, declaredUnitTypes);
+    this.declaredMethods = declaredMembers.methods();
+    this.facts = ImportFacts.of(imports, unitPackage, declaredMembers.typesBySimpleName().values());
   }
 
   /**

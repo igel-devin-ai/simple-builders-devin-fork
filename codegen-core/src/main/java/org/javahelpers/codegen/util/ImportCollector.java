@@ -556,9 +556,8 @@ public class ImportCollector {
         new ImportResolution(
             sortImports(effectiveImports),
             collisions,
-            declaredMembers.methods(),
-            currentType.getPackageName(),
-            declaredMembers.typesBySimpleName().values());
+            declaredMembers,
+            currentType.getPackageName());
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
   }
