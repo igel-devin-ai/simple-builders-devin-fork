@@ -1059,6 +1059,9 @@ class GenerationTargetValidatorTest {
 
   @Test
   void nestedArrayInAnnotationMemberFails() {
+    // JLS 9.6.1: annotation element types may be arrays but never arrays of arrays, so a nested
+    // array value can never be a legal annotation member in generated code — the validator
+    // rejects the unsatisfiable model instead of emitting uncompilable source.
     GenerationTargetDto target =
         target(
             ClassDeclarationDtoBuilder.create()
@@ -1068,10 +1071,8 @@ class GenerationTargetValidatorTest {
                         a.annotationType("com.example", "Meta")
                             .member(
                                 "nested",
-                                org.javahelpers.codegen.model.expression.ValueExpression.array(
-                                    org.javahelpers.codegen.model.expression.ValueExpression.array(
-                                        org.javahelpers.codegen.model.expression.ValueExpression
-                                            .string("x")))))
+                                ValueExpression.array(
+                                    ValueExpression.array(ValueExpression.string("x")))))
                 .build());
     var exception =
         assertThrows(
@@ -1089,11 +1090,7 @@ class GenerationTargetValidatorTest {
                     a ->
                         a.annotationType("com.example", "Meta")
                             .addMemberArray(
-                                "names",
-                                org.javahelpers.codegen.model.expression.ValueExpression.string(
-                                    "x"),
-                                org.javahelpers.codegen.model.expression.ValueExpression.string(
-                                    "y")))
+                                "names", ValueExpression.string("x"), ValueExpression.string("y")))
                 .build());
     assertDoesNotThrow(() -> GenerationTargetValidator.validate(target));
   }

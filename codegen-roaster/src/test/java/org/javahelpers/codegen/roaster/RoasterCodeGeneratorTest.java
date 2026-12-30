@@ -1587,6 +1587,19 @@ class RoasterCodeGeneratorTest {
                 .build());
 
     String source = generate(classDef).generatedSource();
+    assertNormalizedEquals(
+        """
+        package test;
+
+        import java.lang.annotation.RetentionPolicy;
+        import test.anno.Meta;
+
+        @Meta(names = {"x", "y"}, types = {String.class, Integer.class}, modes = {RetentionPolicy.RUNTIME, RetentionPolicy.CLASS})
+        public class Target {
+        }
+        """,
+        source,
+        "generated source must match the expected source");
     Compilation compilation =
         CodegenTestUtils.createCompiler()
             .compile(

@@ -143,17 +143,19 @@ public class ValueExpression {
    * @param kind kind defining how the value has to be interpreted
    */
   public ValueExpression(String value, TypeName referencedType, Kind kind) {
-    if (kind == Kind.ANNOTATION) {
-      throw new IllegalArgumentException(
-          "Kind.ANNOTATION requires an annotation payload: use ValueExpression(AnnotationDto)");
-    }
-    if (kind == Kind.TEMPLATE) {
-      throw new IllegalArgumentException(
-          "Kind.TEMPLATE requires a template payload: use ValueExpression(CodeTemplateDto)");
-    }
-    if (kind == Kind.ARRAY) {
-      throw new IllegalArgumentException(
-          "Kind.ARRAY requires element payloads: use ValueExpression(List)");
+    switch (kind) {
+      case ANNOTATION ->
+          throw new IllegalArgumentException(
+              "Kind.ANNOTATION requires an annotation payload: use ValueExpression(AnnotationDto)");
+      case TEMPLATE ->
+          throw new IllegalArgumentException(
+              "Kind.TEMPLATE requires a template payload: use ValueExpression(CodeTemplateDto)");
+      case ARRAY ->
+          throw new IllegalArgumentException(
+              "Kind.ARRAY requires element payloads: use ValueExpression(List)");
+      default -> {
+        // simple value kinds are valid here
+      }
     }
     this.value = java.util.Objects.requireNonNull(value, "value cannot be null");
     this.referencedType = referencedType;
