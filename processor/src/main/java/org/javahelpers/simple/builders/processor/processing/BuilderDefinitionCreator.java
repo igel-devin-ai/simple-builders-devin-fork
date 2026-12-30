@@ -616,26 +616,22 @@ public class BuilderDefinitionCreator {
       context.debugStartOperation("Analyzing method: %s", mth.toString());
       // relevance is evaluated once per method and reused for extraction and validation;
       // the check itself logs the skip reason for irrelevant setters
-      boolean relevant = isMethodRelevantForBuilder(mth, context);
-      if (relevant) {
-        relevantMethods.add(mth);
-      }
-      Optional<BuilderFieldDto> maybeField =
-          relevant
-              ? extractFieldFromRelevantSetter(
-                  mth, builderType, context, fieldNameRegistry, ctorFieldNames)
-              : Optional.empty();
-      if (!relevant) {
+      if (!isMethodRelevantForBuilder(mth, context)) {
         skippedCount++;
-      } else if (maybeField.isPresent()) {
-        processedCount++;
-        BuilderFieldDto field = maybeField.get();
-        addedCount++;
-        logFieldAddition(field, context);
-        setterFields.add(field);
-
       } else {
-        skippedCount++;
+        relevantMethods.add(mth);
+        Optional<BuilderFieldDto> maybeField =
+            extractFieldFromRelevantSetter(
+                mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+        if (maybeField.isPresent()) {
+          processedCount++;
+          BuilderFieldDto field = maybeField.get();
+          addedCount++;
+          logFieldAddition(field, context);
+          setterFields.add(field);
+        } else {
+          skippedCount++;
+        }
       }
     }
     validateUniqueSetterForField(relevantMethods, context);
