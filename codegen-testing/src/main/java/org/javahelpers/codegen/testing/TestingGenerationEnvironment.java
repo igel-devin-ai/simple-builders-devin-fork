@@ -49,11 +49,37 @@ public final class TestingGenerationEnvironment implements GenerationEnvironment
 
   private final ProcessingLogger logger;
   private final boolean writable;
+  private final org.javahelpers.codegen.GenerationSettings settings;
   private InMemorySourceFile writtenFile;
 
   private TestingGenerationEnvironment(ProcessingLogger logger, boolean writable) {
+    this(logger, writable, org.javahelpers.codegen.GenerationSettings.DEFAULT);
+  }
+
+  private TestingGenerationEnvironment(
+      ProcessingLogger logger,
+      boolean writable,
+      org.javahelpers.codegen.GenerationSettings settings) {
     this.logger = logger;
     this.writable = writable;
+    this.settings = settings;
+  }
+
+  /**
+   * Environment with the given generation settings, capturing emitted source in memory.
+   *
+   * @param settings the generation settings to expose
+   * @return testing environment
+   */
+  public static TestingGenerationEnvironment createWithSettings(
+      org.javahelpers.codegen.GenerationSettings settings) {
+    return new TestingGenerationEnvironment(
+        CapturingProcessingLogger.create().logger(), true, settings);
+  }
+
+  @Override
+  public org.javahelpers.codegen.GenerationSettings getSettings() {
+    return settings;
   }
 
   /** Environment whose {@code createSourceFile} captures the emitted source in memory. */

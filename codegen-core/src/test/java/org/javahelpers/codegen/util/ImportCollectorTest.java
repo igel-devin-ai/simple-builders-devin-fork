@@ -1509,7 +1509,10 @@ class ImportCollectorTest {
             .buildTarget();
 
     ImportResolution resolution =
-        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER, false)
+        new ImportCollector(
+                new TypeName("com.example", "Dto"),
+                NOOP_LOGGER,
+                new org.javahelpers.codegen.GenerationSettings(false))
             .collectImports(classDef)
             .generateImportResolution();
 
@@ -1534,7 +1537,10 @@ class ImportCollectorTest {
     classDef.addImport(RegularImport.starImport("beta"));
 
     ImportResolution resolution =
-        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER, false)
+        new ImportCollector(
+                new TypeName("com.example", "Dto"),
+                NOOP_LOGGER,
+                new org.javahelpers.codegen.GenerationSettings(false))
             .collectImports(classDef)
             .generateImportResolution();
 

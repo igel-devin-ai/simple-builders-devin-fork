@@ -25,31 +25,31 @@
 package org.javahelpers.codegen;
 
 /**
- * Generation-wide option keys shared by all backends, resolved processor-wide ({@code
- * <prefix>.<key>}) with backend-scoped ({@code <prefix>.<backend>.<key>}) override.
+ * Generation-wide settings shared by all backends, resolved processor-wide ({@code <prefix>.<key>})
+ * with backend-scoped ({@code <prefix>.<backend>.<key>}) override.
+ *
+ * @param autoImports whether type usages become import candidates automatically. When false, only
+ *     imports declared explicitly on the compilation unit are emitted and every other type or
+ *     static member reference renders qualified — the escape hatch when automatic import creation
+ *     misbehaves, not a primary configuration
  */
-public final class CodegenOptions {
+public record GenerationSettings(boolean autoImports) {
 
-  /**
-   * Compiler option key for automatic import creation. Defaults to {@code true}; when set to {@code
-   * false}, only imports declared explicitly on the compilation unit are emitted and all other type
-   * and static member references render qualified. Intended as an escape hatch when automatic
-   * import creation misbehaves, not as a primary configuration.
-   */
+  /** Compiler option key for automatic import creation. */
   public static final String AUTO_IMPORTS_KEY = "autoImports";
 
-  private CodegenOptions() {}
+  /** The default settings: automatic import creation enabled. */
+  public static final GenerationSettings DEFAULT = new GenerationSettings(true);
 
   /**
-   * Whether automatic import creation is enabled.
+   * Parses generation settings from a backend options view.
    *
-   * @param options backend options view to read
-   * @return true unless explicitly set to {@code false}
+   * @param options options view to read
+   * @return the configured settings, or defaults for absent keys
    */
-  public static boolean autoImportsEnabled(BackendOptions options) {
-    return options
-        .get(AUTO_IMPORTS_KEY)
-        .map(value -> !"false".equalsIgnoreCase(value))
-        .orElse(true);
+  public static GenerationSettings parse(BackendOptions options) {
+    boolean autoImports =
+        options.get(AUTO_IMPORTS_KEY).map(value -> !"false".equalsIgnoreCase(value)).orElse(true);
+    return new GenerationSettings(autoImports);
   }
 }

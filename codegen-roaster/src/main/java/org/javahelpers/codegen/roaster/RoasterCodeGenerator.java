@@ -120,8 +120,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   /** Formatter applied to every generated type, configured once for the compilation. */
   private final SourceFormatter formatter;
 
-  private final boolean autoImportsEnabled;
-
   /**
    * Creates a code generator using the given generation environment.
    *
@@ -130,19 +128,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
    * @param formatter formatter applied before generated source is written
    */
   public RoasterCodeGenerator(GenerationEnvironment environment, SourceFormatter formatter) {
-    this(environment, formatter, true);
-  }
-
-  /**
-   * Creates a generator.
-   *
-   * @param environment generation environment
-   * @param formatter source formatter
-   * @param autoImports whether automatic import creation is enabled; when false, only user-declared
-   *     imports are emitted and Roaster-synthesized imports are stripped post-render
-   */
-  public RoasterCodeGenerator(
-      GenerationEnvironment environment, SourceFormatter formatter, boolean autoImports) {
     this.environment = Objects.requireNonNull(environment, "environment must not be null");
     this.logger = Objects.requireNonNull(environment.getLogger(), "logger must not be null");
     this.performanceTracker =
@@ -151,7 +136,6 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     this.issueReporter =
         Objects.requireNonNull(environment.getIssueReporter(), "issueReporter must not be null");
     this.formatter = Objects.requireNonNull(formatter, "formatter must not be null");
-    this.autoImportsEnabled = autoImports;
   }
 
   /**
@@ -200,7 +184,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       throws CodeGenerationException {
     performanceTracker.startPhase();
     ImportCollector collector =
-        new ImportCollector(target.getTypeName(), logger, autoImportsEnabled)
+        new ImportCollector(target.getTypeName(), logger, environment.getSettings())
             .collectImports(target);
     ImportResolution resolution = collector.generateImportResolution();
     JavaSource<?> source =
@@ -211,7 +195,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                     target, null, resolution, TypePath.base(target.getDeclaration().getName())))
             .render();
     removeStarShadowedExactImports(source, resolution);
-    if (!autoImportsEnabled) {
+    if (!environment.getSettings().autoImports()) {
       stripNonElectedImports(source, resolution);
     }
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);

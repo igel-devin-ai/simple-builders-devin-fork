@@ -1462,12 +1462,15 @@ class TypeDeclarationGenerationTest {
 
   private static String generate(GenerationTargetDto classDef, boolean autoImports)
       throws Exception {
-    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+    TestingGenerationEnvironment env =
+        autoImports
+            ? TestingGenerationEnvironment.create()
+            : TestingGenerationEnvironment.createWithSettings(
+                new org.javahelpers.codegen.GenerationSettings(false));
     new RoasterCodeGenerator(
             env,
             new RoasterSourceFormatter(
-                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)),
-            autoImports)
+                env.getLogger(), new RoasterOptions(RoasterFormattingMode.NONE, null)))
         .generateClass(classDef);
     return env.generatedSource();
   }

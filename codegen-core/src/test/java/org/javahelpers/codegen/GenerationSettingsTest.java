@@ -30,30 +30,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-class CodegenOptionsTest {
+class GenerationSettingsTest {
 
   @Test
   void autoImportsDefaultToEnabled() {
-    assertTrue(CodegenOptions.autoImportsEnabled(BackendOptions.EMPTY));
+    assertTrue(GenerationSettings.parse(BackendOptions.EMPTY).autoImports());
   }
 
   @Test
   void autoImportsDisabledByFalse() {
     assertFalse(
-        CodegenOptions.autoImportsEnabled(
-            key ->
-                CodegenOptions.AUTO_IMPORTS_KEY.equals(key)
-                    ? Optional.of("false")
-                    : Optional.empty()));
+        GenerationSettings.parse(
+                key ->
+                    GenerationSettings.AUTO_IMPORTS_KEY.equals(key)
+                        ? Optional.of("false")
+                        : Optional.empty())
+            .autoImports());
   }
 
   @Test
   void autoImportsEnabledByAnyOtherValue() {
     assertTrue(
-        CodegenOptions.autoImportsEnabled(
-            key ->
-                CodegenOptions.AUTO_IMPORTS_KEY.equals(key)
-                    ? Optional.of("true")
-                    : Optional.empty()));
+        GenerationSettings.parse(
+                key ->
+                    GenerationSettings.AUTO_IMPORTS_KEY.equals(key)
+                        ? Optional.of("true")
+                        : Optional.empty())
+            .autoImports());
   }
 }

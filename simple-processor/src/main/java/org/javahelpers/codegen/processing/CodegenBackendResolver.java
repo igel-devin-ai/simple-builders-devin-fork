@@ -29,6 +29,7 @@ import javax.annotation.processing.ProcessingEnvironment;
 import org.javahelpers.codegen.BackendOptions;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationIssueReporter;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.roaster.RoasterBackend;
@@ -65,9 +66,11 @@ final class CodegenBackendResolver {
     String prefix = deriveOptionPrefix(optionRegistry);
     AnnotationProcessingEnvironment environment =
         new AnnotationProcessingEnvironment(processingEnv, logger, tracker, reporter);
+    BackendOptions backendOptions = scopedBackendOptions(processingEnv, prefix, "roaster");
+    environment.setSettings(GenerationSettings.parse(backendOptions));
     // For now: direct Roaster dependency.
     // #366: classpath detection (Roaster → JavaPoet → built-in lightweight)
-    return new RoasterBackend(environment, scopedBackendOptions(processingEnv, prefix, "roaster"));
+    return new RoasterBackend(environment, backendOptions);
   }
 
   /**
