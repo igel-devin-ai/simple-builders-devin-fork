@@ -78,7 +78,9 @@ class InheritedGenericSetterTest {
         }""");
   }
 
-  /** An inherited generic Optional getter copies through initialValueOf with the substituted type. */
+  /**
+   * An inherited generic Optional getter copies through initialValueOf with the substituted type.
+   */
   @Test
   void inheritedGenericOptionalGetterIsCopiedWithSubstitution() {
     Compilation compilation =
