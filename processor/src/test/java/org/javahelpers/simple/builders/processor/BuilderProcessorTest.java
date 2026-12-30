@@ -4853,4 +4853,80 @@ class BuilderProcessorTest {
     ProcessorAsserts.assertContaining(generated, "this.value = initialValue(instance.getValue());");
     ProcessorAsserts.assertNotContaining(generated, "initialValueOf(instance.getValue())");
   }
+
+  /**
+   * Regression test for issue #505: an inherited generic setter must not leak the unresolved
+   * type variable into the builder - the parameter type is substituted in the receiver context.
+   */
+  @Test
+  void inheritedGenericSetterCompilesWithSubstitutedType() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.forSource(
+                """
+                package test;
+                public class SetterBase<T> {
+                  protected T value;
+                  public void setValue(T value) { this.value = value; }
+                  public T getValue() { return value; }
+                }
+                """),
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class SetterChildDto extends SetterBase<String> {
+                }
+                """));
+    assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "SetterChildDtoBuilder");
+    // the builder method must take the substituted String, not the type variable T
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        public SetterChildDtoBuilder value(String value) {
+          this.value = changedValue(value);
+          return this;
+        }""",
+        """
+        public SetterChildDtoBuilder(SetterChildDto instance) {
+          this.value = initialValue(instance.getValue());
+        }""");
+  }
+
+  /**
+   * The receiver substitution must also reach getter-based copy decisions: an inherited {@code
+   * Optional<T>} getter is recognized as Optional of the substituted property type and copied
+   * through {@code initialValueOf}.
+   */
+  @Test
+  void inheritedGenericOptionalGetterIsCopiedWithSubstitution() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.forSource(
+                """
+                package test;
+                public class Base<T> {
+                  protected T value;
+                  public java.util.Optional<T> getValue() { return java.util.Optional.ofNullable(value); }
+                  public void setValue(T value) { this.value = value; }
+                }
+                """),
+            ProcessorTestUtils.forSource(
+                """
+                package test;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class ChildDto extends Base<String> {
+                }
+                """));
+    assertThat(compilation).succeededWithoutWarnings();
+    ProcessorAsserts.assertContaining(
+        loadGeneratedSource(compilation, "ChildDtoBuilder"),
+        "this.value = initialValueOf(instance.getValue());");
+  }
 }
+

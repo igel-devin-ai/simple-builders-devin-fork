@@ -798,8 +798,8 @@ public class BuilderDefinitionCreator {
 
     VariableElement fieldParameter = parameters.get(0);
     // inherited generic setters must have their parameter type resolved in the receiver's
-    // declared-type context, otherwise the type variable leaks uncompilable into the builder
-    // (issue #505); getters are likewise searched on the annotated type, not the declaring base
+    // declared-type context, otherwise the type variable leaks uncompilable into the builder;
+    // getters are likewise searched on the annotated type, not the declaring base
     TypeElement dtoTypeElement = annotatedType;
     TypeName dtoType = JavaLangMapper.map2TypeName(dtoTypeElement, context);
     TypeMirror parameterType = fieldParameter.asType();
@@ -898,14 +898,7 @@ public class BuilderDefinitionCreator {
     // Pass both original field name (for methods) and final field name (for builder field)
     Optional<BuilderFieldDto> result =
         createFieldDto(
-            fieldName,
-            finalFieldName,
-            javaDocDescription,
-            param,
-            param.asType(),
-            dtoType,
-            builderType,
-            context);
+            fieldName, finalFieldName, javaDocDescription, param, dtoType, builderType, context);
 
     if (result.isPresent()) {
       BuilderFieldDto field = result.get();
@@ -1099,15 +1092,6 @@ public class BuilderDefinitionCreator {
     }
   }
 
-  private static TypeMirror resolvedReturnType(
-      TypeElement dtoType, ExecutableElement method, BuilderProcessingContext context) {
-    // inherited generic methods must be resolved in the receiver's declared-type context,
-    // otherwise Optional<T> is compared instead of the substituted Optional<String>
-    if (dtoType != null && dtoType.asType() instanceof DeclaredType declared) {
-      return context.memberReturnType(declared, method);
-    }
-    return method.getReturnType();
-  }
 
   private static Optional<ExecutableElement> findGetterByPropertyAnnotation(
       TypeElement dtoType,
@@ -1191,6 +1175,25 @@ public class BuilderDefinitionCreator {
       String fieldNameInBuilder,
       String javaDocDescription,
       VariableElement param,
+      TypeName dtoType,
+      TypeName builderType,
+      BuilderProcessingContext context) {
+    // constructor parameters are never inherited - their declared type is already correct
+    return createFieldDto(
+        fieldName,
+        fieldNameInBuilder,
+        javaDocDescription,
+        param,
+        param.asType(),
+        dtoType,
+        builderType,
+        context);
+  }
+  private static Optional<BuilderFieldDto> createFieldDto(
+      String fieldName,
+      String fieldNameInBuilder,
+      String javaDocDescription,
+      VariableElement param,
       TypeMirror parameterType,
       TypeName dtoType,
       TypeName builderType,
@@ -1252,7 +1255,7 @@ public class BuilderDefinitionCreator {
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
                     .optional(
                         JavaLangAnalyser.isOptionalOf(
-                            resolvedReturnType(dtoTypeElement, g, context),
+                            JavaLangAnalyser.resolveReturnType(dtoTypeElement, g, context),
                             fieldTypeMirror,
                             context))
                     .build()));

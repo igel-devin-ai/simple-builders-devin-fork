@@ -837,7 +837,7 @@ public final class JavaLangAnalyser {
               return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
                   && candidate.getParameters().isEmpty()
                   && isCompatibleGetterType(
-                      resolvedReturnType(dtoType, candidate, context), fieldTypeMirror, context)
+                      resolveReturnType(dtoType, candidate, context), fieldTypeMirror, context)
                   && context.isAccessibleFromGeneratedPackage(candidate);
             })
         .sorted(
@@ -849,9 +849,15 @@ public final class JavaLangAnalyser {
   /**
    * Resolves a method's return type in the receiver's declared-type context: inherited generic
    * methods must be judged with the receiver's actual type arguments substituted, otherwise {@code
-   * Optional<T>} is compared instead of {@code Optional<String>}.
+   * Optional<T>} is compared instead of {@code Optional<String>}. Falls back to the declared return
+   * type when no receiver context is available.
+   *
+   * @param receiverType the type whose members are inspected, or null for no substitution
+   * @param method the method whose return type is resolved
+   * @param context the processing context
+   * @return the receiver-substituted return type, or the declared one without a receiver
    */
-  private static TypeMirror resolvedReturnType(
+  public static TypeMirror resolveReturnType(
       TypeElement receiverType, ExecutableElement method, AnnotationProcessingContext context) {
     if (receiverType != null && receiverType.asType() instanceof DeclaredType declared) {
       return context.memberReturnType(declared, method);
