@@ -1059,9 +1059,10 @@ class GenerationTargetValidatorTest {
 
   @Test
   void nestedArrayInAnnotationMemberFails() {
-    // JLS 9.6.1: annotation element types may be arrays but never arrays of arrays, so a nested
-    // array value can never be a legal annotation member in generated code — the validator
-    // rejects the unsatisfiable model instead of emitting uncompilable source.
+    // Java Language Specification (JLS) 9.6.1: annotation element types may be arrays but never
+    // arrays of arrays, so a nested array value can never be a legal annotation member in
+    // generated code — the validator rejects the unsatisfiable model instead of emitting
+    // uncompilable source.
     GenerationTargetDto target =
         target(
             ClassDeclarationDtoBuilder.create()
@@ -1073,6 +1074,40 @@ class GenerationTargetValidatorTest {
                                 "nested",
                                 ValueExpression.array(
                                     ValueExpression.array(ValueExpression.string("x")))))
+                .build());
+    var exception =
+        assertThrows(
+            CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
+    assertEquals(
+        """
+        Invalid generation target com.example.Target:
+         - Nested array in annotation member on type 'Target' in com.example.Target
+        """
+            .strip(),
+        exception.getMessage(),
+        "exception message must pinpoint the nested array violation");
+  }
+
+  @Test
+  void nestedArrayInsideAnnotationValuedMemberFails() {
+    // members of annotation-typed member values are validated recursively, so a nested array
+    // hiding inside a nested annotation must be rejected exactly like a direct one
+    GenerationTargetDto target =
+        target(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .annotation(
+                    a ->
+                        a.annotationType("com.example", "Meta")
+                            .addMemberArrayAnnotations(
+                                "holders",
+                                h ->
+                                    h.annotationType("com.example", "Holder")
+                                        .member(
+                                            "nested",
+                                            ValueExpression.array(
+                                                ValueExpression.array(
+                                                    ValueExpression.string("x"))))))
                 .build());
     var exception =
         assertThrows(
