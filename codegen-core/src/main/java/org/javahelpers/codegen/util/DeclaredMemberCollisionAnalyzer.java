@@ -63,9 +63,9 @@ final class DeclaredMemberCollisionAnalyzer {
   record DeclaredMembers(
       String packageName, Set<DeclaredMethod> methods, Map<String, TypeName> typesBySimpleName) {
 
-    /** Empty result for compilation units scanned without declarations. */
-    static DeclaredMembers empty() {
-      return new DeclaredMembers("", Set.of(), java.util.Map.of());
+    /** Empty result for a compilation unit whose declarations were not scanned. */
+    static DeclaredMembers empty(String packageName) {
+      return new DeclaredMembers(packageName, Set.of(), java.util.Map.of());
     }
   }
 

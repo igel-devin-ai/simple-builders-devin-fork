@@ -99,19 +99,23 @@ public final class ImportResolution {
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
-   * @param declaredMembers members declared in the generated compilation unit: methods for hiding
-   *     analysis, types for in-unit referenceability
-   * @param unitPackage package of the generated compilation unit
+   * @param declaredMembers members declared in the generated compilation unit: the unit package,
+   *     methods for hiding analysis and types for in-unit referenceability
+   * @param categories the effective imports split by binding kind, split once by the collector
    */
   ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
       DeclaredMemberCollisionAnalyzer.DeclaredMembers declaredMembers,
-      String unitPackage) {
+      ImportCategories categories) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
     this.declaredMethods = declaredMembers.methods();
-    this.facts = ImportFacts.of(imports, unitPackage, declaredMembers.typesBySimpleName().values());
+    this.facts =
+        ImportFacts.of(
+            categories,
+            declaredMembers.packageName(),
+            declaredMembers.typesBySimpleName().values());
   }
 
   /**
@@ -139,8 +143,7 @@ public final class ImportResolution {
       Set<String> wildcardStaticOwners) {
 
     static ImportFacts of(
-        Set<ImportStatement> imports, String unitPackage, Collection<TypeName> declaredUnitTypes) {
-      ImportCategories categories = ImportCategories.split(imports);
+        ImportCategories categories, String unitPackage, Collection<TypeName> declaredUnitTypes) {
       Set<String> exactTypes = new LinkedHashSet<>();
       categories
           .exactRegularImports()

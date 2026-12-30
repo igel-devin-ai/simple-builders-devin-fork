@@ -114,7 +114,7 @@ public class ImportCollector {
   private final List<StaticMethodUsage> staticMethodUsages = new ArrayList<>();
   // Everything the compilation unit declares itself: the base of hiding and shadowing
   // processing. The type index is derived once because resolution looks it up per simple name.
-  private DeclaredMembers declaredMembers = DeclaredMembers.empty();
+  private DeclaredMembers declaredMembers;
 
   private ImportResolution resolution;
 
@@ -143,6 +143,7 @@ public class ImportCollector {
     this.currentType = requireNonNull(currentType, "currentType cannot be null");
     this.logger = requireNonNull(logger, "logger cannot be null");
     this.settings = settings;
+    this.declaredMembers = DeclaredMembers.empty(currentType.getPackageName());
   }
 
   // ===== stage 1: collection — declarations, code and types to import candidates =====
@@ -556,7 +557,7 @@ public class ImportCollector {
             sortImports(effectiveImports),
             collisions,
             declaredMembers,
-            currentType.getPackageName());
+            ImportCategories.split(effectiveImports));
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
   }
