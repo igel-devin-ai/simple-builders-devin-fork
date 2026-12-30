@@ -666,7 +666,9 @@ public class BuilderDefinitionCreator {
       if (annotatedName.isPresent()) {
         context.warning(
             mth,
-            "Setter is mapped to constructor property '%s'; the constructor parameter wins",
+            "Setter is mapped to constructor property '%s'; the constructor parameter wins. "
+            + "Constructor selection can be modified with @SimpleBuilderConstructor or "
+            + "@IgnoreInBuilder",
             originalFieldName);
       } else {
         context.debug(
