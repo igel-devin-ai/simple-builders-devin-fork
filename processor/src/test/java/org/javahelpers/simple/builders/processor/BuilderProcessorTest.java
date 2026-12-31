@@ -4882,9 +4882,11 @@ class BuilderProcessorTest {
                 """));
     assertThat(compilation).succeededWithoutWarnings();
     String generated = loadGeneratedSource(compilation, "SetterChildDtoBuilder");
-    // the builder method must take the substituted String, not the type variable T
+    // the builder method must take the substituted String, not the type variable T - and the
+    // member initialization must carry the substituted type argument as well
     ProcessorAsserts.assertContaining(
         generated,
+        "private TrackedValue<String> value = unsetValue();",
         """
         public SetterChildDtoBuilder value(String value) {
           this.value = changedValue(value);
@@ -4924,8 +4926,20 @@ class BuilderProcessorTest {
                 }
                 """));
     assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "ChildDtoBuilder");
+    // member initialization, builder method and copy constructor must all carry the substituted
+    // String - and the Optional getter must be unwrapped through initialValueOf
     ProcessorAsserts.assertContaining(
-        loadGeneratedSource(compilation, "ChildDtoBuilder"),
-        "this.value = initialValueOf(instance.getValue());");
+        generated,
+        "private TrackedValue<String> value = unsetValue();",
+        """
+        public ChildDtoBuilder value(String value) {
+          this.value = changedValue(value);
+          return this;
+        }""",
+        """
+        public ChildDtoBuilder(ChildDto instance) {
+          this.value = initialValueOf(instance.getValue());
+        }""");
   }
 }
