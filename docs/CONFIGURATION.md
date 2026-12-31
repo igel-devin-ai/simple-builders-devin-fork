@@ -989,9 +989,13 @@ A hand-written builder can be explicitly marked with
 `@BuilderImplementation(forClass = PersonDto.class)`, making the processor
 recognize it regardless of its name — independently of the builder suffix
 convention. This is the same annotation the processor emits on its own
-generated builders. Marked builders are validated against the same contract as
-convention-based ones (empty-instantiation path, parameterless build method,
-prefilling rules); a violation is reported with the missing capability named.
+generated builders. Marked builders must expose the contract publicly — a
+public empty-instantiation path (public no-arg constructor or public static
+parameterless factory), a public parameterless build method returning the
+target, optionally a public prefilling path. The public contract is validated
+once when the builder is discovered, independent of the consuming builder's
+package and configuration; a violation is reported with the missing capability
+named.
 In precedence they sit between builders anchored inside the target type and
 suffix-based candidates: the explicit marker beats the naming heuristic.
 Several valid marked builders for the same target are never chosen arbitrarily

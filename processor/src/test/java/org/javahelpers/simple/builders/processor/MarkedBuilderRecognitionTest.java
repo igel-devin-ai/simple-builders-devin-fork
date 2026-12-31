@@ -139,8 +139,7 @@ class MarkedBuilderRecognitionTest {
         ProcessorTestUtils.createCompiler()
             .compile(consumingDto("ConsumingDto"), libraryDto(), violating);
     assertThat(compilation).succeeded();
-    assertThat(compilation)
-        .hadWarningContainingMatch("no accessible way to create an empty instance");
+    assertThat(compilation).hadWarningContainingMatch("no public way to create an empty instance");
     String generated = ProcessorTestUtils.loadGeneratedSource(compilation, "ConsumingDtoBuilder");
     ProcessorAsserts.assertNotContaining(generated, "ViolatingBuilder");
   }

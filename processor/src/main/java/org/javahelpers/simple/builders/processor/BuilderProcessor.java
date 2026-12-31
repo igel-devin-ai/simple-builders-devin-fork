@@ -511,8 +511,12 @@ public class BuilderProcessor
   protected void onTaskResultRegistered(
       CodegenTask<BuilderConfiguration> task, TypeName plannedName, BuilderProcessingContext ctx) {
     if (task.element() instanceof TypeElement targetType) {
+      TypeName targetTypeName = JavaLangMapper.mapToTypeName(targetType, ctx);
+      // registers the builder in the scope resolver as one of ours - for the marked-builder scan
+      // exclusion - and inserts its fixed contract into the resolution cache
+      ctx.getBuilderScopeResolver().registerGeneratedBuilder(targetTypeName, plannedName);
       SimpleBuildersSpiIntegration.registerBuilder(
-          JavaLangMapper.mapToTypeName(targetType, ctx),
+          targetTypeName,
           ctx.getBuilderScopeResolver().generatedBuilderContract(plannedName),
           task.configuration().getSetterPrefix());
     }
