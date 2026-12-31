@@ -843,13 +843,10 @@ public class BuilderDefinitionCreator {
         resolveFieldNameConflict(fieldName, fieldParameter, fieldNameRegistry, context);
 
     // Pass both original field name (for methods) and final field name (for builder field)
-    Optional<BuilderFieldDto> result =
-        createFieldDto(
-            new FieldExtractionInput(
-                fieldName, finalFieldName, javaDocDescription, fieldParameter, parameterType),
-            dtoType,
-            builderType,
-            context);
+    FieldExtractionInput input =
+        new FieldExtractionInput(
+            fieldName, finalFieldName, javaDocDescription, fieldParameter, parameterType);
+    Optional<BuilderFieldDto> result = createFieldDto(input, dtoType, builderType, context);
 
     if (result.isEmpty()) {
       return result;
@@ -893,14 +890,11 @@ public class BuilderDefinitionCreator {
     String finalFieldName = resolveFieldNameConflict(fieldName, param, fieldNameRegistry, context);
 
     // Pass both original field name (for methods) and final field name (for builder field)
-    Optional<BuilderFieldDto> result =
-        createFieldDto(
-            // constructor parameters are never inherited - their declared type is already correct
-            new FieldExtractionInput(
-                fieldName, finalFieldName, javaDocDescription, param, param.asType()),
-            dtoType,
-            builderType,
-            context);
+    // constructor parameters are never inherited - their declared type is already correct
+    FieldExtractionInput input =
+        new FieldExtractionInput(
+            fieldName, finalFieldName, javaDocDescription, param, param.asType());
+    Optional<BuilderFieldDto> result = createFieldDto(input, dtoType, builderType, context);
 
     if (result.isPresent()) {
       BuilderFieldDto field = result.get();
