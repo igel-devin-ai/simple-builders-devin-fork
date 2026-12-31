@@ -845,11 +845,8 @@ public class BuilderDefinitionCreator {
     // Pass both original field name (for methods) and final field name (for builder field)
     Optional<BuilderFieldDto> result =
         createFieldDto(
-            fieldName,
-            finalFieldName,
-            javaDocDescription,
-            fieldParameter,
-            parameterType,
+            new FieldExtractionInput(
+                fieldName, finalFieldName, javaDocDescription, fieldParameter, parameterType),
             dtoType,
             builderType,
             context);
@@ -898,7 +895,12 @@ public class BuilderDefinitionCreator {
     // Pass both original field name (for methods) and final field name (for builder field)
     Optional<BuilderFieldDto> result =
         createFieldDto(
-            fieldName, finalFieldName, javaDocDescription, param, dtoType, builderType, context);
+            // constructor parameters are never inherited - their declared type is already correct
+            new FieldExtractionInput(
+                fieldName, finalFieldName, javaDocDescription, param, param.asType()),
+            dtoType,
+            builderType,
+            context);
 
     if (result.isPresent()) {
       BuilderFieldDto field = result.get();
@@ -1148,6 +1150,20 @@ public class BuilderDefinitionCreator {
   }
 
   /**
+   * The inputs describing the property source element a builder field is created from. Bundled
+   * because constructor parameters and setter parameters funnel through the same creation pipeline
+   * while differing only in where the parameter type comes from: declared for constructors (never
+   * inherited), receiver-substituted for setters (inherited generic setters resolve the type
+   * variable in the annotated type's context).
+   */
+  private record FieldExtractionInput(
+      String fieldName,
+      String fieldNameInBuilder,
+      String javaDocDescription,
+      VariableElement param,
+      TypeMirror parameterType) {}
+
+  /**
    * Common method to create a BuilderFieldDto with all builder methods (setter, supplier, consumer,
    * helpers).
    *
@@ -1160,44 +1176,22 @@ public class BuilderDefinitionCreator {
    *   <li>Method generation via MethodGeneratorRegistry
    * </ul>
    *
-   * @param fieldName the estimated field name (used for method names)
-   * @param fieldNameInBuilder the builder field name (used for storage, may be renamed)
-   * @param javaDocDescription the javadoc for the field
-   * @param param the parameter element (from constructor or setter)
+   * @param input the property source element inputs - names, javadoc, parameter and its type
    * @param dtoType the DTO type containing this field
    * @param builderType the builder type (may include generic type parameters)
    * @param context processing context
    * @return Optional containing the BuilderFieldDto, or empty if field cannot be created
    */
   private static Optional<BuilderFieldDto> createFieldDto(
-      String fieldName,
-      String fieldNameInBuilder,
-      String javaDocDescription,
-      VariableElement param,
+      FieldExtractionInput input,
       TypeName dtoType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    // constructor parameters are never inherited - their declared type is already correct
-    return createFieldDto(
-        fieldName,
-        fieldNameInBuilder,
-        javaDocDescription,
-        param,
-        param.asType(),
-        dtoType,
-        builderType,
-        context);
-  }
-
-  private static Optional<BuilderFieldDto> createFieldDto(
-      String fieldName,
-      String fieldNameInBuilder,
-      String javaDocDescription,
-      VariableElement param,
-      TypeMirror parameterType,
-      TypeName dtoType,
-      TypeName builderType,
-      BuilderProcessingContext context) {
+    String fieldName = input.fieldName();
+    String fieldNameInBuilder = input.fieldNameInBuilder();
+    String javaDocDescription = input.javaDocDescription();
+    VariableElement param = input.param();
+    TypeMirror parameterType = input.parameterType();
     MethodParameterDto paramDto = map2MethodParameter(param, parameterType, context);
     if (paramDto == null || dtoType == null) {
       return Optional.empty();
