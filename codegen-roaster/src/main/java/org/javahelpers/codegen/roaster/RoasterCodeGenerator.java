@@ -88,6 +88,7 @@ import org.jboss.forge.roaster.model.source.EnumConstantSource;
 import org.jboss.forge.roaster.model.source.FieldHolderSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
 import org.jboss.forge.roaster.model.source.GenericCapableSource;
+import org.jboss.forge.roaster.model.source.Importer;
 import org.jboss.forge.roaster.model.source.InterfaceCapableSource;
 import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
@@ -366,10 +367,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       for (InterfaceName value : interfaces) {
         String mapped = JavaSourceRenderer.mapInterfaceToTypeName(value, resolution);
         applyTypePreservingQualification(
-            (org.jboss.forge.roaster.model.source.Importer<?>) source,
-            source::addInterface,
-            value.getSimpleName(),
-            mapped);
+            (Importer<?>) source, source::addInterface, value.getSimpleName(), mapped);
       }
     }
 
@@ -782,10 +780,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     // guard import makes Roaster treat the simple name as occupied, so the qualification survives;
     // the guard import itself is removed right after and would never survive the strip pass.
     private void applyTypePreservingQualification(
-        org.jboss.forge.roaster.model.source.Importer<?> source,
-        Consumer<String> applier,
-        String simpleName,
-        String mappedType) {
+        Importer<?> source, Consumer<String> applier, String simpleName, String mappedType) {
       boolean guardNeeded =
           !environment.getSettings().autoImports() && !mappedType.startsWith(simpleName);
       String guardImport = "qualificationguard." + simpleName;

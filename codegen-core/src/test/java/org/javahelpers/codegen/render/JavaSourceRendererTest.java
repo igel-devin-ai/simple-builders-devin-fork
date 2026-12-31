@@ -304,7 +304,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(names = {"a", "b"}, types = {String.class, Integer.class}, modes = {RetentionPolicy.RUNTIME})""",
-        JavaSourceRenderer.mapAnnotation(annotation, collisions()));
+        JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -319,7 +319,7 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Meta(single = {"x"}, empty = {})""",
-        JavaSourceRenderer.mapAnnotation(annotation, collisions()));
+        JavaSourceRenderer.mapAnnotation(annotation, importsForAnnotations(annotation)));
   }
 
   @Test
@@ -334,7 +334,8 @@ class JavaSourceRendererTest {
     assertEquals(
         """
         @Holders({@test.anno.Holder("x")})""",
-        JavaSourceRenderer.mapAnnotation(annotation, collisions("Holder")));
+        JavaSourceRenderer.mapAnnotation(
+            annotation, importsForAnnotations(List.of("Holder"), annotation)));
   }
 
   @Test

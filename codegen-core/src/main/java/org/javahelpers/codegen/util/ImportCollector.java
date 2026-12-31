@@ -496,14 +496,11 @@ public class ImportCollector {
     candidates.exactStaticImports().removeAll(rootHiddenImports);
     removedStaticImports.addAll(rootHiddenImports);
 
-    // 2. On-demand owners may supply unqualified members only when no exact import binds them.
-    Set<String> wildcardOwners = collectWildcardStaticOwners(candidates, userImports);
-
-    // 3. Losing static references need owner imports when their owner names remain unambiguous.
+    // 2. Losing static references need owner imports when their owner names remain unambiguous.
     Map<TypeName, Set<RegularImport>> fallbackImports =
         collectFallbackOwnerImports(removedStaticImports);
 
-    // 3b. Winners stay effective for outer scopes, but references inside scopes hidden by a
+    // 3. Winners stay effective for outer scopes, but references inside scopes hidden by a
     // declared method render owner-qualified, so their owner must be importable as well. Only
     // usages actually located inside a hidden scope force the fallback owner import.
     for (StaticMethodUsage usage : staticMethodUsages) {
@@ -808,23 +805,6 @@ public class ImportCollector {
                 Collectors.mapping(
                     value -> value.getType().getRawQualifiedName(),
                     Collectors.toCollection(LinkedHashSet::new))));
-  }
-
-  /**
-   * Collects the owners of star static imports: the binding metadata the resolution needs to decide
-   * whether a member can only come from one owner.
-   *
-   * @param candidates categorized imports of the compilation unit
-   * @param userImports categorized user-declared imports
-   * @return owner qualified names of star static imports
-   */
-  private static Set<String> collectWildcardStaticOwners(
-      ImportCategories candidates, ImportCategories userImports) {
-    Set<StaticImport> imports = new LinkedHashSet<>(userImports.starStaticImports());
-    imports.addAll(candidates.starStaticImports());
-    return imports.stream()
-        .map(value -> value.getType().getRawQualifiedName())
-        .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   // ===== shared helpers =====
