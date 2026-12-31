@@ -843,10 +843,11 @@ public class BuilderDefinitionCreator {
         resolveFieldNameConflict(fieldName, fieldParameter, fieldNameRegistry, context);
 
     // Pass both original field name (for methods) and final field name (for builder field)
-    FieldExtractionInput input =
-        new FieldExtractionInput(
+    FieldDefinition fieldDefinition =
+        new FieldDefinition(
             fieldName, finalFieldName, javaDocDescription, fieldParameter, parameterType);
-    Optional<BuilderFieldDto> result = createFieldDto(input, dtoType, builderType, context);
+    Optional<BuilderFieldDto> result =
+        createFieldDto(fieldDefinition, dtoType, builderType, context);
 
     if (result.isEmpty()) {
       return result;
@@ -891,10 +892,10 @@ public class BuilderDefinitionCreator {
 
     // Pass both original field name (for methods) and final field name (for builder field)
     // constructor parameters are never inherited - their declared type is already correct
-    FieldExtractionInput input =
-        new FieldExtractionInput(
-            fieldName, finalFieldName, javaDocDescription, param, param.asType());
-    Optional<BuilderFieldDto> result = createFieldDto(input, dtoType, builderType, context);
+    FieldDefinition fieldDefinition =
+        new FieldDefinition(fieldName, finalFieldName, javaDocDescription, param, param.asType());
+    Optional<BuilderFieldDto> result =
+        createFieldDto(fieldDefinition, dtoType, builderType, context);
 
     if (result.isPresent()) {
       BuilderFieldDto field = result.get();
@@ -1150,7 +1151,7 @@ public class BuilderDefinitionCreator {
    * inherited), receiver-substituted for setters (inherited generic setters resolve the type
    * variable in the annotated type's context).
    */
-  private record FieldExtractionInput(
+  private record FieldDefinition(
       String fieldName,
       String fieldNameInBuilder,
       String javaDocDescription,
@@ -1170,22 +1171,23 @@ public class BuilderDefinitionCreator {
    *   <li>Method generation via MethodGeneratorRegistry
    * </ul>
    *
-   * @param input the property source element inputs - names, javadoc, parameter and its type
+   * @param fieldDefinition the property source element inputs - names, javadoc, parameter and its
+   *     type
    * @param dtoType the DTO type containing this field
    * @param builderType the builder type (may include generic type parameters)
    * @param context processing context
    * @return Optional containing the BuilderFieldDto, or empty if field cannot be created
    */
   private static Optional<BuilderFieldDto> createFieldDto(
-      FieldExtractionInput input,
+      FieldDefinition fieldDefinition,
       TypeName dtoType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    String fieldName = input.fieldName();
-    String fieldNameInBuilder = input.fieldNameInBuilder();
-    String javaDocDescription = input.javaDocDescription();
-    VariableElement param = input.param();
-    TypeMirror parameterType = input.parameterType();
+    String fieldName = fieldDefinition.fieldName();
+    String fieldNameInBuilder = fieldDefinition.fieldNameInBuilder();
+    String javaDocDescription = fieldDefinition.javaDocDescription();
+    VariableElement param = fieldDefinition.param();
+    TypeMirror parameterType = fieldDefinition.parameterType();
     MethodParameterDto paramDto = map2MethodParameter(param, parameterType, context);
     if (paramDto == null || dtoType == null) {
       return Optional.empty();
