@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.Writer;
 import org.javahelpers.codegen.GeneratedSourceFile;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.NoOpPerformanceTracker;
 import org.junit.jupiter.api.Test;
 
@@ -50,6 +51,21 @@ class TestingGenerationEnvironmentTest {
 
     assertEquals("public class Generated {}", env.generatedSource());
     assertEquals("mem:///com/example/Generated.java", env.writtenUri().toString());
+  }
+
+  @Test
+  void createWithSettings_exposesGivenSettings() {
+    GenerationSettings settings = new GenerationSettings(false);
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.createWithSettings(settings);
+
+    assertSame(settings, env.getSettings());
+  }
+
+  @Test
+  void create_defaultsToAutoImportsEnabled() {
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+
+    assertTrue(env.getSettings().autoImports());
   }
 
   @Test

@@ -211,6 +211,13 @@ public enum CompilerArgumentsEnum implements CompilerOption {
   /** Option to skip the processor for a module entirely. */
   SKIP("skip"),
 
+  /**
+   * Option to disable automatic import creation. Defaults to enabled; when disabled, only imports
+   * declared explicitly on the compilation unit are emitted and all other type and static member
+   * references render qualified. Escape hatch when automatic import creation misbehaves.
+   */
+  AUTO_IMPORTS("autoImports"),
+
   // === Debug Logging ===
   /** Option for verbose logging output. */
   VERBOSE("verbose"),

@@ -24,13 +24,18 @@
 
 package org.javahelpers.codegen.util;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 
 /**
@@ -83,39 +88,91 @@ public final class ImportResolution {
 
   private final Set<ImportStatement> imports;
   private final CollidingSimpleNames collisions;
-  private final Map<String, String> exactStaticOwnersByMember;
-  private final Set<String> wildcardStaticOwners;
   private final Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods;
+  private final ImportFacts facts;
 
   /**
-   * Creates a resolution from the effective imports and the binding metadata computed by {@link
+   * Creates a resolution from the effective imports and the unit facts computed by {@link
    * ImportCollector}. The resolution is a pure result record: all computation happens in the
-   * collector, this type only carries the outcome and answers rendering questions from it.
+   * collector, this type only carries the outcome and answers rendering questions from it. Every
+   * lookup index is derived from the final import set once, in {@link ImportFacts}.
    *
    * @param imports effective imports of the compilation unit after collision filtering
    * @param collisions colliding simple type names with winner metadata
-   * @param exactStaticOwnersByMember winning exact static owner indexed by member name
-   * @param wildcardStaticOwners owners of star static imports
+   * @param declaredMembers members declared in the generated compilation unit: the unit package,
+   *     methods for hiding analysis and types for in-unit referenceability
+   * @param categories the effective imports split by binding kind, split once by the collector
    */
   ImportResolution(
       Set<ImportStatement> imports,
       CollidingSimpleNames collisions,
-      Map<String, String> exactStaticOwnersByMember,
-      Set<String> wildcardStaticOwners) {
-    this(imports, collisions, exactStaticOwnersByMember, wildcardStaticOwners, Set.of());
-  }
-
-  ImportResolution(
-      Set<ImportStatement> imports,
-      CollidingSimpleNames collisions,
-      Map<String, String> exactStaticOwnersByMember,
-      Set<String> wildcardStaticOwners,
-      Set<DeclaredMemberCollisionAnalyzer.DeclaredMethod> declaredMethods) {
+      DeclaredMemberCollisionAnalyzer.DeclaredMembers declaredMembers,
+      ImportCategories categories) {
     this.imports = ImportCollector.sortImports(imports);
     this.collisions = new CollidingSimpleNames(collisions);
-    this.exactStaticOwnersByMember = new LinkedHashMap<>(exactStaticOwnersByMember);
-    this.wildcardStaticOwners = new LinkedHashSet<>(wildcardStaticOwners);
-    this.declaredMethods = declaredMethods;
+    this.declaredMethods = declaredMembers.methods();
+    this.facts =
+        ImportFacts.of(
+            categories,
+            declaredMembers.packageName(),
+            declaredMembers.typesBySimpleName().values());
+  }
+
+  /**
+   * Everything the resolution answers questions from, indexed once: the lookup structures derived
+   * from the final import set plus the java simple-name visibility facts beyond it. A type renders
+   * by simple name only when referenceable — through an exact import of it, a wildcard import of
+   * its package, its presence in the compilation unit's own package or {@code java.lang}, or its
+   * declaration inside the unit itself. The static-member indexes mirror the surviving static
+   * imports: losing exact candidates are dropped before resolution construction, so the surviving
+   * exact static import per member is the binding winner.
+   *
+   * @param unitPackage package of the generated compilation unit
+   * @param declaredUnitTypes types declared inside the generated compilation unit
+   * @param exactImportedTypeNames qualified names of exact type imports
+   * @param wildcardImportedPackages packages of wildcard type imports
+   * @param exactStaticOwnersByMember surviving exact static owner indexed by member name
+   * @param wildcardStaticOwners owners of star static imports
+   */
+  record ImportFacts(
+      String unitPackage,
+      Collection<TypeName> declaredUnitTypes,
+      Set<String> exactImportedTypeNames,
+      Set<String> wildcardImportedPackages,
+      Map<String, String> exactStaticOwnersByMember,
+      Set<String> wildcardStaticOwners) {
+
+    static ImportFacts of(
+        ImportCategories categories, String unitPackage, Collection<TypeName> declaredUnitTypes) {
+      Set<String> exactTypes = new LinkedHashSet<>();
+      categories
+          .exactRegularImports()
+          .forEach(regularImport -> exactTypes.add(regularImport.getFullyQualifiedName()));
+      Set<String> wildcardPackages = new LinkedHashSet<>();
+      categories
+          .starRegularImports()
+          .forEach(regularImport -> wildcardPackages.add(regularImport.getPackageName()));
+      Map<String, String> exactStaticOwners = new LinkedHashMap<>();
+      categories
+          .exactStaticImports()
+          .forEach(
+              staticImport ->
+                  exactStaticOwners.putIfAbsent(
+                      staticImport.getMemberName(), staticImport.getType().getRawQualifiedName()));
+      Set<String> wildcardStaticOwners = new LinkedHashSet<>();
+      categories
+          .starStaticImports()
+          .forEach(
+              staticImport ->
+                  wildcardStaticOwners.add(staticImport.getType().getRawQualifiedName()));
+      return new ImportFacts(
+          unitPackage,
+          declaredUnitTypes,
+          exactTypes,
+          wildcardPackages,
+          exactStaticOwners,
+          wildcardStaticOwners);
+    }
   }
 
   /**
@@ -165,11 +222,11 @@ public final class ImportResolution {
           : StaticMethodRendering.OWNER_QUALIFIED;
     }
     String ownerName = owner.getRawQualifiedName();
-    String exactOwner = exactStaticOwnersByMember.get(memberName);
+    String exactOwner = facts.exactStaticOwnersByMember().get(memberName);
     if (ownerName.equals(exactOwner)) {
       return StaticMethodRendering.UNQUALIFIED;
     }
-    if (exactOwner == null && wildcardStaticOwners.contains(ownerName)) {
+    if (exactOwner == null && facts.wildcardStaticOwners().contains(ownerName)) {
       // A star static import of this exact owner makes the member legally referenceable
       // unqualified. Whether another wildcard owner also provides the member is not decidable
       // without host knowledge; the exact-import layer or an explicit user import resolves such
@@ -238,7 +295,46 @@ public final class ImportResolution {
    * @return true when another type wins the simple name or no import can disambiguate it
    */
   public boolean isFullyQualified(TypeName type) {
-    return collisions.isFullyQualified(type);
+    if (type instanceof TypeNamePrimitive || type instanceof TypeNameVariable) {
+      // primitives and type variables are no reference types: never imported, never qualified
+      return false;
+    } else if (collisions.isFullyQualified(type)) {
+      return true;
+    }
+    return !isSimpleNameReferenceable(type);
+  }
+
+  // Java simple-name visibility, independent of the autoImports mode: a type renders by simple
+  // name only when something makes it referenceable — an exact import of it, a wildcard import of
+  // its package, the unit's own package, java.lang, or its declaration inside the unit itself.
+  // The modes differ only in what the collector emits as imports: with automatic import creation
+  // every used winner type becomes referenceable through its import, without it only user-declared
+  // imports count. Nested types inherit the referenceability of their enclosing type, since the
+  // import always names the outermost type.
+  private boolean isSimpleNameReferenceable(TypeName type) {
+    for (TypeName current = type; current != null; current = enclosingTypeOf(current)) {
+      if (isSimpleNameReferenceable(current.getPackageName(), current.getRawQualifiedName())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static TypeName enclosingTypeOf(TypeName type) {
+    return type instanceof TypeNameNested nested ? nested.getEnclosingType() : null;
+  }
+
+  private boolean isSimpleNameReferenceable(String packageName, String qualifiedName) {
+    if (Strings.CI.equalsAny(packageName, "java.lang", facts.unitPackage())) {
+      return true;
+    }
+    for (TypeName declared : facts.declaredUnitTypes()) {
+      if (declared.getRawQualifiedName().equals(qualifiedName)) {
+        return true;
+      }
+    }
+    return facts.exactImportedTypeNames().contains(qualifiedName)
+        || facts.wildcardImportedPackages().contains(packageName);
   }
 
   Set<String> getCollidingSimpleNames() {
@@ -252,6 +348,9 @@ public final class ImportResolution {
    * @return true when its simple name does not win the collision
    */
   public boolean isFullyQualified(InterfaceName type) {
-    return collisions.isFullyQualified(type.getSimpleName(), type.getRawQualifiedName());
+    if (collisions.isFullyQualified(type.getSimpleName(), type.getRawQualifiedName())) {
+      return true;
+    }
+    return !isSimpleNameReferenceable(type.getPackageName(), type.getRawQualifiedName());
   }
 }

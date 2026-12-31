@@ -30,10 +30,12 @@ import java.io.IOException;
 import java.io.Writer;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -86,6 +88,7 @@ import org.jboss.forge.roaster.model.source.EnumConstantSource;
 import org.jboss.forge.roaster.model.source.FieldHolderSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
 import org.jboss.forge.roaster.model.source.GenericCapableSource;
+import org.jboss.forge.roaster.model.source.Importer;
 import org.jboss.forge.roaster.model.source.InterfaceCapableSource;
 import org.jboss.forge.roaster.model.source.JavaAnnotationSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
@@ -184,7 +187,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       throws CodeGenerationException {
     performanceTracker.startPhase();
     ImportCollector collector =
-        new ImportCollector(target.getTypeName(), logger).collectImports(target);
+        new ImportCollector(target.getTypeName(), logger, environment.getSettings())
+            .collectImports(target);
     ImportResolution resolution = collector.generateImportResolution();
     JavaSource<?> source =
         target
@@ -194,6 +198,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                     target, null, resolution, TypePath.base(target.getDeclaration().getName())))
             .render();
     removeStarShadowedExactImports(source, resolution);
+    if (!environment.getSettings().autoImports()) {
+      stripNonElectedImports(source, resolution);
+    }
     performanceTracker.endPhase(PHASE_ELEMENT_BUILDING);
     return source;
   }
@@ -249,6 +256,30 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
         .map(org.jboss.forge.roaster.model.source.Import::getQualifiedName)
         .toList()
         .forEach(source::removeImport);
+  }
+
+  /**
+   * With automatic import creation disabled, only user-declared imports may survive. Roaster
+   * synthesizes exact imports inside its type-aware setters without offering a toggle, so every
+   * import the resolution did not elect is stripped post-render — references already render
+   * qualified through the resolution, making the synthesized imports both wrong and useless.
+   *
+   * @param source generated source to clean up
+   * @param resolution import bindings electing the surviving imports
+   */
+  private static void stripNonElectedImports(JavaSource<?> source, ImportResolution resolution) {
+    Set<String> elected = new HashSet<>();
+    resolution
+        .getImports()
+        .forEach(
+            value ->
+                elected.add((value.isStatic() ? "static " : "") + value.getFullyQualifiedName()));
+    for (var imp : List.copyOf(source.getImports())) {
+      String rendered = (imp.isStatic() ? "static " : "") + imp.getQualifiedName();
+      if (!elected.contains(rendered)) {
+        source.removeImport(imp);
+      }
+    }
   }
 
   private String formatSource(String rawSource) {
@@ -334,7 +365,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     private void appendInterfaces(
         InterfaceCapableSource<?> source, List<InterfaceName> interfaces) {
       for (InterfaceName value : interfaces) {
-        source.addInterface(JavaSourceRenderer.mapInterfaceToTypeName(value, resolution));
+        String mapped = JavaSourceRenderer.mapInterfaceToTypeName(value, resolution);
+        applyTypePreservingQualification(
+            (Importer<?>) source, source::addInterface, value.getSimpleName(), mapped);
       }
     }
 
@@ -733,7 +766,30 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
 
     private void applySuperType(JavaClassSource source, TypeName superType) {
       if (superType != null) {
-        source.setSuperType(JavaSourceRenderer.mapType(superType, resolution));
+        applyTypePreservingQualification(
+            source,
+            source::setSuperType,
+            superType.getSimpleName(),
+            JavaSourceRenderer.mapType(superType, resolution));
+      }
+    }
+
+    // Roaster's type-aware setters (setSuperType, addInterface) synthesize an exact import for a
+    // qualified type and shorten the reference to the simple name — with automatic import creation
+    // disabled the stripped import would leave a dangling simple name behind. Seeding a same-named
+    // guard import makes Roaster treat the simple name as occupied, so the qualification survives;
+    // the guard import itself is removed right after and would never survive the strip pass.
+    private void applyTypePreservingQualification(
+        Importer<?> source, Consumer<String> applier, String simpleName, String mappedType) {
+      boolean guardNeeded =
+          !environment.getSettings().autoImports() && !mappedType.startsWith(simpleName);
+      String guardImport = "qualificationguard." + simpleName;
+      if (guardNeeded) {
+        source.addImport(guardImport);
+      }
+      applier.accept(mappedType);
+      if (guardNeeded) {
+        source.removeImport(guardImport);
       }
     }
 

@@ -29,6 +29,7 @@ import javax.annotation.processing.ProcessingEnvironment;
 import org.javahelpers.codegen.BackendOptions;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationIssueReporter;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.roaster.RoasterBackend;
@@ -65,9 +66,11 @@ final class CodegenBackendResolver {
     String prefix = deriveOptionPrefix(optionRegistry);
     AnnotationProcessingEnvironment environment =
         new AnnotationProcessingEnvironment(processingEnv, logger, tracker, reporter);
+    BackendOptions backendOptions = scopedBackendOptions(processingEnv, prefix, "roaster");
+    environment.setSettings(GenerationSettings.parse(backendOptions));
     // For now: direct Roaster dependency.
     // #366: classpath detection (Roaster → JavaPoet → built-in lightweight)
-    return new RoasterBackend(environment, scopedBackendOptions(processingEnv, prefix, "roaster"));
+    return new RoasterBackend(environment, backendOptions);
   }
 
   /**
@@ -83,8 +86,9 @@ final class CodegenBackendResolver {
   }
 
   /**
-   * A read-only view of the options below {@code <prefix>.<backendId>.}, with the same precedence
-   * as every other option: system property first, then the compiler argument.
+   * A read-only view of the options below {@code <prefix>.<backendId>.}, falling back to the
+   * processor-wide {@code <prefix>} scope, with the same precedence as every other option: system
+   * property first, then the compiler argument.
    */
   private static BackendOptions scopedBackendOptions(
       ProcessingEnvironment processingEnv, String prefix, String backendId) {
@@ -92,12 +96,22 @@ final class CodegenBackendResolver {
       return BackendOptions.EMPTY;
     }
     return key -> {
-      String fullKey = prefix + "." + backendId + "." + key;
-      String value = System.getProperty(fullKey);
+      // Backend-scoped wins over processor-wide: simplebuilder.roaster.x overrides
+      // simplebuilder.x, so generation-wide options can be shared across backends while a
+      // backend-specific value still takes precedence.
+      String value = lookup(processingEnv, prefix + "." + backendId + "." + key);
       if (value == null) {
-        value = processingEnv.getOptions().get(fullKey);
+        value = lookup(processingEnv, prefix + "." + key);
       }
       return Optional.ofNullable(value).map(String::trim).filter(v -> !v.isEmpty());
     };
+  }
+
+  private static String lookup(ProcessingEnvironment processingEnv, String fullKey) {
+    String value = System.getProperty(fullKey);
+    if (value == null) {
+      value = processingEnv.getOptions().get(fullKey);
+    }
+    return value;
   }
 }
