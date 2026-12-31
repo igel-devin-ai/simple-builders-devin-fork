@@ -1,0 +1,95 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025-2026 Andreas Igel
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+package org.javahelpers.simple.builders.processor.model.core;
+
+import java.util.Set;
+import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
+
+/**
+ * Collision-aware hoisting of snippet imports onto a compilation unit (issue #580).
+ *
+ * <p>In Java imports belong to the compilation unit only, so builder-domain snippet imports are
+ * hoisted onto the unit at assembly time. Compilation-unit imports are authoritative in core's
+ * resolution - two colliding simple names cannot both be imported. The resolution is simple and
+ * deterministic: first wins, and a colliding later import is not added. Nothing is lost by the
+ * skip: typed references to the skipped type are still auto-recognized as candidates by core's
+ * import collection and render qualified inline, exactly as hand-written Java would disambiguate.
+ */
+public final class ImportHoisting {
+
+  private ImportHoisting() {}
+
+  /**
+   * Adds an import to the unit imports unless its simple name is already taken by a different type
+   * or static member.
+   *
+   * @param unitImports the compilation unit's import set
+   * @param candidate the import to hoist
+   */
+  public static void addCollisionAware(
+      Set<ImportStatement> unitImports, ImportStatement candidate) {
+    if (candidate == null || unitImports.contains(candidate)) {
+      return;
+    }
+    if (collides(unitImports, candidate)) {
+      return;
+    }
+    unitImports.add(candidate);
+  }
+
+  private static boolean collides(Set<ImportStatement> unitImports, ImportStatement candidate) {
+    for (ImportStatement existing : unitImports) {
+      if (existing instanceof RegularImport existingRegular
+          && candidate instanceof RegularImport candidateRegular
+          && !existingRegular.isWildcard()
+          && !candidateRegular.isWildcard()
+          && simpleName(existingRegular).equals(simpleName(candidateRegular))
+          && !existingRegular
+              .getType()
+              .getRawQualifiedName()
+              .equals(candidateRegular.getType().getRawQualifiedName())) {
+        return true;
+      }
+      if (existing instanceof StaticImport existingStatic
+          && candidate instanceof StaticImport candidateStatic
+          && !existingStatic.isWildcard()
+          && !candidateStatic.isWildcard()
+          && existingStatic.getMemberName().equals(candidateStatic.getMemberName())
+          && !existingStatic
+              .getType()
+              .getRawQualifiedName()
+              .equals(candidateStatic.getType().getRawQualifiedName())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static String simpleName(RegularImport regularImport) {
+    return regularImport.getType().getSimpleName();
+  }
+}

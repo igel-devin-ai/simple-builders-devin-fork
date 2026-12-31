@@ -195,7 +195,7 @@ public class BuilderDefinitionDto implements CodegenDefinition {
   }
 
   public void addImport(ImportStatement importStatement) {
-    this.imports.add(importStatement);
+    ImportHoisting.addCollisionAware(this.imports, importStatement);
   }
 
   public void addImport(Class<?> clazz) {

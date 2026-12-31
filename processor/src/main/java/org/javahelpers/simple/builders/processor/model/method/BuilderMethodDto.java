@@ -35,11 +35,11 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument.StaticMethodArgument;
 import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /**
@@ -243,7 +243,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    *
    * @param reference static method reference carrying placeholder name, owner type and method name
    */
-  public void addStaticMethodArgument(MethodCodeStaticMethodReference reference) {
+  public void addStaticMethodArgument(StaticMethodArgument reference) {
     codeBlock.addStaticMethodArgument(reference);
   }
 

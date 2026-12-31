@@ -48,6 +48,7 @@ import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
+import org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
@@ -154,10 +155,12 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       // Leave it unset (will use unsetValue() from field initializer)
     }
 
-    // Assemble the block into the core constructor
+    // Assemble the block into the core constructor: the mapper owns the conversion, the snippet
+    // imports are hoisted onto the builder definition - collision-aware, first wins (issue #580)
     MethodCodeDto constructorCode = new MethodCodeDto();
-    codeDto.applyTo(constructorCode);
+    BuilderToGenerationTypeMapper.convertCodeBlock(codeDto, constructorCode);
     constructor.setMethodCodeDto(constructorCode);
+    codeDto.getSnippetImports().forEach(builderDto::addImport);
     String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
     constructor.setJavadoc(
         JavadocDtoBuilder.create()

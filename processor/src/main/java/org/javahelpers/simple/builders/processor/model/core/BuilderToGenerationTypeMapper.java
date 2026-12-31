@@ -33,12 +33,16 @@ import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
+import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
+import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument;
+import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto;
 
 /**
@@ -109,7 +113,7 @@ public class BuilderToGenerationTypeMapper {
     builderDto.getGenerics().forEach(renderingDto::addGenericParameter);
 
     // Copy imports
-    builderDto.getImports().forEach(target::addImport);
+    builderDto.getImports().forEach(i -> ImportHoisting.addCollisionAware(target.getImports(), i));
 
     // Copy class annotations
     builderDto.getClassAnnotations().forEach(renderingDto::addAnnotation);
@@ -190,12 +194,52 @@ public class BuilderToGenerationTypeMapper {
             .build();
 
     // Assemble the builder-domain block into the core method - the one mechanical place where
-    // builder-domain blocks meet core DTOs (issue #580): format, arguments and the snippet
-    // imports are transferred together; core hoists the imports onto the compilation unit.
+    // builder-domain blocks meet core DTOs (issue #580): the mapper converts format and arguments
+    // and hoists the snippet imports onto the compilation unit collision-aware.
     if (classMethod.hasCode()) {
-      classMethod.getCodeBlock().applyTo(method.getMethodCodeDto());
+      applyCodeBlock(classMethod.getCodeBlock(), method.getMethodCodeDto(), target.getImports());
     }
     return method;
+  }
+
+  /**
+   * Maps a builder-domain {@link CodeBlockDto} into a core {@link MethodCodeDto} - format and
+   * arguments - and hoists the snippet imports onto the compilation unit collision-aware (issue
+   * #580): first wins, a colliding later import is skipped, and typed references to it render
+   * qualified through core's resolution.
+   *
+   * @param block the builder-domain block
+   * @param target the core method code to fill
+   * @param unitImports the compilation unit's imports receiving the hoisted snippet imports
+   */
+  public static void applyCodeBlock(
+      CodeBlockDto block, MethodCodeDto target, java.util.Set<ImportStatement> unitImports) {
+    convertCodeBlock(block, target);
+    block
+        .getSnippetImports()
+        .forEach(importStatement -> ImportHoisting.addCollisionAware(unitImports, importStatement));
+  }
+
+  /**
+   * Converts format and arguments of a builder-domain {@link CodeBlockDto} into a core {@link
+   * MethodCodeDto} - the single mapping direction from the builder domain into core, kept here so
+   * the loose coupling holds: the block knows nothing of core, core knows nothing of the block.
+   *
+   * @param block the builder-domain block
+   * @param target the core method code to fill
+   */
+  public static void convertCodeBlock(CodeBlockDto block, MethodCodeDto target) {
+    target.setCodeFormat(block.getCodeFormat());
+    for (CodeBlockArgument argument : block.getCodeArguments()) {
+      if (argument instanceof CodeBlockArgument.StringArgument stringArgument) {
+        target.addArgument(stringArgument.label(), stringArgument.value());
+      } else if (argument instanceof CodeBlockArgument.TypeArgument typeArgument) {
+        target.addArgument(typeArgument.label(), typeArgument.value());
+      } else if (argument instanceof CodeBlockArgument.StaticMethodArgument staticArgument) {
+        target.addArgument(
+            staticArgument.label(), staticArgument.owner(), staticArgument.methodName());
+      }
+    }
   }
 
   /**

@@ -505,7 +505,11 @@ public class BuilderDefinitionCreator {
             builder ->
                 builder
                     .codeFormat("$TrackedValue.unsetValue:T()")
-                    .codeArgumentStaticMethod(MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE))
+                    .codeArgumentStaticMethod(
+                        new org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference(
+                            MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE.label(),
+                            MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE.owner(),
+                            MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE.methodName())))
         .javadoc(field.getJavaDoc())
         .fieldTypeImport("org.javahelpers.simple.builders.core.util", "TrackedValue")
         .fieldTypeImport(field.getFieldType())
