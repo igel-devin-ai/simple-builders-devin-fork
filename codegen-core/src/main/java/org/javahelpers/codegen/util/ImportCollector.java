@@ -254,7 +254,6 @@ public class ImportCollector {
     addJavadocImports(field.getJavadoc(), typePath);
     field.getAnnotations().forEach(annotation -> addAnnotationImports(annotation, typePath));
     addTypeImports(field.getFieldType());
-    field.getFieldTypeImports().forEach(this::addImport);
     addExpressionImports(field.getLiteralInitializer(), typePath);
   }
 
@@ -271,9 +270,9 @@ public class ImportCollector {
   }
 
   /**
-   * Adds imports carried by a code template: its explicit code block imports and the types of its
-   * typed code arguments. Method bodies, constructor bodies and template initializer expressions
-   * all share this shape through {@link CodeTemplateDto}.
+   * Adds imports carried by a code template: the types of its typed code arguments. Method bodies,
+   * constructor bodies and template initializer expressions all share this shape through {@link
+   * CodeTemplateDto}.
    *
    * @param code the code template to analyze, may be null
    */
@@ -281,11 +280,13 @@ public class ImportCollector {
     if (code == null) {
       return;
     }
-    code.getCodeBlockImports().forEach(this::addImport);
     for (MethodCodePlaceholder<?> argument : code.getCodeArguments()) {
       if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
         addTypeImports(typePlaceholder.getValue());
       } else if (argument instanceof MethodCodeStaticMethodReference staticMethodReference) {
+        addImport(
+            new StaticImport(
+                staticMethodReference.getValue(), staticMethodReference.getMethodName()));
         staticMethodUsages.add(
             new StaticMethodUsage(
                 staticMethodReference.getValue(), staticMethodReference.getMethodName(), typePath));

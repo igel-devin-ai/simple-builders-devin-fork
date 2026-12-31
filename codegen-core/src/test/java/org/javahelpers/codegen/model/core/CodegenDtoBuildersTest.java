@@ -183,14 +183,9 @@ class CodegenDtoBuildersTest {
   @Test
   void buildsClassField() {
     ClassFieldDto dto =
-        ClassFieldDtoBuilder.create()
-            .fieldName("names")
-            .fieldType(List.class)
-            .fieldTypeImport(List.class)
-            .build();
+        ClassFieldDtoBuilder.create().fieldName("names").fieldType(List.class).build();
     assertEquals("names", dto.getFieldName());
     assertEquals(TypeName.of(List.class), dto.getFieldType());
-    assertEquals(Set.of(IMPORT), dto.getFieldTypeImports());
   }
 
   @Test
@@ -361,7 +356,6 @@ class CodegenDtoBuildersTest {
         CodeTemplateDtoBuilder.create()
             .codeFormat("return $value:S;")
             .codeArgument(ARGUMENT)
-            .codeBlockImport(List.class)
             .build());
   }
 
@@ -376,7 +370,6 @@ class CodegenDtoBuildersTest {
         JavadocCodeBlockDtoBuilder.create()
             .codeFormat("return $value:S;")
             .codeArgument(ARGUMENT)
-            .codeBlockImport(List.class)
             .build());
   }
 
@@ -416,7 +409,6 @@ class CodegenDtoBuildersTest {
     assertCode(dto.getMethodCodeDto());
     dto.getMethodCodeDto().setCodeFormat("changed");
     dto.getMethodCodeDto().addCodeArgument(new MethodCodeStringPlaceholder("other", "value"));
-    dto.getMethodCodeDto().getCodeBlockImports().clear();
     assertCode(copy.getMethodCodeDto());
   }
 
@@ -439,13 +431,11 @@ class CodegenDtoBuildersTest {
     return MethodCodeDtoBuilder.create()
         .codeFormat("return $value:S;")
         .codeArguments(List.of(ARGUMENT))
-        .codeBlockImports(Set.of(IMPORT))
         .build();
   }
 
   private static void assertCode(CodeTemplateDto dto) {
     assertEquals("return $value:S;", dto.getCodeFormat());
     assertEquals(List.of(ARGUMENT), dto.getCodeArguments());
-    assertEquals(Set.of(IMPORT), dto.getCodeBlockImports());
   }
 }

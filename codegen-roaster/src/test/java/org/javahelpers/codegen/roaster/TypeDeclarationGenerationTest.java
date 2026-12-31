@@ -837,11 +837,9 @@ class TypeDeclarationGenerationTest {
                                         .codeArgumentStaticMethod(
                                             "first.of", "alpha.FirstFactory.of")
                                         .codeArgumentStaticMethod(
-                                            "second.of", "beta.SecondFactory.of")
-                                        .codeBlockImport(
-                                            StaticImport.starImport(
-                                                TypeName.parse("alpha.FirstFactory")))))
+                                            "second.of", "beta.SecondFactory.of")))
                 .build());
+    target.addImport(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")));
 
     String generated = generate(target);
 
@@ -894,14 +892,10 @@ class TypeDeclarationGenerationTest {
                                         .codeArgumentStaticMethod(
                                             "first.of", "alpha.FirstFactory.of")
                                         .codeArgumentStaticMethod(
-                                            "second.of", "beta.SecondFactory.of")
-                                        .codeBlockImport(
-                                            StaticImport.starImport(
-                                                TypeName.parse("alpha.FirstFactory")))
-                                        .codeBlockImport(
-                                            StaticImport.starImport(
-                                                TypeName.parse("beta.SecondFactory")))))
+                                            "second.of", "beta.SecondFactory.of")))
                 .build());
+    target.addImport(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")));
+    target.addImport(StaticImport.starImport(TypeName.parse("beta.SecondFactory")));
 
     String generated = generate(target);
 
@@ -1772,12 +1766,11 @@ class TypeDeclarationGenerationTest {
                         .methodCodeDto(
                             c ->
                                 c.codeFormat(
-                                        "Date date = new Date(0); List<String> list = new ArrayList<>(); Timestamp time = new Timestamp(0);")
-                                    .codeBlockImports(
-                                        RegularImport.starImport("java.util"),
-                                        RegularImport.starImport("java.sql"),
-                                        new RegularImport(java.util.Date.class))))
+                                    "Date date = new Date(0); List<String> list = new ArrayList<>(); Timestamp time = new Timestamp(0);")))
             .buildTarget();
+    target.addImport(RegularImport.starImport("java.util"));
+    target.addImport(RegularImport.starImport("java.sql"));
+    target.addImport(new RegularImport(java.util.Date.class));
     String generated = generate(target);
 
     assertContaining(
@@ -1791,16 +1784,10 @@ class TypeDeclarationGenerationTest {
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Dto")
-            .method(
-                m ->
-                    m.methodName("use")
-                        .methodCodeDto(
-                            c ->
-                                c.codeFormat("Date date = null;")
-                                    .codeBlockImports(
-                                        RegularImport.starImport("java.util"),
-                                        RegularImport.starImport("java.sql"))))
+            .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("Date date = null;")))
             .buildTarget();
+    target.addImport(RegularImport.starImport("java.util"));
+    target.addImport(RegularImport.starImport("java.sql"));
     String generated = generate(target);
 
     assertContaining(generated, "import java.util.*;", "import java.sql.*;");
