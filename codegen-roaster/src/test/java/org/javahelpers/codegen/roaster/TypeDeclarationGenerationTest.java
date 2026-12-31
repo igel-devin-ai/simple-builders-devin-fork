@@ -1480,7 +1480,6 @@ class TypeDeclarationGenerationTest {
         package com.example;
 
         import static alpha.Factory.of;
-
         import alpha.Widget;
 
         class Dto {

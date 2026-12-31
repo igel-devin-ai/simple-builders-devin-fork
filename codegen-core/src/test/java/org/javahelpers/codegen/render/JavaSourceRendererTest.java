@@ -359,16 +359,13 @@ class JavaSourceRendererTest {
   void mapInterfaceToTypeName_rendersSimpleAndParameterized() {
     InterfaceName plain = new InterfaceName("java.util.function", "Supplier");
     assertEquals(
-        "Supplier",
-        JavaSourceRenderer.mapInterfaceToTypeName(
-            plain, importsFor(new TypeName(plain.getPackageName(), plain.getSimpleName()))));
+        "Supplier", JavaSourceRenderer.mapInterfaceToTypeName(plain, importsForInterface(plain)));
 
     InterfaceName generic = new InterfaceName("java.util.function", "Supplier");
     generic.addTypeParameter(TypeName.of(String.class));
     assertEquals(
         "Supplier<String>",
-        JavaSourceRenderer.mapInterfaceToTypeName(
-            generic, importsFor(new TypeName(generic.getPackageName(), generic.getSimpleName()))));
+        JavaSourceRenderer.mapInterfaceToTypeName(generic, importsForInterface(generic)));
   }
 
   @Test
@@ -379,10 +376,7 @@ class JavaSourceRendererTest {
     assertEquals(
         "@Tag Serializable",
         JavaSourceRenderer.mapInterfaceToTypeName(
-            iface,
-            importsFor(
-                new TypeName(iface.getPackageName(), iface.getSimpleName()),
-                annotatedCarrier(marker))));
+            iface, importsForInterface(iface, annotatedCarrier(marker))));
   }
 
   @Test
@@ -968,6 +962,14 @@ class JavaSourceRendererTest {
     return new ImportCollector(target.getTypeName(), SinkProcessingLogger.noop())
         .collectImports(target)
         .generateImportResolution();
+  }
+
+  private static ImportResolution importsForInterface(
+      InterfaceName iface, TypeName... additionalTypes) {
+    TypeName[] types = new TypeName[additionalTypes.length + 1];
+    types[0] = new TypeName(iface.getPackageName(), iface.getSimpleName());
+    System.arraycopy(additionalTypes, 0, types, 1, additionalTypes.length);
+    return importsFor(types);
   }
 
   private static ImportResolution importsForAnnotations(AnnotationDto... annotations) {

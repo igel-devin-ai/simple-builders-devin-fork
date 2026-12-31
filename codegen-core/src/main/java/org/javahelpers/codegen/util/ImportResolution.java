@@ -325,8 +325,7 @@ public final class ImportResolution {
   }
 
   private boolean isSimpleNameReferenceable(String packageName, String qualifiedName) {
-    if (Strings.CI.equals(packageName, "java.lang")
-        || Strings.CI.equals(packageName, facts.unitPackage())) {
+    if (Strings.CI.equalsAny(packageName, "java.lang", facts.unitPackage())) {
       return true;
     }
     for (TypeName declared : facts.declaredUnitTypes()) {
