@@ -619,7 +619,7 @@ public class BuilderDefinitionCreator {
         relevantMethods.add(mth);
         Optional<BuilderFieldDto> maybeField =
             extractFieldFromRelevantSetter(
-                mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+                mth, annotatedType, builderType, context, fieldNameRegistry, ctorFieldNames);
         if (maybeField.isPresent()) {
           processedCount++;
           BuilderFieldDto field = maybeField.get();
@@ -650,6 +650,7 @@ public class BuilderDefinitionCreator {
    */
   private static Optional<BuilderFieldDto> extractFieldFromRelevantSetter(
       ExecutableElement mth,
+      TypeElement annotatedType,
       TypeName builderType,
       BuilderProcessingContext context,
       Map<String, BuilderFieldDto> fieldNameRegistry,
@@ -673,7 +674,8 @@ public class BuilderDefinitionCreator {
       }
       return Optional.empty();
     }
-    return createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+    return createFieldFromSetter(
+        mth, annotatedType, builderType, context, fieldNameRegistry, ctorFieldNames);
   }
 
   /** Logs the addition of a field with its type information. */
@@ -767,6 +769,7 @@ public class BuilderDefinitionCreator {
 
   private static Optional<BuilderFieldDto> createFieldFromSetter(
       ExecutableElement mth,
+      TypeElement annotatedType,
       TypeName builderType,
       BuilderProcessingContext context,
       Map<String, BuilderFieldDto> fieldNameRegistry,
@@ -794,8 +797,15 @@ public class BuilderDefinitionCreator {
     }
 
     VariableElement fieldParameter = parameters.get(0);
-    TypeElement dtoTypeElement = (TypeElement) mth.getEnclosingElement();
+    // inherited generic setters must have their parameter type resolved in the receiver's
+    // declared-type context, otherwise the type variable leaks uncompilable into the builder;
+    // getters are likewise searched on the annotated type, not the declaring base
+    TypeElement dtoTypeElement = annotatedType;
     TypeName dtoType = JavaLangMapper.map2TypeName(dtoTypeElement, context);
+    TypeMirror parameterType = fieldParameter.asType();
+    if (annotatedType != null && annotatedType.asType() instanceof DeclaredType receiver) {
+      parameterType = context.memberParameterType(receiver, mth, 0);
+    }
 
     // Extract only the @param Javadoc for the single setter parameter (if present)
     String fullJavaDoc = context.getDocComment(mth);
@@ -833,15 +843,11 @@ public class BuilderDefinitionCreator {
         resolveFieldNameConflict(fieldName, fieldParameter, fieldNameRegistry, context);
 
     // Pass both original field name (for methods) and final field name (for builder field)
+    FieldDefinition fieldDefinition =
+        new FieldDefinition(
+            fieldName, finalFieldName, javaDocDescription, fieldParameter, parameterType);
     Optional<BuilderFieldDto> result =
-        createFieldDto(
-            fieldName,
-            finalFieldName,
-            javaDocDescription,
-            fieldParameter,
-            dtoType,
-            builderType,
-            context);
+        createFieldDto(fieldDefinition, dtoType, builderType, context);
 
     if (result.isEmpty()) {
       return result;
@@ -885,9 +891,11 @@ public class BuilderDefinitionCreator {
     String finalFieldName = resolveFieldNameConflict(fieldName, param, fieldNameRegistry, context);
 
     // Pass both original field name (for methods) and final field name (for builder field)
+    // constructor parameters are never inherited - their declared type is already correct
+    FieldDefinition fieldDefinition =
+        new FieldDefinition(fieldName, finalFieldName, javaDocDescription, param, param.asType());
     Optional<BuilderFieldDto> result =
-        createFieldDto(
-            fieldName, finalFieldName, javaDocDescription, param, dtoType, builderType, context);
+        createFieldDto(fieldDefinition, dtoType, builderType, context);
 
     if (result.isPresent()) {
       BuilderFieldDto field = result.get();
@@ -1137,6 +1145,20 @@ public class BuilderDefinitionCreator {
   }
 
   /**
+   * The inputs describing the property source element a builder field is created from. Bundled
+   * because constructor parameters and setter parameters funnel through the same creation pipeline
+   * while differing only in where the parameter type comes from: declared for constructors (never
+   * inherited), receiver-substituted for setters (inherited generic setters resolve the type
+   * variable in the annotated type's context).
+   */
+  private record FieldDefinition(
+      String fieldName,
+      String fieldNameInBuilder,
+      String javaDocDescription,
+      VariableElement param,
+      TypeMirror parameterType) {}
+
+  /**
    * Common method to create a BuilderFieldDto with all builder methods (setter, supplier, consumer,
    * helpers).
    *
@@ -1149,30 +1171,30 @@ public class BuilderDefinitionCreator {
    *   <li>Method generation via MethodGeneratorRegistry
    * </ul>
    *
-   * @param fieldName the estimated field name (used for method names)
-   * @param fieldNameInBuilder the builder field name (used for storage, may be renamed)
-   * @param javaDocDescription the javadoc for the field
-   * @param param the parameter element (from constructor or setter)
+   * @param fieldDefinition the property source element inputs - names, javadoc, parameter and its
+   *     type
    * @param dtoType the DTO type containing this field
    * @param builderType the builder type (may include generic type parameters)
    * @param context processing context
    * @return Optional containing the BuilderFieldDto, or empty if field cannot be created
    */
   private static Optional<BuilderFieldDto> createFieldDto(
-      String fieldName,
-      String fieldNameInBuilder,
-      String javaDocDescription,
-      VariableElement param,
+      FieldDefinition fieldDefinition,
       TypeName dtoType,
       TypeName builderType,
       BuilderProcessingContext context) {
-    MethodParameterDto paramDto = map2MethodParameter(param, context);
+    String fieldName = fieldDefinition.fieldName();
+    String fieldNameInBuilder = fieldDefinition.fieldNameInBuilder();
+    String javaDocDescription = fieldDefinition.javaDocDescription();
+    VariableElement param = fieldDefinition.param();
+    TypeMirror parameterType = fieldDefinition.parameterType();
+    MethodParameterDto paramDto = map2MethodParameter(param, parameterType, context);
     if (paramDto == null || dtoType == null) {
       return Optional.empty();
     }
 
     TypeName fieldType = paramDto.getParameterType();
-    TypeMirror fieldTypeMirror = param.asType();
+    TypeMirror fieldTypeMirror = parameterType;
 
     // Framework annotations configure generation and are not copied onto generated code.
     fieldType.getAnnotations().removeIf(BuilderDefinitionCreator::isSkippedCopiedAnnotation);
@@ -1222,7 +1244,10 @@ public class BuilderDefinitionCreator {
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
                     .optional(
-                        JavaLangAnalyser.isOptionalOf(g.getReturnType(), fieldTypeMirror, context))
+                        JavaLangAnalyser.isOptionalOf(
+                            JavaLangAnalyser.resolveReturnType(dtoTypeElement, g, context),
+                            fieldTypeMirror,
+                            context))
                     .build()));
     // Check if field has non-null constraint (annotation or primitive type)
     if (FieldAnnotationExtractor.hasNonNullConstraint(param)
