@@ -278,10 +278,20 @@ public final class JavaLangMapper {
   }
 
   private static TypeName toTypeName(DeclaredType type, TypeMappingContext context) {
+    return toTypeName(type, context, 0);
+  }
+
+  private static TypeName toTypeName(DeclaredType type, TypeMappingContext context, int depth) {
     TypeElement element = (TypeElement) type.asElement();
     if (isNonStaticInnerClass(element)) {
+      if (depth >= MAX_TYPE_ANALYSIS_DEPTH) {
+        throw new IllegalStateException(
+            "Nesting depth of %s exceeds the cap of %d - refusing to analyze further"
+                .formatted(element.getQualifiedName(), MAX_TYPE_ANALYSIS_DEPTH));
+      }
       return new TypeNameNested(
-          extractType(type.getEnclosingType(), context), element.getSimpleName().toString());
+          extractType(type.getEnclosingType(), context, depth + 1),
+          element.getSimpleName().toString());
     }
     return toTypeName(element, context.getPackageName(element));
   }
@@ -630,7 +640,7 @@ public final class JavaLangMapper {
               @Override
               public TypeName visitDeclared(DeclaredType t, Void p) {
                 TypeElement elementOfParameter = (TypeElement) context.asElement(typeOfParameter);
-                TypeName rawType = toTypeName(t, context);
+                TypeName rawType = toTypeName(t, context, depth);
                 if (elementOfParameter.getKind() == ElementKind.ENUM) {
                   rawType.setEnumType(true);
                 }

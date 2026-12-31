@@ -5053,4 +5053,36 @@ class BuilderProcessorTest {
                     """));
     assertThat(compilation).succeeded();
   }
+
+  @Test
+  @org.junit.jupiter.api.Timeout(10)
+  void moderatelyNestedInnerClassTypeCompiles() {
+    // non-static inner classes recurse over the enclosing-type chain in type extraction;
+    // nesting within the depth cap must keep working (issue #590)
+    var compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    public class Outer {
+                      public class Middle {
+                        public class Inner {
+                          private String value;
+                          public String getValue() { return value; }
+                          public void setValue(String value) { this.value = value; }
+                        }
+                      }
+                    }
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "NestedHolderDto",
+                    """
+                        private test.Outer.Middle.Inner inner;
+                        public test.Outer.Middle.Inner getInner() { return inner; }
+                        public void setInner(test.Outer.Middle.Inner inner) { this.inner = inner; }
+                    """));
+    assertThat(compilation).succeeded();
+  }
 }
