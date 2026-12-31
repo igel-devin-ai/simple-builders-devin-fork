@@ -286,7 +286,13 @@ public final class BuilderScopeResolver {
     Optional<ResolvedBuilder> contract =
         validatePublicBuilderContract(builderType, builderTypeName, target.get(), targetTypeName);
     if (contract.isEmpty()) {
-      if (findPublicEmptyBuilderPath(builderType, builderTypeName).isEmpty()) {
+      if (!builderType.getModifiers().contains(Modifier.PUBLIC)) {
+        context.warning(
+            builderType,
+            "Builder '%s' is marked for '%s' but is not public - generated builders reference it from other packages, so the builder is not used",
+            builderType.getQualifiedName(),
+            target.get().getQualifiedName());
+      } else if (findPublicEmptyBuilderPath(builderType, builderTypeName).isEmpty()) {
         context.warning(
             builderType,
             "Builder '%s' is marked for '%s' but offers no public way to create an empty instance (no public no-arg constructor or public static parameterless factory) - the builder is not used",
@@ -328,6 +334,11 @@ public final class BuilderScopeResolver {
       TypeName builderTypeName,
       TypeElement referencedType,
       TypeName referencedTypeName) {
+    if (!builderElement.getModifiers().contains(Modifier.PUBLIC)) {
+      // a non-public builder type is unreachable outside its own package regardless of how public
+      // its members are - generated builders reference it from foreign packages
+      return Optional.empty();
+    }
     Optional<TypeInstantiation> funcForEmptyBuilder =
         findPublicEmptyBuilderPath(builderElement, builderTypeName);
     Optional<ExecutableElement> buildMethod =

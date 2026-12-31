@@ -40,46 +40,6 @@ import org.junit.jupiter.api.Test;
  */
 class MarkedBuilderRecognitionTest {
 
-  private static JavaFileObject consumingDto(String className) {
-    return ProcessorTestUtils.forSource(
-        """
-        package test;
-        import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-        import lib.LibraryDto;
-        @SimpleBuilder
-        public class %s {
-          private LibraryDto referenced;
-          public LibraryDto getReferenced() { return referenced; }
-          public void setReferenced(LibraryDto referenced) { this.referenced = referenced; }
-        }
-        """
-            .formatted(className));
-  }
-
-  private static JavaFileObject libraryDto() {
-    return ProcessorTestUtils.forSource(
-        """
-        package lib;
-        public class LibraryDto { public LibraryDto() {} }
-        """);
-  }
-
-  private static JavaFileObject annotatedMarkedBuilder(String builderName) {
-    return ProcessorTestUtils.forSource(
-        """
-        package lib;
-        import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
-        @BuilderImplementation(forClass = LibraryDto.class)
-        public class %s {
-          private LibraryDto value;
-          public %s() {}
-          public %s(LibraryDto value) { this.value = value; }
-          public LibraryDto build() { return value != null ? value : new LibraryDto(); }
-        }
-        """
-            .formatted(builderName, builderName, builderName));
-  }
-
   @Test
   void annotatedBuilderWithNonDefaultNameIsUsedInOtherBuilders() {
     Compilation compilation =
@@ -239,5 +199,71 @@ class MarkedBuilderRecognitionTest {
     assertTrue(
         compilation.generatedFiles().stream()
             .noneMatch(file -> file.getName().endsWith("DirectDtoBuilder.java")));
+  }
+
+  @Test
+  void packagePrivateBuilderTypeIsRejectedEvenWithPublicMembers() {
+    JavaFileObject packagePrivate =
+        ProcessorTestUtils.forSource(
+            """
+            package lib;
+            import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
+            @BuilderImplementation(forClass = LibraryDto.class)
+            class HiddenFactory {
+              private LibraryDto value;
+              public HiddenFactory() {}
+              public HiddenFactory(LibraryDto value) { this.value = value; }
+              public LibraryDto build() { return value != null ? value : new LibraryDto(); }
+            }
+            """);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(consumingDto("ConsumingDto"), libraryDto(), packagePrivate);
+    assertThat(compilation).succeeded();
+    // even with public members, a package-private builder type is unreachable from generated
+    // builders in other packages - the diagnostic names the missing type visibility
+    assertThat(compilation).hadWarningContainingMatch("is not public");
+    String generated = ProcessorTestUtils.loadGeneratedSource(compilation, "ConsumingDtoBuilder");
+    ProcessorAsserts.assertNotContaining(generated, "HiddenFactory");
+  }
+
+  private static JavaFileObject consumingDto(String className) {
+    return ProcessorTestUtils.forSource(
+        """
+        package test;
+        import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+        import lib.LibraryDto;
+        @SimpleBuilder
+        public class %s {
+          private LibraryDto referenced;
+          public LibraryDto getReferenced() { return referenced; }
+          public void setReferenced(LibraryDto referenced) { this.referenced = referenced; }
+        }
+        """
+            .formatted(className));
+  }
+
+  private static JavaFileObject libraryDto() {
+    return ProcessorTestUtils.forSource(
+        """
+        package lib;
+        public class LibraryDto { public LibraryDto() {} }
+        """);
+  }
+
+  private static JavaFileObject annotatedMarkedBuilder(String builderName) {
+    return ProcessorTestUtils.forSource(
+        """
+        package lib;
+        import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
+        @BuilderImplementation(forClass = LibraryDto.class)
+        public class %s {
+          private LibraryDto value;
+          public %s() {}
+          public %s(LibraryDto value) { this.value = value; }
+          public LibraryDto build() { return value != null ? value : new LibraryDto(); }
+        }
+        """
+            .formatted(builderName, builderName, builderName));
   }
 }
