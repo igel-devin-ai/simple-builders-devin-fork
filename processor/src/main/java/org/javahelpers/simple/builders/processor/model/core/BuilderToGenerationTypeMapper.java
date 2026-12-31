@@ -36,6 +36,7 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -203,7 +204,7 @@ public class BuilderToGenerationTypeMapper {
   }
 
   /**
-   * Maps a builder-domain {@link CodeBlockDto} into a core {@link MethodCodeDto} - format and
+   * Maps a builder-domain {@link CodeBlockDto} into a core {@link CodeTemplateDto} - format and
    * arguments - and hoists the snippet imports onto the compilation unit collision-aware (issue
    * #580): first wins, a colliding later import is skipped, and typed references to it render
    * qualified through core's resolution.
@@ -222,13 +223,13 @@ public class BuilderToGenerationTypeMapper {
 
   /**
    * Converts format and arguments of a builder-domain {@link CodeBlockDto} into a core {@link
-   * MethodCodeDto} - the single mapping direction from the builder domain into core, kept here so
+   * CodeTemplateDto} - the single mapping direction from the builder domain into core, kept here so
    * the loose coupling holds: the block knows nothing of core, core knows nothing of the block.
    *
    * @param block the builder-domain block
    * @param target the core method code to fill
    */
-  public static void convertCodeBlock(CodeBlockDto block, MethodCodeDto target) {
+  public static void convertCodeBlock(CodeBlockDto block, CodeTemplateDto target) {
     target.setCodeFormat(block.getCodeFormat());
     for (CodeBlockArgument argument : block.getCodeArguments()) {
       if (argument instanceof CodeBlockArgument.StringArgument stringArgument) {
