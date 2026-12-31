@@ -308,6 +308,9 @@ public class ImportCollector {
     if (expression.getAnnotation() != null) {
       addAnnotationImports(expression.getAnnotation(), typePath);
     }
+    // array-valued annotation members carry their element expressions; each element recurses
+    // through the same expression import logic
+    expression.getElements().forEach(element -> addExpressionImports(element, typePath));
     addCodeImports(expression.getTemplate(), typePath);
   }
 

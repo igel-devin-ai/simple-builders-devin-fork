@@ -268,12 +268,24 @@ public final class JavaSourceRenderer {
    */
   public static String mapValueExpression(
       ValueExpression expression, ImportResolution resolution, TypePath usageTypePath) {
-    if (expression.getKind() == ValueExpression.Kind.TEMPLATE) {
-      return resolveCodeTemplate(expression.getTemplate(), resolution, usageTypePath);
-    }
-    if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
-      // nested annotations render recursively, including their typed members
-      return mapAnnotation(expression.getAnnotation(), resolution);
+    switch (expression.getKind()) {
+      case TEMPLATE -> {
+        return resolveCodeTemplate(expression.getTemplate(), resolution, usageTypePath);
+      }
+      case ANNOTATION -> {
+        // nested annotations render recursively, including their typed members
+        return mapAnnotation(expression.getAnnotation(), resolution);
+      }
+      case ARRAY -> {
+        // arrays render every element through the same value mapping; braces are kept for
+        // empty and single-element arrays since the element type is unknown here
+        return expression.getElements().stream()
+            .map(element -> mapValueExpression(element, resolution, usageTypePath))
+            .collect(Collectors.joining(", ", "{", "}"));
+      }
+      default -> {
+        // simple value kinds continue below
+      }
     }
     String value =
         expression.getKind() == ValueExpression.Kind.STRING
