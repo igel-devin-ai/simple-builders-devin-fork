@@ -48,6 +48,7 @@ import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
+import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
@@ -107,9 +108,9 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                                 builderDto.getBuildingTargetTypeName(), builderDto.getGenerics())))
             .build();
 
-    // Build constructor code body
-    MethodCodeDto codeDto = new MethodCodeDto();
-    constructor.setMethodCodeDto(codeDto);
+    // Build constructor code body in a builder-domain block; assembled into the core
+    // constructor at the end, with the snippet imports hoisted onto the builder definition
+    CodeBlockDto codeDto = new CodeBlockDto();
     // Initialize fields from instance
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
       String fieldName = field.getFieldNameInBuilder();
@@ -130,7 +131,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                           }
                           """,
                       getterName, fieldName, getterName);
-                  codeDto.addCodeBlockImport(IllegalArgumentException.class);
+                  codeDto.addImport(IllegalArgumentException.class);
                 }
                 if (field.getGetterInfo().optional()) {
                   codeDto.addStaticMethodArgument(
@@ -153,6 +154,10 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       // Leave it unset (will use unsetValue() from field initializer)
     }
 
+    // Assemble the block into the core constructor
+    MethodCodeDto constructorCode = new MethodCodeDto();
+    codeDto.applyTo(constructorCode);
+    constructor.setMethodCodeDto(constructorCode);
     String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
     constructor.setJavadoc(
         JavadocDtoBuilder.create()

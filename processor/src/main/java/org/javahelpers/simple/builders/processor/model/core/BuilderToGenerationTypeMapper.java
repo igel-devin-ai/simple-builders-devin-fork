@@ -36,10 +36,6 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
-import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
-import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
-import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -135,11 +131,11 @@ public class BuilderToGenerationTypeMapper {
             builderDto.getMethods().stream().map(method -> new FieldMethod(null, method)));
     fieldMethods
         .sorted(METHOD_EMISSION_ORDER)
-        .forEach(pair -> renderingDto.addMethod(toMethodDto(pair.method())));
+        .forEach(pair -> renderingDto.addMethod(toMethodDto(pair.method(), target)));
 
     builderDto
         .getNestedTypes()
-        .forEach(nestedType -> renderingDto.addNestedType(toDeclaration(nestedType)));
+        .forEach(nestedType -> renderingDto.addNestedType(toDeclaration(nestedType, target)));
 
     return target;
   }
@@ -154,14 +150,18 @@ public class BuilderToGenerationTypeMapper {
    * @param builderNestedType the generation DTO to map
    * @return a new {@link TypeDeclarationDto} with all rendering fields copied
    */
-  public TypeDeclarationDto toDeclaration(BuilderNestedInterfaceDto builderNestedType) {
+  public TypeDeclarationDto toDeclaration(
+      BuilderNestedInterfaceDto builderNestedType, GenerationTargetDto target) {
     return InterfaceDeclarationDtoBuilder.create()
         .generics(builderNestedType.getGenericParameters())
         .name(builderNestedType.getTypeName())
         .visibility(builderNestedType.getVisibility())
         .javadoc(configuration.shouldGenerateJavaDoc() ? builderNestedType.getJavadoc() : null)
         .annotations(builderNestedType.getAnnotations())
-        .methods(builderNestedType.getMethods().stream().map(this::toMethodDto).toList())
+        .methods(
+            builderNestedType.getMethods().stream()
+                .map(method -> toMethodDto(method, target))
+                .toList())
         .build();
   }
 
@@ -169,13 +169,13 @@ public class BuilderToGenerationTypeMapper {
    * Maps a {@link BuilderMethodDto} to a {@link MethodDto}, enriching the javadoc with the
    * pre-built source description if available.
    *
-   * <p>All rendering-relevant fields are copied. The {@code MethodCodeDto} is shared by reference
-   * (not deep-copied), since the rendering phase only reads from it.
+   * <p>All rendering-relevant fields are copied. The code block content is copied into the core
+   * method (not deep-copied), since the rendering phase only reads from it.
    *
    * @param classMethod the generation DTO to map
    * @return a new {@link MethodDto} with all rendering fields copied
    */
-  private MethodDto toMethodDto(BuilderMethodDto classMethod) {
+  private MethodDto toMethodDto(BuilderMethodDto classMethod, GenerationTargetDto target) {
     MethodDto method =
         MethodDtoBuilder.create()
             .methodName(classMethod.getMethodName())
@@ -189,30 +189,12 @@ public class BuilderToGenerationTypeMapper {
             .genericParameters(classMethod.getGenericParameters())
             .build();
 
-    // Copy method code: set code format, copy all arguments, and preserve explicit code-block
-    // imports
+    // Assemble the builder-domain block into the core method - the one mechanical place where
+    // builder-domain blocks meet core DTOs (issue #580): format, arguments and the snippet
+    // imports are transferred together; core hoists the imports onto the compilation unit.
     if (classMethod.hasCode()) {
-      method.setCode(classMethod.getMethodCodeDto().getCodeFormat());
-      for (MethodCodePlaceholder<?> argument : classMethod.getMethodCodeDto().getCodeArguments()) {
-        if (argument instanceof MethodCodeStringPlaceholder stringPlaceholder) {
-          method.addArgument(stringPlaceholder.getLabel(), stringPlaceholder.getValue());
-        } else if (argument instanceof MethodCodeStaticMethodReference methodReference) {
-          method
-              .getMethodCodeDto()
-              .addArgument(
-                  methodReference.getLabel(),
-                  methodReference.getValue(),
-                  methodReference.getMethodName());
-        } else if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
-          method.addArgument(typePlaceholder.getLabel(), typePlaceholder.getValue());
-        }
-      }
-      method
-          .getMethodCodeDto()
-          .getCodeBlockImports()
-          .addAll(classMethod.getMethodCodeDto().getCodeBlockImports());
+      classMethod.getCodeBlock().applyTo(method.getMethodCodeDto());
     }
-
     return method;
   }
 
