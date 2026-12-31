@@ -151,6 +151,14 @@ public final class BuilderScopeResolver {
       return Optional.empty();
     }
     refreshForConfigurationIfNeeded();
+    // The usage scope is checked ahead of the cache: cached resolutions - including registered
+    // generated builders inserted at registration time - must never leak into a scope that does
+    // not cover the referenced type's package. When the scope is empty, any package is allowed
+    // (backward compatibility). The scope already includes generation-scope packages.
+    String packageName = context.getPackageName(referencedType);
+    if (!usagePackages.isEmpty() && !usagePackages.includes(packageName)) {
+      return Optional.empty();
+    }
     return resolvedBuilderTypes.computeIfAbsent(
         referencedType.getQualifiedName().toString(), fqn -> resolve(referencedType));
   }
@@ -218,7 +226,12 @@ public final class BuilderScopeResolver {
   public void registerGeneratedBuilder(TypeName targetType, TypeName builderType) {
     context.getGeneratedTypes().add(targetType, builderType);
     generatedBuilderNames.add(builderType.getFullQualifiedName());
-    resolvedBuilderTypes.clear();
+    // Build on the resolution cache instead of invalidating it: the contract of a generated
+    // builder is fixed by our generators and independent of configuration, so it can be inserted
+    // directly - overwriting any earlier negative resolution of the same target from a previous
+    // round, when the builder did not exist yet
+    resolvedBuilderTypes.put(
+        targetType.getFullQualifiedName(), Optional.of(generatedBuilderContract(builderType)));
   }
 
   /**
@@ -248,7 +261,11 @@ public final class BuilderScopeResolver {
     markedBuildersByTarget
         .computeIfAbsent(target.get().getQualifiedName().toString(), fqn -> new ArrayList<>())
         .add(builderType);
-    resolvedBuilderTypes.clear();
+    // Only the resolution of this target is affected: a marked builder wins over a suffix-based
+    // candidate that may already be cached from an earlier round. Validation itself stays lazy -
+    // it is configuration-dependent and the precedence against generated or anchored builders is
+    // not decidable at registration time
+    resolvedBuilderTypes.remove(target.get().getQualifiedName().toString());
   }
 
   /**
@@ -304,15 +321,7 @@ public final class BuilderScopeResolver {
       return Optional.empty();
     }
 
-    String packageName = context.getPackageName(referencedType);
     TypeName referencedTypeName = JavaLangMapper.mapToTypeName(referencedType, context);
-
-    // The usage scope determines whether a type is eligible to be referenced as a builder
-    // helper. When empty, any package is allowed (backward compatibility). When set, only
-    // packages in the scope qualify. The scope already includes generation-scope packages.
-    if (!usagePackages.isEmpty() && !usagePackages.includes(packageName)) {
-      return Optional.empty();
-    }
 
     // Types whose builders are generated in the current processing round are trusted
     // immediately — our own generators always produce the builder contract, so no
