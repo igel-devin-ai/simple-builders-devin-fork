@@ -32,6 +32,7 @@ import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 
@@ -46,6 +47,7 @@ public class AnnotationProcessingEnvironment implements GenerationEnvironment {
   private final ProcessingLogger logger;
   private final PerformanceTracker performanceTracker;
   private final GenerationIssueReporter issueReporter;
+  private GenerationSettings settings = GenerationSettings.DEFAULT;
 
   /**
    * Creates a new generation environment.
@@ -65,6 +67,20 @@ public class AnnotationProcessingEnvironment implements GenerationEnvironment {
     this.logger = logger;
     this.performanceTracker = performanceTracker;
     this.issueReporter = issueReporter;
+  }
+
+  /**
+   * Sets the generation-wide settings resolved from the processor options.
+   *
+   * @param settings the generation settings
+   */
+  public void setSettings(GenerationSettings settings) {
+    this.settings = settings;
+  }
+
+  @Override
+  public GenerationSettings getSettings() {
+    return settings;
   }
 
   /**

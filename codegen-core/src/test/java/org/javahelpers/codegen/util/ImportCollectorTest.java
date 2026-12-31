@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -107,14 +108,12 @@ class ImportCollectorTest {
         java.time.Instant
         other.Outer.Inner""",
         fqnsText(collector.generateImportResolution().getImports()));
-    assertEquals(
-        java.util.Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(first);
     target.addImport(second);
     collector.collectImports(target);
-    assertEquals(
-        java.util.Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
+    assertEquals(Set.of(), collector.generateImportResolution().getCollidingSimpleNames());
     assertEquals(
         """
         other.Outer.Inner""",
@@ -1070,9 +1069,21 @@ class ImportCollectorTest {
             .generateImportResolution();
 
     assertEquals(
-        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        ImportResolution.StaticMethodRendering.FULLY_QUALIFIED,
         resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
-        "no exact or star import of alpha.FirstFactory exists, so the owner must qualify");
+        "no exact or star import of alpha.FirstFactory exists and nothing imports the owner type,"
+            + " so only full qualification renders correct java");
+
+    classDef.addImport(new TypeName("alpha", "FirstFactory"));
+    ImportResolution withOwnerImport =
+        new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        withOwnerImport.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "with the owner type imported — as the collector's fallback owner imports arrange in"
+            + " real generation — the reference renders owner-qualified");
   }
 
   /** Multiple star static imports make the simple member name ambiguous. */
@@ -1170,8 +1181,9 @@ class ImportCollectorTest {
             "Factory");
     var collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     ImportResolution empty = collector.generateImportResolution();
-    assertEquals("Factory.of", empty.renderStaticMethodReference(owner, "of"));
-    assertEquals("Factory.", empty.renderStaticMethodReference(owner, ""));
+    // without anything making the owner type referenceable, correct java demands full
+    // qualification: a static member import does not import its owner type
+    assertEquals("lib.Outer.Factory.of", empty.renderStaticMethodReference(owner, "of"));
     var target = classDef("test", "Target");
     target.addImport(new StaticImport(owner, "of"));
     ImportResolution exact =
@@ -1179,7 +1191,7 @@ class ImportCollectorTest {
             .collectImports(target)
             .generateImportResolution();
     assertEquals("of", exact.renderStaticMethodReference(owner, "of"));
-    assertEquals("Factory.other", exact.renderStaticMethodReference(owner, "other"));
+    assertEquals("lib.Outer.Factory.other", exact.renderStaticMethodReference(owner, "other"));
 
     var wildcardTarget = classDef("test", "Target");
     wildcardTarget.addImport(StaticImport.starImport(owner));
@@ -1497,5 +1509,63 @@ class ImportCollectorTest {
     return sortedImportsOf(classDef).stream()
         .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
         .toList();
+  }
+
+  @Test
+  void autoImportsDisabledSuppressesAutoDetectedImports() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("widget").fieldType(TypeName.parse("alpha.Widget")))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(
+                new TypeName("com.example", "Dto"), NOOP_LOGGER, new GenerationSettings(false))
+            .collectImports(classDef)
+            .generateImportResolution();
+
+    assertTrue(
+        resolution.getImports().isEmpty(),
+        "no import is emitted when automatic import creation is disabled");
+    assertTrue(
+        resolution.isFullyQualified(TypeName.parse("alpha.Widget")),
+        "unimported type renders fully qualified");
+  }
+
+  @Test
+  void autoImportsDisabledKeepsUserImportedTypesSimple() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(f -> f.fieldName("widget").fieldType(TypeName.parse("alpha.Widget")))
+            .field(f -> f.fieldName("gadget").fieldType(TypeName.parse("beta.Gadget")))
+            .buildTarget();
+    classDef.addImport(new RegularImport(TypeName.parse("alpha.Widget")));
+    classDef.addImport(RegularImport.starImport("beta"));
+
+    ImportResolution resolution =
+        new ImportCollector(
+                new TypeName("com.example", "Dto"), NOOP_LOGGER, new GenerationSettings(false))
+            .collectImports(classDef)
+            .generateImportResolution();
+
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("alpha.Widget")),
+        "user exact import keeps the simple name");
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("beta.Gadget")),
+        "user wildcard import keeps the simple name");
+    assertTrue(
+        resolution.isFullyQualified(TypeName.parse("gamma.Tool")),
+        "unimported type renders fully qualified");
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("java.lang.Object")),
+        "java.lang stays simple without any import");
+    assertFalse(
+        resolution.isFullyQualified(TypeName.parse("com.example.Other")),
+        "same-package types stay simple without any import");
   }
 }

@@ -40,6 +40,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.javahelpers.codegen.GenerationSettings;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
@@ -105,6 +106,7 @@ public class ImportCollector {
   private final Set<TypeName> starCoveredTypeUsages = new LinkedHashSet<>();
 
   private final ProcessingLogger logger;
+  private final GenerationSettings settings;
 
   // Usage sites are load-bearing for import minimality: whether a hidden member's owner type
   // needs a fallback import depends on whether a usage is actually located inside a hidden
@@ -112,7 +114,7 @@ public class ImportCollector {
   private final List<StaticMethodUsage> staticMethodUsages = new ArrayList<>();
   // Everything the compilation unit declares itself: the base of hiding and shadowing
   // processing. The type index is derived once because resolution looks it up per simple name.
-  private DeclaredMembers declaredMembers = DeclaredMembers.empty();
+  private DeclaredMembers declaredMembers;
 
   private ImportResolution resolution;
 
@@ -123,8 +125,25 @@ public class ImportCollector {
    * @param logger logger receiving debug output for removed or ineffective imports (not null)
    */
   public ImportCollector(TypeName currentType, ProcessingLogger logger) {
+    this(currentType, logger, GenerationSettings.DEFAULT);
+  }
+
+  /**
+   * Creates a new ImportCollector for the specified type with debug diagnostics.
+   *
+   * @param currentType the type of the class being generated
+   * @param logger the logger for debug diagnostics
+   * @param settings generation-wide settings; with automatic import creation disabled only
+   *     user-declared imports of the compilation unit are emitted and every other type or static
+   *     member reference renders qualified — the escape hatch when automatic import creation
+   *     misbehaves
+   */
+  public ImportCollector(
+      TypeName currentType, ProcessingLogger logger, GenerationSettings settings) {
     this.currentType = requireNonNull(currentType, "currentType cannot be null");
     this.logger = requireNonNull(logger, "logger cannot be null");
+    this.settings = settings;
+    this.declaredMembers = DeclaredMembers.empty(currentType.getPackageName());
   }
 
   // ===== stage 1: collection — declarations, code and types to import candidates =====
@@ -138,6 +157,12 @@ public class ImportCollector {
     // redundant exact imports of their package.
     target.getImports().forEach(this::categorizeUserImport);
     declaredMembers = DeclaredMemberCollisionAnalyzer.scan(target);
+    if (!settings.autoImports()) {
+      // No autodetection, nothing to collect: usages never become import candidates, and the
+      // declared-member scan above already carries everything hiding and shadowing need — both
+      // are javac semantics applying to user-declared imports exactly as to detected ones.
+      return this;
+    }
     TypePath basePath = TypePath.base(target.getDeclaration().getName());
     collectDeclarationImports(
         target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()), basePath);
@@ -446,10 +471,10 @@ public class ImportCollector {
    * simple names.
    */
   private ImportResolution resolveImports() {
-    ImportCategories userImports = splitImports(declaredImports);
+    ImportCategories userImports = ImportCategories.split(declaredImports);
     Set<ImportStatement> undeclaredImports = new LinkedHashSet<>(autoDetectedImports);
     undeclaredImports.removeAll(declaredImports);
-    ImportCategories candidates = splitImports(undeclaredImports);
+    ImportCategories candidates = ImportCategories.split(undeclaredImports);
 
     // 1. Keep one exact owner per member so unqualified calls have a deterministic binding.
     Map<String, String> exactOwners = selectExactStaticWinners(candidates, userImports);
@@ -471,14 +496,11 @@ public class ImportCollector {
     candidates.exactStaticImports().removeAll(rootHiddenImports);
     removedStaticImports.addAll(rootHiddenImports);
 
-    // 2. On-demand owners may supply unqualified members only when no exact import binds them.
-    Set<String> wildcardOwners = collectWildcardStaticOwners(candidates, userImports);
-
-    // 3. Losing static references need owner imports when their owner names remain unambiguous.
+    // 2. Losing static references need owner imports when their owner names remain unambiguous.
     Map<TypeName, Set<RegularImport>> fallbackImports =
         collectFallbackOwnerImports(removedStaticImports);
 
-    // 3b. Winners stay effective for outer scopes, but references inside scopes hidden by a
+    // 3. Winners stay effective for outer scopes, but references inside scopes hidden by a
     // declared method render owner-qualified, so their owner must be importable as well. Only
     // usages actually located inside a hidden scope force the fallback owner import.
     for (StaticMethodUsage usage : staticMethodUsages) {
@@ -534,38 +556,10 @@ public class ImportCollector {
         new ImportResolution(
             sortImports(effectiveImports),
             collisions,
-            exactOwners,
-            wildcardOwners,
-            declaredMembers.methods());
+            declaredMembers,
+            ImportCategories.split(effectiveImports));
     logRemovedImports(removedStaticImports, removedTypeImports, rootHiddenImports, result);
     return result;
-  }
-
-  private static ImportCategories splitImports(Set<ImportStatement> imports) {
-    ImportCategories candidates =
-        new ImportCategories(
-            new LinkedHashSet<>(),
-            new LinkedHashSet<>(),
-            new LinkedHashSet<>(),
-            new LinkedHashSet<>());
-    sortImports(imports).forEach(candidate -> addToCandidates(candidates, candidate));
-    return candidates;
-  }
-
-  private static void addToCandidates(ImportCategories candidates, ImportStatement candidate) {
-    if (candidate instanceof StaticImport staticImport) {
-      if (staticImport.isExact()) {
-        candidates.exactStaticImports().add(staticImport);
-      } else {
-        candidates.starStaticImports().add(staticImport);
-      }
-    } else if (candidate instanceof RegularImport regularImport) {
-      if (regularImport.isWildcard()) {
-        candidates.starRegularImports().add(regularImport);
-      } else {
-        candidates.exactRegularImports().add(regularImport);
-      }
-    }
   }
 
   private static Map<String, String> selectExactStaticWinners(
@@ -813,23 +807,6 @@ public class ImportCollector {
                     Collectors.toCollection(LinkedHashSet::new))));
   }
 
-  /**
-   * Collects the owners of star static imports: the binding metadata the resolution needs to decide
-   * whether a member can only come from one owner.
-   *
-   * @param candidates categorized imports of the compilation unit
-   * @param userImports categorized user-declared imports
-   * @return owner qualified names of star static imports
-   */
-  private static Set<String> collectWildcardStaticOwners(
-      ImportCategories candidates, ImportCategories userImports) {
-    Set<StaticImport> imports = new LinkedHashSet<>(userImports.starStaticImports());
-    imports.addAll(candidates.starStaticImports());
-    return imports.stream()
-        .map(value -> value.getType().getRawQualifiedName())
-        .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
-
   // ===== shared helpers =====
 
   static Set<ImportStatement> sortImports(Set<ImportStatement> values) {
@@ -899,17 +876,4 @@ public class ImportCollector {
 
   /** A static method usage with the lexical type path of its usage site, outermost type first. */
   private record StaticMethodUsage(TypeName owner, String memberName, TypePath usageTypePath) {}
-
-  private record ImportCategories(
-      Set<StaticImport> exactStaticImports,
-      Set<StaticImport> starStaticImports,
-      Set<RegularImport> exactRegularImports,
-      Set<RegularImport> starRegularImports) {
-
-    Set<RegularImport> allRegularImports() {
-      Set<RegularImport> all = new LinkedHashSet<>(exactRegularImports);
-      all.addAll(starRegularImports);
-      return all;
-    }
-  }
 }

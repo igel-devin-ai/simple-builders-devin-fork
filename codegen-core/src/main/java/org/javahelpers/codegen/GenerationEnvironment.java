@@ -64,4 +64,14 @@ public interface GenerationEnvironment {
    * @throws IOException if the file cannot be created
    */
   GeneratedSourceFile createSourceFile(CharSequence qualifiedName) throws IOException;
+
+  /**
+   * Generation-wide settings shared by all backends. Implementations override when the processing
+   * environment supplies configured values; the default keeps every feature enabled.
+   *
+   * @return the generation settings
+   */
+  default GenerationSettings getSettings() {
+    return GenerationSettings.DEFAULT;
+  }
 }
