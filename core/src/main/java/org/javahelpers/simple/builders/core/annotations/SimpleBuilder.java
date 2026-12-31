@@ -768,6 +768,20 @@ public @interface SimpleBuilder {
     String jacksonModulePackage() default "";
 
     /**
+     * Fully qualified class name of a custom {@code org.apache.commons.lang3.builder.ToStringStyle}
+     * for the generated {@code toString()}. The class must extend {@code ToStringStyle} and provide
+     * either a {@code public static INSTANCE} field of its own type or a public no-argument
+     * constructor. Consider extending {@code
+     * org.javahelpers.simple.builders.core.util.BuilderToStringStyle} to keep the {@code
+     * TrackedValue} unwrapping. <br>
+     * Default: "" (empty - {@code BuilderToStringStyle} is used) <br>
+     * Compiler option: -Asimplebuilder.toStringStyle
+     *
+     * @return the fully qualified class name of the ToStringStyle
+     */
+    String toStringStyle() default "";
+
+    /**
      * The package generated builder classes are placed in. <br>
      * Useful to collect builders in a central package or to generate a builder for a type whose
      * package is not suitable, e.g. a third-party package.

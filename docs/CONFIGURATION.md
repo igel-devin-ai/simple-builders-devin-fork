@@ -1192,6 +1192,31 @@ PersonDto dto = mapper.readValue(json, PersonDto.class);
 
 ---
 
+#### `toStringStyle`
+
+**Default**: `""` (uses `BuilderToStringStyle`) | **Compiler Option**: `-Asimplebuilder.toStringStyle=com.example.MyStyle`
+
+Fully qualified class name of a custom `org.apache.commons.lang3.builder.ToStringStyle` for the generated `toString()`. The class must extend `ToStringStyle` and be accessible through a `public static INSTANCE` field of its own type or a public no-argument constructor; anything else is a compile error. The generated code uses `INSTANCE` when present, otherwise a `private static final` instance in the builder. With a custom style the generated Javadoc no longer claims that only set fields are included, since the style decides.
+
+Extend `org.javahelpers.simple.builders.core.util.BuilderToStringStyle` to keep the `TrackedValue` unwrapping; its `appendUnsetTrackedValue` hook decides how unset fields render (default: skipped):
+
+```java
+public class VerboseBuilderStyle extends BuilderToStringStyle {
+  public static final VerboseBuilderStyle INSTANCE = new VerboseBuilderStyle();
+
+  @Override
+  protected void appendUnsetTrackedValue(
+      StringBuffer buffer, String fieldName, TrackedValue<?> value, Boolean fullDetail) {
+    super.append(buffer, fieldName, "<unset>", fullDetail);
+  }
+}
+```
+
+**Example**:
+`@SimpleBuilder(options = @SimpleBuilder.Options(toStringStyle = "com.example.VerboseBuilderStyle"))`
+
+---
+
 #### `jacksonModulePackage`
 
 **Default**: `null` (uses package of each processed DTO) | **Compiler Option**: `-Asimplebuilder.jacksonModulePackage=com.your.package`
