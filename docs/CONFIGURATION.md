@@ -986,11 +986,10 @@ this option.
 #### Explicitly marked builders
 
 A hand-written builder can be explicitly marked with
-`@BuilderImplementation(forClass = PersonDto.class)` or by implementing
-`IBuilderBase<PersonDto>`, making the processor recognize it regardless of its
-name — independently of the builder suffix convention. If both markers are
-present they must agree on the target type; a mismatch is reported and the
-builder is not used. Marked builders are validated against the same contract as
+`@BuilderImplementation(forClass = PersonDto.class)`, making the processor
+recognize it regardless of its name — independently of the builder suffix
+convention. This is the same annotation the processor emits on its own
+generated builders. Marked builders are validated against the same contract as
 convention-based ones (empty-instantiation path, parameterless build method,
 prefilling rules); a violation is reported with the missing capability named.
 In precedence they sit between builders anchored inside the target type and

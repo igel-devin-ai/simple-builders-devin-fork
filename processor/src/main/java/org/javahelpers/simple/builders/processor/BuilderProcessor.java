@@ -64,6 +64,7 @@ import org.javahelpers.codegen.processing.CompilerArgumentsReader;
 import org.javahelpers.codegen.processing.ElementCollector;
 import org.javahelpers.codegen.processing.ElementGroups;
 import org.javahelpers.codegen.processing.ProcessorOptionRegistry;
+import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
 import org.javahelpers.simple.builders.core.annotations.IgnoreForBuilderGeneration;
 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder.Template;
 import org.javahelpers.simple.builders.core.annotations.SimpleBuilderFor;
@@ -251,29 +252,52 @@ public class BuilderProcessor
   @Override
   protected ElementGroups findElements(
       Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-    for (Element rootElement : roundEnv.getRootElements()) {
-      registerMarkedBuildersRecursively(rootElement);
+    for (Element marked : roundEnv.getElementsAnnotatedWith(BuilderImplementation.class)) {
+      if (marked instanceof TypeElement type) {
+        context.getBuilderScopeResolver().registerMarkedBuilder(type);
+      }
     }
     return super.findElements(annotations, roundEnv);
   }
 
-  private void registerMarkedBuildersRecursively(Element element) {
-    if (element instanceof TypeElement type) {
-      boolean generatedByUs =
-          type.getAnnotationMirrors().stream()
-              .anyMatch(
-                  mirror ->
-                      mirror
-                          .getAnnotationType()
-                          .toString()
-                          .equals("javax.annotation.processing.Generated"));
-      if (!generatedByUs && context.getBuilderScopeResolver().isMarkedBuilderType(type)) {
-        context.getBuilderScopeResolver().registerMarkedBuilder(type);
-      }
+  /**
+   * Whether generation for the given target is excluded because of explicit builder markers: the
+   * type is itself marked as a builder - builders do not get builders - or a manually written
+   * builder explicitly marked for it exists, the deliberate choice winning over generation. The
+   * cause is reported as a warning in either case, never silently.
+   *
+   * @param target the generation target type
+   * @param reportOnto the element the diagnostic is reported on
+   * @param declaredInHolder the simple name of the @SimpleBuilderFor holder, or null when the
+   *     target itself is the annotated element
+   * @return true when generation must be skipped
+   */
+  private boolean isExcludedForMarkedBuilder(
+      TypeElement target, Element reportOnto, String declaredInHolder) {
+    String origin =
+        declaredInHolder == null
+            ? ""
+            : " declared in @SimpleBuilderFor on '" + declaredInHolder + "'";
+    if (context.getBuilderScopeResolver().isMarkedBuilderType(target)) {
+      context.warning(
+          reportOnto,
+          "skipping '%s'%s - the type is explicitly marked as a builder and builders are excluded from builder generation",
+          target.getQualifiedName(),
+          origin);
+      return true;
     }
-    for (Element enclosed : element.getEnclosedElements()) {
-      registerMarkedBuildersRecursively(enclosed);
+    if (!context
+        .getBuilderScopeResolver()
+        .markedBuildersFor(target.getQualifiedName().toString())
+        .isEmpty()) {
+      context.warning(
+          reportOnto,
+          "skipping '%s'%s - an explicitly marked manual builder exists for it, generation is skipped in its favor",
+          target.getQualifiedName(),
+          origin);
+      return true;
     }
+    return false;
   }
 
   private Optional<CodegenTask<BuilderConfiguration>> planGenerationOfAnnotatedElement(
@@ -289,27 +313,8 @@ public class BuilderProcessor
     if (!context.getBuilderScopeResolver().isInGenerationScope(annotatedElement, config)) {
       return Optional.empty();
     }
-    // A type explicitly marked as a builder is never a generation target - builders do not get
-    // builders, even when annotated with @SimpleBuilder or discovered through package scanning.
     if (annotatedElement instanceof TypeElement annotatedType
-        && context.getBuilderScopeResolver().isMarkedBuilderType(annotatedType)) {
-      context.warning(
-          annotatedElement,
-          "'%s' is explicitly marked as a builder - builders are excluded from builder generation, skipping",
-          annotatedType.getQualifiedName());
-      return Optional.empty();
-    }
-    // A manually written builder explicitly marked for this type wins over generation: the
-    // hand-written implementation is the deliberate choice, generation is skipped in its favor.
-    if (annotatedElement instanceof TypeElement annotatedType
-        && !context
-            .getBuilderScopeResolver()
-            .markedBuildersFor(annotatedType.getQualifiedName().toString())
-            .isEmpty()) {
-      context.warning(
-          annotatedElement,
-          "Generation of builder for '%s' is skipped - an explicitly marked manual builder exists for it",
-          annotatedType.getQualifiedName());
+        && isExcludedForMarkedBuilder(annotatedType, annotatedElement, null)) {
       return Optional.empty();
     }
     String builderPackage = effectiveBuilderPackage(annotatedElement, config);
@@ -382,23 +387,7 @@ public class BuilderProcessor
           target.getQualifiedName(),
           builderPackage);
     }
-    if (context.getBuilderScopeResolver().isMarkedBuilderType(target)) {
-      context.warning(
-          holder,
-          "skipping '%s' declared in @SimpleBuilderFor on '%s' - the type is explicitly marked as a builder and builders are excluded from builder generation",
-          target.getQualifiedName(),
-          holder.getSimpleName());
-      return Optional.empty();
-    }
-    if (!context
-        .getBuilderScopeResolver()
-        .markedBuildersFor(target.getQualifiedName().toString())
-        .isEmpty()) {
-      context.warning(
-          holder,
-          "skipping '%s' declared in @SimpleBuilderFor on '%s' - an explicitly marked manual builder exists for it, generation is skipped in its favor",
-          target.getQualifiedName(),
-          holder.getSimpleName());
+    if (isExcludedForMarkedBuilder(target, holder, holder.getSimpleName().toString())) {
       return Optional.empty();
     }
     TypeName builderName = builderTypeName(target, builderPackage, config);

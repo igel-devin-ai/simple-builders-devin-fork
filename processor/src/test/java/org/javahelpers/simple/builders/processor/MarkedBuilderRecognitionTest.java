@@ -35,8 +35,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Compile-level tests for issue #518: recognition of explicitly marked existing builders via
- * {@code @BuilderImplementation} or {@code IBuilderBase} in the type hierarchy, their validation,
- * precedence and the exclusion of builder types as generation targets.
+ * {@code @BuilderImplementation}, their validation, precedence and the exclusion of builder types
+ * as generation targets.
  */
 class MarkedBuilderRecognitionTest {
 
@@ -97,30 +97,6 @@ class MarkedBuilderRecognitionTest {
   }
 
   @Test
-  void builderBaseImplementationIsRecognizedWithoutAnnotation() {
-    JavaFileObject interfaceMarkedBuilder =
-        ProcessorTestUtils.forSource(
-            """
-            package lib;
-            import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
-            public class InterfaceMarkedBuilder implements IBuilderBase<LibraryDto> {
-              private LibraryDto value;
-              public InterfaceMarkedBuilder() {}
-              public InterfaceMarkedBuilder(LibraryDto value) { this.value = value; }
-              @Override
-              public LibraryDto build() { return value != null ? value : new LibraryDto(); }
-            }
-            """);
-    Compilation compilation =
-        ProcessorTestUtils.createCompiler()
-            .compile(consumingDto("ConsumingDto"), libraryDto(), interfaceMarkedBuilder);
-    assertThat(compilation).succeeded();
-    String generated = ProcessorTestUtils.loadGeneratedSource(compilation, "ConsumingDtoBuilder");
-    ProcessorAsserts.assertContaining(
-        generated, "new InterfaceMarkedBuilder(this.referenced.value())");
-  }
-
-  @Test
   void markedBuilderWinsOverSuffixBasedAccidentalMatch() {
     JavaFileObject suffixCandidate =
         ProcessorTestUtils.forSource(
@@ -144,35 +120,6 @@ class MarkedBuilderRecognitionTest {
     String generated = ProcessorTestUtils.loadGeneratedSource(compilation, "ConsumingDtoBuilder");
     ProcessorAsserts.assertContaining(generated, "new CustomFactory(this.referenced.value())");
     ProcessorAsserts.assertNotContaining(generated, "LibraryDtoBuilder");
-  }
-
-  @Test
-  void contradictingMarkersAreReportedAndBuilderIsNotUsed() {
-    JavaFileObject contradicting =
-        ProcessorTestUtils.forSource(
-            """
-            package lib;
-            import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
-            import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
-            @BuilderImplementation(forClass = LibraryDto.class)
-            public class ContradictingBuilder implements IBuilderBase<OtherDto> {
-              @Override
-              public OtherDto build() { return new OtherDto(); }
-            }
-            """);
-    JavaFileObject otherDto =
-        ProcessorTestUtils.forSource(
-            """
-            package lib;
-            public class OtherDto { public OtherDto() {} }
-            """);
-    Compilation compilation =
-        ProcessorTestUtils.createCompiler()
-            .compile(consumingDto("ConsumingDto"), libraryDto(), otherDto, contradicting);
-    assertThat(compilation).succeeded();
-    assertThat(compilation).hadWarningContainingMatch("contradicting markers");
-    String generated = ProcessorTestUtils.loadGeneratedSource(compilation, "ConsumingDtoBuilder");
-    ProcessorAsserts.assertNotContaining(generated, "ContradictingBuilder");
   }
 
   @Test
@@ -289,8 +236,7 @@ class MarkedBuilderRecognitionTest {
     Compilation compilation =
         ProcessorTestUtils.createCompiler().compile(annotatedTarget, manualBuilder);
     assertThat(compilation).succeeded();
-    assertThat(compilation)
-        .hadWarningContainingMatch("Generation of builder for 'test.DirectDto' is skipped");
+    assertThat(compilation).hadWarningContainingMatch("an explicitly marked manual builder exists");
     assertTrue(
         compilation.generatedFiles().stream()
             .noneMatch(file -> file.getName().endsWith("DirectDtoBuilder.java")));
