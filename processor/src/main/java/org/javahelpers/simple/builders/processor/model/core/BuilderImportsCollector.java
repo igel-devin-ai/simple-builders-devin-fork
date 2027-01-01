@@ -24,7 +24,9 @@
 
 package org.javahelpers.simple.builders.processor.model.core;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -41,12 +43,13 @@ import org.javahelpers.codegen.model.imports.StaticImport;
  * skip: typed references to the skipped type are still auto-recognized as candidates by core's
  * import collection and render qualified inline, exactly as hand-written Java would disambiguate.
  *
- * <p>One collector instance belongs to one compilation unit: it wraps the unit's import set, so
- * imports of different builders can never mix.
+ * <p>One collector instance belongs to one compilation unit. It is self-contained: created empty,
+ * filled through {@link #addCollisionAware(ImportStatement)}, and the collected result is read
+ * through {@link #getImports()} at the end, when the compilation unit is assembled.
  */
 public final class BuilderImportsCollector {
 
-  private final Set<ImportStatement> unitImports;
+  private final Set<ImportStatement> unitImports = new LinkedHashSet<>();
 
   /** Exact regular imports by simple type name, mapping to the raw qualified type name. */
   private final Map<String, String> exactRegularTypes = new HashMap<>();
@@ -54,14 +57,16 @@ public final class BuilderImportsCollector {
   /** Exact static imports by member name, mapping to the raw qualified owner type name. */
   private final Map<String, String> exactStaticMembers = new HashMap<>();
 
+  /** Creates an empty collector. */
+  public BuilderImportsCollector() {}
+
   /**
-   * Creates a collector hoisting into the given compilation-unit import set.
+   * The imports collected so far, in insertion order.
    *
-   * @param unitImports the compilation unit's import set receiving the hoisted imports
+   * @return the collected imports
    */
-  public BuilderImportsCollector(Set<ImportStatement> unitImports) {
-    this.unitImports = unitImports;
-    unitImports.forEach(this::index);
+  public Set<ImportStatement> getImports() {
+    return Collections.unmodifiableSet(unitImports);
   }
 
   /**
@@ -87,12 +92,13 @@ public final class BuilderImportsCollector {
    * instead of a scan of all existing imports.
    */
   private boolean collides(ImportStatement candidate) {
-    if (candidate instanceof RegularImport candidateRegular && !candidateRegular.isWildcard()) {
+    if (candidate.isWildcard()) {
+      return false;
+    } else if (candidate instanceof RegularImport candidateRegular) {
       String existingType = exactRegularTypes.get(simpleName(candidateRegular));
       return existingType != null
           && !existingType.equals(candidateRegular.getType().getRawQualifiedName());
-    }
-    if (candidate instanceof StaticImport candidateStatic && !candidateStatic.isWildcard()) {
+    } else if (candidate instanceof StaticImport candidateStatic) {
       String existingOwner = exactStaticMembers.get(candidateStatic.getMemberName());
       return existingOwner != null
           && !existingOwner.equals(candidateStatic.getType().getRawQualifiedName());

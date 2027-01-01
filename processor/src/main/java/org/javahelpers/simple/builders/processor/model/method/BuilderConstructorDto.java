@@ -24,52 +24,86 @@
 
 package org.javahelpers.simple.builders.processor.model.method;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
-import org.javahelpers.codegen.model.method.ConstructorDto;
+import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.method.MethodParameterDto;
 
 /**
- * A constructor of the generated builder in the builder domain (issue #580): the core shell -
- * visibility, parameters, javadoc, annotations - plus the body authored as builder-domain {@link
- * CodeBlockDto}. The conversion of the body into core method code happens only where the
- * compilation unit is created, in {@code BuilderToGenerationTypeMapper}, so enhancers never touch
- * core method code.
+ * A constructor of the generated builder in the builder domain (issue #580): visibility,
+ * parameters, javadoc and annotations as plain data, plus the body authored as builder-domain
+ * {@link CodeBlockDto}. The mapping into a core constructor happens only where the compilation unit
+ * is created, in {@code BuilderToGenerationTypeMapper}, so enhancers never touch core method code.
  */
 public class BuilderConstructorDto {
 
-  private final ConstructorDto constructor;
+  private final AccessModifier visibility;
+  private final List<MethodParameterDto> parameters;
+  private final JavadocDto javadoc;
+  private final List<AnnotationDto> annotations = new ArrayList<>();
   private final CodeBlockDto codeBlock;
 
   /**
-   * Creates a builder-domain constructor without a body.
+   * Creates a builder-domain constructor.
    *
-   * @param constructor the core constructor shell, carrying visibility, parameters and javadoc
-   */
-  public BuilderConstructorDto(ConstructorDto constructor) {
-    this(constructor, null);
-  }
-
-  /**
-   * Creates a builder-domain constructor with a body.
-   *
-   * @param constructor the core constructor shell, carrying visibility, parameters and javadoc
+   * @param visibility the access modifier of the constructor
+   * @param parameters the constructor parameters
+   * @param javadoc the constructor javadoc, or {@code null} when none
    * @param codeBlock the body authored in the builder domain, or {@code null} for a bodyless
    *     constructor
    */
-  public BuilderConstructorDto(ConstructorDto constructor, CodeBlockDto codeBlock) {
-    this.constructor = constructor;
+  public BuilderConstructorDto(
+      AccessModifier visibility,
+      List<MethodParameterDto> parameters,
+      JavadocDto javadoc,
+      CodeBlockDto codeBlock) {
+    this.visibility = visibility;
+    this.parameters = parameters != null ? new ArrayList<>(parameters) : new ArrayList<>();
+    this.javadoc = javadoc;
     this.codeBlock = codeBlock;
   }
 
   /**
-   * The core constructor shell, without method code.
+   * The access modifier of the constructor.
    *
-   * @return the constructor shell
+   * @return the visibility
    */
-  public ConstructorDto getConstructor() {
-    return constructor;
+  public AccessModifier getVisibility() {
+    return visibility;
+  }
+
+  /**
+   * The constructor parameters.
+   *
+   * @return the parameters
+   */
+  public List<MethodParameterDto> getParameters() {
+    return parameters;
+  }
+
+  /**
+   * The constructor javadoc.
+   *
+   * @return the javadoc, or {@code null} when none
+   */
+  public JavadocDto getJavadoc() {
+    return javadoc;
+  }
+
+  /**
+   * The constructor annotations; the list is mutable so annotations can be contributed during
+   * finalization (for example a deprecation).
+   *
+   * @return the annotations
+   */
+  public List<AnnotationDto> getAnnotations() {
+    return annotations;
   }
 
   /**
@@ -91,20 +125,30 @@ public class BuilderConstructorDto {
     }
     BuilderConstructorDto that = (BuilderConstructorDto) o;
     return new EqualsBuilder()
-        .append(constructor, that.constructor)
+        .append(visibility, that.visibility)
+        .append(parameters, that.parameters)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
         .append(codeBlock, that.codeBlock)
         .isEquals();
   }
 
   @Override
   public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(constructor).append(codeBlock).toHashCode();
+    return new HashCodeBuilder(17, 37)
+        .append(visibility)
+        .append(parameters)
+        .append(javadoc)
+        .append(annotations)
+        .append(codeBlock)
+        .toHashCode();
   }
 
   @Override
   public String toString() {
     return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
-        .append("constructor", constructor)
+        .append("visibility", visibility)
+        .append("parameters", parameters)
         .append("codeBlock", codeBlock)
         .toString();
   }

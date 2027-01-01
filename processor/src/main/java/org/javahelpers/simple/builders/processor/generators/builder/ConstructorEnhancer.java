@@ -96,7 +96,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
   /** Creates the from-instance constructor. */
   protected BuilderConstructorDto createFromInstanceConstructor(BuilderDefinitionDto builderDto) {
     String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
-    BuilderConstructorDtoBuilder constructor =
+    BuilderConstructorDtoBuilder constructorBuildee =
         BuilderConstructorDtoBuilder.create()
             .visibility(builderDto.getConfiguration().getBuilderConstructorAccess())
             .parameter(
@@ -158,7 +158,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       // Leave it unset (will use unsetValue() from field initializer)
     }
 
-    return constructor.codeBlock(codeDto).build();
+    return constructorBuildee.codeBlock(codeDto).build();
   }
 
   private static void addGetterOnlyUncopyableProperties(

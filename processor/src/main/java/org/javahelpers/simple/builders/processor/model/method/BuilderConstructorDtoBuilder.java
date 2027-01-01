@@ -21,22 +21,28 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
+
 package org.javahelpers.simple.builders.processor.model.method;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 
 /**
- * Builder for {@link BuilderConstructorDto}: the constructor shell is authored through the core
- * constructor builder underneath, while the body stays a builder-domain {@link CodeBlockDto} -
- * enhancers never assemble core method code themselves (issue #580).
+ * Builder for {@link BuilderConstructorDto}: visibility, parameters and javadoc are plain data of
+ * the builder domain, while the body stays a builder-domain {@link CodeBlockDto} - enhancers never
+ * assemble core method code themselves (issue #580).
  */
 public class BuilderConstructorDtoBuilder {
 
-  private final ConstructorDtoBuilder shell = ConstructorDtoBuilder.create();
+  private AccessModifier visibility;
+  private final List<MethodParameterDto> parameters = new ArrayList<>();
+  private JavadocDto javadoc;
   private CodeBlockDto codeBlock;
 
   private BuilderConstructorDtoBuilder() {}
@@ -57,7 +63,7 @@ public class BuilderConstructorDtoBuilder {
    * @return this builder
    */
   public BuilderConstructorDtoBuilder visibility(AccessModifier visibility) {
-    shell.visibility(visibility);
+    this.visibility = visibility;
     return this;
   }
 
@@ -68,7 +74,9 @@ public class BuilderConstructorDtoBuilder {
    * @return this builder
    */
   public BuilderConstructorDtoBuilder parameter(Consumer<MethodParameterDtoBuilder> consumer) {
-    shell.parameter(consumer);
+    MethodParameterDtoBuilder parameterBuilder = MethodParameterDtoBuilder.create();
+    consumer.accept(parameterBuilder);
+    this.parameters.add(parameterBuilder.build());
     return this;
   }
 
@@ -79,7 +87,9 @@ public class BuilderConstructorDtoBuilder {
    * @return this builder
    */
   public BuilderConstructorDtoBuilder javadoc(Consumer<JavadocDtoBuilder> consumer) {
-    shell.javadoc(consumer);
+    JavadocDtoBuilder javadocBuilder = JavadocDtoBuilder.create();
+    consumer.accept(javadocBuilder);
+    this.javadoc = javadocBuilder.build();
     return this;
   }
 
@@ -97,9 +107,9 @@ public class BuilderConstructorDtoBuilder {
   /**
    * Builds the builder-domain constructor.
    *
-   * @return the constructor with its shell and builder-domain body
+   * @return the constructor with its data and builder-domain body
    */
   public BuilderConstructorDto build() {
-    return new BuilderConstructorDto(shell.build(), codeBlock);
+    return new BuilderConstructorDto(visibility, parameters, javadoc, codeBlock);
   }
 }
