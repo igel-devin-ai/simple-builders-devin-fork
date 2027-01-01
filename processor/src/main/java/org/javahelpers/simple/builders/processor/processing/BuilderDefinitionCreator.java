@@ -49,10 +49,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
-import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -70,10 +68,8 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.method.BuilderClassFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
-import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
 import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /** Class for creating a specific BuilderDefinitionDto for an annotated DTO class. */
@@ -176,26 +172,19 @@ public class BuilderDefinitionCreator {
       BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
     context.debugStartOperation("Finalizing builder definition");
 
-    // 1. Convert BuilderFieldDto → ClassFieldDto
-    for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
-      builderDto.addClassField(convertToClassField(field));
-    }
-
-    // 2. Set origin info on BuilderMethodDto for javadoc enrichment
+    // 1. Set origin info on BuilderMethodDto for javadoc enrichment
     setConstructorOriginInfo(builderDto);
     addSetterOriginInfo(builderDto);
 
-    // 3. Builder-specific conflict resolution: resolve by priority, log with field origin
+    // 2. Builder-specific conflict resolution: resolve by priority, log with field origin
     resolveMethodConflicts(builderDto, context);
 
-    // 4. Set class access modifier
+    // 3. Set class access modifier
     builderDto.setClassAccessModifier(builderDto.getConfiguration().getBuilderAccess());
 
     context.debugEndOperation(
-        "Finalized: %d class fields, %d builder-level methods, %d constructors",
-        builderDto.getClassFields().size(),
-        builderDto.getMethods().size(),
-        builderDto.getConstructors().size());
+        "Finalized: %d builder-level methods, %d constructors",
+        builderDto.getMethods().size(), builderDto.getConstructors().size());
   }
 
   /**
@@ -486,31 +475,6 @@ public class BuilderDefinitionCreator {
     String qualifiedName = annotation.getAnnotationType().getFullQualifiedName();
     return qualifiedName.startsWith("org.javahelpers.simple.builders.")
         || SKIPPED_COPIED_ANNOTATIONS.contains(qualifiedName);
-  }
-
-  /**
-   * Converts a BuilderFieldDto to a builder-domain class field for rendering.
-   *
-   * @param field the field DTO to convert
-   * @return the builder-domain class field DTO
-   */
-  private static BuilderClassFieldDto convertToClassField(BuilderFieldDto field) {
-    // the tracked-value initializer is authored in the builder domain (issue #580): conversion
-    // into the core template and hoisting of its snippet imports happen only where the
-    // compilation unit is created, in the mapper
-    CodeBlockDto initializer = new CodeBlockDto();
-    initializer.setCodeFormat("$TrackedValue.unsetValue:T()");
-    initializer.addStaticMethodArgument(MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE);
-    return new BuilderClassFieldDto(
-        ClassFieldDtoBuilder.create()
-            .fieldName(field.getFieldNameInBuilder())
-            .fieldTypeGeneric(
-                new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
-                field.getFieldType())
-            .visibility(AccessModifier.PRIVATE)
-            .javadoc(field.getJavaDoc())
-            .build(),
-        initializer);
   }
 
   /** Initializes the builder definition with package, class name, and generics. */

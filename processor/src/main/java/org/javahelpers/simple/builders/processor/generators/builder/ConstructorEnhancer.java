@@ -36,9 +36,6 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
-import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.ConstructorDto;
-import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
@@ -48,6 +45,7 @@ import org.javahelpers.simple.builders.processor.generators.util.MethodGenerator
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
@@ -89,18 +87,17 @@ public class ConstructorEnhancer implements BuilderEnhancer {
   /** Creates the empty constructor. */
   protected BuilderConstructorDto createEmptyConstructor(BuilderDefinitionDto builderDto) {
     String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
-    return new BuilderConstructorDto(
-        ConstructorDtoBuilder.create()
-            .visibility(builderDto.getConfiguration().getBuilderConstructorAccess())
-            .javadoc(
-                j -> j.description("Empty constructor of builder for {@code %s}.", targetFullName))
-            .build());
+    return BuilderConstructorDtoBuilder.create()
+        .visibility(builderDto.getConfiguration().getBuilderConstructorAccess())
+        .javadoc(j -> j.description("Empty constructor of builder for {@code %s}.", targetFullName))
+        .build();
   }
 
   /** Creates the from-instance constructor. */
   protected BuilderConstructorDto createFromInstanceConstructor(BuilderDefinitionDto builderDto) {
-    ConstructorDto constructor =
-        ConstructorDtoBuilder.create()
+    String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
+    BuilderConstructorDtoBuilder constructor =
+        BuilderConstructorDtoBuilder.create()
             .visibility(builderDto.getConfiguration().getBuilderConstructorAccess())
             .parameter(
                 el ->
@@ -108,10 +105,15 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                         .parameterTypeName(
                             MethodGeneratorUtil.createGenericTypeName(
                                 builderDto.getBuildingTargetTypeName(), builderDto.getGenerics())))
-            .build();
+            .javadoc(
+                j ->
+                    j.description(
+                            "Initialisation of builder for {@code %s} by a instance.",
+                            targetFullName)
+                        .param("instance", "object instance for initialisiation"));
 
-    // Build constructor code body in a builder-domain block; assembled into the core
-    // constructor at the end, with the snippet imports hoisted onto the builder definition
+    // Build constructor code body in a builder-domain block; conversion into core method code
+    // and hoisting of the snippet imports happen in the mapper at assembly time (issue #580)
     CodeBlockDto codeDto = new CodeBlockDto();
     // Initialize fields from instance
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
@@ -156,16 +158,7 @@ public class ConstructorEnhancer implements BuilderEnhancer {
       // Leave it unset (will use unsetValue() from field initializer)
     }
 
-    String targetFullName = builderDto.getBuildingTargetTypeName().getFullQualifiedName();
-    constructor.setJavadoc(
-        JavadocDtoBuilder.create()
-            .description("Initialisation of builder for {@code %s} by a instance.", targetFullName)
-            .param("instance", "object instance for initialisiation")
-            .build());
-
-    // the body stays in the builder domain: conversion into core method code and hoisting of the
-    // snippet imports happen only where the compilation unit is created, in the mapper (#580)
-    return new BuilderConstructorDto(constructor, codeDto);
+    return constructor.codeBlock(codeDto).build();
   }
 
   private static void addGetterOnlyUncopyableProperties(

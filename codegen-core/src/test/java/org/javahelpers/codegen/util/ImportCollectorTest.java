@@ -713,18 +713,23 @@ class ImportCollectorTest {
             .packageName("test")
             .name("Target")
             .field(f -> f.fieldName("when").fieldType(TypeName.of(java.util.Date.class)))
+            .field(f -> f.fieldName("stamp").fieldType(TypeName.of(java.sql.Date.class)))
             .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("return;")))
-            .importStatement(new RegularImport(java.sql.Date.class))
+            .importStatement(RegularImport.starImport("java.sql"))
             .buildTarget();
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
             .generateImportResolution();
 
+    assertFalse(
+        resolution.isFullyQualified(TypeName.of(java.sql.Date.class)),
+        "the star-covered java.sql.Date binds the simple name through the wildcard");
     assertTrue(
         resolution.isFullyQualified(TypeName.of(java.util.Date.class)),
-        "the auto-detected java.util.Date loses the simple name to the user-imported java.sql.Date"
-            + " and no star import covers java.util, so the reference must be fully qualified");
+        "the star-covered occupant drops the competing auto-detected exact import of"
+            + " java.util.Date, and no star import covers java.util, so it must be fully"
+            + " qualified");
   }
 
   @Test

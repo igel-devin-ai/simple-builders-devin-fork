@@ -24,6 +24,8 @@
 
 package org.javahelpers.simple.builders.processor.model.core;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
@@ -46,6 +48,12 @@ public final class BuilderImportsCollector {
 
   private final Set<ImportStatement> unitImports;
 
+  /** Exact regular imports by simple type name, mapping to the raw qualified type name. */
+  private final Map<String, String> exactRegularTypes = new HashMap<>();
+
+  /** Exact static imports by member name, mapping to the raw qualified owner type name. */
+  private final Map<String, String> exactStaticMembers = new HashMap<>();
+
   /**
    * Creates a collector hoisting into the given compilation-unit import set.
    *
@@ -53,6 +61,7 @@ public final class BuilderImportsCollector {
    */
   public BuilderImportsCollector(Set<ImportStatement> unitImports) {
     this.unitImports = unitImports;
+    unitImports.forEach(this::index);
   }
 
   /**
@@ -69,34 +78,35 @@ public final class BuilderImportsCollector {
       return;
     }
     unitImports.add(candidate);
+    index(candidate);
   }
 
+  /**
+   * Collision lookup is indexed: the simple names of exact type imports and the member names of
+   * exact static imports are held in insertion order, so each addition is a constant-time check
+   * instead of a scan of all existing imports.
+   */
   private boolean collides(ImportStatement candidate) {
-    for (ImportStatement existing : unitImports) {
-      if (existing instanceof RegularImport existingRegular
-          && candidate instanceof RegularImport candidateRegular
-          && !existingRegular.isWildcard()
-          && !candidateRegular.isWildcard()
-          && simpleName(existingRegular).equals(simpleName(candidateRegular))
-          && !existingRegular
-              .getType()
-              .getRawQualifiedName()
-              .equals(candidateRegular.getType().getRawQualifiedName())) {
-        return true;
-      }
-      if (existing instanceof StaticImport existingStatic
-          && candidate instanceof StaticImport candidateStatic
-          && !existingStatic.isWildcard()
-          && !candidateStatic.isWildcard()
-          && existingStatic.getMemberName().equals(candidateStatic.getMemberName())
-          && !existingStatic
-              .getType()
-              .getRawQualifiedName()
-              .equals(candidateStatic.getType().getRawQualifiedName())) {
-        return true;
-      }
+    if (candidate instanceof RegularImport candidateRegular && !candidateRegular.isWildcard()) {
+      String existingType = exactRegularTypes.get(simpleName(candidateRegular));
+      return existingType != null
+          && !existingType.equals(candidateRegular.getType().getRawQualifiedName());
+    }
+    if (candidate instanceof StaticImport candidateStatic && !candidateStatic.isWildcard()) {
+      String existingOwner = exactStaticMembers.get(candidateStatic.getMemberName());
+      return existingOwner != null
+          && !existingOwner.equals(candidateStatic.getType().getRawQualifiedName());
     }
     return false;
+  }
+
+  private void index(ImportStatement statement) {
+    if (statement instanceof RegularImport regular && !regular.isWildcard()) {
+      exactRegularTypes.putIfAbsent(simpleName(regular), regular.getType().getRawQualifiedName());
+    } else if (statement instanceof StaticImport staticImport && !staticImport.isWildcard()) {
+      exactStaticMembers.putIfAbsent(
+          staticImport.getMemberName(), staticImport.getType().getRawQualifiedName());
+    }
   }
 
   private static String simpleName(RegularImport regularImport) {
