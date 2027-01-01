@@ -112,10 +112,12 @@ public class BuilderToGenerationTypeMapper {
     BuilderImportsCollector importsCollector = new BuilderImportsCollector(target.getImports());
 
     // backing fields are a pure mechanical derivation from the builder fields, authored and
-    // converted here where the compilation unit is created (issue #580)
+    // converted here where the compilation unit is created (issue #580); custom fields
+    // contributed by enhancers pass through behind them
     builderDto.getAllFieldsForBuilder().stream()
         .map(field -> toBackingClassField(field, importsCollector))
         .forEach(renderingDto::addField);
+    builderDto.getClassFields().forEach(renderingDto::addField);
 
     builderDto.getConstructors().stream()
         .map(constructor -> toRenderingConstructor(constructor, importsCollector))
