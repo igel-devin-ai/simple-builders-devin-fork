@@ -25,6 +25,7 @@
 package org.javahelpers.simple.builders.processor.model.method;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
@@ -97,13 +98,22 @@ public class BuilderConstructorDto {
   }
 
   /**
-   * The constructor annotations; the list is mutable so annotations can be contributed during
-   * finalization (for example a deprecation).
+   * The constructor annotations.
    *
    * @return the annotations
    */
   public List<AnnotationDto> getAnnotations() {
-    return annotations;
+    return Collections.unmodifiableList(annotations);
+  }
+
+  /**
+   * Adds an annotation to the constructor, used when finalization contributes one (for example a
+   * deprecation).
+   *
+   * @param annotation the annotation to add
+   */
+  public void addAnnotation(AnnotationDto annotation) {
+    annotations.add(annotation);
   }
 
   /**

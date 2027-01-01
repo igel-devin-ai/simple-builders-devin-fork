@@ -103,8 +103,8 @@ public class BuilderToGenerationTypeMapper {
     renderingDto.setSuperType(builderDto.getSuperType());
     renderingDto.setJavadoc(
         configuration.shouldGenerateJavaDoc() ? builderDto.getClassJavadoc() : null);
-    // one collector per compilation unit, threading every hoisting operation of this unit (#580);
-    // it is filled during assembly and its content lands on the unit at the end
+    // one collector per compilation unit, threading every hoisting operation of this unit
+    // (issue #580) - filled during assembly, its content lands on the unit at the end
     BuilderImportsCollector importsCollector = new BuilderImportsCollector();
 
     builderDto.getClassFields().forEach(renderingDto::addField);
@@ -342,11 +342,12 @@ public class BuilderToGenerationTypeMapper {
    * @return the class field ready for rendering
    */
   /**
-   * Returns the rendering constructor for the given builder-domain constructor, converting its body
-   * into core method code and clearing its Javadoc when Javadoc generation is disabled.
+   * Maps the given builder-domain constructor into a core constructor - visibility, parameters,
+   * annotations and javadoc - converting its builder-domain body into core method code here, where
+   * the compilation unit is created (issue #580).
    *
    * @param builderConstructor the source constructor in the builder domain
-   * @param target the compilation unit receiving the hoisted snippet imports
+   * @param importsCollector the compilation unit's collector receiving the hoisted snippet imports
    * @return the constructor ready for rendering
    */
   private ConstructorDto toRenderingConstructor(

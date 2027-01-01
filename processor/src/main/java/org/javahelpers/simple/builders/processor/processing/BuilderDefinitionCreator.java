@@ -1473,7 +1473,7 @@ public class BuilderDefinitionCreator {
 
     // Annotate constructors (factory entry points)
     for (BuilderConstructorDto constructor : builderDto.getConstructors()) {
-      constructor.getAnnotations().add(deprecated);
+      constructor.addAnnotation(deprecated);
       addDeprecatedJavadoc(constructor.getJavadoc(), deprecatedJavaDoc);
     }
 

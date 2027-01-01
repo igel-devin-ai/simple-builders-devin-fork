@@ -57,9 +57,6 @@ public final class BuilderImportsCollector {
   /** Exact static imports by member name, mapping to the raw qualified owner type name. */
   private final Map<String, String> exactStaticMembers = new HashMap<>();
 
-  /** Creates an empty collector. */
-  public BuilderImportsCollector() {}
-
   /**
    * The imports collected so far, in insertion order.
    *

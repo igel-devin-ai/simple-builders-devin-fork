@@ -228,7 +228,7 @@ public class CodeBlockDto {
    * @return the import set, hoisted onto the compilation unit at assembly time
    */
   public Set<ImportStatement> getSnippetImports() {
-    return Collections.unmodifiableSet(snippetImports);
+    return Collections.unmodifiableSet(new LinkedHashSet<>(snippetImports));
   }
 
   /**
