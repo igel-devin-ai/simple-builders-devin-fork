@@ -35,8 +35,6 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.expression.ValueExpression;
-import org.javahelpers.codegen.model.imports.ImportStatement;
-import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -72,7 +70,6 @@ class CodegenDtoBuildersTest {
           .annotationType(Deprecated.class)
           .member("since", "\"1\"")
           .build();
-  private static final ImportStatement IMPORT = new RegularImport(List.class);
   private static final MethodCodePlaceholder<?> ARGUMENT =
       new MethodCodeStringPlaceholder("value", "message");
 

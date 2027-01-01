@@ -49,8 +49,6 @@ public class CodeTemplateDto {
   /** List of placeholders in CodeFormat. Containing dynamic values too. */
   private final List<MethodCodePlaceholder<?>> codeArguments = new ArrayList<>();
 
-  /** Types used in the code body that aren't covered by arguments. */
-
   /**
    * Appends additional code to the existing code format with string formatting support.
    *
