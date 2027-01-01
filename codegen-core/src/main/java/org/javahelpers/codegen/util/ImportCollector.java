@@ -284,9 +284,6 @@ public class ImportCollector {
       if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
         addTypeImports(typePlaceholder.getValue());
       } else if (argument instanceof MethodCodeStaticMethodReference staticMethodReference) {
-        addImport(
-            new StaticImport(
-                staticMethodReference.getValue(), staticMethodReference.getMethodName()));
         staticMethodUsages.add(
             new StaticMethodUsage(
                 staticMethodReference.getValue(), staticMethodReference.getMethodName(), typePath));
@@ -474,6 +471,11 @@ public class ImportCollector {
   private ImportResolution resolveImports() {
     ImportCategories userImports = ImportCategories.split(declaredImports);
     Set<ImportStatement> undeclaredImports = new LinkedHashSet<>(autoDetectedImports);
+    // static method references are auto-recognized through their usages: each usage is a candidate
+    // exact static import, entering winner selection like any auto-detected import
+    for (StaticMethodUsage usage : staticMethodUsages) {
+      undeclaredImports.add(new StaticImport(usage.owner(), usage.memberName()));
+    }
     undeclaredImports.removeAll(declaredImports);
     ImportCategories candidates = ImportCategories.split(undeclaredImports);
 

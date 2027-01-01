@@ -225,10 +225,19 @@ public class CodeBlockDto {
    * The imports the snippet needs beyond auto-recognized typed references, including the static
    * imports of method-reference placeholders.
    *
-   * @return the mutable import set, hoisted onto the compilation unit at assembly time
+   * @return the import set, hoisted onto the compilation unit at assembly time
    */
   public Set<ImportStatement> getSnippetImports() {
-    return snippetImports;
+    return Collections.unmodifiableSet(snippetImports);
+  }
+
+  /**
+   * Merges all snippet imports of another block into this one, used when a block is copied.
+   *
+   * @param imports the imports to merge
+   */
+  public void addAllSnippetImports(Set<ImportStatement> imports) {
+    snippetImports.addAll(imports);
   }
 
   /**
@@ -236,7 +245,7 @@ public class CodeBlockDto {
    * custom generators: the reference is added as argument and its static import is tracked in the
    * snippet imports.
    *
-   * @param reference the static method reference
+   * @param argument the static method reference
    * @return this block for chaining
    */
   public CodeBlockDto codeArgumentStaticMethod(StaticMethodArgument argument) {

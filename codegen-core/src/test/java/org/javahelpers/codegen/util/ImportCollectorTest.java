@@ -120,10 +120,7 @@ class ImportCollectorTest {
     GenerationTargetDto target = classDef("test", "Target");
     target.addImport(new TypeNameWildcard());
     target.addImport(INSTANT_EXTENDS_WILDCARD);
-    String expected =
-        """
-        java.time.Instant""";
-    assertEquals(expected, fqnsText(target.getImports()));
+    assertEquals("java.time.Instant", fqnsText(target.getImports()));
   }
 
   @Test
@@ -135,10 +132,7 @@ class ImportCollectorTest {
             .importType(new TypeNameWildcard())
             .importType(INSTANT_EXTENDS_WILDCARD)
             .buildTarget();
-    String expected =
-        """
-        java.time.Instant""";
-    assertEquals(expected, fqnsText(target.getImports()));
+    assertEquals("java.time.Instant", fqnsText(target.getImports()));
   }
 
   @Test
@@ -718,10 +712,10 @@ class ImportCollectorTest {
         ClassDeclarationDtoBuilder.create()
             .packageName("test")
             .name("Target")
+            .field(f -> f.fieldName("when").fieldType(TypeName.of(java.util.Date.class)))
             .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("return;")))
+            .importStatement(new RegularImport(java.sql.Date.class))
             .buildTarget();
-    target.addImport(new RegularImport(java.sql.Date.class));
-    target.addImport(new RegularImport(java.util.Date.class));
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
@@ -729,7 +723,8 @@ class ImportCollectorTest {
 
     assertTrue(
         resolution.isFullyQualified(TypeName.of(java.util.Date.class)),
-        "without a star import of the package the collision loser must be fully qualified");
+        "the auto-detected java.util.Date loses the simple name to the user-imported java.sql.Date"
+            + " and no star import covers java.util, so the reference must be fully qualified");
   }
 
   @Test
@@ -806,8 +801,8 @@ class ImportCollectorTest {
                                     .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
                                     .codeArgumentStaticMethod(
                                         "second.of", "beta.SecondFactory.of")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
             .buildTarget();
-    classDef.addImport(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")));
 
     // the wildcard import remains effective for raw code blocks; rendering no longer infers
     // unqualified usage from it because the explicit resolution decides per reference
@@ -937,8 +932,8 @@ class ImportCollectorTest {
                             c ->
                                 c.codeFormat("$first.of:T();")
                                     .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
             .buildTarget();
-    classDef.addImport(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")));
     ImportResolution resolution =
         new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
             .collectImports(classDef)
@@ -957,8 +952,8 @@ class ImportCollectorTest {
             .packageName("com.example")
             .name("Dto")
             .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("noop();")))
+            .importStatement(StaticImport.starImport(TypeName.parse("beta.SecondFactory")))
             .buildTarget();
-    classDef.addImport(StaticImport.starImport(TypeName.parse("beta.SecondFactory")));
 
     ImportResolution resolution =
         new ImportCollector(new TypeName("com.example", "Dto"), NOOP_LOGGER)
@@ -991,9 +986,9 @@ class ImportCollectorTest {
             .packageName("com.example")
             .name("Dto")
             .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("use();")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
+            .importStatement(StaticImport.starImport(TypeName.parse("beta.SecondFactory")))
             .buildTarget();
-    classDef.addImport(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")));
-    classDef.addImport(StaticImport.starImport(TypeName.parse("beta.SecondFactory")));
     ImportResolution resolution =
         new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
             .collectImports(classDef)

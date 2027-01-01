@@ -2195,7 +2195,7 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
         body -> {
           result.getCodeBlock().setCodeFormat(body.getCodeFormat());
           body.getCodeArguments().forEach(result.getCodeBlock()::addCodeArgument);
-          result.getCodeBlock().getSnippetImports().addAll(body.getSnippetImports());
+          result.getCodeBlock().addAllSnippetImports(body.getSnippetImports());
         });
     this.code.ifSet(result::setCode);
     this.constructorField.ifSet(result::setConstructorField);

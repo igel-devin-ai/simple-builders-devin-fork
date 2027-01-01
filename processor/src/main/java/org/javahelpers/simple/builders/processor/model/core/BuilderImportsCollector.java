@@ -30,7 +30,7 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 
 /**
- * Collision-aware hoisting of snippet imports onto a compilation unit (issue #580).
+ * Collision-aware collector of the imports of one builder's compilation unit (issue #580).
  *
  * <p>In Java imports belong to the compilation unit only, so builder-domain snippet imports are
  * hoisted onto the unit at assembly time. Compilation-unit imports are authoritative in core's
@@ -38,30 +38,40 @@ import org.javahelpers.codegen.model.imports.StaticImport;
  * deterministic: first wins, and a colliding later import is not added. Nothing is lost by the
  * skip: typed references to the skipped type are still auto-recognized as candidates by core's
  * import collection and render qualified inline, exactly as hand-written Java would disambiguate.
+ *
+ * <p>One collector instance belongs to one compilation unit: it wraps the unit's import set, so
+ * imports of different builders can never mix.
  */
-public final class ImportHoisting {
+public final class BuilderImportsCollector {
 
-  private ImportHoisting() {}
+  private final Set<ImportStatement> unitImports;
+
+  /**
+   * Creates a collector hoisting into the given compilation-unit import set.
+   *
+   * @param unitImports the compilation unit's import set receiving the hoisted imports
+   */
+  public BuilderImportsCollector(Set<ImportStatement> unitImports) {
+    this.unitImports = unitImports;
+  }
 
   /**
    * Adds an import to the unit imports unless its simple name is already taken by a different type
    * or static member.
    *
-   * @param unitImports the compilation unit's import set
    * @param candidate the import to hoist
    */
-  public static void addCollisionAware(
-      Set<ImportStatement> unitImports, ImportStatement candidate) {
+  public void addCollisionAware(ImportStatement candidate) {
     if (candidate == null || unitImports.contains(candidate)) {
       return;
     }
-    if (collides(unitImports, candidate)) {
+    if (collides(candidate)) {
       return;
     }
     unitImports.add(candidate);
   }
 
-  private static boolean collides(Set<ImportStatement> unitImports, ImportStatement candidate) {
+  private boolean collides(ImportStatement candidate) {
     for (ImportStatement existing : unitImports) {
       if (existing instanceof RegularImport existingRegular
           && candidate instanceof RegularImport candidateRegular

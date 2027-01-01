@@ -52,14 +52,10 @@ import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
-import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -73,8 +69,9 @@ import org.javahelpers.simple.builders.processor.generators.util.MethodGenerator
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
-import org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.method.BuilderClassFieldDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
 import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
@@ -181,8 +178,7 @@ public class BuilderDefinitionCreator {
 
     // 1. Convert BuilderFieldDto → ClassFieldDto
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
-      ClassFieldDto classField = convertToClassField(field, builderDto);
-      builderDto.addClassField(classField);
+      builderDto.addClassField(convertToClassField(field));
     }
 
     // 2. Set origin info on BuilderMethodDto for javadoc enrichment
@@ -493,31 +489,28 @@ public class BuilderDefinitionCreator {
   }
 
   /**
-   * Converts a BuilderFieldDto to a ClassFieldDto for rendering.
+   * Converts a BuilderFieldDto to a builder-domain class field for rendering.
    *
    * @param field the field DTO to convert
-   * @return the class field DTO
+   * @return the builder-domain class field DTO
    */
-  private static ClassFieldDto convertToClassField(
-      BuilderFieldDto field, BuilderDefinitionDto builderDto) {
-    // the tracked-value initializer is a builder-domain concept (issue #580): authored as a
-    // CodeBlockDto, converted into the core template by the mapper conversion, its snippet
-    // imports hoisted onto the compilation unit collision-aware
+  private static BuilderClassFieldDto convertToClassField(BuilderFieldDto field) {
+    // the tracked-value initializer is authored in the builder domain (issue #580): conversion
+    // into the core template and hoisting of its snippet imports happen only where the
+    // compilation unit is created, in the mapper
     CodeBlockDto initializer = new CodeBlockDto();
     initializer.setCodeFormat("$TrackedValue.unsetValue:T()");
     initializer.addStaticMethodArgument(MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE);
-    CodeTemplateDto initializerTemplate = new CodeTemplateDto();
-    BuilderToGenerationTypeMapper.convertCodeBlock(initializer, initializerTemplate);
-    initializer.getSnippetImports().forEach(builderDto::addImport);
-    return ClassFieldDtoBuilder.create()
-        .fieldName(field.getFieldNameInBuilder())
-        .fieldTypeGeneric(
-            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
-            field.getFieldType())
-        .visibility(AccessModifier.PRIVATE)
-        .literalInitializer(ValueExpression.template(initializerTemplate))
-        .javadoc(field.getJavaDoc())
-        .build();
+    return new BuilderClassFieldDto(
+        ClassFieldDtoBuilder.create()
+            .fieldName(field.getFieldNameInBuilder())
+            .fieldTypeGeneric(
+                new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
+                field.getFieldType())
+            .visibility(AccessModifier.PRIVATE)
+            .javadoc(field.getJavaDoc())
+            .build(),
+        initializer);
   }
 
   /** Initializes the builder definition with package, class name, and generics. */
@@ -1472,9 +1465,9 @@ public class BuilderDefinitionCreator {
     }
 
     // Annotate constructors (factory entry points)
-    for (ConstructorDto constructor : builderDto.getConstructors()) {
-      constructor.addAnnotation(deprecated);
-      addDeprecatedJavadoc(constructor.getJavadoc(), deprecatedJavaDoc);
+    for (BuilderConstructorDto constructor : builderDto.getConstructors()) {
+      constructor.getConstructor().addAnnotation(deprecated);
+      addDeprecatedJavadoc(constructor.getConstructor().getJavadoc(), deprecatedJavaDoc);
     }
 
     context.debug("DTO type is deprecated; builder class and factory methods annotated");

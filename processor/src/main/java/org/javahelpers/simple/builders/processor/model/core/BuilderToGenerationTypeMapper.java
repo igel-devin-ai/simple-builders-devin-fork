@@ -33,7 +33,7 @@ import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
-import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -41,6 +41,8 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.method.BuilderClassFieldDto;
+import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
@@ -104,17 +106,18 @@ public class BuilderToGenerationTypeMapper {
     renderingDto.setJavadoc(
         configuration.shouldGenerateJavaDoc() ? builderDto.getClassJavadoc() : null);
     builderDto.getClassFields().stream()
-        .map(this::toRenderingClassField)
+        .map(field -> toRenderingClassField(field, target))
         .forEach(renderingDto::addField);
 
     builderDto.getConstructors().stream()
-        .map(this::toRenderingConstructor)
+        .map(constructor -> toRenderingConstructor(constructor, target))
         .forEach(renderingDto::addConstructor);
 
     builderDto.getGenerics().forEach(renderingDto::addGenericParameter);
 
-    // Copy imports
-    builderDto.getImports().forEach(i -> ImportHoisting.addCollisionAware(target.getImports(), i));
+    // Copy imports - one collector per compilation unit (issue #580)
+    BuilderImportsCollector importsCollector = new BuilderImportsCollector(target.getImports());
+    builderDto.getImports().forEach(importsCollector::addCollisionAware);
 
     // Copy class annotations
     builderDto.getClassAnnotations().forEach(renderingDto::addAnnotation);
@@ -198,7 +201,10 @@ public class BuilderToGenerationTypeMapper {
     // builder-domain blocks meet core DTOs (issue #580): the mapper converts format and arguments
     // and hoists the snippet imports onto the compilation unit collision-aware.
     if (classMethod.hasCode()) {
-      applyCodeBlock(classMethod.getCodeBlock(), method.getMethodCodeDto(), target.getImports());
+      applyCodeBlock(
+          classMethod.getCodeBlock(),
+          method.getMethodCodeDto(),
+          new BuilderImportsCollector(target.getImports()));
     }
     return method;
   }
@@ -211,14 +217,12 @@ public class BuilderToGenerationTypeMapper {
    *
    * @param block the builder-domain block
    * @param target the core method code to fill
-   * @param unitImports the compilation unit's imports receiving the hoisted snippet imports
+   * @param importsCollector the compilation unit's collector receiving the hoisted snippet imports
    */
   public static void applyCodeBlock(
-      CodeBlockDto block, MethodCodeDto target, java.util.Set<ImportStatement> unitImports) {
+      CodeBlockDto block, CodeTemplateDto target, BuilderImportsCollector importsCollector) {
     convertCodeBlock(block, target);
-    block
-        .getSnippetImports()
-        .forEach(importStatement -> ImportHoisting.addCollisionAware(unitImports, importStatement));
+    block.getSnippetImports().forEach(importsCollector::addCollisionAware);
   }
 
   /**
@@ -340,7 +344,19 @@ public class BuilderToGenerationTypeMapper {
    * @param classField the source class field
    * @return the class field ready for rendering
    */
-  private ClassFieldDto toRenderingClassField(ClassFieldDto classField) {
+  private ClassFieldDto toRenderingClassField(
+      BuilderClassFieldDto builderField, GenerationTargetDto target) {
+    ClassFieldDto classField = builderField.getClassField();
+    // conversion of the builder-domain initializer into the core template happens only here,
+    // where the compilation unit is created (issue #580)
+    if (builderField.getInitializer() != null) {
+      CodeTemplateDto initializerTemplate = new CodeTemplateDto();
+      applyCodeBlock(
+          builderField.getInitializer(),
+          initializerTemplate,
+          new BuilderImportsCollector(target.getImports()));
+      classField.setLiteralInitializer(ValueExpression.template(initializerTemplate));
+    }
     if (!configuration.shouldGenerateJavaDoc()) {
       classField.setJavadoc(null);
     }
@@ -348,12 +364,26 @@ public class BuilderToGenerationTypeMapper {
   }
 
   /**
-   * Returns the given constructor, clearing its Javadoc when Javadoc generation is disabled.
+   * Returns the rendering constructor for the given builder-domain constructor, converting its body
+   * into core method code and clearing its Javadoc when Javadoc generation is disabled.
    *
-   * @param constructor the source constructor
+   * @param builderConstructor the source constructor in the builder domain
+   * @param target the compilation unit receiving the hoisted snippet imports
    * @return the constructor ready for rendering
    */
-  private ConstructorDto toRenderingConstructor(ConstructorDto constructor) {
+  private ConstructorDto toRenderingConstructor(
+      BuilderConstructorDto builderConstructor, GenerationTargetDto target) {
+    ConstructorDto constructor = builderConstructor.getConstructor();
+    // conversion of builder-domain bodies into core method code happens only here, where the
+    // compilation unit is created (issue #580); snippet imports are hoisted collision-aware
+    if (builderConstructor.getCodeBlock() != null) {
+      MethodCodeDto constructorCode = new MethodCodeDto();
+      applyCodeBlock(
+          builderConstructor.getCodeBlock(),
+          constructorCode,
+          new BuilderImportsCollector(target.getImports()));
+      constructor.setMethodCodeDto(constructorCode);
+    }
     if (!configuration.shouldGenerateJavaDoc()) {
       constructor.setJavadoc(null);
     }

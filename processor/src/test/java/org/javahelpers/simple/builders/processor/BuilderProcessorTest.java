@@ -48,6 +48,36 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Tests for the {@link BuilderProcessor} class. */
 class BuilderProcessorTest {
 
+  /**
+   * Snippet imports authored in the builder domain must reach the compilation unit from every place
+   * they can occur (issue #580): field initializers ({@code unsetValue}), constructor code blocks
+   * ({@code initialValue}) and method code blocks ({@code changedValue}).
+   */
+  @Test
+  void shouldHoistSnippetImportsFromFieldsConstructorsAndMethodsIntoCompilationUnit() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                    @SimpleBuilder
+                    public class ImportHoistingDto {
+                      private String value;
+                      public String getValue() { return value; }
+                      public void setValue(String value) { this.value = value; }
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+    String generated = loadGeneratedSource(compilation, "ImportHoistingDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;",
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;",
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;");
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {

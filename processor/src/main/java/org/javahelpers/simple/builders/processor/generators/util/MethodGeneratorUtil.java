@@ -71,24 +71,16 @@ public final class MethodGeneratorUtil {
 
   public static final StaticMethodArgument TRACKED_VALUE_CHANGED_VALUE =
       new StaticMethodArgument(
-          "TrackedValue.changedValue",
-          org.javahelpers.codegen.model.type.TypeName.of(TrackedValue.class),
-          "changedValue");
+          "TrackedValue.changedValue", TypeName.of(TrackedValue.class), "changedValue");
   public static final StaticMethodArgument TRACKED_VALUE_INITIAL_VALUE =
       new StaticMethodArgument(
-          "TrackedValue.initialValue",
-          org.javahelpers.codegen.model.type.TypeName.of(TrackedValue.class),
-          "initialValue");
+          "TrackedValue.initialValue", TypeName.of(TrackedValue.class), "initialValue");
   public static final StaticMethodArgument TRACKED_VALUE_INITIAL_VALUE_OF =
       new StaticMethodArgument(
-          "TrackedValue.initialValueOf",
-          org.javahelpers.codegen.model.type.TypeName.of(TrackedValue.class),
-          "initialValueOf");
+          "TrackedValue.initialValueOf", TypeName.of(TrackedValue.class), "initialValueOf");
   public static final StaticMethodArgument TRACKED_VALUE_UNSET_VALUE =
       new StaticMethodArgument(
-          "TrackedValue.unsetValue",
-          org.javahelpers.codegen.model.type.TypeName.of(TrackedValue.class),
-          "unsetValue");
+          "TrackedValue.unsetValue", TypeName.of(TrackedValue.class), "unsetValue");
 
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation
