@@ -105,6 +105,15 @@ public class FieldDto {
     return initializer;
   }
 
+  /**
+   * Sets the initializer expression of the field. Types referenced in the expression are
+   * auto-recognized by core's import collection, so typed references never need explicit import
+   * handling; for any explicit import demanded alongside, avoid wildcards - a same-named type in
+   * the generated class's own package silently shadows them and nothing can detect or repair that
+   * for frozen text.
+   *
+   * @param initializer the initializer expression, or {@code null} for none
+   */
   public void setInitializer(ValueExpression initializer) {
     this.initializer = initializer;
   }

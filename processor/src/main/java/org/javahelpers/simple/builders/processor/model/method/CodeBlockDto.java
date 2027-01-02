@@ -211,7 +211,12 @@ public class CodeBlockDto {
   }
 
   /**
-   * Adds an explicit import statement the snippet needs.
+   * Adds an explicit import statement the snippet needs. *
+   *
+   * <p><b>Note:</b> prefer typed references over explicit imports wherever a placeholder can
+   * express them. Especially avoid wildcard demands: a same-named type in the generated class's own
+   * package (or a member of the class itself) silently shadows a wildcard import, and nothing can
+   * detect or repair that for text frozen in the snippet.
    *
    * @param importStatement the import statement
    */
