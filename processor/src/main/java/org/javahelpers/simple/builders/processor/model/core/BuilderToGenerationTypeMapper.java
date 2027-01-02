@@ -28,10 +28,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
+import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -40,9 +44,12 @@ import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument;
+import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument.StaticMethodArgument;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockDto;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedInterfaceDto;
 
@@ -107,7 +114,14 @@ public class BuilderToGenerationTypeMapper {
     // (issue #580) - filled during assembly, its content lands on the unit at the end
     BuilderImportsCollector importsCollector = new BuilderImportsCollector();
 
-    builderDto.getClassFields().forEach(renderingDto::addField);
+    // backing fields are a pure mechanical derivation from the builder fields, mapped here like
+    // every other element of the unit; enhancer-contributed custom fields follow behind them
+    builderDto.getAllFieldsForBuilder().stream()
+        .map(this::toRenderingClassField)
+        .forEach(renderingDto::addField);
+    builderDto.getClassFields().stream()
+        .map(this::mapCustomClassField)
+        .forEach(renderingDto::addField);
 
     builderDto.getConstructors().stream()
         .map(constructor -> toRenderingConstructor(constructor, importsCollector))
@@ -199,8 +213,7 @@ public class BuilderToGenerationTypeMapper {
         .annotations(classMethod.getAnnotations())
         .parameters(classMethod.getParameters())
         .genericParameters(classMethod.getGenericParameters())
-        .methodCodeDto(
-            classMethod.hasCode() ? mapCode(classMethod.getCodeBlock(), importsCollector) : null)
+        .methodCodeDto(mapCode(classMethod.getCodeBlock(), importsCollector))
         .build();
   }
 
@@ -212,11 +225,15 @@ public class BuilderToGenerationTypeMapper {
    *
    * @param block the builder-domain block
    * @param importsCollector the compilation unit's collector receiving the hoisted snippet imports
-   * @return the core method code carrying the converted format and arguments
+   * @return the core method code carrying the converted format and arguments; an empty method code
+   *     when the block is {@code null}, matching the default of methods without a body
    */
   public static MethodCodeDto mapCode(
       CodeBlockDto block, BuilderImportsCollector importsCollector) {
     MethodCodeDto result = new MethodCodeDto();
+    if (block == null) {
+      return result;
+    }
     convertCodeBlock(block, result);
     block.getSnippetImports().forEach(importsCollector::addCollisionAware);
     return result;
@@ -342,6 +359,45 @@ public class BuilderToGenerationTypeMapper {
    * @return the class field ready for rendering
    */
   /**
+   * Derives the tracked-value backing field of a builder field (issue #580): the initializer is a
+   * core template whose typed static method argument is auto-recognized by core's import
+   * collection, so the derivation is a pure mapping without any import handling.
+   *
+   * @param field the builder field to derive the backing field for
+   * @return the backing field ready for rendering
+   */
+  private ClassFieldDto toRenderingClassField(BuilderFieldDto field) {
+    StaticMethodArgument unsetValue = MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE;
+    CodeTemplateDto initializerTemplate = new CodeTemplateDto();
+    initializerTemplate.setCodeFormat("$" + unsetValue.label() + ":T()");
+    initializerTemplate.addArgument(
+        unsetValue.label(), unsetValue.owner(), unsetValue.methodName());
+    return ClassFieldDtoBuilder.create()
+        .fieldName(field.getFieldNameInBuilder())
+        .fieldTypeGeneric(
+            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
+            field.getFieldType())
+        .visibility(AccessModifier.PRIVATE)
+        .literalInitializer(ValueExpression.template(initializerTemplate))
+        .javadoc(configuration.shouldGenerateJavaDoc() ? field.getJavaDoc() : null)
+        .build();
+  }
+
+  /**
+   * Maps an enhancer-contributed custom class field for rendering, applying the rendering concerns
+   * of the unit - currently the Javadoc generation gate.
+   *
+   * @param classField the custom field contributed by an enhancer
+   * @return the field ready for rendering
+   */
+  private ClassFieldDto mapCustomClassField(ClassFieldDto classField) {
+    if (!configuration.shouldGenerateJavaDoc()) {
+      classField.setJavadoc(null);
+    }
+    return classField;
+  }
+
+  /**
    * Maps the given builder-domain constructor into a core constructor - visibility, parameters,
    * annotations and javadoc - converting its builder-domain body into core method code here, where
    * the compilation unit is created (issue #580).
@@ -361,9 +417,7 @@ public class BuilderToGenerationTypeMapper {
             .annotations(builderConstructor.getAnnotations())
             .javadoc(configuration.shouldGenerateJavaDoc() ? builderConstructor.getJavadoc() : null)
             .build();
-    if (builderConstructor.getCodeBlock() != null) {
-      constructor.setMethodCodeDto(mapCode(builderConstructor.getCodeBlock(), importsCollector));
-    }
+    constructor.setMethodCodeDto(mapCode(builderConstructor.getCodeBlock(), importsCollector));
     return constructor;
   }
 

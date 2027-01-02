@@ -49,16 +49,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
-import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
-import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -75,7 +70,6 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuild
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
-import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument.StaticMethodArgument;
 import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /** Class for creating a specific BuilderDefinitionDto for an annotated DTO class. */
@@ -182,52 +176,15 @@ public class BuilderDefinitionCreator {
     setConstructorOriginInfo(builderDto);
     addSetterOriginInfo(builderDto);
 
-    // 2. Derive the tracked-value backing fields of the builder fields; they are a pure
-    // mechanical derivation and land ahead of enhancer-contributed custom fields. The typed
-    // template arguments are auto-recognized by core's import collection, so no import handling
-    // is needed at all.
-    List<ClassFieldDto> backingFields =
-        builderDto.getAllFieldsForBuilder().stream()
-            .map(field -> toBackingClassField(field, builderDto))
-            .toList();
-    builderDto.getClassFields().addAll(0, backingFields);
-
-    // 3. Builder-specific conflict resolution: resolve by priority, log with field origin
+    // 2. Builder-specific conflict resolution: resolve by priority, log with field origin
     resolveMethodConflicts(builderDto, context);
 
-    // 4. Set class access modifier
+    // 3. Set class access modifier
     builderDto.setClassAccessModifier(builderDto.getConfiguration().getBuilderAccess());
 
     context.debugEndOperation(
         "Finalized: %d builder-level methods, %d constructors",
         builderDto.getMethods().size(), builderDto.getConstructors().size());
-  }
-
-  /**
-   * Derives the tracked-value backing field of a builder field (issue #580): the initializer is a
-   * core template whose typed static method argument is auto-recognized by core's import
-   * collection, so neither conversion nor import hoisting is needed.
-   *
-   * @param field the builder field to derive the backing field for
-   * @param builderDto the builder definition carrying the configuration
-   * @return the backing field
-   */
-  private static ClassFieldDto toBackingClassField(
-      BuilderFieldDto field, BuilderDefinitionDto builderDto) {
-    StaticMethodArgument unsetValue = MethodGeneratorUtil.TRACKED_VALUE_UNSET_VALUE;
-    CodeTemplateDto initializerTemplate = new CodeTemplateDto();
-    initializerTemplate.setCodeFormat("$" + unsetValue.label() + ":T()");
-    initializerTemplate.addArgument(
-        unsetValue.label(), unsetValue.owner(), unsetValue.methodName());
-    return ClassFieldDtoBuilder.create()
-        .fieldName(field.getFieldNameInBuilder())
-        .fieldTypeGeneric(
-            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
-            field.getFieldType())
-        .visibility(AccessModifier.PRIVATE)
-        .literalInitializer(ValueExpression.template(initializerTemplate))
-        .javadoc(builderDto.getConfiguration().shouldGenerateJavaDoc() ? field.getJavaDoc() : null)
-        .build();
   }
 
   /**
