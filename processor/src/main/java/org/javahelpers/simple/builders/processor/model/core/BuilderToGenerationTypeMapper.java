@@ -78,7 +78,7 @@ public class BuilderToGenerationTypeMapper {
       BuilderToGenerationTypeMapper::compareFieldMethods;
 
   private final BuilderConfiguration configuration;
-  private final java.util.function.Consumer<String> warningReporter;
+  private final java.util.function.Consumer<String> errorReporter;
 
   /**
    * Creates a mapper for the given builder configuration.
@@ -86,20 +86,20 @@ public class BuilderToGenerationTypeMapper {
    * @param configuration the builder configuration (already merged with global compiler arguments)
    */
   public BuilderToGenerationTypeMapper(BuilderConfiguration configuration) {
-    this(configuration, warning -> {});
+    this(configuration, error -> {});
   }
 
   /**
    * Creates the mapper.
    *
    * @param configuration the builder configuration
-   * @param warningReporter consumer of warning messages, for example demanded imports dropped
-   *     through simple-name collisions
+   * @param errorReporter consumer of error messages, for example demanded imports dropped through
+   *     simple-name collisions
    */
   public BuilderToGenerationTypeMapper(
-      BuilderConfiguration configuration, java.util.function.Consumer<String> warningReporter) {
+      BuilderConfiguration configuration, java.util.function.Consumer<String> errorReporter) {
     this.configuration = configuration;
-    this.warningReporter = warningReporter;
+    this.errorReporter = errorReporter;
   }
 
   /**
@@ -177,12 +177,12 @@ public class BuilderToGenerationTypeMapper {
 
     // demanded imports lost to a simple-name collision cannot adapt like typed references do:
     // the simple name frozen in the snippet text binds the winning type - or nothing - so the
-    // generated code is broken or silently wrong; surface every such drop as a warning
+    // generated code is broken or silently wrong; surface every such drop as an error
     importsCollector
         .getCollisions()
         .forEach(
             collision ->
-                warningReporter.accept(
+                errorReporter.accept(
                     String.format(
                         "Demanded import %s collides with %s and was dropped - the simple name"
                             + " in generated code binds the wrong type or fails to compile",

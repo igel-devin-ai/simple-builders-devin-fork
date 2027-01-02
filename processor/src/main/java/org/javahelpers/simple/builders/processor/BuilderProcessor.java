@@ -470,7 +470,7 @@ public class BuilderProcessor
       BuilderDefinitionDto definition,
       BuilderConfiguration configuration,
       BuilderProcessingContext ctx) {
-    return new BuilderToGenerationTypeMapper(configuration, warning -> ctx.warning("%s", warning))
+    return new BuilderToGenerationTypeMapper(configuration, error -> ctx.error("%s", error))
         .toRenderingDto(definition);
   }
 
