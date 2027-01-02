@@ -43,7 +43,6 @@ import org.javahelpers.codegen.util.JavaLiterals;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
-import org.javahelpers.simple.builders.processor.model.core.BuilderConfiguration;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -355,8 +354,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     String configuredStyle = builderDto.getConfiguration().getToStringStyle();
     String styleReference = "$toStringStyle:T.INSTANCE";
     TypeElement styleElement = validateToStringStyle(configuredStyle, context);
-    if (styleElement != null
-        && !configuredStyle.equals(BuilderConfiguration.DEFAULT_TO_STRING_STYLE)) {
+    if (styleElement != null) {
       String qualifiedStyleName = styleElement.getQualifiedName().toString();
       toStringStyleType =
           new TypeName(
