@@ -49,8 +49,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
+import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -176,15 +179,46 @@ public class BuilderDefinitionCreator {
     setConstructorOriginInfo(builderDto);
     addSetterOriginInfo(builderDto);
 
-    // 2. Builder-specific conflict resolution: resolve by priority, log with field origin
+    // 2. Convert BuilderFieldDto → ClassFieldDto backing fields
+    for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
+      builderDto.addClassField(convertToClassField(field));
+    }
+
+    // 3. Builder-specific conflict resolution: resolve by priority, log with field origin
     resolveMethodConflicts(builderDto, context);
 
-    // 3. Set class access modifier
+    // 4. Set class access modifier
     builderDto.setClassAccessModifier(builderDto.getConfiguration().getBuilderAccess());
 
     context.debugEndOperation(
         "Finalized: %d builder-level methods, %d constructors",
         builderDto.getMethods().size(), builderDto.getConstructors().size());
+  }
+
+  /**
+   * Converts a BuilderFieldDto to the tracked-value backing {@link ClassFieldDto} for rendering.
+   * The initializer template carries the static method reference as typed argument, which core's
+   * import collection auto-recognizes, so no import handling is needed (issue #580).
+   *
+   * @param field the field DTO to convert
+   * @return the class field DTO
+   */
+  private static ClassFieldDto convertToClassField(BuilderFieldDto field) {
+    return ClassFieldDtoBuilder.create()
+        .fieldName(field.getFieldNameInBuilder())
+        .fieldTypeGeneric(
+            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
+            field.getFieldType())
+        .visibility(AccessModifier.PRIVATE)
+        .templateInitializer(
+            builder ->
+                builder
+                    .codeFormat("$TrackedValue.unsetValue:T()")
+                    .codeArgumentStaticMethod(
+                        "TrackedValue.unsetValue",
+                        "org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue"))
+        .javadoc(field.getJavaDoc())
+        .build();
   }
 
   /**
