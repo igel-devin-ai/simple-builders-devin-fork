@@ -271,14 +271,17 @@ class ConfigurationProcessingTest {
             """
             package test;
             import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder(options = @SimpleBuilder.Options(toStringStyle = "test.VerboseStyle"))
+            @SimpleBuilder
             public class StyleDto {
               private String name;
               public String getName() { return name; }
               public void setName(String name) { this.name = name; }
             }
             """);
-    Compilation compilation = ProcessorTestUtils.compile(style, dto);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.VerboseStyle")
+            .compile(style, dto);
     assertThat(compilation).succeeded();
     String builder = ProcessorTestUtils.loadGeneratedSource(compilation, "StyleDtoBuilder");
     assertTrue(
@@ -301,14 +304,17 @@ class ConfigurationProcessingTest {
             """
             package test;
             import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder(options = @SimpleBuilder.Options(toStringStyle = "test.CtorStyle"))
+            @SimpleBuilder
             public class CtorStyleDto {
               private String name;
               public String getName() { return name; }
               public void setName(String name) { this.name = name; }
             }
             """);
-    Compilation compilation = ProcessorTestUtils.compile(style, dto);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.CtorStyle")
+            .compile(style, dto);
     assertThat(compilation).succeeded();
     String builder = ProcessorTestUtils.loadGeneratedSource(compilation, "CtorStyleDtoBuilder");
     assertTrue(
@@ -320,22 +326,14 @@ class ConfigurationProcessingTest {
   }
 
   @Test
-  void customToStringStyleViaCompilerOptionIsUsed() throws IOException {
-    JavaFileObject style =
-        ProcessorTestUtils.forSource(
-            """
-            package test;
-            public class CompilerOptionStyle extends org.javahelpers.simple.builders.core.util.BuilderToStringStyle {
-              public static final CompilerOptionStyle INSTANCE = new CompilerOptionStyle();
-            }
-            """);
+  void unknownToStringStyleClassFailsCompilation() {
     JavaFileObject dto =
         ProcessorTestUtils.forSource(
             """
             package test;
             import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
             @SimpleBuilder
-            public class CompilerOptionDto {
+            public class UnknownStyleDto {
               private String name;
               public String getName() { return name; }
               public void setName(String name) { this.name = name; }
@@ -343,31 +341,8 @@ class ConfigurationProcessingTest {
             """);
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
-            .withOptions("-Asimplebuilder.toStringStyle=test.CompilerOptionStyle")
-            .compile(style, dto);
-    assertThat(compilation).succeeded();
-    String builder =
-        ProcessorTestUtils.loadGeneratedSource(compilation, "CompilerOptionDtoBuilder");
-    assertTrue(
-        builder.contains("new ToStringBuilder(this, CompilerOptionStyle.INSTANCE)"),
-        "generated toString should use the compiler-option style");
-  }
-
-  @Test
-  void unknownToStringStyleClassFailsCompilation() {
-    JavaFileObject dto =
-        ProcessorTestUtils.forSource(
-            """
-            package test;
-            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder(options = @SimpleBuilder.Options(toStringStyle = "test.DoesNotExist"))
-            public class UnknownStyleDto {
-              private String name;
-              public String getName() { return name; }
-              public void setName(String name) { this.name = name; }
-            }
-            """);
-    Compilation compilation = ProcessorTestUtils.compile(dto);
+            .withOptions("-Asimplebuilder.toStringStyle=test.DoesNotExist")
+            .compile(dto);
     assertThat(compilation).failed();
     assertThat(compilation)
         .hadErrorContaining("toStringStyle class 'test.DoesNotExist' does not exist");
@@ -388,14 +363,17 @@ class ConfigurationProcessingTest {
             """
             package test;
             import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder(options = @SimpleBuilder.Options(toStringStyle = "test.PlainStyle"))
+            @SimpleBuilder
             public class PlainStyleDto {
               private String name;
               public String getName() { return name; }
               public void setName(String name) { this.name = name; }
             }
             """);
-    Compilation compilation = ProcessorTestUtils.compile(style, dto);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.PlainStyle")
+            .compile(style, dto);
     assertThat(compilation).failed();
     assertThat(compilation)
         .hadErrorContaining(
@@ -417,14 +395,17 @@ class ConfigurationProcessingTest {
             """
             package test;
             import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
-            @SimpleBuilder(options = @SimpleBuilder.Options(toStringStyle = "test.HiddenStyle"))
+            @SimpleBuilder
             public class HiddenStyleDto {
               private String name;
               public String getName() { return name; }
               public void setName(String name) { this.name = name; }
             }
             """);
-    Compilation compilation = ProcessorTestUtils.compile(style, dto);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.HiddenStyle")
+            .compile(style, dto);
     assertThat(compilation).failed();
     assertThat(compilation)
         .hadErrorContaining(

@@ -133,6 +133,9 @@ public record BuilderConfiguration(
     OptionState strict,
     OptionState verbose)
     implements CodegenConfiguration {
+  /** Default toString style of generated builders. */
+  public static final String DEFAULT_TO_STRING_STYLE =
+      "org.javahelpers.simple.builders.core.util.BuilderToStringStyle";
 
   public BuilderConfiguration {
     builderGenerationPackages =
@@ -173,7 +176,7 @@ public record BuilderConfiguration(
           .generateJacksonModule(DISABLED)
           .generateJavaDoc(ENABLED)
           .jacksonModulePackage(null)
-          .toStringStyle(null)
+          .toStringStyle(DEFAULT_TO_STRING_STYLE)
           .builderGenerationPackages(PackageScopes.unscoped())
           .builderUsagePackages(PackageScopes.unscoped())
           .usingExistingBuilders(ENABLED)
@@ -307,8 +310,9 @@ public record BuilderConfiguration(
   }
 
   /**
-   * Fully qualified class name of the custom {@code ToStringStyle} for the generated {@code
-   * toString()}, or {@code null} when the default {@code BuilderToStringStyle} applies.
+   * Fully qualified class name of the {@code ToStringStyle} for the generated {@code toString()}.
+   * Defaults to {@link #DEFAULT_TO_STRING_STYLE}, overridable via the compiler option {@code
+   * -Asimplebuilder.toStringStyle}.
    *
    * @return the toString style class name
    */

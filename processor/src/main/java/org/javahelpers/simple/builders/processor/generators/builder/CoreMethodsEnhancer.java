@@ -43,6 +43,7 @@ import org.javahelpers.codegen.util.JavaLiterals;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
+import org.javahelpers.simple.builders.processor.model.core.BuilderConfiguration;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -352,35 +353,24 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     TypeName toStringStyleType =
         new TypeName("org.javahelpers.simple.builders.core.util", "BuilderToStringStyle");
     String configuredStyle = builderDto.getConfiguration().getToStringStyle();
-    boolean defaultStyle = configuredStyle == null;
     String styleReference = "$toStringStyle:T.INSTANCE";
-    TypeElement styleElement = null;
-    if (!defaultStyle) {
-      styleElement = validateToStringStyle(configuredStyle, context);
-      if (styleElement == null) {
-        defaultStyle = true;
-      }
-    }
-    if (!defaultStyle) {
+    TypeElement styleElement = validateToStringStyle(configuredStyle, context);
+    if (styleElement != null
+        && !configuredStyle.equals(BuilderConfiguration.DEFAULT_TO_STRING_STYLE)) {
       String qualifiedStyleName = styleElement.getQualifiedName().toString();
       toStringStyleType =
           new TypeName(
               qualifiedStyleName.substring(0, qualifiedStyleName.lastIndexOf('.')),
               qualifiedStyleName.substring(qualifiedStyleName.lastIndexOf('.') + 1));
-      if (hasAccessibleInstanceField(styleElement)) {
-        styleReference = "$toStringStyle:T.INSTANCE";
-      } else {
+      if (!hasAccessibleInstanceField(styleElement)) {
         addToStringStyleInstanceField(builderDto, toStringStyleType);
         styleReference = TOSTRING_STYLE_FIELD;
       }
     }
     final TypeName toStringStyleTypeFinal = toStringStyleType;
     final String styleReferenceFinal = styleReference;
-    final boolean defaultStyleFinal = defaultStyle;
     String javadocDescription =
-        defaultStyleFinal
-            ? "Returns a string representation of this builder, including only fields that have been set."
-            : "Returns a string representation of this builder.";
+        "Returns a string representation of this builder, including only fields that have been set.";
     return BuilderMethodDtoBuilder.create()
         .methodName("toString")
         .returnType(String.class)

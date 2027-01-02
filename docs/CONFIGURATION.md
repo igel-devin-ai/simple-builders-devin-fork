@@ -1194,12 +1194,11 @@ PersonDto dto = mapper.readValue(json, PersonDto.class);
 
 #### `toStringStyle`
 
-**Default**: `""` (uses `BuilderToStringStyle`) | **Compiler Option**: `-Asimplebuilder.toStringStyle=com.example.MyStyle`
+**Default**: `org.javahelpers.simple.builders.core.util.BuilderToStringStyle` | **Compiler Option**: `-Asimplebuilder.toStringStyle=com.example.MyStyle`
 
-Fully qualified class name of a custom `org.apache.commons.lang3.builder.ToStringStyle` for the generated `toString()`. The class must extend `ToStringStyle` and be accessible through a `public static INSTANCE` field of its own type or a public no-argument constructor; anything else is a compile error. The generated code uses `INSTANCE` when present, otherwise a `private static final` instance in the builder. With a custom style the generated Javadoc no longer claims that only set fields are included, since the style decides.
+Processor-wide style of the generated `toString()`, as fully qualified class name of a [`org.apache.commons.lang3.builder.ToStringStyle`](https://commons.apache.org/proper/commons-lang/apidocs/org/apache/commons/lang3/builder/ToStringStyle.html) subclass with a `public static INSTANCE` field of its own type or a public no-argument constructor (compile error otherwise). Extend `BuilderToStringStyle` to keep the `TrackedValue` unwrapping; its `appendUnsetTrackedValue` hook decides how unset fields render.
 
-Extend `org.javahelpers.simple.builders.core.util.BuilderToStringStyle` to keep the `TrackedValue` unwrapping; its `appendUnsetTrackedValue` hook decides how unset fields render (default: skipped):
-
+**Example subclass** keeping the `TrackedValue` unwrapping but listing unset fields:
 ```java
 public class VerboseBuilderStyle extends BuilderToStringStyle {
   public static final VerboseBuilderStyle INSTANCE = new VerboseBuilderStyle();
@@ -1213,7 +1212,7 @@ public class VerboseBuilderStyle extends BuilderToStringStyle {
 ```
 
 **Example**:
-`@SimpleBuilder(options = @SimpleBuilder.Options(toStringStyle = "com.example.VerboseBuilderStyle"))`
+`-Asimplebuilder.toStringStyle=com.example.VerboseBuilderStyle`
 
 ---
 
