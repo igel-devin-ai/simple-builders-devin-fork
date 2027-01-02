@@ -28,7 +28,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
+import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
@@ -41,6 +43,7 @@ import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.processor.model.method.BuilderConstructorDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument;
@@ -108,7 +111,7 @@ public class BuilderToGenerationTypeMapper {
     // (issue #580) - filled during assembly, its content lands on the unit at the end
     BuilderImportsCollector importsCollector = new BuilderImportsCollector();
 
-    builderDto.getClassFields().stream()
+    builderDto.getAllFieldsForBuilder().stream()
         .map(this::toRenderingClassField)
         .forEach(renderingDto::addField);
 
@@ -348,17 +351,30 @@ public class BuilderToGenerationTypeMapper {
    * @return the class field ready for rendering
    */
   /**
-   * Maps a class field for rendering, applying the rendering concerns of the unit - currently the
-   * Javadoc generation gate.
+   * Maps a builder field to its tracked-value backing {@link ClassFieldDto} for rendering, applying
+   * the rendering concerns of the unit - currently the Javadoc generation gate. The initializer
+   * template carries the static method reference as typed argument, which core's import collection
+   * auto-recognizes, so the mapping needs no import handling (issue #580).
    *
-   * @param classField the source class field
-   * @return the class field ready for rendering
+   * @param field the builder field to map
+   * @return the backing field ready for rendering
    */
-  private ClassFieldDto toRenderingClassField(ClassFieldDto classField) {
-    if (!configuration.shouldGenerateJavaDoc()) {
-      classField.setJavadoc(null);
-    }
-    return classField;
+  private ClassFieldDto toRenderingClassField(BuilderFieldDto field) {
+    return ClassFieldDtoBuilder.create()
+        .fieldName(field.getFieldNameInBuilder())
+        .fieldTypeGeneric(
+            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
+            field.getFieldType())
+        .visibility(AccessModifier.PRIVATE)
+        .templateInitializer(
+            builder ->
+                builder
+                    .codeFormat("$TrackedValue.unsetValue:T()")
+                    .codeArgumentStaticMethod(
+                        "TrackedValue.unsetValue",
+                        "org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue"))
+        .javadoc(configuration.shouldGenerateJavaDoc() ? field.getJavaDoc() : null)
+        .build();
   }
 
   /**

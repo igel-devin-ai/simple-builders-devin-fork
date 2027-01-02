@@ -37,7 +37,6 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
@@ -92,9 +91,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
 
   /** Superclass, null if none. */
   private TypeName superType;
-
-  /** Custom field declarations contributed by enhancers, beyond the derived backing fields. */
-  private final List<ClassFieldDto> classFields = new LinkedList<>();
 
   /** Constructor definitions. */
   private final List<BuilderConstructorDto> constructors = new LinkedList<>();
@@ -172,14 +168,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
 
   public void setSuperType(TypeName superType) {
     this.superType = superType;
-  }
-
-  public List<ClassFieldDto> getClassFields() {
-    return classFields;
-  }
-
-  public void addClassField(ClassFieldDto classField) {
-    this.classFields.add(classField);
   }
 
   public List<BuilderConstructorDto> getConstructors() {
@@ -424,7 +412,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
         .append(typeName, that.typeName)
         .append(classAccessModifier, that.classAccessModifier)
         .append(superType, that.superType)
-        .append(classFields, that.classFields)
         .append(constructors, that.constructors)
         .append(methods, that.methods)
         .append(generics, that.generics)
@@ -446,7 +433,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
         .append(typeName)
         .append(classAccessModifier)
         .append(superType)
-        .append(classFields)
         .append(constructors)
         .append(methods)
         .append(generics)
@@ -468,7 +454,6 @@ public class BuilderDefinitionDto implements CodegenDefinition {
         .append("typeName", typeName)
         .append("classAccessModifier", classAccessModifier)
         .append("superType", superType)
-        .append("classFields", classFields)
         .append("constructors", constructors)
         .append("methods", methods)
         .append("generics", generics)
