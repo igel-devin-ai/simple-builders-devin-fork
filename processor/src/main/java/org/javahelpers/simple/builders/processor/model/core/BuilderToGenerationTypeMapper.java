@@ -78,6 +78,7 @@ public class BuilderToGenerationTypeMapper {
       BuilderToGenerationTypeMapper::compareFieldMethods;
 
   private final BuilderConfiguration configuration;
+  private final java.util.function.Consumer<String> warningReporter;
 
   /**
    * Creates a mapper for the given builder configuration.
@@ -85,7 +86,20 @@ public class BuilderToGenerationTypeMapper {
    * @param configuration the builder configuration (already merged with global compiler arguments)
    */
   public BuilderToGenerationTypeMapper(BuilderConfiguration configuration) {
+    this(configuration, warning -> {});
+  }
+
+  /**
+   * Creates the mapper.
+   *
+   * @param configuration the builder configuration
+   * @param warningReporter consumer of warning messages, for example demanded imports dropped
+   *     through simple-name collisions
+   */
+  public BuilderToGenerationTypeMapper(
+      BuilderConfiguration configuration, java.util.function.Consumer<String> warningReporter) {
     this.configuration = configuration;
+    this.warningReporter = warningReporter;
   }
 
   /**
@@ -160,6 +174,19 @@ public class BuilderToGenerationTypeMapper {
             nestedType -> renderingDto.addNestedType(toDeclaration(nestedType, importsCollector)));
 
     target.getImports().addAll(importsCollector.getImports());
+
+    // demanded imports lost to a simple-name collision cannot adapt like typed references do:
+    // the simple name frozen in the snippet text binds the winning type - or nothing - so the
+    // generated code is broken or silently wrong; surface every such drop as a warning
+    importsCollector
+        .getCollisions()
+        .forEach(
+            collision ->
+                warningReporter.accept(
+                    String.format(
+                        "Demanded import %s collides with %s and was dropped - the simple name"
+                            + " in generated code binds the wrong type or fails to compile",
+                        describeImport(collision.dropped()), collision.winnerQualifiedName())));
     return target;
   }
 
@@ -215,6 +242,17 @@ public class BuilderToGenerationTypeMapper {
         .genericParameters(classMethod.getGenericParameters())
         .methodCodeDto(mapCode(classMethod.getCodeBlock(), importsCollector))
         .build();
+  }
+
+  private static String describeImport(
+      org.javahelpers.codegen.model.imports.ImportStatement statement) {
+    if (statement instanceof org.javahelpers.codegen.model.imports.RegularImport regular) {
+      return regular.getType().getRawQualifiedName();
+    } else if (statement
+        instanceof org.javahelpers.codegen.model.imports.StaticImport staticImport) {
+      return staticImport.getType().getRawQualifiedName() + "." + staticImport.getMemberName();
+    }
+    return statement.toString();
   }
 
   /**

@@ -24,9 +24,11 @@
 
 package org.javahelpers.simple.builders.processor.model.core;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -58,6 +60,14 @@ public final class BuilderImportsCollector {
   private final Map<String, String> exactStaticMembers = new HashMap<>();
 
   /**
+   * Candidates dropped because their simple name was already taken by a different type or static
+   * member. Every entry is a demanded import that did not land on the compilation unit: since
+   * demanded imports only exist for shapes no typed reference can express, nothing adapts the
+   * frozen simple name in the snippet text - it binds the winning type or nothing at all.
+   */
+  private final List<ImportCollision> collisions = new ArrayList<>();
+
+  /**
    * The imports collected so far, in insertion order.
    *
    * @return the collected imports
@@ -76,7 +86,9 @@ public final class BuilderImportsCollector {
     if (candidate == null || unitImports.contains(candidate)) {
       return;
     }
-    if (collides(candidate)) {
+    String winnerQualifiedName = collides(candidate);
+    if (winnerQualifiedName != null) {
+      collisions.add(new ImportCollision(candidate, winnerQualifiedName));
       return;
     }
     unitImports.add(candidate);
@@ -88,19 +100,23 @@ public final class BuilderImportsCollector {
    * exact static imports are held in insertion order, so each addition is a constant-time check
    * instead of a scan of all existing imports.
    */
-  private boolean collides(ImportStatement candidate) {
+  private String collides(ImportStatement candidate) {
     if (candidate.isWildcard()) {
-      return false;
+      return null;
     } else if (candidate instanceof RegularImport candidateRegular) {
       String existingType = exactRegularTypes.get(simpleName(candidateRegular));
-      return existingType != null
-          && !existingType.equals(candidateRegular.getType().getRawQualifiedName());
+      if (existingType != null
+          && !existingType.equals(candidateRegular.getType().getRawQualifiedName())) {
+        return existingType;
+      }
     } else if (candidate instanceof StaticImport candidateStatic) {
       String existingOwner = exactStaticMembers.get(candidateStatic.getMemberName());
-      return existingOwner != null
-          && !existingOwner.equals(candidateStatic.getType().getRawQualifiedName());
+      if (existingOwner != null
+          && !existingOwner.equals(candidateStatic.getType().getRawQualifiedName())) {
+        return existingOwner;
+      }
     }
-    return false;
+    return null;
   }
 
   private void index(ImportStatement statement) {
@@ -115,4 +131,25 @@ public final class BuilderImportsCollector {
   private static String simpleName(RegularImport regularImport) {
     return regularImport.getType().getSimpleName();
   }
+
+  /**
+   * The demanded imports dropped because their simple name collided with an import already present
+   * on the compilation unit.
+   *
+   * @return the collision events in order of occurrence
+   */
+  public List<ImportCollision> getCollisions() {
+    return Collections.unmodifiableList(collisions);
+  }
+
+  /**
+   * A demanded import that lost a simple-name collision on the compilation unit: the simple name
+   * frozen in the snippet text now binds the winning type - or nothing - so the generated code is
+   * broken or silently wrong unless the collision is resolved.
+   *
+   * @param dropped the demanded import that did not land
+   * @param winnerQualifiedName the raw qualified name of the type or static-member owner occupying
+   *     the simple name
+   */
+  public record ImportCollision(ImportStatement dropped, String winnerQualifiedName) {}
 }
